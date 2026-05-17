@@ -904,12 +904,14 @@ export default function Dashboard() {
                   if (!d) return null;
 
                   // Only show tooltip when cursor is at or below the line
-                  if (cursorYRef.current != null && coordinate?.y != null && viewBox != null) {
+                  if (coordinate?.y != null && viewBox != null) {
                     const domainMin = yDomain[0];
                     const domainMax = yDomain[1];
                     const plotHeight = viewBox.height;
                     const dataValue = d[dataKey] ?? 0;
-                    const lineY = plotHeight - ((dataValue - domainMin) / (domainMax - domainMin)) * plotHeight;
+                    // lineY is relative to SVG top (viewBox.y is the plot area top offset)
+                    const lineYInPlot = plotHeight - ((dataValue - domainMin) / (domainMax - domainMin)) * plotHeight;
+                    const lineY = viewBox.y + lineYInPlot;
                     if (coordinate.y < lineY - 4) return null;
                   }
 
