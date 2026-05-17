@@ -674,13 +674,13 @@ export default function Dashboard() {
     const max = rawMax;
     if (max === min) return [0, max || 1];
     const range = max - min;
-    const roughStep = range / 4;
+    const roughStep = range / 6;
     const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
     const niceSteps = [1, 2, 2.5, 5, 10];
     const step = niceSteps.map(s => s * magnitude).find(s => s >= roughStep) || roughStep;
     const start = Math.floor(min / step) * step;
     const ticks = [];
-    for (let v = start; ticks.length < 6 && v <= max + step * 0.01; v += step) {
+    for (let v = start; ticks.length < 8 && v <= max + step * 0.01; v += step) {
       ticks.push(Math.round(v));
     }
     return ticks;
