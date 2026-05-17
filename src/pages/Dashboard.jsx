@@ -823,37 +823,22 @@ export default function Dashboard() {
                     <span className="text-slate-500">Cash balance</span>
                   </div>
                 )}
-                {chartView === 'networth' && !hasProjection && (
-                  <div className="flex items-center gap-1.5">
-                    <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5"/></svg>
-                    <span className="text-slate-500">Net worth</span>
-                  </div>
-                )}
-                {chartView === 'networth' && hasProjection && (() => {
-                  const retAge = retirementSettings?.retirement_age ?? 65;
-                  const retirePoint = chartData.find(d => d.isRetirementAge);
-                  const haveVal = retirePoint?.projected ?? 0;
-                  const needVal = retirePoint?.needed ?? 0;
-                  const onTrack = haveVal >= needVal;
-                  const fmtV = v => v >= 1_000_000 ? `$${(v/1_000_000).toFixed(1)}M` : v >= 1_000 ? `$${(v/1_000).toFixed(0)}K` : `$${Math.round(v)}`;
-                  return (
-                    <>
-                      <div className="flex items-center gap-1.5">
-                        <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="8 4"/></svg>
-                        <span className="text-slate-500">You'll have</span>
-                        <span className={`font-bold ${onTrack ? 'text-emerald-600' : 'text-slate-700'}`}>{fmtV(haveVal)} at {retAge}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4"/></svg>
-                        <span className="text-slate-500">You'll need</span>
-                        <span className={`font-bold ${!onTrack ? 'text-red-500' : 'text-slate-700'}`}>{fmtV(needVal)}</span>
-                      </div>
-                      <span className={`text-[11px] ml-auto px-2 py-0.5 rounded-full font-medium ${onTrack ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-                        {onTrack ? 'On track' : 'Shortfall'}
+                {chartView === 'networth' && (
+                  <>
+                    <span className="font-bold text-sm text-slate-800">
+                      {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    {netWorthChange.hasData && (
+                      <span className={`flex items-center gap-0.5 ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                        {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
+                        {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}% from last month
                       </span>
-                    </>
-                  );
-                })()}
+                    )}
+                    <Link to={createPageUrl('NetWorth')} className="ml-auto text-sky-500 hover:text-sky-600 transition-colors whitespace-nowrap">
+                      View details →
+                    </Link>
+                  </>
+                )}
               </div>
             </CardHeader>
             <CardContent className="px-3 pb-3 pt-1">
@@ -1309,6 +1294,40 @@ export default function Dashboard() {
                 )}
               </ResponsiveContainer>
               )}
+              {chartView === 'networth' && (
+                <div className="flex items-center gap-4 text-xs px-1 pt-2 border-t border-slate-100 mt-1">
+                  {hasProjection ? (() => {
+                    const retAge = retirementSettings?.retirement_age ?? 65;
+                    const retirePoint = chartData.find(d => d.isRetirementAge);
+                    const haveVal = retirePoint?.projected ?? 0;
+                    const needVal = retirePoint?.needed ?? 0;
+                    const onTrack = haveVal >= needVal;
+                    const fmtV = v => v >= 1_000_000 ? `$${(v/1_000_000).toFixed(1)}M` : v >= 1_000 ? `$${(v/1_000).toFixed(0)}K` : `$${Math.round(v)}`;
+                    return (
+                      <>
+                        <div className="flex items-center gap-1.5">
+                          <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="8 4"/></svg>
+                          <span className="text-slate-500">You'll have</span>
+                          <span className={`font-bold ${onTrack ? 'text-emerald-600' : 'text-slate-700'}`}>{fmtV(haveVal)} at {retAge}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4"/></svg>
+                          <span className="text-slate-500">You'll need</span>
+                          <span className={`font-bold ${!onTrack ? 'text-red-500' : 'text-slate-700'}`}>{fmtV(needVal)}</span>
+                        </div>
+                        <span className={`ml-auto text-[11px] px-2 py-0.5 rounded-full font-medium ${onTrack ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                          {onTrack ? 'On track' : 'Shortfall'}
+                        </span>
+                      </>
+                    );
+                  })() : (
+                    <div className="flex items-center gap-1.5">
+                      <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5"/></svg>
+                      <span className="text-slate-500">Net worth over time</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -1372,32 +1391,6 @@ export default function Dashboard() {
 
         {/* Right Column - Net Worth, Credit Score, Family, Calendar */}
         <div className="flex flex-col gap-4 flex-1 max-w-[350px]">
-          {/* Net Worth Card */}
-          <Link to={createPageUrl('NetWorth')}>
-            <Card className="shadow-sm border-slate-200 hover:shadow-md hover:border-sky-blue transition-all cursor-pointer group">
-              <CardHeader className="pb-2 pt-3 px-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Net Worth</p>
-                  <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">View details →</span>
-                </div>
-                <CardTitle className="text-3xl font-bold">${netWorth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</CardTitle>
-                {netWorthChange.hasData && (
-                  <div className={`flex items-center text-sm mt-2 ${netWorthChange.change >= 0 ? 'text-soft-green' : 'text-burgundy'}`}>
-                    {netWorthChange.change >= 0 ? (
-                      <ArrowUp className="w-4 h-4 mr-1" />
-                    ) : (
-                      <ArrowUp className="w-4 h-4 mr-1 rotate-180" />
-                    )}
-                    <span>
-                      {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%
-                      {netWorthChange.change >= 0 ? ' Up' : ' Down'} from last month
-                    </span>
-                  </div>
-                )}
-              </CardHeader>
-            </Card>
-          </Link>
-
           {/* Credit Score Card */}
           <CreditScoreCard creditScore={latestCreditScore} />
 
