@@ -945,7 +945,7 @@ export default function Dashboard() {
                       {/* History panel */}
                       <div style={{ flex: '0 0 55%' }}>
                         <ResponsiveContainer width="100%" height={270}>
-                          <AreaChart syncId="nwChart" data={histData} margin={{ top: 10, right: 0, left: 0, bottom: 30 }}>
+                          <AreaChart data={histData} margin={{ top: 10, right: 0, left: 0, bottom: 30 }}>
                             <defs>
                               <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
@@ -1005,7 +1005,7 @@ export default function Dashboard() {
                       {/* Projection panel */}
                       <div style={{ flex: '0 0 45%' }} className="relative">
                         <ResponsiveContainer width="100%" height={270}>
-                          <AreaChart syncId="nwChart" data={projData} margin={{ top: 10, right: 4, left: 0, bottom: 30 }}>
+                          <AreaChart data={projData} margin={{ top: 10, right: 4, left: 0, bottom: 30 }}>
                             <defs>
                               <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
