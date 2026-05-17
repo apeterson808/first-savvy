@@ -860,6 +860,8 @@ export default function Dashboard() {
               {hasProjection ? (() => {
                 const histData = chartData.filter(d => !d.isProjection && !d.isToday);
                 const projData = chartData.filter(d => d.isProjection || d.isToday);
+                const histCursorY = { current: null };
+                const projCursorY = { current: null };
                 const retAge = retirementSettings?.retirement_age ?? 65;
                 const retirePoint = chartData.find(d => d.isRetirementAge);
                 const haveVal = retirePoint?.projected ?? 0;
@@ -896,10 +898,21 @@ export default function Dashboard() {
                   return val;
                 };
 
-                const tooltipContent = ({ active, payload }) => {
+                const makeTooltipContent = (cursorYRef, dataKey, chartMarginTop) => ({ active, payload, coordinate, viewBox }) => {
                   if (!active || !payload?.length) return null;
                   const d = payload[0]?.payload;
                   if (!d) return null;
+
+                  // Only show tooltip when cursor is at or below the line
+                  if (cursorYRef.current != null && coordinate?.y != null && viewBox != null) {
+                    const domainMin = yDomain[0];
+                    const domainMax = yDomain[1];
+                    const plotHeight = viewBox.height;
+                    const dataValue = d[dataKey] ?? 0;
+                    const lineY = plotHeight - ((dataValue - domainMin) / (domainMax - domainMin)) * plotHeight;
+                    if (coordinate.y < lineY - 4) return null;
+                  }
+
                   if (d.isProjection) {
                     const fmt = v => {
                       if (v == null) return '—';
@@ -980,7 +993,7 @@ export default function Dashboard() {
                               offset={20}
                               cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }}
                               wrapperStyle={{ pointerEvents: 'none' }}
-                              content={tooltipContent}
+                              content={makeTooltipContent(histCursorY, 'networth', 10)}
                             />
                             <Area
                               type="monotone"
@@ -1083,7 +1096,7 @@ export default function Dashboard() {
                               offset={20}
                               cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }}
                               wrapperStyle={{ pointerEvents: 'none' }}
-                              content={tooltipContent}
+                              content={makeTooltipContent(projCursorY, 'projected', 10)}
                             />
                             <Area
                               type="monotone"
