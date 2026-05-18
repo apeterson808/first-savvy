@@ -854,9 +854,27 @@ export default function Dashboard() {
                   .filter(d => !d.isToday && (d.isRetirementAge || (d.ageLabel && d.ageLabel % 10 === 0)))
                   .map(d => d.date);
                 const projTickFormatter = (val) => {
-                  if (val.startsWith('Retire ')) return `Retire\n${val.split(' ')[1]}`;
                   if (val.startsWith('Age ')) return val.split(' ')[1];
+                  if (val === 'Today') return '';
                   return val;
+                };
+                const ProjAxisTick = ({ x, y, payload }) => {
+                  const val = payload?.value ?? '';
+                  if (val.startsWith('Retire ')) {
+                    const age = val.split(' ')[1];
+                    return (
+                      <g transform={`translate(${x},${y})`}>
+                        <text x={0} y={0} dy={10} textAnchor="middle" fontSize={11} fill="#64748b" fontWeight={600}>{age}</text>
+                        <text x={0} y={0} dy={22} textAnchor="middle" fontSize={10} fill="#64748b">Retire</text>
+                      </g>
+                    );
+                  }
+                  const label = val.startsWith('Age ') ? val.split(' ')[1] : val === 'Today' ? '' : val;
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text x={0} y={0} dy={12} textAnchor="middle" fontSize={11} fill="#64748b">{label}</text>
+                    </g>
+                  );
                 };
 
                 const makeTooltipContent = (cursorYRef, dataKey, chartMarginTop) => ({ active, payload, coordinate, viewBox }) => {
@@ -973,8 +991,8 @@ export default function Dashboard() {
                       </div>
                       {/* Today divider */}
                       <div className="relative flex flex-col items-center shrink-0" style={{ width: 1, marginBottom: 30, marginTop: 10 }}>
-                        <div className="absolute inset-0" style={{ borderLeft: '2px dashed #cbd5e1' }} />
-                        <div className="absolute bottom-0 translate-y-full pt-1 text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ transform: 'translateX(-50%) translateY(6px)' }}>
+                        <div className="absolute" style={{ top: 0, bottom: 14, borderLeft: '2px dashed #cbd5e1' }} />
+                        <div className="absolute bottom-0 text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ transform: 'translateX(-50%)', bottom: -16 }}>
                           Today
                         </div>
                       </div>
@@ -997,6 +1015,7 @@ export default function Dashboard() {
                               tickLine={false}
                               ticks={projTicks}
                               interval={0}
+                              tick={<ProjAxisTick />}
                               tickFormatter={projTickFormatter}
                             />
                             <YAxis
