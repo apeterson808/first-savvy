@@ -797,32 +797,8 @@ export default function Dashboard() {
                   <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
                 </div>
               </div>
-              {/* Fixed-height legend row — always rendered to prevent height shifts */}
+              {/* Stat row — shown above chart, consistent across all tabs */}
               <div className="flex items-center gap-4 text-xs px-1 pb-1 h-5">
-                {chartView === 'income' && (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded bg-soft-green"></div>
-                      <span className="text-slate-500">Money In</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded bg-orange"></div>
-                      <span className="text-slate-500">Money Out</span>
-                    </div>
-                  </>
-                )}
-                {chartView === 'spending' && (
-                  <div className="flex items-center gap-1.5">
-                    <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="hsl(var(--sky-blue))" strokeWidth="2.5"/></svg>
-                    <span className="text-slate-500">Cumulative spending</span>
-                  </div>
-                )}
-                {chartView === 'balance' && (
-                  <div className="flex items-center gap-1.5">
-                    <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="hsl(var(--sky-blue))" strokeWidth="2.5"/></svg>
-                    <span className="text-slate-500">Cash balance</span>
-                  </div>
-                )}
                 {chartView === 'networth' && (
                   <>
                     <span className="font-bold text-sm text-slate-800">
@@ -1294,40 +1270,67 @@ export default function Dashboard() {
                 )}
               </ResponsiveContainer>
               )}
-              {chartView === 'networth' && (
-                <div className="flex items-center gap-4 text-xs px-1 pt-2 border-t border-slate-100 mt-1">
-                  {hasProjection ? (() => {
-                    const retAge = retirementSettings?.retirement_age ?? 65;
-                    const retirePoint = chartData.find(d => d.isRetirementAge);
-                    const haveVal = retirePoint?.projected ?? 0;
-                    const needVal = retirePoint?.needed ?? 0;
-                    const onTrack = haveVal >= needVal;
-                    const fmtV = v => v >= 1_000_000 ? `$${(v/1_000_000).toFixed(1)}M` : v >= 1_000 ? `$${(v/1_000).toFixed(0)}K` : `$${Math.round(v)}`;
-                    return (
-                      <>
-                        <div className="flex items-center gap-1.5">
-                          <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="8 4"/></svg>
-                          <span className="text-slate-500">You'll have</span>
-                          <span className={`font-bold ${onTrack ? 'text-emerald-600' : 'text-slate-700'}`}>{fmtV(haveVal)} at {retAge}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4"/></svg>
-                          <span className="text-slate-500">You'll need</span>
-                          <span className={`font-bold ${!onTrack ? 'text-red-500' : 'text-slate-700'}`}>{fmtV(needVal)}</span>
-                        </div>
-                        <span className={`ml-auto text-[11px] px-2 py-0.5 rounded-full font-medium ${onTrack ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-                          {onTrack ? 'On track' : 'Shortfall'}
-                        </span>
-                      </>
-                    );
-                  })() : (
+              {/* Legend footer — consistent across all tabs */}
+              <div className="flex items-center gap-4 text-xs px-1 pt-2 border-t border-slate-100 mt-1">
+                {chartView === 'income' && (
+                  <>
                     <div className="flex items-center gap-1.5">
-                      <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5"/></svg>
-                      <span className="text-slate-500">Net worth over time</span>
+                      <div className="w-3 h-3 rounded bg-soft-green"></div>
+                      <span className="text-slate-500">Money In</span>
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-orange"></div>
+                      <span className="text-slate-500">Money Out</span>
+                    </div>
+                  </>
+                )}
+                {chartView === 'spending' && (
+                  <div className="flex items-center gap-1.5">
+                    <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="hsl(var(--sky-blue))" strokeWidth="2.5"/></svg>
+                    <span className="text-slate-500">Cumulative spending</span>
+                  </div>
+                )}
+                {chartView === 'balance' && (
+                  <div className="flex items-center gap-1.5">
+                    <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="hsl(var(--sky-blue))" strokeWidth="2.5"/></svg>
+                    <span className="text-slate-500">Cash balance</span>
+                  </div>
+                )}
+                {chartView === 'networth' && (
+                  <>
+                    {hasProjection ? (() => {
+                      const retAge = retirementSettings?.retirement_age ?? 65;
+                      const retirePoint = chartData.find(d => d.isRetirementAge);
+                      const haveVal = retirePoint?.projected ?? 0;
+                      const needVal = retirePoint?.needed ?? 0;
+                      const onTrack = haveVal >= needVal;
+                      const fmtV = v => v >= 1_000_000 ? `$${(v/1_000_000).toFixed(1)}M` : v >= 1_000 ? `$${(v/1_000).toFixed(0)}K` : `$${Math.round(v)}`;
+                      return (
+                        <>
+                          <div className="flex items-center gap-1.5">
+                            <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="8 4"/></svg>
+                            <span className="text-slate-500">You'll have</span>
+                            <span className={`font-bold ${onTrack ? 'text-emerald-600' : 'text-slate-700'}`}>{fmtV(haveVal)} at {retAge}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4"/></svg>
+                            <span className="text-slate-500">You'll need</span>
+                            <span className={`font-bold ${!onTrack ? 'text-red-500' : 'text-slate-700'}`}>{fmtV(needVal)}</span>
+                          </div>
+                          <span className={`ml-auto text-[11px] px-2 py-0.5 rounded-full font-medium ${onTrack ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                            {onTrack ? 'On track' : 'Shortfall'}
+                          </span>
+                        </>
+                      );
+                    })() : (
+                      <div className="flex items-center gap-1.5">
+                        <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5"/></svg>
+                        <span className="text-slate-500">Net worth over time</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </CardContent>
           </Card>
 
