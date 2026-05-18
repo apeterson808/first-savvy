@@ -10,8 +10,9 @@ import { tasksAPI } from '@/api/tasks';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import {
-  format, startOfWeek, endOfWeek, addDays,
-  eachDayOfInterval, isToday, startOfDay, isBefore
+  format, startOfWeek, endOfWeek,
+  startOfMonth, endOfMonth,
+  eachDayOfInterval, isToday, startOfDay, isBefore, isSameMonth
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -41,22 +42,25 @@ export default function CalendarCard() {
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
 
-  const { thisWeekStart, nextWeekEnd, rangeStart, rangeEnd } = useMemo(() => {
+  const { today, monthLabel, calStart, calEnd, weeks, rangeStart, rangeEnd } = useMemo(() => {
     const today = new Date();
-    const thisWeekStart = startOfWeek(today, { weekStartsOn: 0 });
-    const nextWeekEnd = endOfWeek(addDays(thisWeekStart, 7), { weekStartsOn: 0 });
+    const monthStart = startOfMonth(today);
+    const monthEnd = endOfMonth(today);
+    const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
+    const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+    const allDays = eachDayOfInterval({ start: calStart, end: calEnd });
+    const weeks = [];
+    for (let i = 0; i < allDays.length; i += 7) weeks.push(allDays.slice(i, i + 7));
     return {
-      thisWeekStart,
-      nextWeekEnd,
-      rangeStart: format(thisWeekStart, 'yyyy-MM-dd'),
-      rangeEnd: format(nextWeekEnd, 'yyyy-MM-dd'),
+      today,
+      monthLabel: format(today, 'MMMM yyyy'),
+      calStart,
+      calEnd,
+      weeks,
+      rangeStart: format(calStart, 'yyyy-MM-dd'),
+      rangeEnd: format(calEnd, 'yyyy-MM-dd'),
     };
   }, []);
-
-  const allDays = useMemo(() =>
-    eachDayOfInterval({ start: thisWeekStart, end: nextWeekEnd }),
-    [thisWeekStart, nextWeekEnd]
-  );
 
   const { data: preferences } = useQuery({
     queryKey: ['calendarPreferences', profileId],
@@ -110,13 +114,13 @@ export default function CalendarCard() {
     navigate(createPageUrl('Calendar'), { state: { selectedDate: format(day, 'yyyy-MM-dd') } });
   };
 
-  const week1 = allDays.slice(0, 7);
-  const week2 = allDays.slice(7, 14);
-
   return (
     <Card className="shadow-sm border-slate-200">
-      <CardHeader className="flex flex-row items-center justify-between pb-3 pt-3 px-4">
-        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
+      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-3 px-4">
+        <div>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
+          <p className="text-sm font-semibold text-slate-700 leading-tight">{monthLabel}</p>
+        </div>
         <Button
           variant="link"
           className="text-[10px] p-0 h-auto text-sky-blue font-medium"
@@ -135,47 +139,50 @@ export default function CalendarCard() {
           ))}
         </div>
 
-        {[week1, week2].map((week, wi) => (
-          <div key={wi} className={cn('grid grid-cols-7 gap-px', wi === 0 && 'mb-1')}>
-            {week.map((day) => {
-              const items = getDayItems(day);
-              const todayDay = isToday(day);
-              return (
-                <div
-                  key={day.toISOString()}
-                  onClick={() => handleDayClick(day)}
-                  className={cn(
-                    'relative flex flex-col min-h-[88px] p-1 cursor-pointer border border-slate-100 rounded transition-colors hover:bg-slate-50 overflow-hidden',
-                    todayDay ? 'bg-sky-50 border-sky-200' : 'bg-white'
-                  )}
-                >
-                  <span className={cn(
-                    'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full shrink-0',
-                    todayDay ? 'bg-sky-500 text-white' : 'text-slate-600'
-                  )}>
-                    {format(day, 'd')}
-                  </span>
-                  <div className="flex flex-col gap-px mt-1 w-full">
-                    {items.map((item, i) => (
-                      <div
-                        key={i}
-                        className="rounded px-0.5 py-px"
-                        style={{ backgroundColor: item.color + '22', borderLeft: `2px solid ${item.color}` }}
-                      >
-                        <span
-                          className="block text-[8px] font-medium leading-tight truncate"
-                          style={{ color: item.color }}
+        <div className="flex flex-col gap-px">
+          {weeks.map((week, wi) => (
+            <div key={wi} className="grid grid-cols-7 gap-px">
+              {week.map((day) => {
+                const items = getDayItems(day);
+                const todayDay = isToday(day);
+                const inMonth = isSameMonth(day, today);
+                return (
+                  <div
+                    key={day.toISOString()}
+                    onClick={() => handleDayClick(day)}
+                    className={cn(
+                      'relative flex flex-col min-h-[72px] p-1 cursor-pointer border rounded transition-colors hover:bg-slate-50 overflow-hidden',
+                      todayDay ? 'bg-sky-50 border-sky-200' : inMonth ? 'bg-white border-slate-100' : 'bg-slate-50/50 border-slate-100'
+                    )}
+                  >
+                    <span className={cn(
+                      'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full shrink-0',
+                      todayDay ? 'bg-sky-500 text-white' : inMonth ? 'text-slate-600' : 'text-slate-300'
+                    )}>
+                      {format(day, 'd')}
+                    </span>
+                    <div className="flex flex-col gap-px mt-1 w-full">
+                      {items.map((item, i) => (
+                        <div
+                          key={i}
+                          className="rounded px-0.5 py-px"
+                          style={{ backgroundColor: item.color + '22', borderLeft: `2px solid ${item.color}` }}
                         >
-                          {item.label}
-                        </span>
-                      </div>
-                    ))}
+                          <span
+                            className="block text-[8px] font-medium leading-tight truncate"
+                            style={{ color: item.color }}
+                          >
+                            {item.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
