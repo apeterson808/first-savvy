@@ -837,6 +837,38 @@ export default function Dashboard() {
                   return `${sign}$${abs}`;
                 };
                 const yDomain = [chartYTicks[0], chartYTicks[chartYTicks.length - 1]];
+
+                // Separate Y domains so history chart has its own readable scale
+                const histValues = chartData.filter(d => !d.isProjection && !d.isToday).map(d => d.networth ?? 0);
+                const histMin = Math.min(...histValues);
+                const histMax = Math.max(...histValues);
+                const histPad = Math.max((histMax - histMin) * 0.15, Math.abs(histMax) * 0.05, 500);
+                const histRawMin = histMin - histPad;
+                const histRawMax = histMax + histPad;
+                const histRange = histRawMax - histRawMin;
+                const histTickCount = 5;
+                const histTickStep = histRange > 0 ? Math.pow(10, Math.floor(Math.log10(histRange / histTickCount))) * Math.ceil(histRange / histTickCount / Math.pow(10, Math.floor(Math.log10(histRange / histTickCount)))) : 1000;
+                const niceStep = (() => {
+                  const raw = histRange / (histTickCount - 1);
+                  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+                  const r = raw / mag;
+                  if (r <= 1) return mag;
+                  if (r <= 2) return 2 * mag;
+                  if (r <= 5) return 5 * mag;
+                  return 10 * mag;
+                })();
+                const histDomainMin = Math.floor(histRawMin / niceStep) * niceStep;
+                const histDomainMax = Math.ceil(histRawMax / niceStep) * niceStep;
+                const histYTicks = [];
+                for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
+                const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
+                const histYFmt = v => {
+                  const abs = Math.abs(v);
+                  const sign = v < 0 ? '-' : '';
+                  if (abs >= 1_000_000) return `${sign}$${(abs/1_000_000).toFixed(1)}M`;
+                  if (abs >= 1_000) return `${sign}$${(abs/1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}k`;
+                  return `${sign}$${abs}`;
+                };
                 const histTicks = (() => {
                   const seen = new Set();
                   return histData
@@ -932,14 +964,19 @@ export default function Dashboard() {
                   );
                 };
 
+                // Chart margins must match so plot areas are pixel-aligned vertically
+                const CHART_MARGIN = { top: 10, bottom: 30 };
+                const HIST_LEFT = 42;
+                const PROJ_RIGHT = 42;
+
                 return (
                   <div>
-                    {/* Dual chart */}
-                    <div className="flex" style={{ height: 270 }}>
-                      {/* History panel */}
-                      <div style={{ flex: '0 0 55%' }}>
+                    {/* Dual chart — seamless at Today divider */}
+                    <div className="flex relative" style={{ height: 270 }}>
+                      {/* History panel — left Y axis */}
+                      <div style={{ flex: '0 0 55%', minWidth: 0 }}>
                         <ResponsiveContainer width="100%" height={270}>
-                          <AreaChart data={histData} margin={{ top: 10, right: 0, left: 0, bottom: 30 }}>
+                          <AreaChart data={histData} margin={{ top: CHART_MARGIN.top, right: 0, left: HIST_LEFT, bottom: CHART_MARGIN.bottom }}>
                             <defs>
                               <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
@@ -961,10 +998,12 @@ export default function Dashboard() {
                               }}
                             />
                             <YAxis
-                              width={0}
-                              ticks={chartYTicks}
-                              domain={yDomain}
-                              tickFormatter={() => ''}
+                              orientation="left"
+                              width={HIST_LEFT}
+                              ticks={histYTicks}
+                              domain={histYDomain}
+                              tickFormatter={histYFmt}
+                              tick={{ fontSize: 10, fill: '#94a3b8' }}
                               axisLine={false}
                               tickLine={false}
                               allowDataOverflow={true}
@@ -989,17 +1028,29 @@ export default function Dashboard() {
                           </AreaChart>
                         </ResponsiveContainer>
                       </div>
-                      {/* Today divider */}
-                      <div className="relative shrink-0" style={{ width: 1, marginTop: 10, marginBottom: 30 }}>
-                        <div className="absolute" style={{ top: 0, bottom: 16, borderLeft: '2px dashed #cbd5e1' }} />
-                        <div className="absolute text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ bottom: 2, left: '50%', transform: 'translateX(-50%)' }}>
+                      {/* Today divider — sits between plot areas, top/bottom match chart margins */}
+                      <div className="relative shrink-0 z-10" style={{ width: 0 }}>
+                        <div
+                          className="absolute"
+                          style={{
+                            top: CHART_MARGIN.top,
+                            bottom: CHART_MARGIN.bottom - 14,
+                            left: 0,
+                            borderLeft: '2px dashed #94a3b8',
+                            transform: 'translateX(-1px)',
+                          }}
+                        />
+                        <div
+                          className="absolute text-[10px] font-medium text-slate-400 whitespace-nowrap"
+                          style={{ bottom: CHART_MARGIN.bottom - 28, left: 0, transform: 'translateX(-50%)' }}
+                        >
                           Today
                         </div>
                       </div>
-                      {/* Projection panel */}
-                      <div style={{ flex: '0 0 45%' }} className="relative">
+                      {/* Projection panel — right Y axis */}
+                      <div style={{ flex: '0 0 45%', minWidth: 0 }} className="relative">
                         <ResponsiveContainer width="100%" height={270}>
-                          <AreaChart data={projData} margin={{ top: 10, right: 4, left: 0, bottom: 30 }}>
+                          <AreaChart data={projData} margin={{ top: CHART_MARGIN.top, right: PROJ_RIGHT, left: 0, bottom: CHART_MARGIN.bottom }}>
                             <defs>
                               <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
@@ -1020,7 +1071,7 @@ export default function Dashboard() {
                             />
                             <YAxis
                               tick={{ fontSize: 10, fill: '#94a3b8' }}
-                              width={38}
+                              width={PROJ_RIGHT}
                               ticks={chartYTicks}
                               domain={yDomain}
                               tickFormatter={yFmt}
