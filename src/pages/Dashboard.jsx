@@ -990,9 +990,9 @@ export default function Dashboard() {
                         </ResponsiveContainer>
                       </div>
                       {/* Today divider */}
-                      <div className="relative flex flex-col items-center shrink-0" style={{ width: 1, marginBottom: 30, marginTop: 10 }}>
-                        <div className="absolute" style={{ top: 0, bottom: 14, borderLeft: '2px dashed #cbd5e1' }} />
-                        <div className="absolute bottom-0 text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ transform: 'translateX(-50%)', bottom: -16 }}>
+                      <div className="relative shrink-0" style={{ width: 1, marginTop: 10, marginBottom: 30 }}>
+                        <div className="absolute" style={{ top: 0, bottom: 12, borderLeft: '2px dashed #cbd5e1' }} />
+                        <div className="absolute text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ bottom: -18, left: '50%', transform: 'translateX(-50%)' }}>
                           Today
                         </div>
                       </div>
