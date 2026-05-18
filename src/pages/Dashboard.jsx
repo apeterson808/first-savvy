@@ -769,10 +769,10 @@ export default function Dashboard() {
   // Scenario 3: Logged-in user is viewing their own profile (Andrew views his own data)
   // Show regular Dashboard
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex flex-col lg:flex-row gap-4">
+    <div className="p-2 md:p-3">
+      <div className="flex flex-col lg:flex-row gap-3">
         {/* Left Column - Chart & Transactions */}
-        <div className="flex-[2] space-y-4">
+        <div className="flex-[2] space-y-3">
           {/* Main Chart Card */}
           <Card className="shadow-sm border-slate-200">
             <CardHeader className="pb-1 pt-3 px-3">
@@ -1359,7 +1359,7 @@ export default function Dashboard() {
   </div>
 
   {/* Two-column section below chart */}
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
     {/* Recent Transactions */}
     <RecentTransactionsCard />
 
@@ -1412,7 +1412,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right Column - Net Worth, Credit Score, Family, Calendar */}
-        <div className="flex flex-col gap-4 flex-1 max-w-[350px]">
+        <div className="flex flex-col gap-3 w-full lg:w-1/3 lg:max-w-none">
           {/* Credit Score Card */}
           <CreditScoreCard creditScore={latestCreditScore} />
 
