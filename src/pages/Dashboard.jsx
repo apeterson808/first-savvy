@@ -817,7 +817,7 @@ export default function Dashboard() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="px-3 pb-3 pt-1">
+            <CardContent className="px-3 pb-3 pt-1" style={{ height: 330 }}>
               {hasProjection ? (() => {
                 const histData = chartData.filter(d => !d.isProjection && !d.isToday);
                 const projData = chartData.filter(d => d.isProjection || d.isToday);
@@ -991,8 +991,8 @@ export default function Dashboard() {
                       </div>
                       {/* Today divider */}
                       <div className="relative shrink-0" style={{ width: 1, marginTop: 10, marginBottom: 30 }}>
-                        <div className="absolute" style={{ top: 0, bottom: 12, borderLeft: '2px dashed #cbd5e1' }} />
-                        <div className="absolute text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ bottom: -18, left: '50%', transform: 'translateX(-50%)' }}>
+                        <div className="absolute" style={{ top: 0, bottom: 16, borderLeft: '2px dashed #cbd5e1' }} />
+                        <div className="absolute text-[10px] font-medium text-slate-500 whitespace-nowrap" style={{ bottom: 2, left: '50%', transform: 'translateX(-50%)' }}>
                           Today
                         </div>
                       </div>
@@ -1290,7 +1290,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
               )}
               {/* Legend footer — consistent across all tabs */}
-              <div className="flex items-center gap-4 text-xs px-1 pt-2 border-t border-slate-100 mt-1">
+              <div className="flex items-center gap-4 text-xs px-1 border-t border-slate-100 mt-1" style={{ height: 28 }}>
                 {chartView === 'income' && (
                   <>
                     <div className="flex items-center gap-1.5">
