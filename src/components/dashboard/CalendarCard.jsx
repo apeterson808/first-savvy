@@ -92,18 +92,18 @@ export default function CalendarCard() {
     return calendarPreferencesAPI.assignColorsToChildren(childProfiles, {});
   }, [preferences?.child_colors, childProfiles]);
 
-  const getDayDots = useCallback((day) => {
+  const getDayItems = useCallback((day) => {
     const dateStr = format(day, 'yyyy-MM-dd');
-    const dots = [];
+    const items = [];
     calendarEvents
       .filter(e => e.event_date === dateStr)
       .slice(0, 3)
-      .forEach(e => dots.push(e.color || '#10b981'));
+      .forEach(e => items.push({ label: e.title || 'Event', color: e.color || '#10b981' }));
     tasks
       .filter(t => taskAppearsOnDay(t, day))
-      .slice(0, Math.max(0, 5 - dots.length))
-      .forEach(t => dots.push(childColors[t.assigned_to_child_id] || '#3b82f6'));
-    return dots.slice(0, 5);
+      .slice(0, Math.max(0, 3 - items.length))
+      .forEach(t => items.push({ label: t.title || 'Task', color: childColors[t.assigned_to_child_id] || '#3b82f6' }));
+    return items.slice(0, 3);
   }, [calendarEvents, tasks, childColors]);
 
   const handleDayClick = (day) => {
@@ -138,34 +138,39 @@ export default function CalendarCard() {
         {[week1, week2].map((week, wi) => (
           <div key={wi} className={cn('grid grid-cols-7 gap-px', wi === 0 && 'mb-1')}>
             {week.map((day) => {
-              const dots = getDayDots(day);
+              const items = getDayItems(day);
               const todayDay = isToday(day);
               return (
                 <div
                   key={day.toISOString()}
                   onClick={() => handleDayClick(day)}
                   className={cn(
-                    'relative flex flex-col min-h-[64px] p-1 cursor-pointer border border-slate-100 rounded transition-colors hover:bg-slate-50',
+                    'relative flex flex-col min-h-[88px] p-1 cursor-pointer border border-slate-100 rounded transition-colors hover:bg-slate-50 overflow-hidden',
                     todayDay ? 'bg-sky-50 border-sky-200' : 'bg-white'
                   )}
                 >
                   <span className={cn(
-                    'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full',
+                    'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full shrink-0',
                     todayDay ? 'bg-sky-500 text-white' : 'text-slate-600'
                   )}>
                     {format(day, 'd')}
                   </span>
-                  {dots.length > 0 && (
-                    <div className="flex flex-wrap gap-0.5 mt-1.5 px-0.5">
-                      {dots.map((color, i) => (
-                        <div
-                          key={i}
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{ backgroundColor: color }}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-px mt-1 w-full">
+                    {items.map((item, i) => (
+                      <div
+                        key={i}
+                        className="rounded px-0.5 py-px"
+                        style={{ backgroundColor: item.color + '22', borderLeft: `2px solid ${item.color}` }}
+                      >
+                        <span
+                          className="block text-[8px] font-medium leading-tight truncate"
+                          style={{ color: item.color }}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               );
             })}
