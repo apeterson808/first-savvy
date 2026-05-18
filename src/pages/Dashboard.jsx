@@ -836,21 +836,23 @@ export default function Dashboard() {
                   if (abs >= 1_000) return `${sign}$${(abs/1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}k`;
                   return `${sign}$${abs}`;
                 };
-                const yDomain = [chartYTicks[0], chartYTicks[chartYTicks.length - 1]];
+                // Proj domain uses the full retirement projection scale
+                const projMax = chartYTicks[chartYTicks.length - 1];
+                const projMaxNatural = projMax;
 
-                // Separate Y domains so history chart has its own readable scale
+                // History chart gets its own tight scale around actual historical values
                 const histValues = chartData.filter(d => !d.isProjection && !d.isToday).map(d => d.networth ?? 0);
+                const todayValue = chartData.find(d => d.isToday)?.networth ?? (histValues[histValues.length - 1] ?? 0);
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histPad = Math.max((histMax - histMin) * 0.15, Math.abs(histMax) * 0.05, 500);
                 const histRawMin = histMin - histPad;
                 const histRawMax = histMax + histPad;
                 const histRange = histRawMax - histRawMin;
-                const histTickCount = 5;
-                const histTickStep = histRange > 0 ? Math.pow(10, Math.floor(Math.log10(histRange / histTickCount))) * Math.ceil(histRange / histTickCount / Math.pow(10, Math.floor(Math.log10(histRange / histTickCount)))) : 1000;
                 const niceStep = (() => {
-                  const raw = histRange / (histTickCount - 1);
-                  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+                  const tickCount = 5;
+                  const raw = histRange / (tickCount - 1);
+                  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
                   const r = raw / mag;
                   if (r <= 1) return mag;
                   if (r <= 2) return 2 * mag;
@@ -869,6 +871,23 @@ export default function Dashboard() {
                   if (abs >= 1_000) return `${sign}$${(abs/1_000).toFixed(abs % 1_000 === 0 ? 0 : 1)}k`;
                   return `${sign}$${abs}`;
                 };
+
+                // Align proj domain so todayValue lands at the same fractional height as in hist domain.
+                // histFraction = (todayValue - histDomainMin) / (histDomainMax - histDomainMin)
+                // We keep projMax fixed and solve: projMin = todayValue - histFraction * (projMax - projMin)
+                // => projMin * (1 - histFraction) = todayValue - histFraction * projMax
+                // => projMin = (todayValue - histFraction * projMax) / (1 - histFraction)
+                const histFraction = (histYDomain[1] - histYDomain[0]) > 0
+                  ? (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])
+                  : 0.5;
+                const projMin = histFraction < 1
+                  ? (todayValue - histFraction * projMaxNatural) / (1 - histFraction)
+                  : todayValue - projMaxNatural * 0.05;
+                const yDomain = [projMin, projMaxNatural];
+                // Rebuild proj ticks spanning the new domain
+                const projYTickCount = chartYTicks.length;
+                const projYStep = (projMaxNatural - projMin) / (projYTickCount - 1);
+                const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep);
                 const histTicks = (() => {
                   const seen = new Set();
                   return histData
@@ -1072,7 +1091,7 @@ export default function Dashboard() {
                             <YAxis
                               tick={{ fontSize: 10, fill: '#94a3b8' }}
                               width={PROJ_RIGHT}
-                              ticks={chartYTicks}
+                              ticks={projYTicks}
                               domain={yDomain}
                               tickFormatter={yFmt}
                               axisLine={false}
