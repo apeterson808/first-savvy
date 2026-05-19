@@ -846,9 +846,11 @@ export default function Dashboard() {
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
-                const histPadBottom = Math.max(histRange * 0.08, Math.abs(histMin) * 0.05, 200);
-                // Large top padding so todayValue lands ~1/3 up the chart
-                const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
+                const histPadBottom = Math.max(histRange * 0.1, Math.abs(histMin) * 0.05, 200);
+                // Place todayValue at ~1/3 up from bottom: top needs to be 2× the space below todayValue
+                const rawBottom = histMin - histPadBottom;
+                const spaceBelow = todayValue - rawBottom;
+                const histPadTop = Math.max(spaceBelow * 2 - (histMax - todayValue), histRange * 0.1, 200);
                 const histRawMin = histMin - histPadBottom;
                 const histRawMax = histMax + histPadTop;
                 const histTotalRange = histRawMax - histRawMin;
