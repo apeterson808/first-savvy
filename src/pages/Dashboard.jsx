@@ -1040,21 +1040,21 @@ export default function Dashboard() {
                 };
 
                 // Build merged dataset with a numeric _xi index so Today always lands at exactly 50%.
-                // We assign SLOTS slots to each side (hist and proj), padding with nulls if needed.
+                // Each side gets a fixed 100-unit range so they are visually equal regardless of point count.
                 const rawHist = chartData.filter(d => !d.isProjection && !d.isToday);
                 const rawProj = chartData.filter(d => d.isProjection);
-                const SLOTS = Math.max(rawHist.length, rawProj.length, 10);
-                const TODAY_XI = SLOTS; // today at center; hist occupies [0, SLOTS-1], proj occupies [SLOTS+1, SLOTS*2]
+                const SLOTS = 100;
+                const TODAY_XI = SLOTS; // hist: [0..99], today: 100, proj: [101..200]
 
-                // Map hist points into slots [0 .. SLOTS-1] evenly
+                // Spread hist points evenly across [0 .. SLOTS-1]
                 const histSlotted = rawHist.map((d, i) => ({
                   ...d,
-                  _xi: Math.round(i * (SLOTS - 1) / Math.max(rawHist.length - 1, 1)),
+                  _xi: rawHist.length === 1 ? 0 : Math.round(i * (SLOTS - 1) / (rawHist.length - 1)),
                 }));
-                // Map proj points into slots [SLOTS+1 .. SLOTS*2] evenly
+                // Spread proj points evenly across [SLOTS+1 .. SLOTS*2]
                 const projSlotted = rawProj.map((d, i) => ({
                   ...d,
-                  _xi: TODAY_XI + 1 + Math.round(i * (SLOTS - 1) / Math.max(rawProj.length - 1, 1)),
+                  _xi: TODAY_XI + 1 + (rawProj.length === 1 ? 0 : Math.round(i * (SLOTS - 1) / (rawProj.length - 1))),
                 }));
                 const todayMerged = todayPoint
                   ? [{ ...todayPoint, projected: todayPoint.networth, needed: null, _xi: TODAY_XI }]
