@@ -415,54 +415,99 @@ export default function Contacts() {
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                  {householdMembers.map((member) => {
-                    const initials = member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-                    return (
-                      <div
-                        key={member.id}
-                        className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white"
-                        onClick={() => navigate(`/Contacts/${member.id}`)}
-                      >
-                        <div className="w-12 h-12 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm">
-                          {initials}
-                        </div>
-                        <p className="font-medium text-sm truncate w-full">{member.name}</p>
-                        {member.group_name && (
-                          <span className="px-2 py-0.5 text-xs rounded-full bg-teal-50 text-teal-700">
-                            {member.group_name}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {childProfiles.map((child) => {
-                    const pending = pendingCounts[child.id] || 0;
+                <>
+                  {/* Mobile: compact horizontal scroll */}
+                  <div className="flex sm:hidden gap-3 overflow-x-auto pb-1 -mx-1 px-1">
+                    {householdMembers.map((member) => {
+                      const initials = member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                      return (
+                        <button
+                          key={member.id}
+                          className="flex flex-col items-center gap-1 min-w-[56px] cursor-pointer"
+                          onClick={() => navigate(`/Contacts/${member.id}`)}
+                        >
+                          <div className="w-11 h-11 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                            {initials}
+                          </div>
+                          <p className="text-xs font-medium text-slate-700 w-14 truncate text-center leading-tight">
+                            {member.name.split(' ')[0]}
+                          </p>
+                        </button>
+                      );
+                    })}
+                    {childProfiles.map((child) => {
+                      const pending = pendingCounts[child.id] || 0;
+                      return (
+                        <button
+                          key={child.id}
+                          className="flex flex-col items-center gap-1 min-w-[56px] cursor-pointer"
+                          onClick={() => navigate(`/Contacts/family/${child.id}`)}
+                        >
+                          <div className="relative flex-shrink-0">
+                            <ChildAvatar child={child} size="default" />
+                            {pending > 0 && (
+                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                                {pending}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-medium text-slate-700 w-14 truncate text-center leading-tight">
+                            {(child.display_name || child.child_name).split(' ')[0]}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                    return (
-                      <div
-                        key={child.id}
-                        className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white relative"
-                        onClick={() => navigate(`/Contacts/family/${child.id}`)}
-                      >
-                        <div className="relative">
-                          <ChildAvatar child={child} size="default" />
-                          {pending > 0 && (
-                            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                              {pending}
+                  {/* Desktop: grid */}
+                  <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                    {householdMembers.map((member) => {
+                      const initials = member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                      return (
+                        <div
+                          key={member.id}
+                          className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white"
+                          onClick={() => navigate(`/Contacts/${member.id}`)}
+                        >
+                          <div className="w-12 h-12 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm">
+                            {initials}
+                          </div>
+                          <p className="font-medium text-sm truncate w-full">{member.name}</p>
+                          {member.group_name && (
+                            <span className="px-2 py-0.5 text-xs rounded-full bg-teal-50 text-teal-700">
+                              {member.group_name}
                             </span>
                           )}
                         </div>
-                        <p className="font-medium text-sm truncate w-full">{child.display_name || child.child_name}</p>
-                        {!child.is_active && (
-                          <span className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-500">
-                            Inactive
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                    {childProfiles.map((child) => {
+                      const pending = pendingCounts[child.id] || 0;
+                      return (
+                        <div
+                          key={child.id}
+                          className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white relative"
+                          onClick={() => navigate(`/Contacts/family/${child.id}`)}
+                        >
+                          <div className="relative">
+                            <ChildAvatar child={child} size="default" />
+                            {pending > 0 && (
+                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                                {pending}
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-medium text-sm truncate w-full">{child.display_name || child.child_name}</p>
+                          {!child.is_active && (
+                            <span className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-500">
+                              Inactive
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </CardContent>
           </CollapsibleContent>
