@@ -845,13 +845,16 @@ export default function Dashboard() {
                 const todayValue = chartData.find(d => d.isToday)?.networth ?? (histValues[histValues.length - 1] ?? 0);
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
-                const histPad = Math.max((histMax - histMin) * 0.08, Math.abs(histMax) * 0.03, 200);
-                const histRawMin = histMin - histPad;
-                const histRawMax = histMax + histPad;
-                const histRange = histRawMax - histRawMin;
+                const histRange = histMax - histMin;
+                const histPadBottom = Math.max(histRange * 0.08, Math.abs(histMin) * 0.05, 200);
+                // Extra top padding so todayValue lands around 55–60% up the chart, not near the top
+                const histPadTop = Math.max(histRange * 0.6, Math.abs(histMax) * 0.5, 2000);
+                const histRawMin = histMin - histPadBottom;
+                const histRawMax = histMax + histPadTop;
+                const histTotalRange = histRawMax - histRawMin;
                 const niceStep = (() => {
                   const tickCount = 5;
-                  const raw = histRange / (tickCount - 1);
+                  const raw = histTotalRange / (tickCount - 1);
                   const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
                   const r = raw / mag;
                   if (r <= 1) return mag;
