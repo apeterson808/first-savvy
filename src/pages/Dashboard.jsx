@@ -1039,50 +1039,82 @@ export default function Dashboard() {
                   );
                 };
 
-                // Merged dataset: historical points have networth, projection points have projected/needed.
-                // The Today point has all three so both lines connect seamlessly at the same x position.
-                const mergedData = [
-                  ...chartData.filter(d => !d.isProjection && !d.isToday),
-                  ...(todayPoint ? [{ ...todayPoint, projected: todayPoint.networth, needed: null }] : []),
-                  ...chartData.filter(d => d.isProjection),
-                ];
+                // Build merged dataset with a numeric _xi index so Today always lands at exactly 50%.
+                // We assign SLOTS slots to each side (hist and proj), padding with nulls if needed.
+                const rawHist = chartData.filter(d => !d.isProjection && !d.isToday);
+                const rawProj = chartData.filter(d => d.isProjection);
+                const SLOTS = Math.max(rawHist.length, rawProj.length, 10);
+                const TODAY_XI = SLOTS; // today at center; hist occupies [0, SLOTS-1], proj occupies [SLOTS+1, SLOTS*2]
 
-                // All x-axis ticks: hist months + Today label + proj milestones
-                const allTicks = [
-                  ...histTicks,
-                  ...(todayPoint ? ['Today'] : []),
-                  ...projTicks,
-                ];
+                // Map hist points into slots [0 .. SLOTS-1] evenly
+                const histSlotted = rawHist.map((d, i) => ({
+                  ...d,
+                  _xi: Math.round(i * (SLOTS - 1) / Math.max(rawHist.length - 1, 1)),
+                }));
+                // Map proj points into slots [SLOTS+1 .. SLOTS*2] evenly
+                const projSlotted = rawProj.map((d, i) => ({
+                  ...d,
+                  _xi: TODAY_XI + 1 + Math.round(i * (SLOTS - 1) / Math.max(rawProj.length - 1, 1)),
+                }));
+                const todayMerged = todayPoint
+                  ? [{ ...todayPoint, projected: todayPoint.networth, needed: null, _xi: TODAY_XI }]
+                  : [];
+
+                const mergedData = [...histSlotted, ...todayMerged, ...projSlotted];
+
+                // Numeric x ticks for hist months, Today, and proj milestones
+                const histTickXi = histTicks.map(date => {
+                  const pt = histSlotted.find(d => d.date === date);
+                  return pt?._xi ?? null;
+                }).filter(v => v != null);
+                const projTickXi = projTicks.map(date => {
+                  const pt = projSlotted.find(d => d.date === date);
+                  return pt?._xi ?? null;
+                }).filter(v => v != null);
+                const allTicks = [...histTickXi, TODAY_XI, ...projTickXi];
+
+                // Lookup maps for tick labels
+                const xiToHist = Object.fromEntries(histSlotted.map(d => [d._xi, d]));
+                const xiToProj = Object.fromEntries(projSlotted.map(d => [d._xi, d]));
 
                 const UnifiedAxisTick = ({ x, y, payload }) => {
-                  const val = payload?.value ?? '';
-                  if (val === 'Today') return null; // handled by ReferenceLine label
-                  if (val.startsWith('Retire ')) {
-                    const age = val.split(' ')[1];
+                  const xi = payload?.value;
+                  if (xi === TODAY_XI) {
                     return (
                       <g transform={`translate(${x},${y})`}>
-                        <text x={0} y={0} dy={10} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b" fontWeight={600}>{age}</text>
-                        <text x={0} y={0} dy={22} textAnchor="middle" fontSize={isMobile ? 9 : 10} fill="#64748b">Retire</text>
+                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b" fontWeight={600}>Today</text>
                       </g>
                     );
                   }
-                  // Age label (non-retire milestone)
-                  if (val.startsWith('Age ')) {
-                    const label = val.split(' ')[1];
+                  const histPt = xiToHist[xi];
+                  if (histPt) {
+                    const label = histPt.fullDate ? format(histPt.fullDate, 'MMM') : histPt.date;
                     return (
                       <g transform={`translate(${x},${y})`}>
                         <text x={0} y={0} dy={12} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b">{label}</text>
                       </g>
                     );
                   }
-                  // Historical month tick
-                  const d = mergedData.find(p => p.date === val);
-                  const label = d?.fullDate ? format(d.fullDate, 'MMM') : val;
-                  return (
-                    <g transform={`translate(${x},${y})`}>
-                      <text x={0} y={0} dy={12} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b">{label}</text>
-                    </g>
-                  );
+                  const projPt = xiToProj[xi];
+                  if (projPt) {
+                    const val = projPt.date ?? '';
+                    if (val.startsWith('Retire ')) {
+                      const age = val.split(' ')[1];
+                      return (
+                        <g transform={`translate(${x},${y})`}>
+                          <text x={0} y={0} dy={10} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b" fontWeight={600}>{age}</text>
+                          <text x={0} y={0} dy={22} textAnchor="middle" fontSize={isMobile ? 9 : 10} fill="#64748b">Retire</text>
+                        </g>
+                      );
+                    }
+                    const label = val.startsWith('Age ') ? val.split(' ')[1] : val;
+                    return (
+                      <g transform={`translate(${x},${y})`}>
+                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={isMobile ? 10 : 11} fill="#64748b">{label}</text>
+                      </g>
+                    );
+                  }
+                  return null;
                 };
 
                 const UnifiedTooltip = ({ active, payload }) => {
@@ -1143,13 +1175,13 @@ export default function Dashboard() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                         <XAxis
-                          dataKey="date"
+                          dataKey="_xi"
+                          type="number"
+                          domain={[0, SLOTS * 2]}
                           axisLine={false}
                           tickLine={false}
                           ticks={allTicks}
                           interval={0}
-                          scale="point"
-                          padding={{ left: 0, right: 0 }}
                           tick={<UnifiedAxisTick />}
                           height={isMobile ? 28 : 34}
                         />
@@ -1189,11 +1221,10 @@ export default function Dashboard() {
                         {/* Today reference line */}
                         <ReferenceLine
                           yAxisId="hist"
-                          x="Today"
+                          x={TODAY_XI}
                           stroke="#94a3b8"
                           strokeWidth={1.5}
                           strokeDasharray="4 3"
-                          label={{ value: 'Today', position: 'insideBottomRight', fontSize: isMobile ? 9 : 10, fill: '#64748b', fontWeight: 600, dy: -4 }}
                         />
                         {/* Historical net worth area */}
                         <Area
@@ -1242,11 +1273,11 @@ export default function Dashboard() {
                           const xAxis = xAxisMap && Object.values(xAxisMap)[0];
                           const yAxis = yAxisMap && Object.values(yAxisMap).find(a => a.orientation === 'right');
                           if (!xAxis?.scale || !yAxis?.scale) return null;
-                          const bw = xAxis.scale.bandwidth ? xAxis.scale.bandwidth() / 2 : 0;
-                          const retLabel = `Retire ${retAge}`;
-                          const xPos = xAxis.scale(retLabel);
+                          const retPt = projSlotted.find(d => d.isRetirementAge);
+                          if (!retPt) return null;
+                          const xPos = xAxis.scale(retPt._xi);
                           if (xPos == null) return null;
-                          const cx = xPos + bw;
+                          const cx = xPos;
                           const btnR = isMobile ? 12 : 14;
                           const graphY = haveVal != null ? yAxis.scale(haveVal) : 50;
                           const btnCy = graphY - btnR - 28;
