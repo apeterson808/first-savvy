@@ -937,10 +937,17 @@ export default function Dashboard() {
                   );
                 };
 
-                const HistTooltip = ({ active, payload }) => {
+                const HistTooltip = ({ active, payload, coordinate, viewBox }) => {
                   if (!active || !payload?.length) return null;
                   const d = payload[0]?.payload;
                   if (!d || d.isToday) return null;
+                  // Suppress tooltip when cursor is above the line
+                  if (coordinate && viewBox) {
+                    const nwVal = d.networth ?? 0;
+                    const [domMin, domMax] = histYDomain;
+                    const lineY = viewBox.y + viewBox.height * (1 - (nwVal - domMin) / (domMax - domMin));
+                    if (coordinate.y < lineY) return null;
+                  }
                   const dateLabel = d.fullDate ? format(d.fullDate, 'MMM d, yyyy') : d.date;
                   const nw = d.networth ?? 0;
                   return (
@@ -953,10 +960,17 @@ export default function Dashboard() {
                   );
                 };
 
-                const ProjTooltip = ({ active, payload }) => {
+                const ProjTooltip = ({ active, payload, coordinate, viewBox }) => {
                   if (!active || !payload?.length) return null;
                   const d = payload[0]?.payload;
                   if (!d || d.isToday) return null;
+                  // Suppress tooltip when cursor is above the line
+                  if (coordinate && viewBox) {
+                    const projVal = d.projected ?? d.needed ?? 0;
+                    const [domMin, domMax] = yDomain;
+                    const lineY = viewBox.y + viewBox.height * (1 - (projVal - domMin) / (domMax - domMin));
+                    if (coordinate.y < lineY) return null;
+                  }
                   const fmt = v => {
                     if (v == null) return '—';
                     const abs = Math.abs(v);
