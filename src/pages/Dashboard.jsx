@@ -914,7 +914,7 @@ export default function Dashboard() {
                 // the plot areas are vertically identical — so todayValue at the same Y-fraction
                 // on both Y domains lands at the exact same pixel row.
                 const MT = 10;   // top margin (px)
-                const MB = 30;   // bottom margin (px)
+                const MB = 15;   // bottom margin (px)
                 const HIST_LEFT = 36;
                 const PROJ_RIGHT = 36;
 
