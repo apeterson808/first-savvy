@@ -28,6 +28,7 @@ import { getRetirementSettings } from '@/api/retirementSettings';
 import { getUserChartOfAccounts, getDisplayName } from '@/api/chartOfAccounts';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { convertCadence } from '@/utils/cadenceUtils';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 function lightenColor(hex, percent = 80) {
   const num = parseInt(hex.replace('#', ''), 16);
@@ -50,6 +51,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { activeProfile, viewingChildProfile } = useProfile();
+  const isMobile = useIsMobile();
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [chartView, setChartView] = useState('networth');
   const [timeRange, setTimeRange] = useState('ytd');
@@ -776,29 +778,43 @@ export default function Dashboard() {
           {/* Main Chart Card */}
           <Card className="shadow-sm border-slate-200">
             <CardHeader className="pb-1 pt-3 px-3">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <Tabs value={chartView} onValueChange={setChartView}>
-                  <TabsList className="h-8">
-                    <TabsTrigger value="networth" className="text-xs px-3">Net Worth</TabsTrigger>
-                    <TabsTrigger value="spending" className="text-xs px-3">Spending</TabsTrigger>
-                    <TabsTrigger value="income" className="text-xs px-3">Money In/Out</TabsTrigger>
-                    <TabsTrigger value="balance" className="text-xs px-3">Cash Balance</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-
-                <div className="flex items-center gap-2">
-                  <div style={{ width: '11rem' }} className={chartView !== 'networth' ? '' : 'invisible pointer-events-none'}>
-                    <AccountDropdown
-                      value={selectedAccount}
-                      onValueChange={setSelectedAccount}
-                      triggerClassName="w-44 h-8 text-xs hover:bg-slate-50"
-                    />
-                  </div>
+              {isMobile ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Tabs value={chartView} onValueChange={setChartView} className="flex-1 min-w-0">
+                    <TabsList className="h-7 w-full">
+                      <TabsTrigger value="networth" className="text-[11px] px-1.5 flex-1">Net Worth</TabsTrigger>
+                      <TabsTrigger value="spending" className="text-[11px] px-1.5 flex-1">Spending</TabsTrigger>
+                      <TabsTrigger value="income" className="text-[11px] px-1.5 flex-1">In/Out</TabsTrigger>
+                      <TabsTrigger value="balance" className="text-[11px] px-1.5 flex-1">Balance</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                   <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  <Tabs value={chartView} onValueChange={setChartView}>
+                    <TabsList className="h-8">
+                      <TabsTrigger value="networth" className="text-xs px-3">Net Worth</TabsTrigger>
+                      <TabsTrigger value="spending" className="text-xs px-3">Spending</TabsTrigger>
+                      <TabsTrigger value="income" className="text-xs px-3">Money In/Out</TabsTrigger>
+                      <TabsTrigger value="balance" className="text-xs px-3">Cash Balance</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+
+                  <div className="flex items-center gap-2">
+                    <div style={{ width: '11rem' }} className={chartView !== 'networth' ? '' : 'invisible pointer-events-none'}>
+                      <AccountDropdown
+                        value={selectedAccount}
+                        onValueChange={setSelectedAccount}
+                        triggerClassName="w-44 h-8 text-xs hover:bg-slate-50"
+                      />
+                    </div>
+                    <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
+                  </div>
+                </div>
+              )}
               {/* Stat row — shown above chart, consistent across all tabs */}
-              <div className="flex items-center gap-4 text-xs px-1 pb-1 h-5">
+              <div className="flex items-center gap-2 text-xs px-1 pb-1 h-5">
                 {chartView === 'networth' && (
                   <>
                     <span className="font-bold text-sm text-slate-800">
@@ -807,17 +823,17 @@ export default function Dashboard() {
                     {netWorthChange.hasData && (
                       <span className={`flex items-center gap-0.5 ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
                         {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
-                        {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}% from last month
+                        {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
                       </span>
                     )}
                     <Link to={createPageUrl('NetWorth')} className="ml-auto text-sky-500 hover:text-sky-600 transition-colors whitespace-nowrap">
-                      View details →
+                      {isMobile ? 'Details →' : 'View details →'}
                     </Link>
                   </>
                 )}
               </div>
             </CardHeader>
-            <CardContent className="px-3 pb-3 pt-1" style={{ height: 330 }}>
+            <CardContent className="px-3 pb-3 pt-1" style={{ height: isMobile ? 285 : 330 }}>
               {hasProjection ? (() => {
                 // histData includes the Today bridge point so the line visually ends exactly at todayValue
                 const todayPoint = chartData.find(d => d.isToday);
@@ -913,10 +929,11 @@ export default function Dashboard() {
                 // Because both divs are the same pixel height with the same top/bottom margins,
                 // the plot areas are vertically identical — so todayValue at the same Y-fraction
                 // on both Y domains lands at the exact same pixel row.
-                const MT = 10;   // top margin (px)
-                const MB = 15;   // bottom margin (px)
-                const HIST_LEFT = 36;
-                const PROJ_RIGHT = 36;
+                const MT = 10;
+                const MB = isMobile ? 10 : 15;
+                const HIST_LEFT = isMobile ? 30 : 36;
+                const PROJ_RIGHT = isMobile ? 30 : 36;
+                const CHART_H = isMobile ? 225 : 270;
 
                 const ProjAxisTick = ({ x, y, payload }) => {
                   const val = payload?.value ?? '';
@@ -999,10 +1016,10 @@ export default function Dashboard() {
 
                 return (
                   <div>
-                    <div className="flex relative" style={{ height: 270 }}>
+                    <div className="flex relative" style={{ height: CHART_H }}>
                       {/* History panel */}
                       <div style={{ flex: '0 0 55%', minWidth: 0 }}>
-                        <ResponsiveContainer width="100%" height={270}>
+                        <ResponsiveContainer width="100%" height={CHART_H}>
                           <AreaChart data={histData} margin={{ top: MT, right: 0, left: HIST_LEFT, bottom: MB }}>
                             <defs>
                               <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1075,7 +1092,7 @@ export default function Dashboard() {
 
                       {/* Projection panel */}
                       <div style={{ flex: '0 0 45%', minWidth: 0 }}>
-                        <ResponsiveContainer width="100%" height={270}>
+                        <ResponsiveContainer width="100%" height={CHART_H}>
                           <AreaChart data={projData} margin={{ top: MT, right: PROJ_RIGHT, left: 0, bottom: MB }}>
                             <defs>
                               <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1169,7 +1186,7 @@ export default function Dashboard() {
                   </div>
                 );
               })() : (
-              <ResponsiveContainer width="100%" height={270}>
+              <ResponsiveContainer width="100%" height={isMobile ? 225 : 270}>
                 {chartView === 'income' ? (
                   <BarChart data={chartData} margin={{ top: 10, right: 10, left: 30, bottom: 5 }} barGap={0} barCategoryGap="60%">
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -1348,9 +1365,9 @@ export default function Dashboard() {
               </ResponsiveContainer>
               )}
               {/* Legend footer — consistent across all tabs */}
-              <div className="flex items-center gap-4 text-xs px-1 border-t border-slate-100 mt-1" style={{ height: 28 }}>
+              <div className={`flex text-xs px-1 border-t border-slate-100 mt-1 ${isMobile ? 'flex-col gap-0.5 py-1' : 'items-center gap-4'}`} style={isMobile ? {} : { height: 28 }}>
                 {chartView === 'income' && (
-                  <>
+                  <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5">
                       <div className="w-3 h-3 rounded bg-soft-green"></div>
                       <span className="text-slate-500">Money In</span>
@@ -1359,7 +1376,7 @@ export default function Dashboard() {
                       <div className="w-3 h-3 rounded bg-orange"></div>
                       <span className="text-slate-500">Money Out</span>
                     </div>
-                  </>
+                  </div>
                 )}
                 {chartView === 'spending' && (
                   <div className="flex items-center gap-1.5">
@@ -1382,7 +1399,25 @@ export default function Dashboard() {
                       const needVal = retirePoint?.needed ?? 0;
                       const onTrack = haveVal >= needVal;
                       const fmtV = v => v >= 1_000_000 ? `$${(v/1_000_000).toFixed(1)}M` : v >= 1_000 ? `$${(v/1_000).toFixed(0)}K` : `$${Math.round(v)}`;
-                      return (
+                      return isMobile ? (
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="6 3"/></svg>
+                              <span className="text-slate-500">Have</span>
+                              <span className={`font-bold ${onTrack ? 'text-emerald-600' : 'text-slate-700'}`}>{fmtV(haveVal)} at {retAge}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 3"/></svg>
+                              <span className="text-slate-500">Need</span>
+                              <span className={`font-bold ${!onTrack ? 'text-red-500' : 'text-slate-700'}`}>{fmtV(needVal)}</span>
+                            </div>
+                          </div>
+                          <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${onTrack ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                            {onTrack ? 'On track' : 'Shortfall'}
+                          </span>
+                        </div>
+                      ) : (
                         <>
                           <div className="flex items-center gap-1.5">
                             <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#10b981" strokeWidth="2.5" strokeDasharray="8 4"/></svg>
