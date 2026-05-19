@@ -843,7 +843,7 @@ export default function Dashboard() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className={`pb-1 pt-1 ${isMobile ? 'px-0' : 'px-3'}`} style={{ height: isMobile ? 285 : 330 }}>
+            <CardContent className={`pb-0 pt-1 ${isMobile ? 'px-0' : 'px-3'}`} style={{ height: isMobile ? 285 : 330 }}>
               {hasProjection ? (() => {
                 // histData includes the Today bridge point so the line visually ends exactly at todayValue
                 const todayPoint = chartData.find(d => d.isToday);
