@@ -1300,7 +1300,7 @@ export default function Dashboard() {
                   </div>
                 );
               })() : (
-              <ResponsiveContainer width="100%" height={isMobile ? 225 : 258}>
+              <ResponsiveContainer width="100%" height={isMobile ? 225 : 298}>
                 {chartView === 'income' ? (
                   <BarChart data={chartData} margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 8 : 30, bottom: 0 }} barGap={0} barCategoryGap="60%">
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
