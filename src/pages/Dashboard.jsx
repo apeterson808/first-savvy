@@ -954,10 +954,10 @@ export default function Dashboard() {
                 // the plot areas are vertically identical — so todayValue at the same Y-fraction
                 // on both Y domains lands at the exact same pixel row.
                 const MT = 10;
-                const MB = isMobile ? 10 : 15;
+                const MB = isMobile ? 10 : 5;
                 const HIST_LEFT = isMobile ? 28 : 36;
                 const PROJ_RIGHT = isMobile ? 28 : 36;
-                const CHART_H = isMobile ? 225 : 270;
+                const CHART_H = isMobile ? 225 : 258;
 
                 const ProjAxisTick = ({ x, y, payload }) => {
                   const val = payload?.value ?? '';
