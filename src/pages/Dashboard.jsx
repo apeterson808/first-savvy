@@ -882,10 +882,11 @@ export default function Dashboard() {
                   ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
                   : 0.15;
                 const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMaxNatural - todayValue);
-                const yDomain = [projMin, projMaxNatural];
+                const projPadded = projMaxNatural * 1.08;
+                const yDomain = [projMin, projPadded];
                 // Evenly-spaced proj ticks, filtered to only show non-negative values on the axis
                 const projYTickCount = Math.max(chartYTicks.length, 7);
-                const projYStep = (projMaxNatural - projMin) / (projYTickCount - 1);
+                const projYStep = (projPadded - projMin) / (projYTickCount - 1);
                 const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep)
                   .filter(v => v >= 0);
                 const histTicks = (() => {
