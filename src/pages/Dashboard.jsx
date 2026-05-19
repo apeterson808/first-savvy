@@ -845,7 +845,7 @@ export default function Dashboard() {
                 const todayValue = chartData.find(d => d.isToday)?.networth ?? (histValues[histValues.length - 1] ?? 0);
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
-                const histPad = Math.max((histMax - histMin) * 0.15, Math.abs(histMax) * 0.05, 500);
+                const histPad = Math.max((histMax - histMin) * 0.08, Math.abs(histMax) * 0.03, 200);
                 const histRawMin = histMin - histPad;
                 const histRawMax = histMax + histPad;
                 const histRange = histRawMax - histRawMin;
@@ -872,22 +872,20 @@ export default function Dashboard() {
                   return `${sign}$${abs}`;
                 };
 
-                // Align proj domain so todayValue lands at the same fractional height as in hist domain.
-                // histFraction = (todayValue - histDomainMin) / (histDomainMax - histDomainMin)
-                // We keep projMax fixed and solve: projMin = todayValue - histFraction * (projMax - projMin)
-                // => projMin * (1 - histFraction) = todayValue - histFraction * projMax
-                // => projMin = (todayValue - histFraction * projMax) / (1 - histFraction)
-                const histFraction = (histYDomain[1] - histYDomain[0]) > 0
-                  ? (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])
-                  : 0.5;
-                const projMin = histFraction < 1
-                  ? (todayValue - histFraction * projMaxNatural) / (1 - histFraction)
-                  : todayValue - projMaxNatural * 0.05;
+                // Align proj domain: place todayValue at the same fractional height it occupies
+                // in the hist domain. We use a fixed-fraction approach to avoid domain blowup:
+                // todayFrac = where today sits in the hist scale (clamped 0.05–0.95)
+                // projMin = todayValue - todayFrac * (projMax - todayValue) / (1 - todayFrac)
+                const todayFrac = (histYDomain[1] - histYDomain[0]) > 0
+                  ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
+                  : 0.15;
+                const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMaxNatural - todayValue);
                 const yDomain = [projMin, projMaxNatural];
-                // Rebuild proj ticks spanning the new domain
-                const projYTickCount = chartYTicks.length;
+                // Evenly-spaced proj ticks, filtered to only show non-negative values on the axis
+                const projYTickCount = Math.max(chartYTicks.length, 4);
                 const projYStep = (projMaxNatural - projMin) / (projYTickCount - 1);
-                const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep);
+                const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep)
+                  .filter(v => v >= 0);
                 const histTicks = (() => {
                   const seen = new Set();
                   return histData
@@ -1043,6 +1041,7 @@ export default function Dashboard() {
                               fill="url(#histGrad)"
                               connectNulls={false}
                               dot={false}
+                              baseValue={0}
                             />
                           </AreaChart>
                         </ResponsiveContainer>
@@ -1053,15 +1052,15 @@ export default function Dashboard() {
                           className="absolute"
                           style={{
                             top: CHART_MARGIN.top,
-                            bottom: CHART_MARGIN.bottom - 14,
+                            bottom: CHART_MARGIN.bottom,
                             left: 0,
                             borderLeft: '2px dashed #94a3b8',
                             transform: 'translateX(-1px)',
                           }}
                         />
                         <div
-                          className="absolute text-[10px] font-medium text-slate-400 whitespace-nowrap"
-                          style={{ bottom: CHART_MARGIN.bottom - 28, left: 0, transform: 'translateX(-50%)' }}
+                          className="absolute text-[10px] font-semibold text-slate-500 whitespace-nowrap bg-white/90 px-1 rounded"
+                          style={{ bottom: CHART_MARGIN.bottom + 4, left: 0, transform: 'translateX(-50%)' }}
                         >
                           Today
                         </div>
