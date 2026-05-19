@@ -1479,7 +1479,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
               )}
               {/* Legend footer — consistent across all tabs */}
-              <div className={`flex text-xs border-t border-slate-100 mt-1 ${isMobile ? 'flex-col gap-0.5 py-1 px-3' : 'items-center gap-4 px-1'}`} style={isMobile ? {} : { height: 28 }}>
+              <div className={`flex text-xs border-t border-slate-100 ${isMobile ? 'flex-col gap-0.5 py-1 px-3' : 'items-center gap-4 px-1 py-1'}`}>
                 {chartView === 'income' && (
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5">
