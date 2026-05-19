@@ -795,7 +795,9 @@ export default function Dashboard() {
                         />
                       </div>
                     )}
-                    <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
+                    <div className={chartView !== 'networth' ? 'flex-1 min-w-0' : ''}>
+                      <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} triggerClassName={`h-7 text-xs hover:bg-slate-50 ${chartView !== 'networth' ? 'w-full' : 'w-36'}`} />
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -810,11 +812,11 @@ export default function Dashboard() {
                   </Tabs>
 
                   <div className="flex items-center gap-2">
-                    <div style={{ width: '11rem' }} className={chartView !== 'networth' ? '' : 'invisible pointer-events-none'}>
+                    <div className={`w-36 ${chartView !== 'networth' ? '' : 'invisible pointer-events-none'}`}>
                       <AccountDropdown
                         value={selectedAccount}
                         onValueChange={setSelectedAccount}
-                        triggerClassName="w-44 h-8 text-xs hover:bg-slate-50"
+                        triggerClassName="w-full h-8 text-xs hover:bg-slate-50"
                       />
                     </div>
                     <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
