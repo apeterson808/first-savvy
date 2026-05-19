@@ -467,54 +467,62 @@ export default function Contacts() {
                     );
                   })()}
 
-                  {/* Desktop: grid */}
-                  <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                    {householdMembers.map((member) => {
-                      const initials = member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-                      return (
-                        <div
-                          key={member.id}
-                          className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white"
-                          onClick={() => navigate(`/Contacts/${member.id}`)}
-                        >
-                          <div className="w-12 h-12 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm">
-                            {initials}
-                          </div>
-                          <p className="font-medium text-sm truncate w-full">{member.name}</p>
-                          {member.group_name && (
-                            <span className="px-2 py-0.5 text-xs rounded-full bg-teal-50 text-teal-700">
-                              {member.group_name}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {childProfiles.map((child) => {
-                      const pending = pendingCounts[child.id] || 0;
-                      return (
-                        <div
-                          key={child.id}
-                          className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white relative"
-                          onClick={() => navigate(`/Contacts/family/${child.id}`)}
-                        >
-                          <div className="relative">
-                            <ChildAvatar child={child} size="default" />
-                            {pending > 0 && (
-                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                                {pending}
-                              </span>
-                            )}
-                          </div>
-                          <p className="font-medium text-sm truncate w-full">{child.display_name || child.child_name}</p>
-                          {!child.is_active && (
-                            <span className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-500">
-                              Inactive
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {/* Desktop: grid — sorted by pending count desc */}
+                  {(() => {
+                    const desktopItems = [
+                      ...householdMembers.map(m => ({ type: 'member', data: m, pending: 0 })),
+                      ...childProfiles.map(c => ({ type: 'child', data: c, pending: pendingCounts[c.id] || 0 })),
+                    ].sort((a, b) => b.pending - a.pending);
+
+                    return (
+                      <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                        {desktopItems.map(({ type, data, pending }) => {
+                          if (type === 'member') {
+                            const initials = data.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                            return (
+                              <div
+                                key={data.id}
+                                className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white"
+                                onClick={() => navigate(`/Contacts/${data.id}`)}
+                              >
+                                <div className="w-12 h-12 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm">
+                                  {initials}
+                                </div>
+                                <p className="font-medium text-sm truncate w-full">{data.name}</p>
+                                {data.group_name && (
+                                  <span className="px-2 py-0.5 text-xs rounded-full bg-teal-50 text-teal-700">
+                                    {data.group_name}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div
+                              key={data.id}
+                              className="flex flex-col items-center text-center gap-1.5 p-3 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-sm cursor-pointer transition-all bg-white relative"
+                              onClick={() => navigate(`/Contacts/family/${data.id}`)}
+                            >
+                              <div className="relative">
+                                <ChildAvatar child={data} size="default" />
+                                {pending > 0 && (
+                                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                                    {pending}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="font-medium text-sm truncate w-full">{data.display_name || data.child_name}</p>
+                              {!data.is_active && (
+                                <span className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-500">
+                                  Inactive
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </>
               )}
             </CardContent>
