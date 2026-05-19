@@ -846,11 +846,11 @@ export default function Dashboard() {
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
-                const histPadBottom = Math.max(histRange * 0.1, Math.abs(histMin) * 0.05, 200);
-                // Place todayValue at ~1/3 up from bottom: top needs to be 2× the space below todayValue
-                const rawBottom = histMin - histPadBottom;
-                const spaceBelow = todayValue - rawBottom;
-                const histPadTop = Math.max(spaceBelow * 2 - (histMax - todayValue), histRange * 0.1, 200);
+                // Small bottom pad: just enough below the lowest point so the line doesn't clip
+                const histPadBottom = Math.max(histRange * 0.15, 500);
+                // Top pad: enough above todayValue to feel balanced, roughly matching bottom space
+                const spaceFromMinToToday = todayValue - histMin;
+                const histPadTop = Math.max(spaceFromMinToToday * 0.25, histPadBottom, 500);
                 const histRawMin = histMin - histPadBottom;
                 const histRawMax = histMax + histPadTop;
                 const histTotalRange = histRawMax - histRawMin;
