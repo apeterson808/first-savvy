@@ -846,12 +846,15 @@ export default function Dashboard() {
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
-                // Compute a nice tick step first, then derive padding as a fraction of that step
+                const histPadBottom = Math.max(histRange * 0.08, Math.abs(histMin) * 0.05, 200);
+                // Large top padding so todayValue lands ~1/3 up the chart
+                const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
+                const histRawMin = histMin - histPadBottom;
+                const histRawMax = histMax + histPadTop;
+                const histTotalRange = histRawMax - histRawMin;
                 const niceStep = (() => {
-                  const tickCount = 3;
-                  // Estimate range using just the data span plus a small buffer
-                  const estimatedRange = Math.max(histRange * 1.3, Math.abs(histMin) * 0.1, 1000);
-                  const raw = estimatedRange / (tickCount - 1);
+                  const tickCount = 5;
+                  const raw = histTotalRange / (tickCount - 1);
                   const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
                   const r = raw / mag;
                   if (r <= 1) return mag;
@@ -859,10 +862,8 @@ export default function Dashboard() {
                   if (r <= 5) return 5 * mag;
                   return 10 * mag;
                 })();
-                // Bottom: snap down to the tick just below histMin — no extra padding
-                const histDomainMin = Math.floor(histMin / niceStep) * niceStep;
-                // Top: add 4 ticks of headroom above histMax so todayValue sits lower in the chart
-                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep * 4;
+                const histDomainMin = Math.floor(histRawMin / niceStep) * niceStep;
+                const histDomainMax = Math.ceil(histRawMax / niceStep) * niceStep;
                 const histYTicks = [];
                 for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
                 const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
@@ -882,11 +883,10 @@ export default function Dashboard() {
                   ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
                   : 0.15;
                 const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMaxNatural - todayValue);
-                const projPadded = projMaxNatural * 1.08;
-                const yDomain = [projMin, projPadded];
+                const yDomain = [projMin, projMaxNatural];
                 // Evenly-spaced proj ticks, filtered to only show non-negative values on the axis
-                const projYTickCount = Math.max(chartYTicks.length, 7);
-                const projYStep = (projPadded - projMin) / (projYTickCount - 1);
+                const projYTickCount = Math.max(chartYTicks.length, 4);
+                const projYStep = (projMaxNatural - projMin) / (projYTickCount - 1);
                 const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep)
                   .filter(v => v >= 0);
                 const histTicks = (() => {
