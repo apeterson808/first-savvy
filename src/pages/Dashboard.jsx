@@ -847,8 +847,8 @@ export default function Dashboard() {
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
                 const histPadBottom = Math.max(histRange * 0.08, Math.abs(histMin) * 0.05, 200);
-                // Extra top padding so todayValue lands around 55–60% up the chart, not near the top
-                const histPadTop = Math.max(histRange * 0.6, Math.abs(histMax) * 0.5, 2000);
+                // Large top padding so todayValue lands ~1/3 up the chart
+                const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
                 const histRawMin = histMin - histPadBottom;
                 const histRawMax = histMax + histPadTop;
                 const histTotalRange = histRawMax - histRawMin;
@@ -915,8 +915,8 @@ export default function Dashboard() {
                 // on both Y domains lands at the exact same pixel row.
                 const MT = 10;   // top margin (px)
                 const MB = 30;   // bottom margin (px)
-                const HIST_LEFT = 44;
-                const PROJ_RIGHT = 44;
+                const HIST_LEFT = 36;
+                const PROJ_RIGHT = 36;
 
                 const ProjAxisTick = ({ x, y, payload }) => {
                   const val = payload?.value ?? '';
