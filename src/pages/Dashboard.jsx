@@ -779,8 +779,8 @@ export default function Dashboard() {
           <Card className="shadow-sm border-slate-200">
             <CardHeader className="pb-1 pt-3 px-3">
               {isMobile ? (
-                <div className="flex items-center justify-between gap-2">
-                  <Tabs value={chartView} onValueChange={setChartView} className="flex-1 min-w-0">
+                <div className="flex flex-col gap-1.5">
+                  <Tabs value={chartView} onValueChange={setChartView}>
                     <TabsList className="h-7 w-full">
                       <TabsTrigger value="networth" className="text-[11px] px-1.5 flex-1">Net Worth</TabsTrigger>
                       <TabsTrigger value="spending" className="text-[11px] px-1.5 flex-1">Spending</TabsTrigger>
@@ -788,7 +788,18 @@ export default function Dashboard() {
                       <TabsTrigger value="balance" className="text-[11px] px-1.5 flex-1">Balance</TabsTrigger>
                     </TabsList>
                   </Tabs>
-                  <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
+                  <div className="flex items-center gap-2">
+                    {chartView !== 'networth' && (
+                      <div className="flex-1 min-w-0">
+                        <AccountDropdown
+                          value={selectedAccount}
+                          onValueChange={setSelectedAccount}
+                          triggerClassName="w-full h-7 text-xs hover:bg-slate-50"
+                        />
+                      </div>
+                    )}
+                    <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -814,7 +825,7 @@ export default function Dashboard() {
                 </div>
               )}
               {/* Stat row — shown above chart, consistent across all tabs */}
-              <div className="flex items-center gap-2 text-xs px-1 pb-1 h-5">
+              <div className={`flex items-center gap-2 text-xs pb-1 h-5 ${isMobile ? 'px-3' : 'px-1'}`}>
                 {chartView === 'networth' && (
                   <>
                     <span className="font-bold text-sm text-slate-800">
@@ -833,7 +844,7 @@ export default function Dashboard() {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="px-3 pb-3 pt-1" style={{ height: isMobile ? 285 : 330 }}>
+            <CardContent className={`pb-3 pt-1 ${isMobile ? 'px-0' : 'px-3'}`} style={{ height: isMobile ? 285 : 330 }}>
               {hasProjection ? (() => {
                 // histData includes the Today bridge point so the line visually ends exactly at todayValue
                 const todayPoint = chartData.find(d => d.isToday);
@@ -907,19 +918,25 @@ export default function Dashboard() {
                   .filter(v => v >= 0);
                 const histTicks = (() => {
                   const seen = new Set();
-                  return histData
+                  const allMonthly = histData
                     .filter(d => {
                       if (!d.fullDate) return false;
                       const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
                       if (seen.has(key)) return false;
                       seen.add(key);
                       return true;
-                    })
-                    .map(d => d.date);
+                    });
+                  if (isMobile) {
+                    // On mobile show only quarterly ticks (every 3rd month)
+                    return allMonthly
+                      .filter(d => d.fullDate.getMonth() % 3 === 0)
+                      .map(d => d.date);
+                  }
+                  return allMonthly.map(d => d.date);
                 })();
-                // Only show every 10-year milestone + retirement age to avoid crowding
+                // On mobile only show retirement age tick; desktop shows every 10yr + retire
                 const projTicks = projData
-                  .filter(d => !d.isToday && (d.isRetirementAge || (d.ageLabel && d.ageLabel % 10 === 0)))
+                  .filter(d => !d.isToday && (d.isRetirementAge || (!isMobile && d.ageLabel && d.ageLabel % 10 === 0)))
                   .map(d => d.date);
                 // Two side-by-side charts sharing the same SVG height.
                 // Alignment trick: both charts use identical top/bottom margins.
@@ -931,8 +948,8 @@ export default function Dashboard() {
                 // on both Y domains lands at the exact same pixel row.
                 const MT = 10;
                 const MB = isMobile ? 10 : 15;
-                const HIST_LEFT = isMobile ? 30 : 36;
-                const PROJ_RIGHT = isMobile ? 30 : 36;
+                const HIST_LEFT = isMobile ? 28 : 36;
+                const PROJ_RIGHT = isMobile ? 28 : 36;
                 const CHART_H = isMobile ? 225 : 270;
 
                 const ProjAxisTick = ({ x, y, payload }) => {
@@ -1038,8 +1055,8 @@ export default function Dashboard() {
                                 const d = histData.find(x => x.date === val);
                                 return d?.fullDate ? format(d.fullDate, 'MMM') : val;
                               }}
-                              tick={{ fontSize: 11, fill: '#64748b' }}
-                              height={30}
+                              tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
+                              height={isMobile ? 22 : 30}
                             />
                             <YAxis
                               orientation="left"
@@ -1188,10 +1205,10 @@ export default function Dashboard() {
               })() : (
               <ResponsiveContainer width="100%" height={isMobile ? 225 : 270}>
                 {chartView === 'income' ? (
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: 30, bottom: 5 }} barGap={0} barCategoryGap="60%">
+                  <BarChart data={chartData} margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 0 : 30, bottom: 5 }} barGap={0} barCategoryGap="60%">
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis stroke="#64748b" tick={{ fontSize: 11 }} width={45} tickFormatter={(value) => value >= 1000 ? `$${(value / 1000).toFixed(0)}k` : `$${value}`} orientation="right" axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} interval={isMobile ? 1 : 0} />
+                    <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 45} tickFormatter={(value) => value >= 1000 ? `$${(value / 1000).toFixed(0)}k` : `$${value}`} orientation="right" axisLine={false} tickLine={false} />
                     <Tooltip
                       contentStyle={{ fontSize: 12, borderRadius: '8px', border: '1px solid #e2e8f0' }}
                       formatter={(value) => `$${value.toFixed(2)}`}
@@ -1203,7 +1220,7 @@ export default function Dashboard() {
                 ) : (
                   <AreaChart
                     data={chartData}
-                    margin={{ top: 10, right: 10, left: 0, bottom: 5 }}
+                    margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 0 : 0, bottom: 5 }}
                   >
                     <defs>
                       <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
@@ -1215,7 +1232,7 @@ export default function Dashboard() {
                     <XAxis
                       dataKey="date"
                       stroke="#64748b"
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: isMobile ? 10 : 11 }}
                       axisLine={false}
                       tickLine={false}
                       ticks={(chartView === 'spending' || chartView === 'balance' || chartView === 'networth') ? chartXTicks.map(t => t.date) : undefined}
@@ -1224,12 +1241,12 @@ export default function Dashboard() {
                         const found = chartXTicks.find(t => t.date === val);
                         return found ? found.label : val;
                       }}
-                      padding={{ left: 10, right: 10 }}
+                      padding={{ left: 0, right: 0 }}
                     />
                     <YAxis
                       stroke="#64748b"
-                      tick={{ fontSize: 11 }}
-                      width={50}
+                      tick={{ fontSize: isMobile ? 10 : 11 }}
+                      width={isMobile ? 28 : 50}
                       ticks={(chartView === 'spending' || chartView === 'balance' || chartView === 'networth') ? chartYTicks : undefined}
                       tickFormatter={(value) => value >= 1000 || value <= -1000 ? `$${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k` : `$${value}`}
                       orientation="right"
@@ -1365,7 +1382,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
               )}
               {/* Legend footer — consistent across all tabs */}
-              <div className={`flex text-xs px-1 border-t border-slate-100 mt-1 ${isMobile ? 'flex-col gap-0.5 py-1' : 'items-center gap-4'}`} style={isMobile ? {} : { height: 28 }}>
+              <div className={`flex text-xs border-t border-slate-100 mt-1 ${isMobile ? 'flex-col gap-0.5 py-1 px-3' : 'items-center gap-4 px-1'}`} style={isMobile ? {} : { height: 28 }}>
                 {chartView === 'income' && (
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5">
