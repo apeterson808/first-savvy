@@ -861,8 +861,8 @@ export default function Dashboard() {
                 })();
                 // Bottom: snap down to the tick just below histMin — no extra padding
                 const histDomainMin = Math.floor(histMin / niceStep) * niceStep;
-                // Top: add 2 ticks of headroom above histMax so todayValue sits ~mid-range, not near the top
-                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep * 2;
+                // Top: add 4 ticks of headroom above histMax so todayValue sits lower in the chart
+                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep * 4;
                 const histYTicks = [];
                 for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
                 const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
