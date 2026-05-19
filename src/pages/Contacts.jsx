@@ -416,48 +416,56 @@ export default function Contacts() {
                 </div>
               ) : (
                 <>
-                  {/* Mobile: compact horizontal scroll */}
-                  <div className="flex sm:hidden gap-3 overflow-x-auto pb-1 -mx-1 px-1">
-                    {householdMembers.map((member) => {
-                      const initials = member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-                      return (
-                        <button
-                          key={member.id}
-                          className="flex flex-col items-center gap-1 min-w-[56px] cursor-pointer"
-                          onClick={() => navigate(`/Contacts/${member.id}`)}
-                        >
-                          <div className="w-11 h-11 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                            {initials}
-                          </div>
-                          <p className="text-xs font-medium text-slate-700 w-14 truncate text-center leading-tight">
-                            {member.name.split(' ')[0]}
-                          </p>
-                        </button>
-                      );
-                    })}
-                    {childProfiles.map((child) => {
-                      const pending = pendingCounts[child.id] || 0;
-                      return (
-                        <button
-                          key={child.id}
-                          className="flex flex-col items-center gap-1 min-w-[56px] cursor-pointer"
-                          onClick={() => navigate(`/Contacts/family/${child.id}`)}
-                        >
-                          <div className="relative flex-shrink-0">
-                            <ChildAvatar child={child} size="default" />
-                            {pending > 0 && (
-                              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                                {pending}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs font-medium text-slate-700 w-14 truncate text-center leading-tight">
-                            {(child.display_name || child.child_name).split(' ')[0]}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {/* Mobile: compact horizontal scroll — sorted by pending count desc */}
+                  {(() => {
+                    const mobileItems = [
+                      ...householdMembers.map(m => ({ type: 'member', data: m, pending: 0 })),
+                      ...childProfiles.map(c => ({ type: 'child', data: c, pending: pendingCounts[c.id] || 0 })),
+                    ].sort((a, b) => b.pending - a.pending);
+
+                    return (
+                      <div className="flex sm:hidden gap-4 overflow-x-auto pb-2 pt-1">
+                        {mobileItems.map(({ type, data, pending }) => {
+                          if (type === 'member') {
+                            const initials = data.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                            return (
+                              <button
+                                key={data.id}
+                                className="flex flex-col items-center gap-1.5 flex-shrink-0 w-14"
+                                onClick={() => navigate(`/Contacts/${data.id}`)}
+                              >
+                                <div className="w-11 h-11 rounded-full bg-teal-600 flex items-center justify-center text-white font-semibold text-sm">
+                                  {initials}
+                                </div>
+                                <p className="text-xs font-medium text-slate-700 w-full truncate text-center leading-tight">
+                                  {data.name.split(' ')[0]}
+                                </p>
+                              </button>
+                            );
+                          }
+                          return (
+                            <button
+                              key={data.id}
+                              className="flex flex-col items-center gap-1.5 flex-shrink-0 w-14"
+                              onClick={() => navigate(`/Contacts/family/${data.id}`)}
+                            >
+                              <div className="relative">
+                                <ChildAvatar child={data} size="default" />
+                                {pending > 0 && (
+                                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                                    {pending}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs font-medium text-slate-700 w-full truncate text-center leading-tight">
+                                {(data.display_name || data.child_name).split(' ')[0]}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
 
                   {/* Desktop: grid */}
                   <div className="hidden sm:grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
