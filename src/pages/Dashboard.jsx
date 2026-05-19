@@ -859,10 +859,10 @@ export default function Dashboard() {
                   if (r <= 5) return 5 * mag;
                   return 10 * mag;
                 })();
-                // Bottom: snap down to the tick just below histMin, with at most 1 extra tick of breathing room
-                const histDomainMin = Math.floor(histMin / niceStep) * niceStep - niceStep;
-                // Top: snap up to the tick just above histMax, with at most 1 extra tick of breathing room
-                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep;
+                // Bottom: snap down to the tick just below histMin — no extra padding
+                const histDomainMin = Math.floor(histMin / niceStep) * niceStep;
+                // Top: snap up to the tick just above histMax — no extra padding
+                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep;
                 const histYTicks = [];
                 for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
                 const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
