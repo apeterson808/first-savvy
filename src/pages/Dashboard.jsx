@@ -935,9 +935,17 @@ export default function Dashboard() {
                   return allMonthly.map(d => d.date);
                 })();
                 // On mobile only show retirement age tick; desktop shows every 10yr + retire
-                const projTicks = projData
-                  .filter(d => !d.isToday && (d.isRetirementAge || (!isMobile && d.ageLabel && d.ageLabel % 10 === 0)))
-                  .map(d => d.date);
+                // Always include the last proj point so the final age shows on the right edge
+                const lastProjPoint = projData.filter(d => !d.isToday).slice(-1)[0];
+                const projTicks = (() => {
+                  const filtered = projData.filter(d =>
+                    !d.isToday && (d.isRetirementAge || (!isMobile && d.ageLabel && d.ageLabel % 10 === 0))
+                  );
+                  if (lastProjPoint && !filtered.find(d => d.date === lastProjPoint.date)) {
+                    filtered.push(lastProjPoint);
+                  }
+                  return filtered.map(d => d.date);
+                })();
                 // Two side-by-side charts sharing the same SVG height.
                 // Alignment trick: both charts use identical top/bottom margins.
                 // Hist chart: right margin = 0, no right axis.
@@ -1051,6 +1059,8 @@ export default function Dashboard() {
                               tickLine={false}
                               ticks={histTicks}
                               interval={0}
+                              scale="point"
+                              padding={{ left: 0, right: 0 }}
                               tickFormatter={val => {
                                 const d = histData.find(x => x.date === val);
                                 return d?.fullDate ? format(d.fullDate, 'MMM') : val;
@@ -1124,6 +1134,8 @@ export default function Dashboard() {
                               tickLine={false}
                               ticks={projTicks}
                               interval={0}
+                              scale="point"
+                              padding={{ left: 0, right: 0 }}
                               tick={<ProjAxisTick />}
                               height={30}
                             />
