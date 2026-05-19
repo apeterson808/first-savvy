@@ -329,7 +329,7 @@ export default function Dashboard() {
       });
     } else {
       // Monthly aggregation for income and balance views
-      const { monthsToShow } = getTimeRangeConfig(timeRange);
+      const { monthsToShow, startDate: rangeStartDate } = getTimeRangeConfig(timeRange);
 
       const finalMonthsToShow = timeRange === 'all'
         ? (transactions.length > 0
@@ -417,7 +417,7 @@ export default function Dashboard() {
         // Calculate start date for daily data
         const finalStartDate = timeRange === 'all'
           ? earliestTransactionDate
-          : subMonths(today, finalMonthsToShow);
+          : rangeStartDate;
 
         // Generate daily cash balance data
         const days = eachDayOfInterval({ start: finalStartDate, end: today });
