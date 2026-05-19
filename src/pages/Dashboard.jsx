@@ -819,7 +819,9 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="px-3 pb-3 pt-1" style={{ height: 330 }}>
               {hasProjection ? (() => {
-                const histData = chartData.filter(d => !d.isProjection && !d.isToday);
+                // histData includes the Today bridge point so the line visually ends exactly at todayValue
+                const todayPoint = chartData.find(d => d.isToday);
+                const histData = [...chartData.filter(d => !d.isProjection && !d.isToday), ...(todayPoint ? [todayPoint] : [])];
                 const projData = chartData.filter(d => d.isProjection || d.isToday);
                 const retAge = retirementSettings?.retirement_age ?? 65;
                 const retirePoint = chartData.find(d => d.isRetirementAge);
@@ -900,26 +902,21 @@ export default function Dashboard() {
                 const projTicks = projData
                   .filter(d => !d.isToday && (d.isRetirementAge || (d.ageLabel && d.ageLabel % 10 === 0)))
                   .map(d => d.date);
-                // Single unified chart — all data in one ComposedChart, two Y axes
-                const CHART_LEFT = 42;
-                const CHART_RIGHT = 42;
+                // Two side-by-side charts sharing the same SVG height.
+                // Alignment trick: both charts use identical top/bottom margins.
+                // Hist chart: right margin = 0, no right axis.
+                // Proj chart: left margin = 0, no left axis.
+                // The "Today" divider is a plain absolutely-positioned element between the two divs.
+                // Because both divs are the same pixel height with the same top/bottom margins,
+                // the plot areas are vertically identical — so todayValue at the same Y-fraction
+                // on both Y domains lands at the exact same pixel row.
+                const MT = 10;   // top margin (px)
+                const MB = 30;   // bottom margin (px)
+                const HIST_LEFT = 44;
+                const PROJ_RIGHT = 44;
 
-                // Combined tick list: one per month for hist, age milestones for proj
-                const unifiedTicks = [
-                  ...histTicks,
-                  'Today',
-                  ...projTicks,
-                ];
-
-                const UnifiedAxisTick = ({ x, y, payload }) => {
+                const ProjAxisTick = ({ x, y, payload }) => {
                   const val = payload?.value ?? '';
-                  if (val === 'Today') {
-                    return (
-                      <g transform={`translate(${x},${y})`}>
-                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fill="#64748b" fontWeight={600}>Today</text>
-                      </g>
-                    );
-                  }
                   if (val.startsWith('Retire ')) {
                     const age = val.split(' ')[1];
                     return (
@@ -929,56 +926,18 @@ export default function Dashboard() {
                       </g>
                     );
                   }
-                  const hd = histData.find(x => x.date === val);
-                  if (hd?.fullDate) {
-                    return (
-                      <g transform={`translate(${x},${y})`}>
-                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={11} fill="#64748b">{format(hd.fullDate, 'MMM')}</text>
-                      </g>
-                    );
-                  }
-                  if (val.startsWith('Age ')) {
-                    return (
-                      <g transform={`translate(${x},${y})`}>
-                        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={11} fill="#64748b">{val.split(' ')[1]}</text>
-                      </g>
-                    );
-                  }
-                  return null;
+                  const label = val.startsWith('Age ') ? val.split(' ')[1] : val === 'Today' ? '' : val;
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text x={0} y={0} dy={12} textAnchor="middle" fontSize={11} fill="#64748b">{label}</text>
+                    </g>
+                  );
                 };
 
-                // Unified tooltip
-                const UnifiedTooltip = ({ active, payload }) => {
+                const HistTooltip = ({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const d = payload[0]?.payload;
-                  if (!d) return null;
-                  if (d.isProjection) {
-                    const fmt = v => {
-                      if (v == null) return '—';
-                      const abs = Math.abs(v);
-                      if (abs >= 1_000_000) return `$${(abs/1_000_000).toFixed(1)}M`;
-                      if (abs >= 1_000) return `$${(abs/1_000).toFixed(0)}K`;
-                      return `$${Math.round(abs)}`;
-                    };
-                    return (
-                      <div className="bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-slate-200 shadow-lg text-sm">
-                        <div className="text-xs text-slate-400 mb-2 font-medium uppercase tracking-wide">Projected · {d.date}</div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                          <span className="text-slate-500 text-xs">You'll have</span>
-                          <span className="font-semibold text-emerald-600 ml-auto">{fmt(d.projected)}</span>
-                        </div>
-                        {d.needed != null && (
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-slate-400" />
-                            <span className="text-slate-500 text-xs">You'll need</span>
-                            <span className="font-semibold text-slate-700 ml-auto">{fmt(d.needed)}</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-                  if (d.isToday) return null;
+                  if (!d || d.isToday) return null;
                   const dateLabel = d.fullDate ? format(d.fullDate, 'MMM d, yyyy') : d.date;
                   const nw = d.networth ?? 0;
                   return (
@@ -991,153 +950,205 @@ export default function Dashboard() {
                   );
                 };
 
+                const ProjTooltip = ({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const d = payload[0]?.payload;
+                  if (!d || d.isToday) return null;
+                  const fmt = v => {
+                    if (v == null) return '—';
+                    const abs = Math.abs(v);
+                    if (abs >= 1_000_000) return `$${(abs/1_000_000).toFixed(1)}M`;
+                    if (abs >= 1_000) return `$${(abs/1_000).toFixed(0)}K`;
+                    return `$${Math.round(abs)}`;
+                  };
+                  return (
+                    <div className="bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-slate-200 shadow-lg text-sm">
+                      <div className="text-xs text-slate-400 mb-2 font-medium uppercase tracking-wide">Projected · {d.date}</div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className="text-slate-500 text-xs">You'll have</span>
+                        <span className="font-semibold text-emerald-600 ml-auto">{fmt(d.projected)}</span>
+                      </div>
+                      {d.needed != null && (
+                        <div className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-slate-400" />
+                          <span className="text-slate-500 text-xs">You'll need</span>
+                          <span className="font-semibold text-slate-700 ml-auto">{fmt(d.needed)}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                };
+
                 return (
                   <div>
-                    <ResponsiveContainer width="100%" height={270}>
-                      <ComposedChart
-                        data={chartData}
-                        margin={{ top: 10, right: CHART_RIGHT, left: CHART_LEFT, bottom: 30 }}
-                      >
-                        <defs>
-                          <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
-                            <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                          </linearGradient>
-                          <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.12}/>
-                            <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                        <XAxis
-                          dataKey="date"
-                          axisLine={false}
-                          tickLine={false}
-                          ticks={unifiedTicks}
-                          interval={0}
-                          tick={<UnifiedAxisTick />}
-                          height={36}
-                        />
-                        {/* Left Y axis — history scale */}
-                        <YAxis
-                          yAxisId="hist"
-                          orientation="left"
-                          width={CHART_LEFT}
-                          ticks={histYTicks}
-                          domain={histYDomain}
-                          tickFormatter={histYFmt}
-                          tick={{ fontSize: 10, fill: '#94a3b8' }}
-                          axisLine={false}
-                          tickLine={false}
-                          allowDataOverflow={true}
-                        />
-                        {/* Right Y axis — projection scale, aligned so todayValue sits at same fraction */}
-                        <YAxis
-                          yAxisId="proj"
-                          orientation="right"
-                          width={CHART_RIGHT}
-                          ticks={projYTicks}
-                          domain={yDomain}
-                          tickFormatter={yFmt}
-                          tick={{ fontSize: 10, fill: '#94a3b8' }}
-                          axisLine={false}
-                          tickLine={false}
-                          allowDataOverflow={true}
-                        />
-                        {/* Today divider */}
-                        <ReferenceLine
-                          x="Today"
-                          yAxisId="hist"
-                          stroke="#94a3b8"
-                          strokeWidth={1.5}
-                          strokeDasharray="4 3"
-                        />
-                        <Tooltip
-                          position={{ y: 0 }}
-                          offset={20}
-                          cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }}
-                          wrapperStyle={{ pointerEvents: 'none' }}
-                          content={<UnifiedTooltip />}
-                        />
-                        {/* History area — uses left Y axis */}
-                        <Area
-                          yAxisId="hist"
-                          type="monotone"
-                          dataKey="networth"
-                          stroke="#10b981"
-                          strokeWidth={2}
-                          fillOpacity={1}
-                          fill="url(#histGrad)"
-                          connectNulls={false}
-                          dot={false}
-                          baseValue={0}
-                          activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
-                        />
-                        {/* Projected "have" line — uses right Y axis */}
-                        <Area
-                          yAxisId="proj"
-                          type="monotone"
-                          dataKey="projected"
-                          stroke="#10b981"
-                          strokeWidth={2.5}
-                          strokeDasharray="8 4"
-                          fillOpacity={1}
-                          fill="url(#projGrad)"
-                          connectNulls={true}
-                          dot={false}
-                          activeDot={{ r: 5, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
-                        />
-                        {/* Needed line — uses right Y axis */}
-                        <Area
-                          yAxisId="proj"
-                          type="monotone"
-                          dataKey="needed"
-                          stroke="#94a3b8"
-                          strokeWidth={1.5}
-                          strokeDasharray="5 4"
-                          fill="none"
-                          fillOpacity={0}
-                          connectNulls={true}
-                          dot={false}
-                          activeDot={{ r: 4, fill: '#94a3b8', stroke: '#fff', strokeWidth: 2 }}
-                        />
-                        {/* Sparkle button at retirement age */}
-                        <Customized component={({ xAxisMap, yAxisMap }) => {
-                          const xAxis = xAxisMap && Object.values(xAxisMap)[0];
-                          const projYAxis = yAxisMap && Object.values(yAxisMap).find(a => a.props?.yAxisId === 'proj');
-                          if (!xAxis?.scale || !projYAxis?.scale) return null;
-                          const bw = xAxis.scale.bandwidth ? xAxis.scale.bandwidth() / 2 : 0;
-                          const retLabel = `Retire ${retAge}`;
-                          const xPos = xAxis.scale(retLabel);
-                          if (xPos == null) return null;
-                          const cx = xPos + bw;
-                          const btnR = 14;
-                          const graphY = haveVal != null ? projYAxis.scale(haveVal) : 50;
-                          const btnCy = graphY - btnR - 28;
-                          const lineTop = btnCy + btnR + 2;
-                          const color = '#10b981';
-                          return (
-                            <g>
-                              <line x1={cx} y1={lineTop} x2={cx} y2={graphY} stroke={color} strokeWidth={1.5} strokeLinecap="round" />
-                              <circle cx={cx} cy={graphY} r={4} fill={color} stroke="white" strokeWidth={2} />
-                              <g
-                                transform={`translate(${cx}, ${btnCy})`}
-                                onClick={() => setRetirementModalOpen(true)}
-                                style={{ cursor: 'pointer' }}
-                                role="button"
-                                aria-label="Retirement projection settings"
-                              >
-                                <circle r={btnR} fill="white" stroke={color} strokeWidth={1.5} />
-                                <g transform="translate(-8,-8)" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
-                                  <path d="M8.5 13.5A1.75 1.75 0 0 0 7.25 12.25l-5.368-1.384a.44.44 0 0 1 0-.85L7.25 8.637A1.75 1.75 0 0 0 8.5 7.387l1.384-5.368a.44.44 0 0 1 .85 0l1.384 5.368A1.75 1.75 0 0 0 13.368 8.637l5.368 1.384a.44.44 0 0 1 0 .85l-5.368 1.383a1.75 1.75 0 0 0-1.25 1.25l-1.384 5.369a.44.44 0 0 1-.85 0z"/>
-                                  <path d="M17 2.5v3M18.5 4h-3M3 14.5v1.5M3.75 15.25h-1.5"/>
-                                </g>
-                              </g>
-                            </g>
-                          );
+                    <div className="flex relative" style={{ height: 270 }}>
+                      {/* History panel */}
+                      <div style={{ flex: '0 0 55%', minWidth: 0 }}>
+                        <ResponsiveContainer width="100%" height={270}>
+                          <AreaChart data={histData} margin={{ top: MT, right: 0, left: HIST_LEFT, bottom: MB }}>
+                            <defs>
+                              <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
+                                <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <XAxis
+                              dataKey="date"
+                              axisLine={false}
+                              tickLine={false}
+                              ticks={histTicks}
+                              interval={0}
+                              tickFormatter={val => {
+                                const d = histData.find(x => x.date === val);
+                                return d?.fullDate ? format(d.fullDate, 'MMM') : val;
+                              }}
+                              tick={{ fontSize: 11, fill: '#64748b' }}
+                              height={30}
+                            />
+                            <YAxis
+                              orientation="left"
+                              width={HIST_LEFT}
+                              ticks={histYTicks}
+                              domain={histYDomain}
+                              tickFormatter={histYFmt}
+                              tick={{ fontSize: 10, fill: '#94a3b8' }}
+                              axisLine={false}
+                              tickLine={false}
+                              allowDataOverflow={true}
+                            />
+                            <Tooltip
+                              position={{ y: 0 }}
+                              offset={16}
+                              cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }}
+                              wrapperStyle={{ pointerEvents: 'none' }}
+                              content={<HistTooltip />}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="networth"
+                              stroke="#10b981"
+                              strokeWidth={2}
+                              fillOpacity={1}
+                              fill="url(#histGrad)"
+                              connectNulls={false}
+                              dot={false}
+                              baseValue={0}
+                              activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+
+                      {/* Today divider line — zero-width, absolutely positioned */}
+                      <div className="relative shrink-0 z-10" style={{ width: 0 }}>
+                        <div className="absolute" style={{
+                          top: MT, bottom: MB, left: 0,
+                          borderLeft: '1.5px dashed #94a3b8',
+                          transform: 'translateX(-1px)',
                         }} />
-                      </ComposedChart>
-                    </ResponsiveContainer>
+                        <div
+                          className="absolute text-[10px] font-semibold text-slate-500 whitespace-nowrap bg-white/90 px-1 rounded"
+                          style={{ bottom: MB + 4, left: 0, transform: 'translateX(-50%)' }}
+                        >
+                          Today
+                        </div>
+                      </div>
+
+                      {/* Projection panel */}
+                      <div style={{ flex: '0 0 45%', minWidth: 0 }}>
+                        <ResponsiveContainer width="100%" height={270}>
+                          <AreaChart data={projData} margin={{ top: MT, right: PROJ_RIGHT, left: 0, bottom: MB }}>
+                            <defs>
+                              <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#10b981" stopOpacity={0.12}/>
+                                <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <XAxis
+                              dataKey="date"
+                              axisLine={false}
+                              tickLine={false}
+                              ticks={projTicks}
+                              interval={0}
+                              tick={<ProjAxisTick />}
+                              height={30}
+                            />
+                            <YAxis
+                              orientation="right"
+                              width={PROJ_RIGHT}
+                              ticks={projYTicks}
+                              domain={yDomain}
+                              tickFormatter={yFmt}
+                              tick={{ fontSize: 10, fill: '#94a3b8' }}
+                              axisLine={false}
+                              tickLine={false}
+                              allowDataOverflow={true}
+                            />
+                            <Tooltip
+                              position={{ y: 0 }}
+                              offset={16}
+                              cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }}
+                              wrapperStyle={{ pointerEvents: 'none' }}
+                              content={<ProjTooltip />}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="projected"
+                              stroke="#10b981"
+                              strokeWidth={2.5}
+                              strokeDasharray="8 4"
+                              fillOpacity={1}
+                              fill="url(#projGrad)"
+                              connectNulls={true}
+                              dot={false}
+                              activeDot={{ r: 5, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="needed"
+                              stroke="#94a3b8"
+                              strokeWidth={1.5}
+                              strokeDasharray="5 4"
+                              fill="none"
+                              fillOpacity={0}
+                              connectNulls={true}
+                              dot={false}
+                              activeDot={{ r: 4, fill: '#94a3b8', stroke: '#fff', strokeWidth: 2 }}
+                            />
+                            <Customized component={({ xAxisMap, yAxisMap }) => {
+                              const xAxis = xAxisMap && Object.values(xAxisMap)[0];
+                              const yAxis = yAxisMap && Object.values(yAxisMap)[0];
+                              if (!xAxis?.scale || !yAxis?.scale) return null;
+                              const bw = xAxis.scale.bandwidth ? xAxis.scale.bandwidth() / 2 : 0;
+                              const retLabel = `Retire ${retAge}`;
+                              const xPos = xAxis.scale(retLabel);
+                              if (xPos == null) return null;
+                              const cx = xPos + bw;
+                              const btnR = 14;
+                              const graphY = haveVal != null ? yAxis.scale(haveVal) : 50;
+                              const btnCy = graphY - btnR - 28;
+                              const color = '#10b981';
+                              return (
+                                <g>
+                                  <line x1={cx} y1={btnCy + btnR + 2} x2={cx} y2={graphY} stroke={color} strokeWidth={1.5} strokeLinecap="round" />
+                                  <circle cx={cx} cy={graphY} r={4} fill={color} stroke="white" strokeWidth={2} />
+                                  <g transform={`translate(${cx}, ${btnCy})`} onClick={() => setRetirementModalOpen(true)} style={{ cursor: 'pointer' }} role="button" aria-label="Retirement projection settings">
+                                    <circle r={btnR} fill="white" stroke={color} strokeWidth={1.5} />
+                                    <g transform="translate(-8,-8)" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+                                      <path d="M8.5 13.5A1.75 1.75 0 0 0 7.25 12.25l-5.368-1.384a.44.44 0 0 1 0-.85L7.25 8.637A1.75 1.75 0 0 0 8.5 7.387l1.384-5.368a.44.44 0 0 1 .85 0l1.384 5.368A1.75 1.75 0 0 0 13.368 8.637l5.368 1.384a.44.44 0 0 1 0 .85l-5.368 1.383a1.75 1.75 0 0 0-1.25 1.25l-1.384 5.369a.44.44 0 0 1-.85 0z"/>
+                                      <path d="M17 2.5v3M18.5 4h-3M3 14.5v1.5M3.75 15.25h-1.5"/>
+                                    </g>
+                                  </g>
+                                </g>
+                              );
+                            }} />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
                   </div>
                 );
               })() : (
