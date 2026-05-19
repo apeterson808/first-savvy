@@ -846,17 +846,12 @@ export default function Dashboard() {
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
-                // Small bottom pad: just enough below the lowest point so the line doesn't clip
-                const histPadBottom = Math.max(histRange * 0.15, 500);
-                // Top pad: enough above todayValue to feel balanced, roughly matching bottom space
-                const spaceFromMinToToday = todayValue - histMin;
-                const histPadTop = Math.max(spaceFromMinToToday * 0.25, histPadBottom, 500);
-                const histRawMin = histMin - histPadBottom;
-                const histRawMax = histMax + histPadTop;
-                const histTotalRange = histRawMax - histRawMin;
+                // Compute a nice tick step first, then derive padding as a fraction of that step
                 const niceStep = (() => {
                   const tickCount = 5;
-                  const raw = histTotalRange / (tickCount - 1);
+                  // Estimate range using just the data span plus a small buffer
+                  const estimatedRange = Math.max(histRange * 1.3, Math.abs(histMin) * 0.1, 1000);
+                  const raw = estimatedRange / (tickCount - 1);
                   const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
                   const r = raw / mag;
                   if (r <= 1) return mag;
@@ -864,8 +859,10 @@ export default function Dashboard() {
                   if (r <= 5) return 5 * mag;
                   return 10 * mag;
                 })();
-                const histDomainMin = Math.floor(histRawMin / niceStep) * niceStep;
-                const histDomainMax = Math.ceil(histRawMax / niceStep) * niceStep;
+                // Bottom: snap down to the tick just below histMin, with at most 1 extra tick of breathing room
+                const histDomainMin = Math.floor(histMin / niceStep) * niceStep - niceStep;
+                // Top: snap up to the tick just above histMax, with at most 1 extra tick of breathing room
+                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep;
                 const histYTicks = [];
                 for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
                 const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
