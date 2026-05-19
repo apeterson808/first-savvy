@@ -846,12 +846,21 @@ export default function Dashboard() {
                 const histMin = Math.min(...histValues);
                 const histMax = Math.max(...histValues);
                 const histRange = histMax - histMin;
-                // Compute a nice tick step first, then derive padding as a fraction of that step
+                // Fix todayValue at 15% from the bottom of the hist chart so the join point is near the bottom.
+                // Derive domainMax from that: domainMax = domainMin + (todayValue - domainMin) / 0.15
+                const TARGET_TODAY_FRAC = 0.15;
+                const histDomainMin = (() => {
+                  // Snap down to a nice round number below histMin
+                  const rough = Math.max(histRange * 0.5, Math.abs(histMin) * 0.05, 500);
+                  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(rough, 1))));
+                  const step = (() => { const r = rough/mag; if (r<=1) return mag; if (r<=2) return 2*mag; if (r<=5) return 5*mag; return 10*mag; })();
+                  return Math.floor(histMin / step) * step;
+                })();
+                const histDomainMaxRaw = histDomainMin + (todayValue - histDomainMin) / TARGET_TODAY_FRAC;
+                // Compute a nice step that gives ~4 ticks across the full range
                 const niceStep = (() => {
-                  const tickCount = 5;
-                  // Estimate range using just the data span plus a small buffer
-                  const estimatedRange = Math.max(histRange * 1.3, Math.abs(histMin) * 0.1, 1000);
-                  const raw = estimatedRange / (tickCount - 1);
+                  const tickCount = 4;
+                  const raw = (histDomainMaxRaw - histDomainMin) / tickCount;
                   const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
                   const r = raw / mag;
                   if (r <= 1) return mag;
@@ -859,10 +868,7 @@ export default function Dashboard() {
                   if (r <= 5) return 5 * mag;
                   return 10 * mag;
                 })();
-                // Bottom: snap down to the tick just below histMin — no extra padding
-                const histDomainMin = Math.floor(histMin / niceStep) * niceStep;
-                // Top: add 4 ticks of headroom above histMax so todayValue sits lower in the chart
-                const histDomainMax = Math.ceil(histMax / niceStep) * niceStep + niceStep * 4;
+                const histDomainMax = Math.ceil(histDomainMaxRaw / niceStep) * niceStep;
                 const histYTicks = [];
                 for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
                 const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
