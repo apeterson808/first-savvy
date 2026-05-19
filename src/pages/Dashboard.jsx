@@ -1302,7 +1302,7 @@ export default function Dashboard() {
               })() : (
               <ResponsiveContainer width="100%" height={isMobile ? 225 : 270}>
                 {chartView === 'income' ? (
-                  <BarChart data={chartData} margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 0 : 30, bottom: 5 }} barGap={0} barCategoryGap="60%">
+                  <BarChart data={chartData} margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 8 : 30, bottom: 5 }} barGap={0} barCategoryGap="60%">
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} interval={isMobile ? 1 : 0} />
                     <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 45} tickFormatter={(value) => value >= 1000 ? `$${(value / 1000).toFixed(0)}k` : `$${value}`} orientation="right" axisLine={false} tickLine={false} />
@@ -1317,7 +1317,7 @@ export default function Dashboard() {
                 ) : (
                   <AreaChart
                     data={chartData}
-                    margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 0 : 0, bottom: 5 }}
+                    margin={{ top: 10, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 5 }}
                   >
                     <defs>
                       <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
