@@ -551,14 +551,11 @@ export default function Dashboard() {
           ({ thrifty: 0.7, moderate: 1.0, spendy: 1.5 }[retirementSettings?.spending_style ?? 'moderate'] ?? 1.0);
         const endAge = 90;
 
-        // Emit one data point per 5-year age milestone
+        // Emit one data point per year for a smooth curve; always include retirement age
         const ageMilestones = [];
-        for (let age = Math.ceil(currentAge / 5) * 5; age <= endAge; age += 5) {
-          if (age <= currentAge) continue;
+        for (let age = Math.ceil(currentAge) + 1; age <= endAge; age++) {
           ageMilestones.push(age);
         }
-
-        // Also emit retirement age if it falls between milestones
         if (!ageMilestones.includes(retirementAge) && retirementAge > currentAge && retirementAge <= endAge) {
           ageMilestones.push(retirementAge);
           ageMilestones.sort((a, b) => a - b);
