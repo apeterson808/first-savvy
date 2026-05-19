@@ -957,7 +957,7 @@ export default function Dashboard() {
                 const MB = isMobile ? 10 : 5;
                 const HIST_LEFT = isMobile ? 28 : 36;
                 const PROJ_RIGHT = isMobile ? 28 : 36;
-                const CHART_H = isMobile ? 225 : 258;
+                const CHART_H = isMobile ? 225 : 298;
 
                 const ProjAxisTick = ({ x, y, payload }) => {
                   const val = payload?.value ?? '';
