@@ -848,7 +848,7 @@ export default function Dashboard() {
                 const histRange = histMax - histMin;
                 // Compute a nice tick step first, then derive padding as a fraction of that step
                 const niceStep = (() => {
-                  const tickCount = 5;
+                  const tickCount = 3;
                   // Estimate range using just the data span plus a small buffer
                   const estimatedRange = Math.max(histRange * 1.3, Math.abs(histMin) * 0.1, 1000);
                   const raw = estimatedRange / (tickCount - 1);
@@ -884,7 +884,7 @@ export default function Dashboard() {
                 const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMaxNatural - todayValue);
                 const yDomain = [projMin, projMaxNatural];
                 // Evenly-spaced proj ticks, filtered to only show non-negative values on the axis
-                const projYTickCount = Math.max(chartYTicks.length, 4);
+                const projYTickCount = Math.max(chartYTicks.length, 7);
                 const projYStep = (projMaxNatural - projMin) / (projYTickCount - 1);
                 const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep)
                   .filter(v => v >= 0);
