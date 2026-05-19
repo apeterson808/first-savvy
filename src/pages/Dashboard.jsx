@@ -1042,8 +1042,8 @@ export default function Dashboard() {
                 return (
                   <div>
                     <div className="flex relative" style={{ height: CHART_H }}>
-                      {/* History panel */}
-                      <div style={{ flex: '0 0 55%', minWidth: 0 }}>
+                      {/* History panel — width includes the HIST_LEFT axis so plot area right edge aligns with the CSS divider */}
+                      <div style={{ flex: `0 0 calc(55% + ${HIST_LEFT}px)`, minWidth: 0 }}>
                         <ResponsiveContainer width="100%" height={CHART_H}>
                           <AreaChart data={histData} margin={{ top: MT, right: 0, left: HIST_LEFT, bottom: MB }}>
                             <defs>
@@ -1117,8 +1117,8 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      {/* Projection panel */}
-                      <div style={{ flex: '0 0 45%', minWidth: 0 }}>
+                      {/* Projection panel — width shrunk by HIST_LEFT so plot area left edge aligns with the CSS divider */}
+                      <div style={{ flex: `0 0 calc(45% - ${HIST_LEFT}px)`, minWidth: 0 }}>
                         <ResponsiveContainer width="100%" height={CHART_H}>
                           <AreaChart data={projData} margin={{ top: MT, right: PROJ_RIGHT, left: 0, bottom: MB }}>
                             <defs>
