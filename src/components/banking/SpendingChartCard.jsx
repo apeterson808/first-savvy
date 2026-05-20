@@ -139,23 +139,23 @@ export default function SpendingChartCard({
           <ComparisonPeriodDropdown value={selectedPastMonth} onValueChange={setSelectedPastMonth} />
         </div>
 
-        {/* Mobile: month arrows + YTD left, account right */}
+        {/* Mobile: compact arrows | account | YTD */}
         <div className="flex sm:hidden items-center gap-1.5">
           <div className="flex-shrink-0">
-            <MonthSelectorArrows value={selectedMonth} onValueChange={setSelectedMonth} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <ComparisonPeriodDropdown
-              value={selectedPastMonth}
-              onValueChange={setSelectedPastMonth}
-              triggerClassName="h-7 text-xs gap-1 hover:bg-slate-50"
-            />
+            <MonthSelectorArrows value={selectedMonth} onValueChange={setSelectedMonth} compact />
           </div>
           <div className="flex-1 min-w-0">
             <AccountDropdown
               value={selectedAccount}
               onValueChange={setSelectedAccount}
               accounts={accounts}
+              triggerClassName="h-7 text-xs gap-1 hover:bg-slate-50"
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <ComparisonPeriodDropdown
+              value={selectedPastMonth}
+              onValueChange={setSelectedPastMonth}
               triggerClassName="h-7 text-xs gap-1 hover:bg-slate-50"
             />
           </div>
