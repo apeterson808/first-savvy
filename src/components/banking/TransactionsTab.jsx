@@ -1120,6 +1120,20 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
+                {/* Mobile filter button — shown only on mobile, between + and overflow */}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 relative sm:hidden shrink-0"
+                  onClick={() => setFilterPanelOpen(true)}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  {getActiveFilterCount() > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
+                      {getActiveFilterCount()}
+                    </span>
+                  )}
+                </Button>
                 {/* Mobile overflow menu — shown only on mobile */}
                 <ClickThroughDropdownMenu>
                   <ClickThroughDropdownMenuTrigger asChild>
@@ -1283,20 +1297,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                     onClick={() => setMobileSearchOpen(true)}
                   >
                     <Search className="w-4 h-4" />
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9 shrink-0 relative"
-                    onClick={() => setFilterPanelOpen(true)}
-                  >
-                    <SlidersHorizontal className="w-4 h-4" />
-                    {getActiveFilterCount() > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
-                        {getActiveFilterCount()}
-                      </span>
-                    )}
                   </Button>
                 </>
               )}
