@@ -1102,15 +1102,15 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         <CardContent className="p-0">
           {/* Tabs & Top Actions */}
           <div className="border-b border-slate-200 px-4 pt-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-3 min-w-0">
                 <AccountDropdown
                   value={selectedAccount}
                   onValueChange={setSelectedAccount}
                   showPendingCounts={true}
                   transactions={fullPendingTransactions}
                   accounts={accounts}
-                  triggerClassName="flex-1 sm:flex-none sm:w-64 h-9 hover:bg-slate-50"
+                  className="flex-1 min-w-0"
+                  triggerClassName="w-full h-9 hover:bg-slate-50"
                 />
                 <Button
                   variant="outline"
@@ -1170,7 +1170,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                     </ClickThroughDropdownMenuItem>
                   </ClickThroughDropdownMenuContent>
                 </ClickThroughDropdownMenu>
-              </div>
             </div>
 
             {/* Search & Filters — desktop */}
@@ -1282,8 +1281,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 </>
               ) : (
                 <>
-                  <Tabs value={statusFilter} onValueChange={setStatusFilter} className="flex-1 min-w-0">
-                    <TabsList className="w-full">
+                  <Tabs value={statusFilter} onValueChange={setStatusFilter} className="flex-1 min-w-0 block">
+                    <TabsList className="w-full flex">
                       <TabsTrigger value="pending" className="flex-1 text-xs px-2">Pending ({pendingCount})</TabsTrigger>
                       <TabsTrigger value="posted" className="flex-1 text-xs px-2">Posted</TabsTrigger>
                       <TabsTrigger value="excluded" className="flex-1 text-xs px-2">Excl.</TabsTrigger>

@@ -11,6 +11,7 @@ export default function AccountDropdown({
   showPendingCounts = false,
   transactions = [],
   triggerClassName = "w-64 h-9 hover:bg-slate-50",
+  className,
   placeholder = "Select account",
   accounts: propAccounts = null
 }) {
@@ -100,6 +101,7 @@ export default function AccountDropdown({
       value={value}
       onValueChange={(val) => onValueChange(val || null)}
       triggerClassName={triggerClassName}
+      className={className}
       placeholder={placeholder}
       renderValue={showPendingCounts ? renderValue : undefined}
       displayValue={!showPendingCounts ? displayValue : undefined}
