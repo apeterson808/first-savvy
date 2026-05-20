@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Loader2, Info, Plus, Link2, Unlink } from 'lucide-react';
+import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Loader2, Info, Plus, Link2, Unlink, MoreHorizontal, X } from 'lucide-react';
 import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval, parseISO, format, differenceInDays } from 'date-fns';
 import TransactionFilterPanel from './TransactionFilterPanel';
 import AccountCreationWizard from './AccountCreationWizard';
@@ -64,6 +64,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { user } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [statusFilter, setStatusFilter] = usePersistedViewState(
     'transactions_status',
     'pending',
@@ -1121,8 +1122,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
               </div>
             </div>
 
-            {/* Search & Filters */}
-            <div className="flex items-center gap-2 pb-4">
+            {/* Search & Filters — desktop */}
+            <div className="hidden sm:flex items-center gap-2 pb-4">
               <Tabs value={statusFilter} onValueChange={setStatusFilter}>
                 <TabsList>
                   <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
@@ -1140,20 +1141,20 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                   className="pl-9 h-9"
                 />
               </div>
-              
+
               <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-9 w-9 relative"
-                                    onClick={() => setFilterPanelOpen(true)}
-                                  >
-                                    <SlidersHorizontal className="w-4 h-4" />
-                                    {getActiveFilterCount() > 0 && (
-                                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
-                                        {getActiveFilterCount()}
-                                      </span>
-                                    )}
-                                  </Button>
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 relative"
+                onClick={() => setFilterPanelOpen(true)}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                {getActiveFilterCount() > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
+                    {getActiveFilterCount()}
+                  </span>
+                )}
+              </Button>
 
               <TooltipProvider>
                 <Tooltip>
@@ -1203,6 +1204,101 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                   </ClickThroughDropdownMenuContent>
                 </ClickThroughDropdownMenu>
               </div>
+            </div>
+
+            {/* Search & Filters — mobile */}
+            <div className="flex sm:hidden items-center gap-2 pb-3">
+              {mobileSearchOpen ? (
+                <>
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Input
+                      autoFocus
+                      placeholder="Search transactions"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 h-9 w-full"
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={() => { setMobileSearchOpen(false); setSearchTerm(''); }}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Tabs value={statusFilter} onValueChange={setStatusFilter} className="flex-1 min-w-0">
+                    <TabsList className="w-full">
+                      <TabsTrigger value="pending" className="flex-1 text-xs px-2">Pending ({pendingCount})</TabsTrigger>
+                      <TabsTrigger value="posted" className="flex-1 text-xs px-2">Posted</TabsTrigger>
+                      <TabsTrigger value="excluded" className="flex-1 text-xs px-2">Excl.</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={() => setMobileSearchOpen(true)}
+                  >
+                    <Search className="w-4 h-4" />
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0 relative"
+                    onClick={() => setFilterPanelOpen(true)}
+                  >
+                    <SlidersHorizontal className="w-4 h-4" />
+                    {getActiveFilterCount() > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
+                        {getActiveFilterCount()}
+                      </span>
+                    )}
+                  </Button>
+
+                  <ClickThroughDropdownMenu>
+                    <ClickThroughDropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </ClickThroughDropdownMenuTrigger>
+                    <ClickThroughDropdownMenuContent align="end">
+                      <ClickThroughDropdownMenuItem
+                        onClick={async () => {
+                          if (!activeProfile?.id) return;
+                          try {
+                            await transferMatchingService.refreshMatches(activeProfile.id);
+                            queryClient.invalidateQueries(['fullPendingTransactions']);
+                          } catch (error) {
+                            toast.error('Failed to run auto-match: ' + error.message);
+                          }
+                        }}
+                      >
+                        <Link2 className="w-4 h-4 mr-2" />
+                        Auto-Match Transfers
+                      </ClickThroughDropdownMenuItem>
+                      <ClickThroughDropdownMenuItem>
+                        <Printer className="w-4 h-4 mr-2" />
+                        Print
+                      </ClickThroughDropdownMenuItem>
+                      <ClickThroughDropdownMenuItem>
+                        <Download className="w-4 h-4 mr-2" />
+                        Download
+                      </ClickThroughDropdownMenuItem>
+                      <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
+                        <Settings className="w-4 h-4 mr-2" />
+                        Reset View Settings
+                      </ClickThroughDropdownMenuItem>
+                    </ClickThroughDropdownMenuContent>
+                  </ClickThroughDropdownMenu>
+                </>
+              )}
             </div>
           </div>
 
