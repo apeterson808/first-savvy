@@ -1119,6 +1119,42 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
+                {/* Mobile overflow menu — shown only on mobile */}
+                <ClickThroughDropdownMenu>
+                  <ClickThroughDropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-9 w-9 sm:hidden">
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
+                  </ClickThroughDropdownMenuTrigger>
+                  <ClickThroughDropdownMenuContent align="end">
+                    <ClickThroughDropdownMenuItem
+                      onClick={async () => {
+                        if (!activeProfile?.id) return;
+                        try {
+                          await transferMatchingService.refreshMatches(activeProfile.id);
+                          queryClient.invalidateQueries(['fullPendingTransactions']);
+                        } catch (error) {
+                          toast.error('Failed to run auto-match: ' + error.message);
+                        }
+                      }}
+                    >
+                      <Link2 className="w-4 h-4 mr-2" />
+                      Auto-Match Transfers
+                    </ClickThroughDropdownMenuItem>
+                    <ClickThroughDropdownMenuItem>
+                      <Printer className="w-4 h-4 mr-2" />
+                      Print
+                    </ClickThroughDropdownMenuItem>
+                    <ClickThroughDropdownMenuItem>
+                      <Download className="w-4 h-4 mr-2" />
+                      Download
+                    </ClickThroughDropdownMenuItem>
+                    <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
+                      <Settings className="w-4 h-4 mr-2" />
+                      Reset View Settings
+                    </ClickThroughDropdownMenuItem>
+                  </ClickThroughDropdownMenuContent>
+                </ClickThroughDropdownMenu>
               </div>
             </div>
 
@@ -1261,42 +1297,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                       </span>
                     )}
                   </Button>
-
-                  <ClickThroughDropdownMenu>
-                    <ClickThroughDropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
-                        <MoreHorizontal className="w-4 h-4" />
-                      </Button>
-                    </ClickThroughDropdownMenuTrigger>
-                    <ClickThroughDropdownMenuContent align="end">
-                      <ClickThroughDropdownMenuItem
-                        onClick={async () => {
-                          if (!activeProfile?.id) return;
-                          try {
-                            await transferMatchingService.refreshMatches(activeProfile.id);
-                            queryClient.invalidateQueries(['fullPendingTransactions']);
-                          } catch (error) {
-                            toast.error('Failed to run auto-match: ' + error.message);
-                          }
-                        }}
-                      >
-                        <Link2 className="w-4 h-4 mr-2" />
-                        Auto-Match Transfers
-                      </ClickThroughDropdownMenuItem>
-                      <ClickThroughDropdownMenuItem>
-                        <Printer className="w-4 h-4 mr-2" />
-                        Print
-                      </ClickThroughDropdownMenuItem>
-                      <ClickThroughDropdownMenuItem>
-                        <Download className="w-4 h-4 mr-2" />
-                        Download
-                      </ClickThroughDropdownMenuItem>
-                      <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
-                        <Settings className="w-4 h-4 mr-2" />
-                        Reset View Settings
-                      </ClickThroughDropdownMenuItem>
-                    </ClickThroughDropdownMenuContent>
-                  </ClickThroughDropdownMenu>
                 </>
               )}
             </div>
