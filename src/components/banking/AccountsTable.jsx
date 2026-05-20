@@ -599,7 +599,7 @@ export default function AccountsTable() {
               </DropdownMenu>
           </div>
         </CardHeader>
-        <CardContent className="p-0 border-t border-slate-200">
+        <CardContent className="p-0 border-t border-slate-200 overflow-hidden">
           {isLoading ? (
             <div className="text-center py-12">
               <RefreshCw className="w-8 h-8 text-slate-400 mx-auto mb-3 animate-spin" />
@@ -649,9 +649,9 @@ export default function AccountsTable() {
               </div>
             </div>
           ) : (
-            <div>
-              <table className="w-full">
-              <thead className="bg-slate-50">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px]">
+              <thead className="bg-slate-50 sticky top-0 z-10">
                 <tr className="bg-slate-50 text-xs">
                   {visibleColumns.accountNumber && (
                     <th
