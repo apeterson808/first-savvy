@@ -649,194 +649,186 @@ export default function AccountsTable() {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px]">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs">
+            <div>
+              <table className="w-full">
+              <thead className="bg-slate-50">
+                <tr className="bg-slate-50 text-xs">
                   {visibleColumns.accountNumber && (
                     <th
-                      className="font-semibold text-slate-500 text-left px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap w-20"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('accountNumber')}
                     >
-                      <div className="flex items-center gap-1">#&nbsp;{getSortIcon('accountNumber')}</div>
+                      <div className="flex items-center">Account #{getSortIcon('accountNumber')}</div>
                     </th>
                   )}
                   {visibleColumns.name && (
                     <th
-                      className="font-semibold text-slate-500 text-left px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('name')}
                     >
-                      <div className="flex items-center gap-1">Account Name{getSortIcon('name')}</div>
+                      <div className="flex items-center">Account Name{getSortIcon('name')}</div>
                     </th>
                   )}
                   {visibleColumns.type && (
                     <th
-                      className="font-semibold text-slate-500 text-left px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('type')}
                     >
-                      <div className="flex items-center gap-1">Class{getSortIcon('type')}</div>
+                      <div className="flex items-center">Class{getSortIcon('type')}</div>
                     </th>
                   )}
                   {visibleColumns.accountType && (
                     <th
-                      className="font-semibold text-slate-500 text-left px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('accountType')}
                     >
-                      <div className="flex items-center gap-1">Type{getSortIcon('accountType')}</div>
+                      <div className="flex items-center">Type{getSortIcon('accountType')}</div>
                     </th>
                   )}
                   {visibleColumns.detail && (
                     <th
-                      className="font-semibold text-slate-500 text-left px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('detail')}
                     >
-                      <div className="flex items-center gap-1">Detail{getSortIcon('detail')}</div>
+                      <div className="flex items-center">Detail{getSortIcon('detail')}</div>
                     </th>
                   )}
                   {visibleColumns.savvyBalance && (
                     <th
-                      className="font-semibold text-slate-500 text-right px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('savvyBalance')}
                     >
-                      <div className="flex items-center justify-end gap-1">Balance{getSortIcon('savvyBalance')}</div>
+                      <div className="flex items-center justify-end">Savvy Balance{getSortIcon('savvyBalance')}</div>
                     </th>
                   )}
                   {visibleColumns.bankBalance && (
                     <th
-                      className="font-semibold text-slate-500 text-right px-4 py-2.5 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
                       onClick={() => handleSort('bankBalance')}
                     >
-                      <div className="flex items-center justify-end gap-1">Bank{getSortIcon('bankBalance')}</div>
+                      <div className="flex items-center justify-end">Bank Balance{getSortIcon('bankBalance')}</div>
                     </th>
                   )}
                   {visibleColumns.status && (
-                    <th className="font-semibold text-slate-500 text-left px-4 py-2.5 whitespace-nowrap">Status</th>
+                    <th className="font-semibold text-slate-700 text-center px-4 py-3">Status</th>
                   )}
                   {visibleColumns.actions && (
-                    <th className="font-semibold text-slate-500 text-center px-3 py-2.5 w-10"></th>
+                    <th className="font-semibold text-slate-700 text-center px-4 py-3">Actions</th>
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {sortedFilteredAccounts.map((account) => {
-                  const classBadgeColors = {
-                    Asset:     'bg-blue-50 text-blue-700',
-                    Liability: 'bg-red-50 text-red-700',
-                    Equity:    'bg-amber-50 text-amber-700',
-                    Income:    'bg-green-50 text-green-700',
-                    Expense:   'bg-orange-50 text-orange-700',
-                  };
-                  const classBadge = classBadgeColors[account.entityType] || 'bg-slate-100 text-slate-600';
-
-                  return (
-                    <tr
-                      key={account.id}
-                      className="group hover:bg-blue-50/40 cursor-pointer transition-colors"
-                      onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}
-                    >
-                      {visibleColumns.accountNumber && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="text-xs text-slate-400 font-mono tabular-nums">
-                            {account.account_number}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.name && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="text-sm text-slate-900 font-medium group-hover:text-blue-700 transition-colors">
-                            {account.isSubAccount && <span className="text-slate-300 mr-1.5">└</span>}
-                            {getAccountDisplayName(account)}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.type && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full ${classBadge}`}>
-                            {account.entityType}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.accountType && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="text-xs text-slate-600">
-                            {getAccountTypeDisplayName(account.account_type)}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.detail && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="text-xs text-slate-500">
-                            {getDetailTypeDisplayName(account.account_detail)}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.savvyBalance && (
-                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                          {(() => {
-                            const balance = getAccountBalance(account);
-                            const isNeg = balance < 0;
-                            return (
-                              <span className={`text-sm font-semibold tabular-nums ${isNeg ? 'text-red-600' : 'text-slate-900'}`}>
-                                {isNeg ? `-$${Math.abs(balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                              </span>
-                            );
-                          })()}
-                        </td>
-                      )}
-                      {visibleColumns.bankBalance && (
-                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                          {account.bank_balance != null ? (
-                            <span className="text-sm font-semibold text-slate-600 tabular-nums">
-                              {account.bank_balance < 0 ? `-$${Math.abs(account.bank_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${account.bank_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-300">—</span>
-                          )}
-                        </td>
-                      )}
-                      {visibleColumns.status && (
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full ${account.is_active === false ? 'bg-slate-100 text-slate-500' : 'bg-green-50 text-green-700'}`}>
-                            {account.is_active === false ? 'Inactive' : 'Active'}
-                          </span>
-                        </td>
-                      )}
-                      {visibleColumns.actions && (() => {
-                        const isSystemAccount = account.template_account_number === 3000 || account.template_account_number === 3200;
-                        const canDelete = account.is_editable !== false && !isSystemAccount;
-                        return (
-                          <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                            {canDelete ? (
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  >
-                                    <MoreVertical className="w-4 h-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem
-                                    className="text-red-600 focus:text-red-600"
-                                    onClick={(e) => handleDeleteClick(e, account)}
-                                  >
-                                    <Trash2 className="w-4 h-4 mr-2" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            ) : (
-                              <div className="h-7 w-7" />
+              {(() => {
+                return (
+                  <tbody>
+                    {sortedFilteredAccounts.map((account) => (
+                          <tr
+                            key={account.id}
+                            className="group hover:bg-blue-50/50 border-t border-slate-100 cursor-pointer transition-colors"
+                            onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}
+                          >
+                            {visibleColumns.accountNumber && (
+                              <td className="px-4 py-0.5">
+                                <span className="text-xs text-slate-600 font-mono">
+                                  {account.account_number}
+                                </span>
+                              </td>
                             )}
-                          </td>
-                        );
-                      })()}
-                    </tr>
-                  );
-                })}
-              </tbody>
+                            {visibleColumns.name && (
+                              <td className="px-4 py-0.5">
+                                <span className="text-xs text-slate-900 font-medium group-hover:text-blue-700">
+                                  {getAccountDisplayName(account)}
+                                </span>
+                              </td>
+                            )}
+                            {visibleColumns.type && (
+                             <td className="px-4 py-0.5">
+                               <span className="text-xs text-slate-600">
+                                 {account.entityType}
+                               </span>
+                             </td>
+                            )}
+                            {visibleColumns.accountType && (
+                             <td className="px-4 py-0.5">
+                               <span className="text-xs text-slate-600">
+                                 {getAccountTypeDisplayName(account.account_type)}
+                               </span>
+                             </td>
+                            )}
+                            {visibleColumns.detail && (
+                             <td className="px-4 py-0.5">
+                               <span className="text-xs text-slate-600">
+                                 {getDetailTypeDisplayName(account.account_detail)}
+                               </span>
+                             </td>
+                            )}
+                            {visibleColumns.savvyBalance && (
+                              <td className="px-4 py-0.5 text-right">
+                                <span className="font-semibold text-slate-900 text-xs">
+                                  {(() => {
+                                    const balance = getAccountBalance(account);
+                                    return balance < 0 ? `-$${Math.abs(balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                  })()}
+                                </span>
+                              </td>
+                            )}
+                            {visibleColumns.bankBalance && (
+                              <td className="px-4 py-0.5 text-right">
+                                {account.bank_balance != null ? (
+                                  <div className="flex flex-col items-end">
+                                    <span className="font-semibold text-slate-700 text-xs">
+                                      {account.bank_balance < 0 ? `-$${Math.abs(account.bank_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${account.bank_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
+                              </td>
+                            )}
+                            {visibleColumns.status && (
+                              <td className="px-4 py-0.5 text-center">
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${account.is_active === false ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-700'}`}>
+                                  {account.is_active === false ? 'Inactive' : 'Active'}
+                                </span>
+                              </td>
+                            )}
+                            {visibleColumns.actions && (() => {
+                              const isSystemAccount = account.template_account_number === 3000 || account.template_account_number === 3200;
+                              const canDelete = account.is_editable !== false && !isSystemAccount;
+
+                              return (
+                                <td className="px-4 py-0.5 text-center" onClick={(e) => e.stopPropagation()}>
+                                  {canDelete ? (
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7"
+                                        >
+                                          <MoreVertical className="w-4 h-4" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                          className="text-red-600 focus:text-red-600"
+                                          onClick={(e) => handleDeleteClick(e, account)}
+                                        >
+                                          <Trash2 className="w-4 h-4 mr-2" />
+                                          Delete
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  ) : (
+                                    <div className="h-7 w-7" />
+                                  )}
+                                </td>
+                              );
+                            })()}
+                          </tr>
+                        ))}
+                  </tbody>
+                );
+              })()}
             </table>
             </div>
           )}
