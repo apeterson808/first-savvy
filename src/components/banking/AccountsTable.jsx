@@ -649,13 +649,13 @@ export default function AccountsTable() {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px]">
-              <thead className="bg-slate-50 sticky top-0 z-10">
+            <div className="overflow-auto max-h-[520px] relative">
+              <table className="w-max min-w-full whitespace-nowrap">
+              <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="bg-slate-50 text-xs">
                   {visibleColumns.accountNumber && (
                     <th
-                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('accountNumber')}
                     >
                       <div className="flex items-center">Account #{getSortIcon('accountNumber')}</div>
@@ -663,7 +663,7 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.name && (
                     <th
-                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('name')}
                     >
                       <div className="flex items-center">Account Name{getSortIcon('name')}</div>
@@ -671,7 +671,7 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.type && (
                     <th
-                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('type')}
                     >
                       <div className="flex items-center">Class{getSortIcon('type')}</div>
@@ -679,7 +679,7 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.accountType && (
                     <th
-                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('accountType')}
                     >
                       <div className="flex items-center">Type{getSortIcon('accountType')}</div>
@@ -687,7 +687,7 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.detail && (
                     <th
-                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('detail')}
                     >
                       <div className="flex items-center">Detail{getSortIcon('detail')}</div>
@@ -695,7 +695,7 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.savvyBalance && (
                     <th
-                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('savvyBalance')}
                     >
                       <div className="flex items-center justify-end">Savvy Balance{getSortIcon('savvyBalance')}</div>
@@ -703,17 +703,17 @@ export default function AccountsTable() {
                   )}
                   {visibleColumns.bankBalance && (
                     <th
-                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none"
+                      className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
                       onClick={() => handleSort('bankBalance')}
                     >
                       <div className="flex items-center justify-end">Bank Balance{getSortIcon('bankBalance')}</div>
                     </th>
                   )}
                   {visibleColumns.status && (
-                    <th className="font-semibold text-slate-700 text-center px-4 py-3">Status</th>
+                    <th className="font-semibold text-slate-700 text-center px-4 py-3 whitespace-nowrap">Status</th>
                   )}
                   {visibleColumns.actions && (
-                    <th className="font-semibold text-slate-700 text-center px-4 py-3">Actions</th>
+                    <th className="font-semibold text-slate-700 text-center px-4 py-3 whitespace-nowrap">Actions</th>
                   )}
                 </tr>
               </thead>
@@ -727,42 +727,42 @@ export default function AccountsTable() {
                             onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}
                           >
                             {visibleColumns.accountNumber && (
-                              <td className="px-4 py-0.5">
+                              <td className="px-4 py-0.5 whitespace-nowrap">
                                 <span className="text-xs text-slate-600 font-mono">
                                   {account.account_number}
                                 </span>
                               </td>
                             )}
                             {visibleColumns.name && (
-                              <td className="px-4 py-0.5">
+                              <td className="px-4 py-0.5 whitespace-nowrap">
                                 <span className="text-xs text-slate-900 font-medium group-hover:text-blue-700">
                                   {getAccountDisplayName(account)}
                                 </span>
                               </td>
                             )}
                             {visibleColumns.type && (
-                             <td className="px-4 py-0.5">
+                             <td className="px-4 py-0.5 whitespace-nowrap">
                                <span className="text-xs text-slate-600">
                                  {account.entityType}
                                </span>
                              </td>
                             )}
                             {visibleColumns.accountType && (
-                             <td className="px-4 py-0.5">
+                             <td className="px-4 py-0.5 whitespace-nowrap">
                                <span className="text-xs text-slate-600">
                                  {getAccountTypeDisplayName(account.account_type)}
                                </span>
                              </td>
                             )}
                             {visibleColumns.detail && (
-                             <td className="px-4 py-0.5">
+                             <td className="px-4 py-0.5 whitespace-nowrap">
                                <span className="text-xs text-slate-600">
                                  {getDetailTypeDisplayName(account.account_detail)}
                                </span>
                              </td>
                             )}
                             {visibleColumns.savvyBalance && (
-                              <td className="px-4 py-0.5 text-right">
+                              <td className="px-4 py-0.5 text-right whitespace-nowrap">
                                 <span className="font-semibold text-slate-900 text-xs">
                                   {(() => {
                                     const balance = getAccountBalance(account);
@@ -772,20 +772,18 @@ export default function AccountsTable() {
                               </td>
                             )}
                             {visibleColumns.bankBalance && (
-                              <td className="px-4 py-0.5 text-right">
+                              <td className="px-4 py-0.5 text-right whitespace-nowrap">
                                 {account.bank_balance != null ? (
-                                  <div className="flex flex-col items-end">
-                                    <span className="font-semibold text-slate-700 text-xs">
-                                      {account.bank_balance < 0 ? `-$${Math.abs(account.bank_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${account.bank_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                    </span>
-                                  </div>
+                                  <span className="font-semibold text-slate-700 text-xs">
+                                    {account.bank_balance < 0 ? `-$${Math.abs(account.bank_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${account.bank_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                                  </span>
                                 ) : (
                                   <span className="text-xs text-slate-400">—</span>
                                 )}
                               </td>
                             )}
                             {visibleColumns.status && (
-                              <td className="px-4 py-0.5 text-center">
+                              <td className="px-4 py-0.5 text-center whitespace-nowrap">
                                 <span className={`text-xs px-2 py-0.5 rounded-full ${account.is_active === false ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-700'}`}>
                                   {account.is_active === false ? 'Inactive' : 'Active'}
                                 </span>
