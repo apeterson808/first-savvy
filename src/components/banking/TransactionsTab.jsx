@@ -1103,13 +1103,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
           {/* Tabs & Top Actions */}
           <div className="border-b border-slate-200 px-4 pt-4">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
                 <AccountDropdown
                   value={selectedAccount}
                   onValueChange={setSelectedAccount}
                   showPendingCounts={true}
                   transactions={fullPendingTransactions}
                   accounts={accounts}
+                  triggerClassName="flex-1 sm:flex-none sm:w-64 h-9 hover:bg-slate-50"
                 />
                 <Button
                   variant="outline"
