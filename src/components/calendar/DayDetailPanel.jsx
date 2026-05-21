@@ -26,11 +26,10 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
   const visibleTasks = isFutureDay ? tasks : tasks.filter(t => {
     if (!isPastDay) {
-      const approvedToday = taskCompletions.find(c =>
-        c.task_id === t.id && c.status === 'approved' &&
-        c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+      const approvedCompletion = taskCompletions.find(c =>
+        c.task_id === t.id && c.status === 'approved'
       );
-      if (approvedToday) return false;
+      if (approvedCompletion) return false;
     }
     return true;
   });
@@ -99,12 +98,10 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
         <div className="border-t divide-y">
           {tasks.filter(task => {
             if (!isPastDay && !isFutureDay) {
-              const approvedToday = taskCompletions.find(c =>
-                c.task_id === task.id &&
-                c.status === 'approved' &&
-                c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+              const approvedCompletion = taskCompletions.find(c =>
+                c.task_id === task.id && c.status === 'approved'
               );
-              if (approvedToday) return false;
+              if (approvedCompletion) return false;
             }
             return true;
           }).map(task => {
