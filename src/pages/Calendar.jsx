@@ -98,7 +98,7 @@ function getMealIcon(mealType) {
 function MonthGrid({
   currentMonth, selectedDate, onSelectDate,
   mealEntries, tasks, taskCompletions, calendarEvents, transactions,
-  childColors, activeChildFilters, showFinancials
+  childColors, childProfiles, activeChildFilters, showFinancials
 }) {
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -127,12 +127,10 @@ function MonthGrid({
     const expense = dayTxns.filter(t => t.type === 'expense' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
 
-    // Completions submitted or reviewed on this day
-    const dayCompletions = taskCompletions.filter(c => {
-      const submittedDate = c.submitted_at ? c.submitted_at.slice(0, 10) : null;
-      const reviewedDate = c.reviewed_at ? c.reviewed_at.slice(0, 10) : null;
-      return submittedDate === dateStr || reviewedDate === dateStr;
-    });
+    // Completions submitted on this day (grouped by child for avatar display)
+    const dayCompletions = taskCompletions.filter(c =>
+      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+    );
 
     return { dayMeals, dayTasks, dayEvents, income, expense, dayCompletions };
   }, [mealEntries, tasks, taskCompletions, calendarEvents, transactions, activeChildFilters]);
@@ -160,11 +158,15 @@ function MonthGrid({
             ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
           ].slice(0, 3);
 
-          // Task activity dots: pending = amber, approved = green, rejected = red
-          const pendingDots = dayCompletions.filter(c => c.status === 'pending');
-          const approvedDots = dayCompletions.filter(c => c.status === 'approved');
-          const rejectedDots = dayCompletions.filter(c => c.status === 'rejected');
-          const hasTaskActivity = dayCompletions.length > 0;
+          // Group completions by child and count pending per child
+          const childCompletionMap = dayCompletions.reduce((acc, c) => {
+            const cid = c.child_profile_id;
+            if (!acc[cid]) acc[cid] = { pending: 0, total: 0 };
+            acc[cid].total++;
+            if (c.status === 'pending') acc[cid].pending++;
+            return acc;
+          }, {});
+          const childCompletionEntries = Object.entries(childCompletionMap);
 
           return (
             <div
@@ -194,17 +196,32 @@ function MonthGrid({
                   </span>
                 ))}
               </div>
-              {hasTaskActivity && (
-                <div className="flex items-center gap-0.5 mt-auto pt-0.5 flex-wrap">
-                  {pendingDots.map((c, i) => (
-                    <span key={`p-${i}`} className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Task pending review" />
-                  ))}
-                  {approvedDots.map((c, i) => (
-                    <span key={`a-${i}`} className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" title="Task approved" />
-                  ))}
-                  {rejectedDots.map((c, i) => (
-                    <span key={`r-${i}`} className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" title="Task rejected" />
-                  ))}
+              {childCompletionEntries.length > 0 && (
+                <div className="flex items-end gap-0.5 mt-auto pt-1 flex-wrap">
+                  {childCompletionEntries.map(([childId, { pending }]) => {
+                    const child = childProfiles.find(c => c.id === childId);
+                    const color = childColors[childId] || '#3b82f6';
+                    const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
+                    return (
+                      <div key={childId} className="relative shrink-0">
+                        <div
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-white overflow-hidden border border-white"
+                          style={{ backgroundColor: color }}
+                        >
+                          {child?.avatar_url ? (
+                            <img src={child.avatar_url} alt={initials} className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-[8px] font-bold leading-none">{initials}</span>
+                          )}
+                        </div>
+                        {pending > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[12px] h-3 rounded-full bg-red-500 text-white text-[7px] font-bold flex items-center justify-center px-0.5 leading-none border border-white">
+                            {pending}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -611,6 +628,7 @@ export default function CalendarPage() {
                 calendarEvents={calendarEvents}
                 transactions={transactions}
                 childColors={childColors}
+                childProfiles={childProfiles}
                 activeChildFilters={activeChildFilters}
                 showFinancials={showFinancials}
               />
