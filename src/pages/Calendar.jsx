@@ -125,12 +125,12 @@ function MonthGrid({
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const todayDay = isToday(day);
 
-          // Collect up to 4 indicator dots
-          const taskDots = dayTasks.slice(0, 4).map(t => childColors[t.assigned_to_child_id] || '#3b82f6');
-          const remaining = 4 - taskDots.length;
-          const eventDots = dayEvents.slice(0, remaining).map(e => e.color || '#10b981');
-          const mealDot = dayMeals.length > 0 && taskDots.length + eventDots.length < 4 ? ['#f59e0b'] : [];
-          const dots = [...taskDots, ...eventDots, ...mealDot].slice(0, 4);
+          // Collect up to 3 text items to show
+          const items = [
+            ...dayEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
+            ...dayTasks.map(t => ({ label: t.title, color: childColors[t.assigned_to_child_id] || '#3b82f6' })),
+            ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
+          ].slice(0, 3);
 
           return (
             <div
@@ -149,12 +149,20 @@ function MonthGrid({
               )}>
                 {format(day, 'd')}
               </span>
-              <div className="flex flex-wrap gap-0.5 mt-1.5 px-0.5">
-                {dots.map((color, i) => (
-                  <span key={i} className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+              <div className="flex flex-col gap-0.5 mt-1 w-full overflow-hidden">
+                {items.map((item, i) => (
+                  <span
+                    key={i}
+                    className="block text-[9px] leading-tight truncate rounded px-0.5 font-medium"
+                    style={{ color: item.color }}
+                  >
+                    {item.label}
+                  </span>
                 ))}
                 {pendingCount > 0 && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <span className="block text-[9px] leading-tight truncate rounded px-0.5 font-medium text-amber-500">
+                    {pendingCount} pending
+                  </span>
                 )}
               </div>
             </div>
