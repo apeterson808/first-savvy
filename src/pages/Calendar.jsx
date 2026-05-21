@@ -161,11 +161,6 @@ function MonthGrid({
                     {item.label}
                   </span>
                 ))}
-                {pendingCount > 0 && (
-                  <span className="block text-[9px] leading-tight truncate rounded px-0.5 font-medium text-amber-500">
-                    {pendingCount} pending
-                  </span>
-                )}
               </div>
             </div>
           );
@@ -558,11 +553,6 @@ export default function CalendarPage() {
                   onClick={() => { const t = new Date(); setCurrentMonth(t); setSelectedDate(t); }}>
                   Today
                 </Button>
-                {monthStats.pending > 0 && (
-                  <Badge className="bg-amber-500 hover:bg-amber-500 text-white text-xs shrink-0 h-6 px-1.5">
-                    {monthStats.pending}
-                  </Badge>
-                )}
               </div>
 
             <MonthGrid
