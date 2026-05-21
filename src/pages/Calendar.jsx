@@ -62,7 +62,10 @@ function getTasksForDetailDay(tasks, day, allCompletions) {
         .map(c => c.task_id)
         .filter(Boolean)
     );
-    return tasks.filter(t => t.assigned_to_child_id && !approvedTodayTaskIds.has(t.id));
+    return tasks.filter(t =>
+      (t.assigned_to_child_id || (t.task_assignments && t.task_assignments.length > 0)) &&
+      !approvedTodayTaskIds.has(t.id)
+    );
   }
 
   // Future: use standard scheduling logic

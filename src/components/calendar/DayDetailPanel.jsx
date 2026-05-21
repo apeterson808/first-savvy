@@ -169,9 +169,18 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
 function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
   const grouped = tasks.reduce((acc, task) => {
-    const id = task.assigned_to_child_id || 'unassigned';
-    if (!acc[id]) acc[id] = [];
-    acc[id].push(task);
+    const assignments = task.task_assignments || [];
+    if (assignments.length > 0) {
+      assignments.forEach(a => {
+        const id = a.child_profile_id;
+        if (!acc[id]) acc[id] = [];
+        acc[id].push(task);
+      });
+    } else {
+      const id = task.assigned_to_child_id || 'unassigned';
+      if (!acc[id]) acc[id] = [];
+      acc[id].push(task);
+    }
     return acc;
   }, {});
 
