@@ -54,12 +54,15 @@ function getTasksForDetailDay(tasks, day, allCompletions) {
   const dayStart = startOfDay(day);
   const dayStr = format(day, 'yyyy-MM-dd');
 
-  // Today: show assigned tasks that haven't been approved yet
+  // Today: show assigned tasks, excluding those approved today
   if (isSameDay(dayStart, today)) {
-    const approvedTaskIds = new Set(
-      allCompletions.filter(c => c.status === 'approved').map(c => c.task_id).filter(Boolean)
+    const approvedTodayTaskIds = new Set(
+      allCompletions
+        .filter(c => c.status === 'approved' && c.reviewed_at && c.reviewed_at.slice(0, 10) === dayStr)
+        .map(c => c.task_id)
+        .filter(Boolean)
     );
-    return tasks.filter(t => t.assigned_to_child_id && !approvedTaskIds.has(t.id));
+    return tasks.filter(t => t.assigned_to_child_id && !approvedTodayTaskIds.has(t.id));
   }
 
   // Future: use standard scheduling logic
