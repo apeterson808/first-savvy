@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
 import EventDialog from './EventDialog';
+import { AwardStarsDialog } from '@/components/children/AwardStarsDialog';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const MEAL_TYPE_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
@@ -21,7 +22,7 @@ function getMealDisplay(entries, mealType) {
   return entries.filter(e => e.meal_type === mealType);
 }
 
-function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay, dateStr }) {
+function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, onAwardTask, isPastDay, isFutureDay, dateStr }) {
   const [open, setOpen] = useState(false);
   const childId = child?.id;
 
@@ -124,17 +125,27 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                       <X className="w-3 h-3" />
                     </Button>
                   </div>
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-xs shrink-0',
-                      isApproved && 'border-green-300 text-green-600 bg-green-50',
-                      isRejected && 'border-red-300 text-red-500 bg-red-50',
-                    )}
-                  >
-                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Active'}
+                ) : isApproved ? (
+                  <Badge variant="outline" className="text-xs shrink-0 border-green-300 text-green-600 bg-green-50">
+                    Approved
                   </Badge>
+                ) : isRejected ? (
+                  <Badge variant="outline" className="text-xs shrink-0 border-red-300 text-red-500 bg-red-50">
+                    Rejected
+                  </Badge>
+                ) : isPastDay ? (
+                  <Badge variant="outline" className="text-xs shrink-0">Not done</Badge>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs shrink-0"
+                    style={{ color: '#ca8a04' }}
+                    onClick={() => onAwardTask({ task, child })}
+                  >
+                    <Star className="w-3 h-3 mr-1 fill-yellow-500" />
+                    Award
+                  </Button>
                 )}
               </div>
             );
@@ -145,7 +156,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onAwardTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
   // Group tasks by assigned child using the `assignments` array from getAllTasks
   const grouped = tasks.reduce((acc, task) => {
     const assignments = task.assignments || task.task_assignments || [];
@@ -190,6 +201,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
               taskCompletions={taskCompletions}
               onApproveTask={onApproveTask}
               onRejectTask={onRejectTask}
+              onAwardTask={onAwardTask}
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
               dateStr={dateStr}
@@ -219,6 +231,7 @@ export default function DayDetailPanel({
   onCreateRecipe,
   onApproveTask,
   onRejectTask,
+  onAwardTask,
   onCreateEvent,
   onUpdateEvent,
   onDeleteEvent,
@@ -229,6 +242,7 @@ export default function DayDetailPanel({
   const [mealPickerState, setMealPickerState] = useState(null);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [awardingContext, setAwardingContext] = useState(null); // { task, child }
 
   if (!selectedDate) return null;
 
@@ -412,6 +426,7 @@ export default function DayDetailPanel({
                 childColors={childColors}
                 onApproveTask={onApproveTask}
                 onRejectTask={onRejectTask}
+                onAwardTask={setAwardingContext}
                 onNavigateToTasks={() => navigate('/Tasks')}
                 isPastDay={isPastDay}
                 isFutureDay={isFutureDay}
@@ -483,6 +498,19 @@ export default function DayDetailPanel({
             await onCreateEvent(data);
           }
         }}
+      />
+
+      <AwardStarsDialog
+        open={!!awardingContext}
+        onOpenChange={(open) => { if (!open) setAwardingContext(null); }}
+        onAward={async (stars, note) => {
+          if (awardingContext && onAwardTask) {
+            await onAwardTask({ task: awardingContext.task, child: awardingContext.child, stars, note });
+          }
+          setAwardingContext(null);
+        }}
+        task={awardingContext?.task}
+        childName={awardingContext?.child?.display_name || awardingContext?.child?.child_name || ''}
       />
     </div>
   );

@@ -532,6 +532,16 @@ export default function CalendarPage() {
     queryClient.invalidateQueries({ queryKey: ['taskCompletionsPending', profileId] });
   }, [queryClient, profileId]);
 
+  const awardTask = useMutation({
+    mutationFn: ({ task, child, stars, note }) =>
+      taskCompletionsAPI.awardStarsDirectly(child.id, stars, note, task.id),
+    onSuccess: () => {
+      invalidateCompletions();
+      toast.success('Stars awarded!');
+    },
+    onError: () => toast.error('Failed to award stars'),
+  });
+
   const approveTask = useMutation({
     mutationFn: (completionId) => taskCompletionsAPI.approveCompletion(completionId),
     onSuccess: () => {
@@ -650,6 +660,7 @@ export default function CalendarPage() {
                   onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
                   onApproveTask={(id) => approveTask.mutateAsync(id)}
                   onRejectTask={(id) => rejectTask.mutateAsync(id)}
+                  onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
                   onCreateEvent={(data) => createEvent.mutateAsync(data)}
                   onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
                   onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
