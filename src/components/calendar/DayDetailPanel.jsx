@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { format, parseISO, isSameDay } from 'date-fns';
+import { format, parseISO, isSameDay, isBefore, startOfDay } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
@@ -21,7 +21,7 @@ function getMealDisplay(entries, mealType) {
   return entries.filter(e => e.meal_type === mealType);
 }
 
-function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask }) {
+function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay }) {
   const [open, setOpen] = useState(false);
 
   const incomplete = tasks.filter(t => {
@@ -31,6 +31,9 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   const pending = tasks.filter(t =>
     taskCompletions.find(c => c.task_id === t.id && c.status === 'pending')
   ).length;
+  const approved = isPastDay
+    ? tasks.filter(t => taskCompletions.find(c => c.task_id === t.id && c.status === 'approved')).length
+    : 0;
 
   const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
   const name = child?.display_name || child?.child_name || 'Child';
@@ -52,11 +55,19 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium">{name}</p>
           <p className="text-xs text-muted-foreground">
-            {incomplete > 0 ? `${incomplete} task${incomplete > 1 ? 's' : ''} remaining` : 'All done'}
-            {pending > 0 && (
-              <span className="ml-1.5 inline-flex items-center gap-0.5 text-amber-600 font-medium">
-                <Clock className="w-3 h-3" />{pending} pending
-              </span>
+            {isPastDay ? (
+              approved > 0
+                ? <span className="text-green-600 font-medium">{approved} approved</span>
+                : 'No completions'
+            ) : (
+              <>
+                {incomplete > 0 ? `${incomplete} task${incomplete > 1 ? 's' : ''} remaining` : 'All done'}
+                {pending > 0 && (
+                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-amber-600 font-medium">
+                    <Clock className="w-3 h-3" />{pending} pending
+                  </span>
+                )}
+              </>
             )}
           </p>
         </div>
@@ -69,31 +80,46 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       {open && (
         <div className="border-t divide-y">
           {tasks.map(task => {
-            const completion = taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
-            const done = task.status === 'completed';
+            const pendingCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
+            const approvedCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'approved');
+            const rejectedCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'rejected');
+            const isApproved = !!approvedCompletion;
+            const isRejected = !!rejectedCompletion;
+
             return (
               <div key={task.id} className="flex items-center gap-2 px-3 py-2 bg-muted/20">
                 <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: childColor }} />
                 <div className="flex-1 min-w-0">
-                  <p className={cn('text-sm truncate', done && 'line-through text-muted-foreground')}>{task.title}</p>
+                  <p className={cn('text-sm truncate', isApproved && 'line-through text-muted-foreground')}>{task.title}</p>
                   {task.star_reward > 0 && (
                     <span className="inline-flex items-center gap-0.5 text-xs text-amber-600 font-medium">
                       <Star className="w-3 h-3 fill-amber-500" />{task.star_reward}
                     </span>
                   )}
                 </div>
-                {completion ? (
+                {isPastDay ? (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'text-xs shrink-0',
+                      isApproved && 'border-green-300 text-green-600 bg-green-50',
+                      isRejected && 'border-red-300 text-red-500 bg-red-50',
+                    )}
+                  >
+                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Submitted'}
+                  </Badge>
+                ) : pendingCompletion ? (
                   <div className="flex gap-1 shrink-0">
-                    <Button size="icon" className="h-6 w-6 bg-green-500 hover:bg-green-600" onClick={() => onApproveTask(completion.id)}>
+                    <Button size="icon" className="h-6 w-6 bg-green-500 hover:bg-green-600" onClick={() => onApproveTask(pendingCompletion.id)}>
                       <Check className="w-3 h-3" />
                     </Button>
-                    <Button size="icon" variant="outline" className="h-6 w-6 border-red-300 text-red-500 hover:bg-red-50" onClick={() => onRejectTask(completion.id)}>
+                    <Button size="icon" variant="outline" className="h-6 w-6 border-red-300 text-red-500 hover:bg-red-50" onClick={() => onRejectTask(pendingCompletion.id)}>
                       <X className="w-3 h-3" />
                     </Button>
                   </div>
                 ) : (
-                  <Badge variant="outline" className={cn('text-xs shrink-0', done && 'border-green-300 text-green-600')}>
-                    {done ? 'Done' : task.status === 'in_progress' ? 'Active' : task.status}
+                  <Badge variant="outline" className={cn('text-xs shrink-0', task.status === 'completed' && 'border-green-300 text-green-600')}>
+                    {task.status === 'completed' ? 'Done' : task.status === 'in_progress' ? 'Active' : task.status}
                   </Badge>
                 )}
               </div>
@@ -105,7 +131,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay }) {
   const grouped = tasks.reduce((acc, task) => {
     const id = task.assigned_to_child_id || 'unassigned';
     if (!acc[id]) acc[id] = [];
@@ -120,15 +146,17 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
           <CheckSquare className="w-4 h-4 text-blue-500" />
           Tasks
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 text-xs gap-1"
-          onClick={onNavigateToTasks}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Add
-        </Button>
+        {!isPastDay && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs gap-1"
+            onClick={onNavigateToTasks}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add
+          </Button>
+        )}
       </div>
       <div className="space-y-2">
         {Object.entries(grouped).map(([childId, childTasks]) => {
@@ -143,6 +171,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
               taskCompletions={taskCompletions}
               onApproveTask={onApproveTask}
               onRejectTask={onRejectTask}
+              isPastDay={isPastDay}
             />
           );
         })}
@@ -182,6 +211,7 @@ export default function DayDetailPanel({
 
   if (!selectedDate) return null;
 
+  const isPastDay = isBefore(startOfDay(selectedDate), startOfDay(new Date()));
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
 
   const dayMeals = mealEntries.filter(e => {
@@ -364,6 +394,7 @@ export default function DayDetailPanel({
                 onApproveTask={onApproveTask}
                 onRejectTask={onRejectTask}
                 onNavigateToTasks={() => navigate('/Tasks')}
+                isPastDay={isPastDay}
               />
             )}
 

@@ -16,9 +16,8 @@ import {
   addDays, isToday, startOfDay, isBefore
 } from 'date-fns';
 
-// Returns true if a recurring task should appear on a given calendar day
+// Returns true if a recurring task should appear on a given calendar day (future/today only)
 function taskAppearsOnDay(task, day) {
-  // One-off task with a specific due date
   if (task.due_date) {
     const dueDateStr = task.due_date.startsWith
       ? task.due_date.slice(0, 10)
@@ -29,12 +28,10 @@ function taskAppearsOnDay(task, day) {
   const today = startOfDay(new Date());
   const dayStart = startOfDay(day);
 
-  // Don't show recurring tasks on past days
   if (isBefore(dayStart, today)) return false;
 
   const { reset_mode, frequency } = task;
 
-  // Instant-reset tasks are grab-whenever — not scheduled on the calendar
   if (reset_mode === 'instant') return false;
 
   const isRecurring = frequency === 'always_available' || reset_mode === 'daily' || reset_mode === 'weekly';
@@ -43,13 +40,38 @@ function taskAppearsOnDay(task, day) {
   if (reset_mode === 'daily' || frequency === 'always_available') return true;
 
   if (reset_mode === 'weekly') {
-    // Show on every day of the current week only
     const weekStart = startOfWeek(today, { weekStartsOn: 0 });
     const weekEnd = endOfWeek(today, { weekStartsOn: 0 });
     return !isBefore(dayStart, weekStart) && !isBefore(weekEnd, dayStart);
   }
 
   return false;
+}
+
+// For the detail panel: on past days show tasks that had a completion submitted that day
+function getTasksForDetailDay(tasks, day, allCompletions) {
+  const today = startOfDay(new Date());
+  const dayStart = startOfDay(day);
+  const dayStr = format(day, 'yyyy-MM-dd');
+
+  // Today or future: use standard scheduling logic
+  if (!isBefore(dayStart, today)) {
+    return tasks.filter(t => taskAppearsOnDay(t, day));
+  }
+
+  // Past day: show tasks that had a completion submitted on this date
+  const completedTaskIds = new Set(
+    allCompletions
+      .filter(c => {
+        const submittedDate = c.submitted_at ? c.submitted_at.slice(0, 10) : null;
+        const reviewedDate = c.reviewed_at ? c.reviewed_at.slice(0, 10) : null;
+        return submittedDate === dayStr || reviewedDate === dayStr;
+      })
+      .map(c => c.task_id)
+      .filter(Boolean)
+  );
+
+  return tasks.filter(t => completedTaskIds.has(t.id));
 }
 
 import { mealRecipesAPI } from '@/api/mealRecipes';
@@ -354,11 +376,11 @@ export default function CalendarPage() {
   });
 
   const { data: allCompletions = [] } = useQuery({
-    queryKey: ['taskCompletionsPending', profileId],
+    queryKey: ['taskCompletionsAll', profileId],
     queryFn: async () => {
       if (!profileId || childProfiles.length === 0) return [];
       const results = await Promise.all(
-        childProfiles.map(c => taskCompletionsAPI.getCompletions(c.id, { status: 'pending' }))
+        childProfiles.map(c => taskCompletionsAPI.getCompletions(c.id))
       );
       return results.flat();
     },
@@ -586,7 +608,7 @@ export default function CalendarPage() {
                   selectedDate={selectedDate}
                   onClose={() => setSelectedDate(null)}
                   mealEntries={mealEntries}
-                  tasks={tasks.filter(t => taskAppearsOnDay(t, selectedDate))}
+                  tasks={getTasksForDetailDay(tasks, selectedDate, allCompletions)}
                   taskCompletions={allCompletions}
                   calendarEvents={calendarEvents}
                   transactions={transactions}
