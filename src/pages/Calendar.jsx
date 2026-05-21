@@ -83,7 +83,8 @@ function MonthGrid({
   const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
   const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
   const allDays = eachDayOfInterval({ start: calStart, end: calEnd });
-  const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   const getDayData = useCallback((day) => {
     const dateStr = format(day, 'yyyy-MM-dd');
@@ -112,9 +113,10 @@ function MonthGrid({
   return (
     <div>
       <div className="grid grid-cols-7 border-b bg-background z-10">
-        {DOW.map(d => (
-          <div key={d} className="py-2 text-center text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            {d}
+        {DOW_SHORT.map((short, i) => (
+          <div key={short} className="py-2 text-center text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{DOW_FULL[i]}</span>
           </div>
         ))}
       </div>
