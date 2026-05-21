@@ -129,11 +129,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                   <Badge variant="outline" className="text-xs shrink-0 border-green-300 text-green-600 bg-green-50">
                     Approved
                   </Badge>
-                ) : isRejected ? (
-                  <Badge variant="outline" className="text-xs shrink-0 border-red-300 text-red-500 bg-red-50">
-                    Rejected
-                  </Badge>
-                ) : isPastDay ? (
+                ) : isPastDay && !isRejected ? (
                   <Badge variant="outline" className="text-xs shrink-0">Not done</Badge>
                 ) : (
                   <Button
