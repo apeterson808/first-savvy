@@ -120,16 +120,21 @@ function MonthGrid({
     const dayTasks = activeChildFilters.length > 0
       ? allDayTasks.filter(t => activeChildFilters.includes(t.assigned_to_child_id))
       : allDayTasks;
-    const pendingCount = isToday(day)
-      ? taskCompletions.filter(c => c.status === 'pending').length
-      : 0;
     const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
     const dayTxns = transactions.filter(t => (t.date || '').startsWith(dateStr));
     const income = dayTxns.filter(t => t.type === 'income' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
     const expense = dayTxns.filter(t => t.type === 'expense' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
-    return { dayMeals, dayTasks, pendingCount, dayEvents, income, expense };
+
+    // Completions submitted or reviewed on this day
+    const dayCompletions = taskCompletions.filter(c => {
+      const submittedDate = c.submitted_at ? c.submitted_at.slice(0, 10) : null;
+      const reviewedDate = c.reviewed_at ? c.reviewed_at.slice(0, 10) : null;
+      return submittedDate === dateStr || reviewedDate === dateStr;
+    });
+
+    return { dayMeals, dayTasks, dayEvents, income, expense, dayCompletions };
   }, [mealEntries, tasks, taskCompletions, calendarEvents, transactions, activeChildFilters]);
 
   return (
@@ -144,7 +149,7 @@ function MonthGrid({
       </div>
       <div className="grid grid-cols-7">
         {allDays.map((day, idx) => {
-          const { dayMeals, dayTasks, pendingCount, dayEvents } = getDayData(day);
+          const { dayMeals, dayTasks, dayEvents, dayCompletions } = getDayData(day);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const todayDay = isToday(day);
@@ -154,6 +159,12 @@ function MonthGrid({
             ...dayEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
             ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
           ].slice(0, 3);
+
+          // Task activity dots: pending = amber, approved = green, rejected = red
+          const pendingDots = dayCompletions.filter(c => c.status === 'pending');
+          const approvedDots = dayCompletions.filter(c => c.status === 'approved');
+          const rejectedDots = dayCompletions.filter(c => c.status === 'rejected');
+          const hasTaskActivity = dayCompletions.length > 0;
 
           return (
             <div
@@ -172,7 +183,7 @@ function MonthGrid({
               )}>
                 {format(day, 'd')}
               </span>
-              <div className="flex flex-col gap-0.5 mt-1 w-full overflow-hidden">
+              <div className="flex flex-col gap-0.5 mt-1 w-full overflow-hidden flex-1">
                 {items.map((item, i) => (
                   <span
                     key={i}
@@ -183,6 +194,19 @@ function MonthGrid({
                   </span>
                 ))}
               </div>
+              {hasTaskActivity && (
+                <div className="flex items-center gap-0.5 mt-auto pt-0.5 flex-wrap">
+                  {pendingDots.map((c, i) => (
+                    <span key={`p-${i}`} className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Task pending review" />
+                  ))}
+                  {approvedDots.map((c, i) => (
+                    <span key={`a-${i}`} className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" title="Task approved" />
+                  ))}
+                  {rejectedDots.map((c, i) => (
+                    <span key={`r-${i}`} className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" title="Task rejected" />
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
