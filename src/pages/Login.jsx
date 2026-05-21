@@ -59,6 +59,11 @@ export default function Login() {
       return;
     }
 
+    if (!isLogin && phone.replace(/\D/g, '').length !== 10) {
+      setError('Please enter a valid 10-digit phone number');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -377,13 +382,14 @@ export default function Login() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
+                  <Label htmlFor="phone">Phone Number <span className="text-red-500">*</span></Label>
                   <Input
                     id="phone"
                     type="tel"
                     placeholder="(555) 000-0000"
                     value={phone}
                     onChange={(e) => setPhone(formatPhone(e.target.value))}
+                    required
                     disabled={loading}
                   />
                 </div>
