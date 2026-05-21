@@ -139,7 +139,7 @@ function MonthGrid({
               key={day.toISOString()}
               onClick={() => onSelectDate(day)}
               className={cn(
-                'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[56px]',
+                'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[100px]',
                 isCurrentMonth ? 'bg-background hover:bg-muted/40 active:bg-muted/60' : 'bg-muted/10 hover:bg-muted/20',
                 isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5' : '',
                 idx % 7 === 0 ? 'border-l' : ''
