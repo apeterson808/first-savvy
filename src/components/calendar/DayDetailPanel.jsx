@@ -115,11 +115,18 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                 <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: childColor }} />
                 <div className="flex-1 min-w-0">
                   <p className={cn('text-sm truncate', isApproved && 'line-through text-muted-foreground')}>{task.title}</p>
-                  {task.star_reward > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-xs text-amber-600 font-medium">
-                      <Star className="w-3 h-3 fill-amber-500" />{task.star_reward}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {task.star_reward > 0 && (
+                      <span className="inline-flex items-center gap-0.5 text-xs text-amber-600 font-medium">
+                        <Star className="w-3 h-3 fill-amber-500" />{task.star_reward}
+                      </span>
+                    )}
+                    {isPastDay && (approvedCompletion || rejectedCompletion || pendingCompletion) && (
+                      <span className="text-xs text-muted-foreground">
+                        submitted {format(new Date((approvedCompletion || rejectedCompletion || pendingCompletion).submitted_at), 'MMM d')}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {isFutureDay ? null : isPastDay ? (
                   <Badge
