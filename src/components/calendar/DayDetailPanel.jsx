@@ -182,19 +182,20 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
           <CheckSquare className="w-4 h-4 text-blue-500" />
           Tasks
         </div>
-        {!isPastDay && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs gap-1"
-            onClick={onNavigateToTasks}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 text-xs gap-1"
+          onClick={onNavigateToTasks}
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Add
+        </Button>
       </div>
       <div className="space-y-2">
+        {Object.keys(grouped).length === 0 && (
+          <p className="text-sm text-muted-foreground">No tasks</p>
+        )}
         {Object.entries(grouped).map(([childId, childTasks]) => {
           const child = childProfiles.find(c => c.id === childId);
           const color = childColors[childId] || '#3b82f6';
@@ -424,7 +425,7 @@ export default function DayDetailPanel({
             </section>
 
             {/* Tasks grouped by child */}
-            {dayTasks.length > 0 && (
+            {!isFutureDay && (
               <TasksByChildSection
                 tasks={dayTasks}
                 taskCompletions={taskCompletions}
