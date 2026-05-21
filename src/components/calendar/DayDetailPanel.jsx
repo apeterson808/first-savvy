@@ -24,7 +24,17 @@ function getMealDisplay(entries, mealType) {
 function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay, dateStr }) {
   const [open, setOpen] = useState(false);
 
-  const incomplete = isFutureDay ? tasks.length : tasks.filter(t => {
+  const visibleTasks = isFutureDay ? tasks : tasks.filter(t => {
+    if (!isPastDay) {
+      const approvedToday = taskCompletions.find(c =>
+        c.task_id === t.id && c.status === 'approved' &&
+        c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+      );
+      if (approvedToday) return false;
+    }
+    return true;
+  });
+  const incomplete = isFutureDay ? tasks.length : visibleTasks.filter(t => {
     const completion = taskCompletions.find(c =>
       c.task_id === t.id && c.status === 'pending' &&
       c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
@@ -87,7 +97,17 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
       {open && (
         <div className="border-t divide-y">
-          {tasks.map(task => {
+          {tasks.filter(task => {
+            if (!isPastDay && !isFutureDay) {
+              const approvedToday = taskCompletions.find(c =>
+                c.task_id === task.id &&
+                c.status === 'approved' &&
+                c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+              );
+              if (approvedToday) return false;
+            }
+            return true;
+          }).map(task => {
             const pendingCompletion = !isFutureDay && taskCompletions.find(c =>
               c.task_id === task.id &&
               c.status === 'pending' &&
