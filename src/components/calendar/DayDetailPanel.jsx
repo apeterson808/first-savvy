@@ -81,8 +81,13 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
         <div className="border-t divide-y">
           {tasks.map(task => {
             const pendingCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
-            const approvedCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'approved');
-            const rejectedCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'rejected');
+            // For past days: look for any approved/rejected completion for this task
+            const approvedCompletion = isPastDay
+              ? taskCompletions.find(c => c.task_id === task.id && c.status === 'approved')
+              : null;
+            const rejectedCompletion = isPastDay
+              ? taskCompletions.find(c => c.task_id === task.id && c.status === 'rejected')
+              : null;
             const isApproved = !!approvedCompletion;
             const isRejected = !!rejectedCompletion;
 
