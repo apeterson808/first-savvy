@@ -58,7 +58,7 @@ function getTasksForDetailDay(tasks, day, allCompletions) {
   if (isSameDay(dayStart, today)) {
     const approvedTodayTaskIds = new Set(
       allCompletions
-        .filter(c => c.status === 'approved' && c.reviewed_at && c.reviewed_at.slice(0, 10) === dayStr)
+        .filter(c => c.status === 'approved' && c.submitted_at && c.submitted_at.slice(0, 10) === dayStr)
         .map(c => c.task_id)
         .filter(Boolean)
     );

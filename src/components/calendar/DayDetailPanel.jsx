@@ -26,7 +26,8 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
   const incomplete = isFutureDay ? tasks.length : tasks.filter(t => {
     const completion = taskCompletions.find(c =>
-      c.task_id === t.id && c.status === 'pending' &&
+      c.task_id === t.id &&
+      (c.status === 'pending' || c.status === 'approved') &&
       c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
     );
     return !completion;
