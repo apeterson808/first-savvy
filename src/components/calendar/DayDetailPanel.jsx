@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   ChefHat, CheckSquare, CalendarDays, DollarSign, Plus,
   Star, ChevronRight, Pencil, Trash2,
-  ArrowUpRight, ArrowDownRight, ChevronDown
+  ArrowUpRight, ArrowDownRight, ChevronDown, Check, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,16 +23,27 @@ function getMealDisplay(entries, mealType) {
 
 function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay, dateStr }) {
   const [open, setOpen] = useState(false);
+  const childId = child?.id;
 
-  const approved = isPastDay
-    ? tasks.filter(t => taskCompletions.find(c =>
-        c.task_id === t.id && c.status === 'approved' &&
-        c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-      )).length
-    : 0;
+  // Completions for this child on this date
+  const childCompletionsToday = taskCompletions.filter(c =>
+    c.child_profile_id === childId &&
+    c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+  );
+
+  const pendingCount = childCompletionsToday.filter(c => c.status === 'pending').length;
+  const approvedCount = childCompletionsToday.filter(c => c.status === 'approved').length;
 
   const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
   const name = child?.display_name || child?.child_name || 'Child';
+
+  const subtitle = isPastDay
+    ? approvedCount > 0 ? `${approvedCount} approved` : 'No completions'
+    : isFutureDay
+      ? `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`
+      : pendingCount > 0
+        ? `${pendingCount} need${pendingCount === 1 ? 's' : ''} approval`
+        : `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
 
   return (
     <div className="rounded-lg border overflow-hidden">
@@ -50,14 +61,8 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium">{name}</p>
-          <p className="text-xs text-muted-foreground">
-            {isPastDay ? (
-              approved > 0
-                ? <span className="text-green-600 font-medium">{approved} approved</span>
-                : 'No completions'
-            ) : (
-              `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`
-            )}
+          <p className={cn('text-xs', pendingCount > 0 && !isPastDay && !isFutureDay ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
+            {subtitle}
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -69,22 +74,14 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       {open && (
         <div className="border-t divide-y">
           {tasks.map(task => {
-            const approvedCompletion = isPastDay
-              ? taskCompletions.find(c =>
-                  c.task_id === task.id &&
-                  c.status === 'approved' &&
-                  c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-                )
-              : null;
-            const rejectedCompletion = isPastDay
-              ? taskCompletions.find(c =>
-                  c.task_id === task.id &&
-                  c.status === 'rejected' &&
-                  c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-                )
-              : null;
-            const isApproved = !!approvedCompletion;
-            const isRejected = !!rejectedCompletion;
+            // Find the most recent completion for this task/child on this date
+            const completionToday = childCompletionsToday
+              .filter(c => c.task_id === task.id)
+              .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+
+            const isPending = completionToday?.status === 'pending';
+            const isApproved = completionToday?.status === 'approved';
+            const isRejected = completionToday?.status === 'rejected';
 
             return (
               <div key={task.id} className="flex items-center gap-2 px-3 py-2 bg-muted/20">
@@ -92,24 +89,42 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                 <div className="flex-1 min-w-0">
                   <p className={cn('text-sm truncate', isApproved && 'line-through text-muted-foreground')}>{task.title}</p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {task.star_reward > 0 && (
+                    {(task.star_reward || task.tasks?.star_reward) > 0 && (
                       <span className="inline-flex items-center gap-0.5 text-xs text-amber-600 font-medium">
-                        <Star className="w-3 h-3 fill-amber-500" />{task.star_reward}
+                        <Star className="w-3 h-3 fill-amber-500" />{task.star_reward || task.tasks?.star_reward}
                       </span>
                     )}
-                    {isPastDay && approvedCompletion?.reviewed_at && (
+                    {isApproved && completionToday.reviewerName && (
                       <span className="text-xs text-muted-foreground">
-                        approved {format(new Date(approvedCompletion.reviewed_at), 'MMM d')}
+                        by {completionToday.reviewerName}
                       </span>
                     )}
-                    {isPastDay && rejectedCompletion?.reviewed_at && (
+                    {isRejected && completionToday.reviewerName && (
                       <span className="text-xs text-muted-foreground">
-                        rejected {format(new Date(rejectedCompletion.reviewed_at), 'MMM d')}
+                        by {completionToday.reviewerName}
                       </span>
                     )}
                   </div>
                 </div>
-                {isPastDay ? (
+                {isPending && !isFutureDay ? (
+                  <div className="flex gap-1 shrink-0">
+                    <Button
+                      size="icon"
+                      className="h-6 w-6 bg-green-500 hover:bg-green-600"
+                      onClick={() => onApproveTask(completionToday.id)}
+                    >
+                      <Check className="w-3 h-3" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      className="h-6 w-6 border-red-300 text-red-500 hover:bg-red-50"
+                      onClick={() => onRejectTask(completionToday.id)}
+                    >
+                      <X className="w-3 h-3" />
+                    </Button>
+                  </div>
+                ) : (
                   <Badge
                     variant="outline"
                     className={cn(
@@ -118,11 +133,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                       isRejected && 'border-red-300 text-red-500 bg-red-50',
                     )}
                   >
-                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Not done'}
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-xs shrink-0">
-                    Active
+                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Active'}
                   </Badge>
                 )}
               </div>
@@ -135,19 +146,14 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 }
 
 function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
+  // Group tasks by assigned child using the `assignments` array from getAllTasks
   const grouped = tasks.reduce((acc, task) => {
-    const assignments = task.task_assignments || [];
-    if (assignments.length > 0) {
-      assignments.forEach(a => {
-        const id = a.child_profile_id;
-        if (!acc[id]) acc[id] = [];
-        acc[id].push(task);
-      });
-    } else {
-      const id = task.assigned_to_child_id || 'unassigned';
+    const assignments = task.assignments || task.task_assignments || [];
+    assignments.forEach(a => {
+      const id = a.child_profile_id;
       if (!acc[id]) acc[id] = [];
       acc[id].push(task);
-    }
+    });
     return acc;
   }, {});
 
@@ -243,9 +249,6 @@ export default function DayDetailPanel({
 
   const dayIncome = dayTransactions.filter(t => t.type === 'income' && t.status === 'posted');
   const dayExpenses = dayTransactions.filter(t => t.type === 'expense' && t.status === 'posted');
-
-  const getCompletionForTask = (taskId) =>
-    taskCompletions.find(c => c.task_id === taskId && c.status === 'pending');
 
   const getChildName = (childId) => {
     const child = childProfiles.find(c => c.id === childId);

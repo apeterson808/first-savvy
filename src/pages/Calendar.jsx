@@ -16,7 +16,7 @@ import {
   addDays, isToday, startOfDay, isBefore
 } from 'date-fns';
 
-// Returns true if a recurring task should appear on a given calendar day (future/today only)
+// Returns true if a recurring task should appear on a given calendar day (for month grid dots)
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
     const dueDateStr = task.due_date.startsWith
@@ -46,46 +46,6 @@ function taskAppearsOnDay(task, day) {
   }
 
   return false;
-}
-
-// For the detail panel: on past days show tasks that had a completion submitted that day
-function getTasksForDetailDay(tasks, day, allCompletions) {
-  const today = startOfDay(new Date());
-  const dayStart = startOfDay(day);
-  const dayStr = format(day, 'yyyy-MM-dd');
-
-  // Today: show assigned tasks, excluding those approved today
-  if (isSameDay(dayStart, today)) {
-    const approvedTodayTaskIds = new Set(
-      allCompletions
-        .filter(c => c.status === 'approved' && c.submitted_at && c.submitted_at.slice(0, 10) === dayStr)
-        .map(c => c.task_id)
-        .filter(Boolean)
-    );
-    return tasks.filter(t =>
-      (t.assigned_to_child_id || (t.task_assignments && t.task_assignments.length > 0)) &&
-      !approvedTodayTaskIds.has(t.id)
-    );
-  }
-
-  // Future: use standard scheduling logic
-  if (!isBefore(dayStart, today)) {
-    return tasks.filter(t => taskAppearsOnDay(t, day));
-  }
-
-  // Past day: show tasks that had a completion submitted on this date
-  const completedTaskIds = new Set(
-    allCompletions
-      .filter(c => {
-        const submittedDate = c.submitted_at ? c.submitted_at.slice(0, 10) : null;
-        const reviewedDate = c.reviewed_at ? c.reviewed_at.slice(0, 10) : null;
-        return submittedDate === dayStr || reviewedDate === dayStr;
-      })
-      .map(c => c.task_id)
-      .filter(Boolean)
-  );
-
-  return tasks.filter(t => completedTaskIds.has(t.id));
 }
 
 import { mealRecipesAPI } from '@/api/mealRecipes';
@@ -132,7 +92,7 @@ function MonthGrid({
     });
     const allDayTasks = tasks.filter(t => taskAppearsOnDay(t, day));
     const dayTasks = activeChildFilters.length > 0
-      ? allDayTasks.filter(t => activeChildFilters.includes(t.assigned_to_child_id))
+      ? allDayTasks.filter(t => (t.assignments || t.task_assignments || []).some(a => activeChildFilters.includes(a.child_profile_id)))
       : allDayTasks;
     const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
     const dayTxns = transactions.filter(t => (t.date || '').startsWith(dateStr));
@@ -424,8 +384,8 @@ export default function CalendarPage() {
   });
 
   const { data: tasks = [] } = useQuery({
-    queryKey: ['tasks', profileId],
-    queryFn: () => tasksAPI.getTasks(profileId),
+    queryKey: ['tasksAll', profileId],
+    queryFn: () => tasksAPI.getAllTasks(profileId),
     enabled: !!profileId,
     staleTime: 30000,
   });
@@ -435,12 +395,31 @@ export default function CalendarPage() {
     queryFn: async () => {
       if (!profileId || childProfiles.length === 0) return [];
       const results = await Promise.all(
-        childProfiles.map(c => taskCompletionsAPI.getCompletions(c.id))
+        childProfiles.map(async (child) => {
+          const { data } = await supabase
+            .from('task_completions')
+            .select('id, status, stars_earned, submitted_at, reviewed_at, reviewed_by, note, submission_notes, task_id, child_profile_id, tasks(id, title, icon, color, star_reward)')
+            .eq('child_profile_id', child.id)
+            .order('submitted_at', { ascending: false })
+            .limit(200);
+          return data || [];
+        })
       );
-      return results.flat();
+      const flat = results.flat();
+
+      // Batch-fetch reviewer display names
+      const reviewerIds = [...new Set(flat.map(c => c.reviewed_by).filter(Boolean))];
+      let reviewerNames = {};
+      if (reviewerIds.length > 0) {
+        const { data: reviewers } = await supabase.rpc('get_reviewer_names', { p_user_ids: reviewerIds });
+        (reviewers || []).forEach(r => {
+          reviewerNames[r.user_id] = r.display_name || 'Parent';
+        });
+      }
+      return flat.map(c => ({ ...c, reviewerName: c.reviewed_by ? (reviewerNames[c.reviewed_by] || 'Parent') : null }));
     },
     enabled: !!profileId && childProfiles.length > 0,
-    staleTime: 30000,
+    staleTime: 15000,
   });
 
   const { data: transactions = [] } = useQuery({
@@ -548,31 +527,24 @@ export default function CalendarPage() {
     onError: () => toast.error('Failed to delete event'),
   });
 
+  const invalidateCompletions = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll', profileId] });
+    queryClient.invalidateQueries({ queryKey: ['taskCompletionsPending', profileId] });
+  }, [queryClient, profileId]);
+
   const approveTask = useMutation({
-    mutationFn: async (completionId) => {
-      const { error } = await supabase
-        .from('task_completions')
-        .update({ status: 'approved', approved_at: new Date().toISOString() })
-        .eq('id', completionId);
-      if (error) throw error;
-    },
+    mutationFn: (completionId) => taskCompletionsAPI.approveCompletion(completionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['taskCompletionsPending', profileId] });
+      invalidateCompletions();
       toast.success('Task approved');
     },
     onError: () => toast.error('Failed to approve task'),
   });
 
   const rejectTask = useMutation({
-    mutationFn: async (completionId) => {
-      const { error } = await supabase
-        .from('task_completions')
-        .update({ status: 'rejected' })
-        .eq('id', completionId);
-      if (error) throw error;
-    },
+    mutationFn: (completionId) => taskCompletionsAPI.rejectCompletion(completionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['taskCompletionsPending', profileId] });
+      invalidateCompletions();
       toast.success('Task rejected');
     },
     onError: () => toast.error('Failed to reject task'),
@@ -664,7 +636,7 @@ export default function CalendarPage() {
                   selectedDate={selectedDate}
                   onClose={() => setSelectedDate(null)}
                   mealEntries={mealEntries}
-                  tasks={getTasksForDetailDay(tasks, selectedDate, allCompletions)}
+                  tasks={tasks}
                   taskCompletions={allCompletions}
                   calendarEvents={calendarEvents}
                   transactions={transactions}
