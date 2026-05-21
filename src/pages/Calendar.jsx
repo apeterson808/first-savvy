@@ -573,7 +573,7 @@ export default function CalendarPage() {
 
             {/* Day detail panel */}
             {selectedDate && (
-              <div className="mt-2 lg:mt-0 lg:sticky lg:top-4 rounded-xl border bg-card shadow-sm overflow-hidden">
+              <div className="mt-2 lg:mt-0 lg:sticky lg:top-0 rounded-xl border bg-card shadow-sm overflow-hidden">
                 {/* Card header */}
                 <div className="px-4 py-3 border-b text-center">
                   <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
