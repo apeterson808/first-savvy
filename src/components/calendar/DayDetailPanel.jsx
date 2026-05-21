@@ -4,6 +4,8 @@ import {
   Star, ChevronRight, Pencil, Trash2,
   ArrowUpRight, ArrowDownRight, ChevronDown, Check, X
 } from 'lucide-react';
+import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
+import { getIconComponent } from '@/components/utils/iconMapper';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -86,7 +88,14 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
             return (
               <div key={task.id} className="flex items-center gap-2 px-3 py-2 bg-muted/20">
-                <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: childColor }} />
+                {(() => {
+                  const IconComp = task.icon ? (PICKER_ICON_MAP[task.icon] || getIconComponent(task.icon)) : Star;
+                  return (
+                    <div className="w-6 h-6 rounded-md flex items-center justify-center shrink-0" style={{ backgroundColor: task.color || childColor }}>
+                      <IconComp className="w-3.5 h-3.5 text-white" />
+                    </div>
+                  );
+                })()}
                 <div className="flex-1 min-w-0">
                   <p className={cn('text-sm truncate', isApproved && 'line-through text-muted-foreground')}>{task.title}</p>
                   <div className="flex items-center gap-2 flex-wrap">
