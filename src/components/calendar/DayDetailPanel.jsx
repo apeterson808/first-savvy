@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { format, parseISO, isSameDay, isBefore, startOfDay } from 'date-fns';
+import { format, parseISO, isSameDay, isBefore, isAfter, startOfDay } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
@@ -21,14 +21,14 @@ function getMealDisplay(entries, mealType) {
   return entries.filter(e => e.meal_type === mealType);
 }
 
-function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay }) {
+function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay }) {
   const [open, setOpen] = useState(false);
 
-  const incomplete = tasks.filter(t => {
+  const incomplete = isFutureDay ? tasks.length : tasks.filter(t => {
     const completion = taskCompletions.find(c => c.task_id === t.id && c.status === 'pending');
     return !completion && t.status !== 'completed';
   }).length;
-  const pending = tasks.filter(t =>
+  const pending = isFutureDay ? 0 : tasks.filter(t =>
     taskCompletions.find(c => c.task_id === t.id && c.status === 'pending')
   ).length;
   const approved = isPastDay
@@ -59,6 +59,8 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
               approved > 0
                 ? <span className="text-green-600 font-medium">{approved} approved</span>
                 : 'No completions'
+            ) : isFutureDay ? (
+              `${tasks.length} task${tasks.length !== 1 ? 's' : ''} scheduled`
             ) : (
               <>
                 {incomplete > 0 ? `${incomplete} task${incomplete > 1 ? 's' : ''} remaining` : 'All done'}
@@ -80,8 +82,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       {open && (
         <div className="border-t divide-y">
           {tasks.map(task => {
-            const pendingCompletion = taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
-            // For past days: look for any approved/rejected completion for this task
+            const pendingCompletion = !isFutureDay && taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
             const approvedCompletion = isPastDay
               ? taskCompletions.find(c => c.task_id === task.id && c.status === 'approved')
               : null;
@@ -102,7 +103,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                     </span>
                   )}
                 </div>
-                {isPastDay ? (
+                {isFutureDay ? null : isPastDay ? (
                   <Badge
                     variant="outline"
                     className={cn(
@@ -136,7 +137,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay }) {
   const grouped = tasks.reduce((acc, task) => {
     const id = task.assigned_to_child_id || 'unassigned';
     if (!acc[id]) acc[id] = [];
@@ -151,7 +152,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
           <CheckSquare className="w-4 h-4 text-blue-500" />
           Tasks
         </div>
-        {!isPastDay && (
+        {!isPastDay && !isFutureDay && (
           <Button
             variant="ghost"
             size="sm"
@@ -177,6 +178,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
               onApproveTask={onApproveTask}
               onRejectTask={onRejectTask}
               isPastDay={isPastDay}
+              isFutureDay={isFutureDay}
             />
           );
         })}
@@ -217,6 +219,7 @@ export default function DayDetailPanel({
   if (!selectedDate) return null;
 
   const isPastDay = isBefore(startOfDay(selectedDate), startOfDay(new Date()));
+  const isFutureDay = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
 
   const dayMeals = mealEntries.filter(e => {
@@ -400,6 +403,7 @@ export default function DayDetailPanel({
                 onRejectTask={onRejectTask}
                 onNavigateToTasks={() => navigate('/Tasks')}
                 isPastDay={isPastDay}
+                isFutureDay={isFutureDay}
               />
             )}
 
