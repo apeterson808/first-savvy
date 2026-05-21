@@ -76,7 +76,18 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
       {open && (
         <div className="border-t divide-y">
-          {tasks.map(task => {
+          {[...tasks].sort((a, b) => {
+            const getCompletionStatus = (task) => {
+              const c = childCompletionsToday
+                .filter(c => c.task_id === task.id)
+                .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+              if (!c) return 1; // unstarted — middle
+              if (c.status === 'pending') return 0; // needs approval — top
+              if (c.status === 'approved') return 2; // approved — bottom
+              return 1;
+            };
+            return getCompletionStatus(a) - getCompletionStatus(b);
+          }).map(task => {
             // Find the most recent completion for this task/child on this date
             const completionToday = childCompletionsToday
               .filter(c => c.task_id === task.id)
