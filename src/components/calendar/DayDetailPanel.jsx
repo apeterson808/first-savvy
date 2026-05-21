@@ -21,15 +21,21 @@ function getMealDisplay(entries, mealType) {
   return entries.filter(e => e.meal_type === mealType);
 }
 
-function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay }) {
+function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay, dateStr }) {
   const [open, setOpen] = useState(false);
 
   const incomplete = isFutureDay ? tasks.length : tasks.filter(t => {
-    const completion = taskCompletions.find(c => c.task_id === t.id && c.status === 'pending');
-    return !completion && t.status !== 'completed';
+    const completion = taskCompletions.find(c =>
+      c.task_id === t.id && c.status === 'pending' &&
+      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+    );
+    return !completion;
   }).length;
   const pending = isFutureDay ? 0 : tasks.filter(t =>
-    taskCompletions.find(c => c.task_id === t.id && c.status === 'pending')
+    taskCompletions.find(c =>
+      c.task_id === t.id && c.status === 'pending' &&
+      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+    )
   ).length;
   const approved = isPastDay
     ? tasks.filter(t => taskCompletions.find(c => c.task_id === t.id && c.status === 'approved')).length
@@ -82,12 +88,26 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       {open && (
         <div className="border-t divide-y">
           {tasks.map(task => {
-            const pendingCompletion = !isFutureDay && taskCompletions.find(c => c.task_id === task.id && c.status === 'pending');
+            const pendingCompletion = !isFutureDay && taskCompletions.find(c =>
+              c.task_id === task.id &&
+              c.status === 'pending' &&
+              c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+            );
             const approvedCompletion = isPastDay
-              ? taskCompletions.find(c => c.task_id === task.id && c.status === 'approved')
+              ? taskCompletions.find(c =>
+                  c.task_id === task.id &&
+                  c.status === 'approved' &&
+                  ((c.submitted_at && c.submitted_at.slice(0, 10) === dateStr) ||
+                   (c.reviewed_at && c.reviewed_at.slice(0, 10) === dateStr))
+                )
               : null;
             const rejectedCompletion = isPastDay
-              ? taskCompletions.find(c => c.task_id === task.id && c.status === 'rejected')
+              ? taskCompletions.find(c =>
+                  c.task_id === task.id &&
+                  c.status === 'rejected' &&
+                  ((c.submitted_at && c.submitted_at.slice(0, 10) === dateStr) ||
+                   (c.reviewed_at && c.reviewed_at.slice(0, 10) === dateStr))
+                )
               : null;
             const isApproved = !!approvedCompletion;
             const isRejected = !!rejectedCompletion;
@@ -137,7 +157,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
   const grouped = tasks.reduce((acc, task) => {
     const id = task.assigned_to_child_id || 'unassigned';
     if (!acc[id]) acc[id] = [];
@@ -179,6 +199,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
               onRejectTask={onRejectTask}
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
+              dateStr={dateStr}
             />
           );
         })}
@@ -404,6 +425,7 @@ export default function DayDetailPanel({
                 onNavigateToTasks={() => navigate('/Tasks')}
                 isPastDay={isPastDay}
                 isFutureDay={isFutureDay}
+                dateStr={dateStr}
               />
             )}
 

@@ -54,7 +54,12 @@ function getTasksForDetailDay(tasks, day, allCompletions) {
   const dayStart = startOfDay(day);
   const dayStr = format(day, 'yyyy-MM-dd');
 
-  // Today or future: use standard scheduling logic
+  // Today: show all active assigned tasks
+  if (isSameDay(dayStart, today)) {
+    return tasks.filter(t => t.assigned_to_child_id);
+  }
+
+  // Future: use standard scheduling logic
   if (!isBefore(dayStart, today)) {
     return tasks.filter(t => taskAppearsOnDay(t, day));
   }
