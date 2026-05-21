@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  ChefHat, CheckSquare, CalendarDays, DollarSign, Plus, X,
-  Check, Clock, Star, ChevronRight, Pencil, Trash2,
+  ChefHat, CheckSquare, CalendarDays, DollarSign, Plus,
+  Star, ChevronRight, Pencil, Trash2,
   ArrowUpRight, ArrowDownRight, ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,22 +24,11 @@ function getMealDisplay(entries, mealType) {
 function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, isPastDay, isFutureDay, dateStr }) {
   const [open, setOpen] = useState(false);
 
-  const incomplete = isFutureDay ? tasks.length : tasks.filter(t => {
-    const completion = taskCompletions.find(c =>
-      c.task_id === t.id &&
-      (c.status === 'pending' || c.status === 'approved') &&
-      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-    );
-    return !completion;
-  }).length;
-  const pending = isFutureDay ? 0 : tasks.filter(t =>
-    taskCompletions.find(c =>
-      c.task_id === t.id && c.status === 'pending' &&
-      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-    )
-  ).length;
   const approved = isPastDay
-    ? tasks.filter(t => taskCompletions.find(c => c.task_id === t.id && c.status === 'approved')).length
+    ? tasks.filter(t => taskCompletions.find(c =>
+        c.task_id === t.id && c.status === 'approved' &&
+        c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+      )).length
     : 0;
 
   const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
@@ -66,17 +55,8 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
               approved > 0
                 ? <span className="text-green-600 font-medium">{approved} approved</span>
                 : 'No completions'
-            ) : isFutureDay ? (
-              `${tasks.length} task${tasks.length !== 1 ? 's' : ''} scheduled`
             ) : (
-              <>
-                {incomplete > 0 ? `${incomplete} task${incomplete > 1 ? 's' : ''} remaining` : 'All done'}
-                {pending > 0 && (
-                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-amber-600 font-medium">
-                    <Clock className="w-3 h-3" />{pending} pending
-                  </span>
-                )}
-              </>
+              `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`
             )}
           </p>
         </div>
@@ -89,11 +69,6 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       {open && (
         <div className="border-t divide-y">
           {tasks.map(task => {
-            const pendingCompletion = !isFutureDay && taskCompletions.find(c =>
-              c.task_id === task.id &&
-              c.status === 'pending' &&
-              c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
-            );
             const approvedCompletion = isPastDay
               ? taskCompletions.find(c =>
                   c.task_id === task.id &&
@@ -134,7 +109,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                     )}
                   </div>
                 </div>
-                {isFutureDay ? null : isPastDay ? (
+                {isPastDay ? (
                   <Badge
                     variant="outline"
                     className={cn(
@@ -143,20 +118,11 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                       isRejected && 'border-red-300 text-red-500 bg-red-50',
                     )}
                   >
-                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Submitted'}
+                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Not done'}
                   </Badge>
-                ) : pendingCompletion ? (
-                  <div className="flex gap-1 shrink-0">
-                    <Button size="icon" className="h-6 w-6 bg-green-500 hover:bg-green-600" onClick={() => onApproveTask(pendingCompletion.id)}>
-                      <Check className="w-3 h-3" />
-                    </Button>
-                    <Button size="icon" variant="outline" className="h-6 w-6 border-red-300 text-red-500 hover:bg-red-50" onClick={() => onRejectTask(pendingCompletion.id)}>
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
                 ) : (
-                  <Badge variant="outline" className={cn('text-xs shrink-0', task.status === 'completed' && 'border-green-300 text-green-600')}>
-                    {task.status === 'completed' ? 'Done' : task.status === 'in_progress' ? 'Active' : task.status}
+                  <Badge variant="outline" className="text-xs shrink-0">
+                    Active
                   </Badge>
                 )}
               </div>
