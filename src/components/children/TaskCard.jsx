@@ -38,7 +38,7 @@ export function TaskCard({
     setNotes('');
   };
 
-  const lastRequested = lastCompletion?.submitted_at;
+  const lastRequested = lastCompletion?.status !== 'rejected' ? lastCompletion?.submitted_at : null;
 
   return (
     <>

@@ -14,7 +14,8 @@ import { toast } from 'sonner';
 
 function isTaskLocked(task, lastCompletion) {
   if (!lastCompletion) return false;
-  // Only lock if the last completion is pending or was approved today/this week
+  // Rejected completions never lock the task
+  if (lastCompletion.status === 'rejected') return false;
   const { frequency } = task;
   const lastTime = new Date(lastCompletion.submitted_at);
   const now = new Date();
@@ -33,7 +34,6 @@ function isTaskLocked(task, lastCompletion) {
     return now < nextReset;
   }
   if (frequency === 'one_time') {
-    // Locked once submitted (until rejected)
     return lastCompletion.status === 'pending' || lastCompletion.status === 'approved';
   }
   // always_available: never locked
