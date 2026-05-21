@@ -97,16 +97,14 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
               ? taskCompletions.find(c =>
                   c.task_id === task.id &&
                   c.status === 'approved' &&
-                  ((c.submitted_at && c.submitted_at.slice(0, 10) === dateStr) ||
-                   (c.reviewed_at && c.reviewed_at.slice(0, 10) === dateStr))
+                  c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
                 )
               : null;
             const rejectedCompletion = isPastDay
               ? taskCompletions.find(c =>
                   c.task_id === task.id &&
                   c.status === 'rejected' &&
-                  ((c.submitted_at && c.submitted_at.slice(0, 10) === dateStr) ||
-                   (c.reviewed_at && c.reviewed_at.slice(0, 10) === dateStr))
+                  c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
                 )
               : null;
             const isApproved = !!approvedCompletion;
