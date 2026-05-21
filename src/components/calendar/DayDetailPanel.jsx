@@ -121,9 +121,14 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
                         <Star className="w-3 h-3 fill-amber-500" />{task.star_reward}
                       </span>
                     )}
-                    {isPastDay && (approvedCompletion || rejectedCompletion || pendingCompletion) && (
+                    {isPastDay && approvedCompletion?.reviewed_at && (
                       <span className="text-xs text-muted-foreground">
-                        submitted {format(new Date((approvedCompletion || rejectedCompletion || pendingCompletion).submitted_at), 'MMM d')}
+                        approved {format(new Date(approvedCompletion.reviewed_at), 'MMM d')}
+                      </span>
+                    )}
+                    {isPastDay && rejectedCompletion?.reviewed_at && (
+                      <span className="text-xs text-muted-foreground">
+                        rejected {format(new Date(rejectedCompletion.reviewed_at), 'MMM d')}
                       </span>
                     )}
                   </div>
