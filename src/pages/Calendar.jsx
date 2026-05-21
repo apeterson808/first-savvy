@@ -531,7 +531,8 @@ export default function CalendarPage() {
 
         {/* Calendar tab */}
         {activeTab === 'calendar' && (
-          <>
+          <div className="lg:grid lg:grid-cols-[1fr_320px] lg:gap-4 lg:items-start">
+
             {/* Calendar card */}
             <div className="mx-2 mt-3 mb-0 md:mx-0 md:mt-0 rounded-xl border bg-card shadow-sm overflow-hidden">
               {/* Controls */}
@@ -555,27 +556,25 @@ export default function CalendarPage() {
                 </Button>
               </div>
 
-            <MonthGrid
-              currentMonth={currentMonth}
-              selectedDate={selectedDate}
-              onSelectDate={(day) => {
-                handleDaySelect(day);
-              }}
-              mealEntries={mealEntries}
-              tasks={tasks}
-              taskCompletions={allCompletions}
-              calendarEvents={calendarEvents}
-              transactions={transactions}
-              childColors={childColors}
-              activeChildFilters={activeChildFilters}
-              showFinancials={showFinancials}
-            />
+              <MonthGrid
+                currentMonth={currentMonth}
+                selectedDate={selectedDate}
+                onSelectDate={handleDaySelect}
+                mealEntries={mealEntries}
+                tasks={tasks}
+                taskCompletions={allCompletions}
+                calendarEvents={calendarEvents}
+                transactions={transactions}
+                childColors={childColors}
+                activeChildFilters={activeChildFilters}
+                showFinancials={showFinancials}
+              />
             </div>{/* end calendar card */}
 
-            {/* Day detail panel — card below the grid */}
+            {/* Day detail panel */}
             {selectedDate && (
-              <div className="mx-2 mt-2 mb-3 md:mx-0 rounded-xl border bg-card shadow-sm overflow-hidden">
-                {/* Card header — date centered */}
+              <div className="mx-2 mt-2 mb-3 md:mx-0 lg:mt-0 lg:sticky lg:top-4 rounded-xl border bg-card shadow-sm overflow-hidden">
+                {/* Card header */}
                 <div className="px-4 py-3 border-b text-center">
                   <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
                     {format(selectedDate, 'EEEE')}
@@ -610,7 +609,7 @@ export default function CalendarPage() {
                 />
               </div>
             )}
-          </>
+          </div>
         )}
 
         {/* Meals tab */}
