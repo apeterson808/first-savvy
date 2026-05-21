@@ -105,7 +105,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onNavigateToTasks }) {
   const grouped = tasks.reduce((acc, task) => {
     const id = task.assigned_to_child_id || 'unassigned';
     if (!acc[id]) acc[id] = [];
@@ -115,9 +115,20 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
 
   return (
     <section>
-      <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground mb-2">
-        <CheckSquare className="w-4 h-4 text-blue-500" />
-        Tasks
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <CheckSquare className="w-4 h-4 text-blue-500" />
+          Tasks
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 text-xs gap-1"
+          onClick={onNavigateToTasks}
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Add
+        </Button>
       </div>
       <div className="space-y-2">
         {Object.entries(grouped).map(([childId, childTasks]) => {
@@ -278,18 +289,6 @@ export default function DayDetailPanel({
               </div>
             </section>
 
-            {/* Tasks grouped by child */}
-            {dayTasks.length > 0 && (
-              <TasksByChildSection
-                tasks={dayTasks}
-                taskCompletions={taskCompletions}
-                childProfiles={childProfiles}
-                childColors={childColors}
-                onApproveTask={onApproveTask}
-                onRejectTask={onRejectTask}
-              />
-            )}
-
             {/* Calendar Events */}
             <section>
               <div className="flex items-center justify-between mb-2">
@@ -355,6 +354,19 @@ export default function DayDetailPanel({
               )}
             </section>
 
+            {/* Tasks grouped by child */}
+            {dayTasks.length > 0 && (
+              <TasksByChildSection
+                tasks={dayTasks}
+                taskCompletions={taskCompletions}
+                childProfiles={childProfiles}
+                childColors={childColors}
+                onApproveTask={onApproveTask}
+                onRejectTask={onRejectTask}
+                onNavigateToTasks={() => navigate('/Tasks')}
+              />
+            )}
+
             {/* Financial */}
             {showFinancials && (dayIncome.length > 0 || dayExpenses.length > 0) && (
               <section>
@@ -402,18 +414,6 @@ export default function DayDetailPanel({
               </section>
             )}
 
-            {/* Add Task shortcut */}
-            <div className="pt-1">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full border-dashed text-muted-foreground hover:text-foreground gap-1.5"
-                onClick={() => onOpenTaskDialog(selectedDate)}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add task for this day
-              </Button>
-            </div>
           </div>
         </div>
       )}

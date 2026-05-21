@@ -127,10 +127,9 @@ function MonthGrid({
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const todayDay = isToday(day);
 
-          // Collect up to 3 text items to show
+          // Collect up to 3 text items to show (events and meals only)
           const items = [
             ...dayEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
-            ...dayTasks.map(t => ({ label: t.title, color: childColors[t.assigned_to_child_id] || '#3b82f6' })),
             ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
           ].slice(0, 3);
 
