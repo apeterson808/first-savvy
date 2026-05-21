@@ -55,6 +55,7 @@ import { calendarPreferencesAPI } from '@/api/calendarPreferences';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
@@ -383,6 +384,13 @@ export default function CalendarPage() {
     staleTime: 30000,
   });
 
+  const { data: trips = [] } = useQuery({
+    queryKey: ['trips', profileId],
+    queryFn: () => tripsAPI.getTrips(profileId),
+    enabled: !!profileId,
+    staleTime: 30000,
+  });
+
   const { data: tasks = [] } = useQuery({
     queryKey: ['tasksAll', profileId],
     queryFn: () => tasksAPI.getAllTasks(profileId),
@@ -503,13 +511,29 @@ export default function CalendarPage() {
     onError: () => toast.error('Failed to delete recipe'),
   });
 
+  const invalidateTrips = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['trips', profileId] });
+    queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
+  }, [queryClient, profileId]);
+
   const createEvent = useMutation({
-    mutationFn: (data) => calendarEventsAPI.createEvent(profileId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
-      toast.success('Event added');
+    mutationFn: (data) => {
+      if (data._isTrip) {
+        const { _isTrip, ...tripData } = data;
+        return tripsAPI.createTrip(profileId, tripData);
+      }
+      return calendarEventsAPI.createEvent(profileId, data);
     },
-    onError: () => toast.error('Failed to add event'),
+    onSuccess: (_, variables) => {
+      if (variables._isTrip) {
+        invalidateTrips();
+        toast.success('Trip created');
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
+        toast.success('Event added');
+      }
+    },
+    onError: () => toast.error('Failed to save'),
   });
 
   const updateEvent = useMutation({
@@ -654,6 +678,7 @@ export default function CalendarPage() {
                   childProfiles={childProfiles}
                   childColors={childColors}
                   showFinancials={showFinancials}
+                  trips={trips}
                   onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
                   onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
                   onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
@@ -665,6 +690,7 @@ export default function CalendarPage() {
                   onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
                   onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
                   onOpenTaskDialog={() => navigate('/Dashboard')}
+                  onTripUpdated={invalidateTrips}
                   hideHeader
                 />
               </div>

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Star, Sparkles, Trophy, Gift, Activity, Clock } from 'lucide-react';
+import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tasksAPI } from '@/api/tasks';
 import { rewardsAPI } from '@/api/rewards';
+import { tripsAPI } from '@/api/trips';
 import { useProfile } from '@/contexts/ProfileContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChildAvatar from './ChildAvatar';
@@ -11,6 +12,7 @@ import { TaskCard } from './TaskCard';
 import { RewardCard } from './RewardCard';
 import { ActivityTab } from './ActivityTab';
 import { toast } from 'sonner';
+import { format, parseISO } from 'date-fns';
 
 function isTaskLocked(task, lastCompletion) {
   if (!lastCompletion) return false;
@@ -55,6 +57,8 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [loading, setLoading] = useState(true);
   const [celebrationStars, setCelebrationStars] = useState(0);
   const [activeTab, setActiveTab] = useState('tasks');
+  const [activeTrip, setActiveTrip] = useState(null);
+  const [tripStars, setTripStars] = useState(0);
   const { viewingChildProfile } = useProfile();
 
   useEffect(() => {
@@ -78,6 +82,28 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       const pendingCompletions = (completionsData || []).filter(c => c.status === 'pending');
       const pendingStarsTotal = pendingCompletions.reduce((sum, c) => sum + (c.stars_earned || 0), 0);
       setStarsPending(pendingStarsTotal);
+
+      // Load active trips for this child
+      const parentProfileId = childProfile.parent_profile_id;
+      if (parentProfileId) {
+        try {
+          const activeTrips = await tripsAPI.getActiveTrips(parentProfileId);
+          const childTrip = activeTrips.find(t =>
+            t.stars_enabled &&
+            (t.trip_participants || []).some(p => p.child_profile_id === childProfile.id)
+          );
+          if (childTrip) {
+            setActiveTrip(childTrip);
+            const totals = await tripsAPI.getTripStarTotals(childTrip.id);
+            setTripStars(totals[childProfile.id] || 0);
+          } else {
+            setActiveTrip(null);
+            setTripStars(0);
+          }
+        } catch {
+          // Non-critical
+        }
+      }
       setTasks(tasksData || []);
       setRewards(rewardsData || []);
       setCompletions(completionsData || []);
@@ -185,6 +211,45 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
             </div>
           </div>
         </div>
+
+        {/* Active Trip Banner */}
+        {activeTrip && (
+          <div
+            className="rounded-xl border-2 overflow-hidden shadow-sm"
+            style={{ borderColor: activeTrip.color || '#f59e0b', backgroundColor: `${activeTrip.color || '#f59e0b'}10` }}
+          >
+            <div className="px-4 py-3 flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: activeTrip.color || '#f59e0b' }}
+              >
+                <Plane className="w-5 h-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-base leading-tight" style={{ color: activeTrip.color || '#d97706' }}>
+                  {activeTrip.name}
+                </p>
+                {activeTrip.destination && (
+                  <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3" />
+                    {activeTrip.destination}
+                  </p>
+                )}
+                <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                  <CalendarDays className="w-3 h-3" />
+                  {format(parseISO(activeTrip.start_date), 'MMM d')} – {format(parseISO(activeTrip.end_date), 'MMM d')}
+                </p>
+              </div>
+              <div className="text-center shrink-0">
+                <div className="flex items-center gap-1.5 bg-white rounded-xl px-3 py-2 shadow-sm border">
+                  <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
+                  <span className="text-2xl font-black text-amber-600">{tripStars}</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">trip stars</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 bg-white rounded-xl p-1 border border-slate-200 shadow-sm">

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { format } from 'date-fns';
+import { Plane, Star } from 'lucide-react';
 
 const EVENT_COLORS = [
   { value: '#3b82f6', label: 'Blue' },
@@ -20,6 +21,9 @@ const EVENT_COLORS = [
 ];
 
 export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], onSave }) {
+  const [isTrip, setIsTrip] = useState(false);
+
+  // Regular event fields
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -30,8 +34,19 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [color, setColor] = useState('#3b82f6');
   const [saving, setSaving] = useState(false);
 
+  // Trip-specific fields
+  const [tripStartDate, setTripStartDate] = useState('');
+  const [tripEndDate, setTripEndDate] = useState('');
+  const [destination, setDestination] = useState('');
+  const [starsEnabled, setStarsEnabled] = useState(true);
+  const [selectedParticipants, setSelectedParticipants] = useState([]);
+
+  const isEditing = !!event;
+  const editingTrip = isEditing && !!event?.trip_id;
+
   useEffect(() => {
     if (event) {
+      setIsTrip(!!event.trip_id);
       setTitle(event.title || '');
       setDescription(event.description || '');
       setEventDate(event.event_date || '');
@@ -41,83 +56,200 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setAssignedChild(event.assigned_to_child_id || 'none');
       setColor(event.color || '#3b82f6');
     } else {
+      const dateStr = defaultDate ? format(defaultDate, 'yyyy-MM-dd') : '';
+      setIsTrip(false);
       setTitle('');
       setDescription('');
-      setEventDate(defaultDate ? format(defaultDate, 'yyyy-MM-dd') : '');
+      setEventDate(dateStr);
       setAllDay(true);
       setStartTime('');
       setEndTime('');
       setAssignedChild('none');
       setColor('#3b82f6');
+      setTripStartDate(dateStr);
+      setTripEndDate(dateStr);
+      setDestination('');
+      setStarsEnabled(true);
+      setSelectedParticipants(childProfiles.map(c => c.id));
     }
   }, [event, defaultDate, open]);
 
+  const handleTripToggle = (checked) => {
+    setIsTrip(checked);
+    if (checked) {
+      setColor('#f59e0b');
+      if (!tripStartDate) setTripStartDate(eventDate);
+      if (!tripEndDate) setTripEndDate(eventDate);
+      if (selectedParticipants.length === 0) {
+        setSelectedParticipants(childProfiles.map(c => c.id));
+      }
+    } else {
+      setColor('#3b82f6');
+    }
+  };
+
+  const toggleParticipant = (childId) => {
+    setSelectedParticipants(prev =>
+      prev.includes(childId) ? prev.filter(id => id !== childId) : [...prev, childId]
+    );
+  };
+
   const handleSave = async () => {
-    if (!title.trim() || !eventDate) return;
+    if (!title.trim()) return;
+    if (isTrip && (!tripStartDate || !tripEndDate)) return;
+    if (!isTrip && !eventDate) return;
+
     setSaving(true);
     try {
-      await onSave({
-        title: title.trim(),
-        description: description.trim(),
-        event_date: eventDate,
-        all_day: allDay,
-        start_time: !allDay && startTime ? startTime : null,
-        end_time: !allDay && endTime ? endTime : null,
-        assigned_to_child_id: assignedChild === 'none' ? null : assignedChild,
-        color,
-      });
+      if (isTrip) {
+        await onSave({
+          _isTrip: true,
+          name: title.trim(),
+          destination: destination.trim() || null,
+          start_date: tripStartDate,
+          end_date: tripEndDate,
+          color,
+          notes: description.trim() || null,
+          stars_enabled: starsEnabled,
+          participant_child_ids: selectedParticipants,
+        });
+      } else {
+        await onSave({
+          title: title.trim(),
+          description: description.trim(),
+          event_date: eventDate,
+          all_day: allDay,
+          start_time: !allDay && startTime ? startTime : null,
+          end_time: !allDay && endTime ? endTime : null,
+          assigned_to_child_id: assignedChild === 'none' ? null : assignedChild,
+          color,
+        });
+      }
       onOpenChange(false);
     } finally {
       setSaving(false);
     }
   };
 
+  const isSaveDisabled = saving || !title.trim() ||
+    (isTrip ? (!tripStartDate || !tripEndDate) : !eventDate);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{event ? 'Edit Event' : 'Add Event'}</DialogTitle>
+          <DialogTitle>
+            {isEditing
+              ? (editingTrip ? 'Edit Trip' : 'Edit Event')
+              : (isTrip ? 'Create Trip' : 'Add Event')}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+
+          {/* Trip toggle — only show when creating a new event with children present */}
+          {!isEditing && childProfiles.length > 0 && (
+            <div className="flex items-center justify-between p-3 rounded-lg bg-amber-50 border border-amber-200">
+              <div className="flex items-center gap-2">
+                <Plane className="w-4 h-4 text-amber-600" />
+                <div>
+                  <p className="text-sm font-medium text-amber-900">This is a Trip</p>
+                  <p className="text-xs text-amber-600">Multi-day · Star earning for kids</p>
+                </div>
+              </div>
+              <Switch
+                checked={isTrip}
+                onCheckedChange={handleTripToggle}
+                className="data-[state=checked]:bg-amber-500"
+              />
+            </div>
+          )}
+
+          {/* Title */}
           <div className="space-y-1.5">
-            <Label>Event Title</Label>
+            <Label>{isTrip ? 'Trip Name' : 'Event Title'}</Label>
             <Input
               value={title}
               onChange={e => setTitle(e.target.value)}
-              placeholder="e.g. Doctor appointment, Soccer practice..."
+              placeholder={isTrip ? 'e.g. Beach Vacation, Road Trip...' : 'e.g. Doctor appointment, Soccer practice...'}
               autoFocus
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Date</Label>
-            <Input
-              type="date"
-              value={eventDate}
-              onChange={e => setEventDate(e.target.value)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <Label htmlFor="all-day">All Day</Label>
-            <Switch id="all-day" checked={allDay} onCheckedChange={setAllDay} />
-          </div>
-
-          {!allDay && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Start Time</Label>
-                <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>End Time</Label>
-                <Input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
-              </div>
+          {/* Destination (trip only) */}
+          {isTrip && (
+            <div className="space-y-1.5">
+              <Label>Destination (optional)</Label>
+              <Input
+                value={destination}
+                onChange={e => setDestination(e.target.value)}
+                placeholder="e.g. Florida, Grandma's house..."
+              />
             </div>
           )}
 
-          {childProfiles.length > 0 && (
+          {/* Date fields */}
+          {isTrip ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Start Date</Label>
+                <Input
+                  type="date"
+                  value={tripStartDate}
+                  onChange={e => {
+                    setTripStartDate(e.target.value);
+                    if (tripEndDate && e.target.value > tripEndDate) {
+                      setTripEndDate(e.target.value);
+                    }
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>End Date</Label>
+                <Input
+                  type="date"
+                  value={tripEndDate}
+                  min={tripStartDate}
+                  onChange={e => setTripEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={eventDate}
+                onChange={e => setEventDate(e.target.value)}
+              />
+            </div>
+          )}
+
+          {/* All Day + time (regular events only) */}
+          {!isTrip && (
+            <>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="all-day">All Day</Label>
+                <Switch id="all-day" checked={allDay} onCheckedChange={setAllDay} />
+              </div>
+
+              {!allDay && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>Start Time</Label>
+                    <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>End Time</Label>
+                    <Input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* For (regular events: single child dropdown) */}
+          {!isTrip && childProfiles.length > 0 && (
             <div className="space-y-1.5">
               <Label>For</Label>
               <Select value={assignedChild} onValueChange={setAssignedChild}>
@@ -136,6 +268,51 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
             </div>
           )}
 
+          {/* Who's going (trip: multi-select chips) */}
+          {isTrip && childProfiles.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>Who's going</Label>
+              <div className="flex flex-wrap gap-2">
+                {childProfiles.map(child => {
+                  const selected = selectedParticipants.includes(child.id);
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      onClick={() => toggleParticipant(child.id)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                        selected
+                          ? 'bg-amber-500 border-amber-500 text-white'
+                          : 'bg-white border-slate-300 text-slate-600 hover:border-amber-400'
+                      }`}
+                    >
+                      {child.display_name || child.child_name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Stars enabled (trip only) */}
+          {isTrip && (
+            <div className="flex items-center justify-between p-3 rounded-lg border">
+              <div className="flex items-center gap-2">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                <div>
+                  <p className="text-sm font-medium">Star Earning</p>
+                  <p className="text-xs text-muted-foreground">Award stars for good behavior on the trip</p>
+                </div>
+              </div>
+              <Switch
+                checked={starsEnabled}
+                onCheckedChange={setStarsEnabled}
+                className="data-[state=checked]:bg-amber-500"
+              />
+            </div>
+          )}
+
+          {/* Color */}
           <div className="space-y-1.5">
             <Label>Color</Label>
             <div className="flex gap-2 flex-wrap">
@@ -152,6 +329,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
             </div>
           </div>
 
+          {/* Notes */}
           <div className="space-y-1.5">
             <Label>Notes (optional)</Label>
             <Textarea
@@ -166,8 +344,16 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!title.trim() || !eventDate || saving}>
-            {saving ? 'Saving...' : event ? 'Save Changes' : 'Add Event'}
+          <Button
+            onClick={handleSave}
+            disabled={isSaveDisabled}
+            className={isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}
+          >
+            {saving
+              ? 'Saving...'
+              : isTrip
+                ? (isEditing ? 'Save Trip' : 'Create Trip')
+                : (isEditing ? 'Save Changes' : 'Add Event')}
           </Button>
         </DialogFooter>
       </DialogContent>

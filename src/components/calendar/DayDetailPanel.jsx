@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   ChefHat, CheckSquare, CalendarDays, DollarSign, Plus,
   Star, ChevronRight, Pencil, Trash2,
-  ArrowUpRight, ArrowDownRight, ChevronDown, Check, X
+  ArrowUpRight, ArrowDownRight, ChevronDown, Check, X, Plane
 } from 'lucide-react';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
 import EventDialog from './EventDialog';
+import TripDetailSheet from './TripDetailSheet';
 import { AwardStarsDialog } from '@/components/children/AwardStarsDialog';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -241,6 +242,7 @@ export default function DayDetailPanel({
   childProfiles = [],
   childColors = {},
   showFinancials = true,
+  trips = [],
   onAddMealEntry,
   onUpdateMealEntry,
   onRemoveMealEntry,
@@ -252,6 +254,7 @@ export default function DayDetailPanel({
   onUpdateEvent,
   onDeleteEvent,
   onOpenTaskDialog,
+  onTripUpdated,
   hideHeader = false,
 }) {
   const navigate = useNavigate();
@@ -259,6 +262,8 @@ export default function DayDetailPanel({
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [awardingContext, setAwardingContext] = useState(null); // { task, child }
+  const [tripSheetOpen, setTripSheetOpen] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState(null);
 
   if (!selectedDate) return null;
 
@@ -392,43 +397,80 @@ export default function DayDetailPanel({
                 <p className="text-xs text-muted-foreground italic py-1">No events</p>
               ) : (
                 <div className="space-y-1.5">
-                  {dayEvents.map(event => (
-                    <div
-                      key={event.id}
-                      className="flex items-center gap-2.5 p-2.5 rounded-lg border group hover:border-primary/40 transition-colors"
-                    >
-                      <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color || '#3b82f6' }} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{event.title}</p>
-                        {!event.all_day && event.start_time && (
-                          <p className="text-xs text-muted-foreground">{event.start_time}{event.end_time ? ` – ${event.end_time}` : ''}</p>
+                  {dayEvents.map(event => {
+                    const isTrip = !!event.trip_id;
+                    const tripData = isTrip ? trips.find(t => t.id === event.trip_id) : null;
+                    return (
+                      <div
+                        key={event.id}
+                        className={cn(
+                          'flex items-center gap-2.5 p-2.5 rounded-lg border group transition-colors',
+                          isTrip
+                            ? 'hover:border-amber-300 bg-amber-50/50'
+                            : 'hover:border-primary/40'
                         )}
-                        {event.child_profiles && (
-                          <p className="text-xs text-muted-foreground">
-                            {event.child_profiles.display_name || event.child_profiles.child_name}
-                          </p>
+                      >
+                        {isTrip ? (
+                          <Plane className="w-3.5 h-3.5 shrink-0" style={{ color: event.color || '#f59e0b' }} />
+                        ) : (
+                          <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color || '#3b82f6' }} />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-medium truncate">{event.title}</p>
+                            {isTrip && (
+                              <Badge variant="outline" className="text-xs h-4 px-1 border-amber-300 text-amber-700 bg-amber-50 shrink-0">
+                                Trip
+                              </Badge>
+                            )}
+                          </div>
+                          {!event.all_day && event.start_time && (
+                            <p className="text-xs text-muted-foreground">{event.start_time}{event.end_time ? ` – ${event.end_time}` : ''}</p>
+                          )}
+                          {!isTrip && event.child_profiles && (
+                            <p className="text-xs text-muted-foreground">
+                              {event.child_profiles.display_name || event.child_profiles.child_name}
+                            </p>
+                          )}
+                        </div>
+                        {isTrip ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs gap-1 text-amber-700 hover:bg-amber-100"
+                            onClick={() => {
+                              if (tripData) {
+                                setSelectedTrip(tripData);
+                                setTripSheetOpen(true);
+                              }
+                            }}
+                          >
+                            {tripData?.stars_enabled && <Star className="w-3 h-3 fill-amber-400 text-amber-400" />}
+                            View
+                          </Button>
+                        ) : (
+                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              onClick={() => { setEditingEvent(event); setEventDialogOpen(true); }}
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 text-destructive hover:text-destructive"
+                              onClick={() => onDeleteEvent(event.id)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
                         )}
                       </div>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => { setEditingEvent(event); setEventDialogOpen(true); }}
-                        >
-                          <Pencil className="w-3 h-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 text-destructive hover:text-destructive"
-                          onClick={() => onDeleteEvent(event.id)}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -527,6 +569,13 @@ export default function DayDetailPanel({
         }}
         task={awardingContext?.task}
         childName={awardingContext?.child?.display_name || awardingContext?.child?.child_name || ''}
+      />
+
+      <TripDetailSheet
+        open={tripSheetOpen}
+        onOpenChange={(open) => { setTripSheetOpen(open); if (!open) setSelectedTrip(null); }}
+        trip={selectedTrip}
+        onTripUpdated={() => { onTripUpdated?.(); }}
       />
     </div>
   );
