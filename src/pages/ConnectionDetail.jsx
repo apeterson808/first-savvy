@@ -195,10 +195,9 @@ export default function ConnectionDetail() {
 
       {/* Active trip banner */}
       {activeTrip && (
-        <button
-          type="button"
+        <div
           onClick={() => setTripSheetOpen(true)}
-          className="w-full mb-4 text-left rounded-xl border-2 overflow-hidden hover:shadow-md transition-shadow bg-amber-50"
+          className="mb-4 rounded-xl border-2 bg-amber-50 cursor-pointer hover:shadow-md transition-shadow"
           style={{ borderColor: activeTrip.color || '#f59e0b' }}
         >
           <div className="px-4 py-3 flex items-center gap-3">
@@ -233,7 +232,7 @@ export default function ConnectionDetail() {
               <p className="text-xs text-slate-500 mt-1">trip stars</p>
             </div>
           </div>
-        </button>
+        </div>
       )}
 
       <PageTabs tabs={['tasks', 'rewards', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
