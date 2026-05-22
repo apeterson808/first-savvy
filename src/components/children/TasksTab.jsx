@@ -116,16 +116,16 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
             <Button
               size="sm"
               variant="outline"
-              className="border-yellow-400 text-yellow-700 hover:bg-yellow-50 px-2 sm:px-3"
+              className="border-yellow-400 text-yellow-700 hover:bg-yellow-50"
               onClick={() => setShowOneTimeAward(true)}
             >
               <Sparkles className="h-4 w-4 text-yellow-500 shrink-0" />
-              <span className="hidden sm:inline ml-1.5">Award Stars</span>
+              Award Stars
             </Button>
           )}
-          <Button size="sm" variant="outline" className="px-2 sm:px-3" onClick={() => navigate('/Tasks')}>
+          <Button size="sm" variant="outline" onClick={() => navigate('/Tasks')}>
             <ListTodo className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline ml-1.5">Manage Tasks</span>
+            Manage Tasks
           </Button>
         </div>
       </div>
