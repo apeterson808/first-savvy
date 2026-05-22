@@ -1,23 +1,28 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
 import { rewardsAPI } from '@/api/rewards';
+import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowLeft, TrendingUp, Award, CheckCircle, Clock } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Award, CheckCircle, Clock, Plane, MapPin, CalendarDays, Star } from 'lucide-react';
 import { SimpleProfileHeader } from '@/components/children/SimpleProfileHeader';
 import { AdultFamilyMemberView } from '@/components/children/AdultFamilyMemberView';
 import { TasksTab } from '@/components/children/TasksTab';
 import { RewardsTab } from '@/components/children/RewardsTab';
 import { ActivityTab } from '@/components/children/ActivityTab';
 import { SettingsTab } from '@/components/children/SettingsTab';
+import TripDetailSheet from '@/components/calendar/TripDetailSheet';
 import { toast } from 'sonner';
+import { format, parseISO } from 'date-fns';
 
 const ADULT_FAMILY_ROLES = ['spouse_partner', 'parent', 'sibling', 'grandparent', 'other'];
 
@@ -37,6 +42,7 @@ export default function ConnectionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { activeProfile, refreshProfiles } = useProfile();
+  const { user } = useAuth();
   const [child, setChild] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -52,6 +58,9 @@ export default function ConnectionDetail() {
     totalRedemptions: 0,
     achievementsEarned: 0,
   });
+  const [activeTrip, setActiveTrip] = useState(null);
+  const [tripStars, setTripStars] = useState(0);
+  const [tripSheetOpen, setTripSheetOpen] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -88,6 +97,8 @@ export default function ConnectionDetail() {
       const childData = await childProfilesAPI.getChildProfileById(id);
       setChild(childData);
 
+      const profileId = childData.parent_profile_id;
+
       const [tasks, redemptions, achievements, pendingResult] = await Promise.all([
         tasksAPI.getTasksByChild(id),
         rewardsAPI.getRedemptions(id),
@@ -102,6 +113,27 @@ export default function ConnectionDetail() {
         totalRedemptions: redemptions.length,
         achievementsEarned: achievements.length,
       });
+
+      // Load active trip for this child
+      if (profileId) {
+        try {
+          const activeTrips = await tripsAPI.getActiveTrips(profileId);
+          const childTrip = activeTrips.find(t =>
+            t.stars_enabled &&
+            (t.trip_participants || []).some(p => p.child_profile_id === id)
+          );
+          if (childTrip) {
+            setActiveTrip(childTrip);
+            const totals = await tripsAPI.getTripStarTotals(childTrip.id);
+            setTripStars(totals[id] || 0);
+          } else {
+            setActiveTrip(null);
+            setTripStars(0);
+          }
+        } catch {
+          // Non-critical
+        }
+      }
     } catch (error) {
       console.error('Error loading child data:', error);
       toast.error('Failed to load child data');
@@ -161,6 +193,49 @@ export default function ConnectionDetail() {
     <div className="h-full flex flex-col pb-6 p-4 md:p-6">
       <SimpleProfileHeader child={child} starsBalance={child.stars_balance || 0} starsPending={child.stars_pending || 0} />
 
+      {/* Active trip banner */}
+      {activeTrip && (
+        <button
+          type="button"
+          onClick={() => setTripSheetOpen(true)}
+          className="w-full mb-4 text-left rounded-xl border-2 overflow-hidden hover:shadow-md transition-shadow"
+          style={{ borderColor: activeTrip.color || '#f59e0b', backgroundColor: `${activeTrip.color || '#f59e0b'}10` }}
+        >
+          <div className="px-4 py-3 flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: activeTrip.color || '#f59e0b' }}
+            >
+              <Plane className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-base leading-tight" style={{ color: activeTrip.color || '#d97706' }}>
+                {activeTrip.name}
+              </p>
+              <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                {activeTrip.destination && (
+                  <span className="text-xs text-slate-500 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {activeTrip.destination}
+                  </span>
+                )}
+                <span className="text-xs text-slate-500 flex items-center gap-1">
+                  <CalendarDays className="w-3 h-3" />
+                  {format(parseISO(activeTrip.start_date), 'MMM d')} – {format(parseISO(activeTrip.end_date), 'MMM d')}
+                </span>
+              </div>
+            </div>
+            <div className="text-center shrink-0">
+              <div className="flex items-center gap-1.5 bg-white rounded-xl px-3 py-2 shadow-sm border">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <span className="text-xl font-black text-amber-600">{tripStars}</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">trip stars</p>
+            </div>
+          </div>
+        </button>
+      )}
+
       <PageTabs tabs={['tasks', 'rewards', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
 
       <Tabs value={activeTab} className="flex-1 flex flex-col">
@@ -170,6 +245,13 @@ export default function ConnectionDetail() {
             profileId={child.parent_profile_id}
             childName={child.display_name || child.child_name}
             onUpdate={loadChildData}
+            activeTrip={activeTrip}
+            awardedById={user?.id}
+            onTripStarsAwarded={() => {
+              tripsAPI.getTripStarTotals(activeTrip?.id).then(totals => {
+                setTripStars(totals[child.id] || 0);
+              }).catch(() => {});
+            }}
           />
         </TabsContent>
 
@@ -190,6 +272,13 @@ export default function ConnectionDetail() {
           />
         </TabsContent>
       </Tabs>
+
+      <TripDetailSheet
+        open={tripSheetOpen}
+        onOpenChange={setTripSheetOpen}
+        trip={activeTrip}
+        onTripUpdated={loadChildData}
+      />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>

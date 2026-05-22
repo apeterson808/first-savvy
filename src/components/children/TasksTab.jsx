@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Star, Sparkles, ListTodo } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Star, Sparkles, ListTodo, Plane } from 'lucide-react';
 import { toast } from 'sonner';
 import { AwardStarsDialog } from './AwardStarsDialog';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 
-export function TasksTab({ childId, profileId, childName = '', onUpdate }) {
+export function TasksTab({ childId, profileId, childName = '', onUpdate, activeTrip = null, awardedById = null, onTripStarsAwarded }) {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -85,6 +87,22 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate }) {
     }
   };
 
+  const [showTripAward, setShowTripAward] = useState(false);
+
+  const handleTripAward = async (stars, note) => {
+    if (!childId || !activeTrip) return;
+    try {
+      await tripsAPI.awardStars(activeTrip.id, childId, stars, note || null, awardedById);
+      toast.success(`Awarded ${stars} trip ${stars === 1 ? 'star' : 'stars'} to ${childName || 'child'}!`);
+      setShowTripAward(false);
+      if (onTripStarsAwarded) onTripStarsAwarded();
+      if (onUpdate) onUpdate();
+    } catch (error) {
+      console.error('Error awarding trip stars:', error);
+      toast.error('Failed to award trip stars');
+    }
+  };
+
   if (loading) {
     return <div className="text-center py-8">Loading tasks...</div>;
   }
@@ -94,6 +112,17 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate }) {
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Tasks</h3>
         <div className="flex items-center gap-2">
+          {childId && activeTrip && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-amber-400 text-amber-700 hover:bg-amber-50 gap-1.5"
+              onClick={() => setShowTripAward(true)}
+            >
+              <Plane className="h-3.5 w-3.5" />
+              Trip Stars
+            </Button>
+          )}
           {childId && (
             <Button
               size="sm"
@@ -189,6 +218,16 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate }) {
             task={null}
             childName={childName}
           />
+
+          {activeTrip && (
+            <AwardStarsDialog
+              open={showTripAward}
+              onOpenChange={setShowTripAward}
+              onAward={handleTripAward}
+              task={null}
+              childName={childName}
+            />
+          )}
         </>
       )}
     </div>
