@@ -188,23 +188,23 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         {/* Header */}
         <div className="flex items-center gap-3 sm:gap-5">
           <ChildAvatar child={childProfile} size="lg" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
+            <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
                 Hi, {childProfile.display_name || childProfile.child_name}!
               </h1>
-              <div className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2 shrink-0">
-                <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
-                <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
-                {starsPending > 0 && (
-                  <div className="flex items-center gap-1 ml-1">
-                    <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
-                    <p className="text-xs font-bold text-white/90">+{starsPending}</p>
-                  </div>
-                )}
-              </div>
+              <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
             </div>
-            <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
+            <div className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2 shrink-0">
+              <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
+              {starsPending > 0 && (
+                <div className="flex items-center gap-1 ml-1">
+                  <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
+                  <p className="text-xs font-bold text-white/90">+{starsPending}</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
