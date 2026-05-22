@@ -112,17 +112,6 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Tasks</h3>
         <div className="flex items-center gap-1.5">
-          {childId && activeTrip && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-amber-400 text-amber-700 hover:bg-amber-50 gap-1.5 px-2 sm:px-3"
-              onClick={() => setShowTripAward(true)}
-            >
-              <Plane className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Trip Stars</span>
-            </Button>
-          )}
           {childId && (
             <Button
               size="sm"
