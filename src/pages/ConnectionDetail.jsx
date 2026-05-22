@@ -198,8 +198,8 @@ export default function ConnectionDetail() {
         <button
           type="button"
           onClick={() => setTripSheetOpen(true)}
-          className="w-full mb-4 text-left rounded-xl border-2 overflow-hidden hover:shadow-md transition-shadow"
-          style={{ borderColor: activeTrip.color || '#f59e0b', backgroundColor: `${activeTrip.color || '#f59e0b'}10` }}
+          className="w-full mb-4 text-left rounded-xl border-2 overflow-hidden hover:shadow-md transition-shadow bg-amber-50"
+          style={{ borderColor: activeTrip.color || '#f59e0b' }}
         >
           <div className="px-4 py-3 flex items-center gap-3">
             <div

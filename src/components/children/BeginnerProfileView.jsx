@@ -215,8 +215,8 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         {/* Active Trip Banner */}
         {activeTrip && (
           <div
-            className="rounded-xl border-2 overflow-hidden shadow-sm"
-            style={{ borderColor: activeTrip.color || '#f59e0b', backgroundColor: `${activeTrip.color || '#f59e0b'}10` }}
+            className="rounded-xl border-2 overflow-hidden shadow-sm bg-amber-50"
+            style={{ borderColor: activeTrip.color || '#f59e0b' }}
           >
             <div className="px-4 py-3 flex items-center gap-3">
               <div
