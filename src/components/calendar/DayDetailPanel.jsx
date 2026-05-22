@@ -379,9 +379,6 @@ export default function DayDetailPanel({
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <CalendarDays className="w-4 h-4 text-emerald-500" />
                   Events
-                  {dayEvents.length > 0 && (
-                    <Badge variant="secondary" className="text-xs h-5">{dayEvents.length}</Badge>
-                  )}
                 </div>
                 <Button
                   variant="ghost"
@@ -400,74 +397,66 @@ export default function DayDetailPanel({
                   {dayEvents.map(event => {
                     const isTrip = !!event.trip_id;
                     const tripData = isTrip ? trips.find(t => t.id === event.trip_id) : null;
-                    return (
-                      <div
-                        key={event.id}
-                        className={cn(
-                          'flex items-center gap-2.5 p-2.5 rounded-lg border group transition-colors',
-                          isTrip
-                            ? 'hover:border-amber-300 bg-amber-50/50'
-                            : 'hover:border-primary/40'
-                        )}
-                      >
-                        {isTrip ? (
+                    if (isTrip) {
+                      return (
+                        <button
+                          key={event.id}
+                          className="w-full flex items-center gap-2.5 p-2.5 rounded-lg border hover:border-amber-300 bg-amber-50/50 hover:bg-amber-100/60 transition-colors text-left"
+                          onClick={() => {
+                            if (tripData) {
+                              setSelectedTrip(tripData);
+                              setTripSheetOpen(true);
+                            }
+                          }}
+                        >
                           <Plane className="w-3.5 h-3.5 shrink-0" style={{ color: event.color || '#f59e0b' }} />
-                        ) : (
-                          <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color || '#3b82f6' }} />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-sm font-medium truncate">{event.title}</p>
-                            {isTrip && (
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-sm font-medium truncate">{event.title}</p>
                               <Badge variant="outline" className="text-xs h-4 px-1 border-amber-300 text-amber-700 bg-amber-50 shrink-0">
                                 Trip
                               </Badge>
-                            )}
+                            </div>
                           </div>
+                          {tripData?.stars_enabled && <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />}
+                        </button>
+                      );
+                    }
+                    return (
+                      <div
+                        key={event.id}
+                        className="flex items-center gap-2.5 p-2.5 rounded-lg border group hover:border-primary/40 transition-colors"
+                      >
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color || '#3b82f6' }} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{event.title}</p>
                           {!event.all_day && event.start_time && (
                             <p className="text-xs text-muted-foreground">{event.start_time}{event.end_time ? ` – ${event.end_time}` : ''}</p>
                           )}
-                          {!isTrip && event.child_profiles && (
+                          {event.child_profiles && (
                             <p className="text-xs text-muted-foreground">
                               {event.child_profiles.display_name || event.child_profiles.child_name}
                             </p>
                           )}
                         </div>
-                        {isTrip ? (
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Button
                             variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs gap-1 text-amber-700 hover:bg-amber-100"
-                            onClick={() => {
-                              if (tripData) {
-                                setSelectedTrip(tripData);
-                                setTripSheetOpen(true);
-                              }
-                            }}
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => { setEditingEvent(event); setEventDialogOpen(true); }}
                           >
-                            {tripData?.stars_enabled && <Star className="w-3 h-3 fill-amber-400 text-amber-400" />}
-                            View
+                            <Pencil className="w-3 h-3" />
                           </Button>
-                        ) : (
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={() => { setEditingEvent(event); setEventDialogOpen(true); }}
-                            >
-                              <Pencil className="w-3 h-3" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 text-destructive hover:text-destructive"
-                              onClick={() => onDeleteEvent(event.id)}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          </div>
-                        )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-destructive hover:text-destructive"
+                            onClick={() => onDeleteEvent(event.id)}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
                       </div>
                     );
                   })}
