@@ -73,11 +73,6 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0 
             <Badge variant="secondary" className="text-xs font-normal">
               Beginner
             </Badge>
-            {calculateAge() && (
-              <span className="text-sm text-slate-500">
-                Age {calculateAge()}
-              </span>
-            )}
           </div>
         </div>
       </div>
