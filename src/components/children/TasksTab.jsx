@@ -111,32 +111,32 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Tasks</h3>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {childId && activeTrip && (
             <Button
               size="sm"
               variant="outline"
-              className="border-amber-400 text-amber-700 hover:bg-amber-50 gap-1.5"
+              className="border-amber-400 text-amber-700 hover:bg-amber-50 gap-1.5 px-2 sm:px-3"
               onClick={() => setShowTripAward(true)}
             >
-              <Plane className="h-3.5 w-3.5" />
-              Trip Stars
+              <Plane className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">Trip Stars</span>
             </Button>
           )}
           {childId && (
             <Button
               size="sm"
               variant="outline"
-              className="border-yellow-400 text-yellow-700 hover:bg-yellow-50"
+              className="border-yellow-400 text-yellow-700 hover:bg-yellow-50 px-2 sm:px-3"
               onClick={() => setShowOneTimeAward(true)}
             >
-              <Sparkles className="mr-2 h-4 w-4 text-yellow-500" />
-              Award Stars
+              <Sparkles className="h-4 w-4 text-yellow-500 shrink-0" />
+              <span className="hidden sm:inline ml-1.5">Award Stars</span>
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => navigate('/Tasks')}>
-            <ListTodo className="mr-2 h-4 w-4" />
-            Manage Tasks
+          <Button size="sm" variant="outline" className="px-2 sm:px-3" onClick={() => navigate('/Tasks')}>
+            <ListTodo className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline ml-1.5">Manage Tasks</span>
           </Button>
         </div>
       </div>
