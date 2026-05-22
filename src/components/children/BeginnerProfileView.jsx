@@ -186,29 +186,25 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
 
       <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-5 w-full sm:w-auto">
-            <ChildAvatar child={childProfile} size="lg" />
-            <div className="flex-1">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900">
+        <div className="flex items-center gap-3 sm:gap-5">
+          <ChildAvatar child={childProfile} size="lg" />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
                 Hi, {childProfile.display_name || childProfile.child_name}!
               </h1>
-              <p className="text-sm sm:text-base md:text-lg text-slate-600 mt-1">Ready to earn some stars?</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-            <div className="relative flex items-center justify-between bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-4 py-2.5 gap-4 flex-1 sm:flex-initial">
-              <div className="flex items-center gap-2">
-                <Star className="w-8 h-8 sm:w-9 sm:h-9 text-white fill-white drop-shadow-md shrink-0" />
-                <p className="text-3xl sm:text-4xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
+              <div className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2 shrink-0">
+                <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+                <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
+                {starsPending > 0 && (
+                  <div className="flex items-center gap-1 ml-1">
+                    <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
+                    <p className="text-xs font-bold text-white/90">+{starsPending}</p>
+                  </div>
+                )}
               </div>
-              {starsPending > 0 && (
-                <div className="flex items-center gap-1 ml-auto">
-                  <Sparkles className="w-3.5 h-3.5 text-white/80 shrink-0" />
-                  <p className="text-sm font-bold text-white/90">+{starsPending} pending</p>
-                </div>
-              )}
             </div>
+            <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
           </div>
         </div>
 
