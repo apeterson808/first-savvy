@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useProfile } from '@/contexts/ProfileContext';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 export const ProtectedRoute = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
+  const { loading: profileLoading } = useProfile();
   const location = useLocation();
   const [isChild, setIsChild] = useState(false);
   const [checkingChild, setCheckingChild] = useState(true);
@@ -33,10 +35,11 @@ export const ProtectedRoute = ({ children }) => {
       }
     };
 
+    setCheckingChild(true);
     checkChildStatus();
   }, [user]);
 
-  if (authLoading || checkingChild) {
+  if (authLoading || checkingChild || profileLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center space-y-4">

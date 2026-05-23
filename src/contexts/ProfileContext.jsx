@@ -436,7 +436,11 @@ export const ProfileProvider = ({ children }) => {
     setProfiles([]);
     setActiveProfile(null);
     setViewingChildProfile(null);
+    setHouseholdPending(false);
     setLoading(true);
+  }, [user]);
+
+  useEffect(() => {
     loadProfiles();
   }, [loadProfiles]);
 
