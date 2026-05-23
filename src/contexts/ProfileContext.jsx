@@ -433,6 +433,12 @@ export const ProfileProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    if (!user) {
+      // Wipe all profile-related localStorage so the next login starts clean
+      localStorage.removeItem('activeProfileId');
+      const keysToRemove = Object.keys(localStorage).filter(k => k.startsWith('profile_nav_'));
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+    }
     setProfiles([]);
     setActiveProfile(null);
     setViewingChildProfile(null);

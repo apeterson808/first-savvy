@@ -6,7 +6,7 @@ import { DropdownProvider } from '@/contexts/DropdownContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ProfileProvider } from '@/contexts/ProfileContext'
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
