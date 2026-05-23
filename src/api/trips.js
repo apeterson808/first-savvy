@@ -54,29 +54,25 @@ export const tripsAPI = {
 
   async getActiveTripsForChild(childProfileId) {
     const { data, error } = await supabase
-      .from('trips')
+      .from('trip_participants')
       .select(`
-        *,
-        trip_participants (
-          id,
-          child_profile_id,
-          stars_banked,
-          child_profiles (
-            id,
-            child_name,
-            display_name,
-            avatar_url
-          )
+        id,
+        child_profile_id,
+        stars_banked,
+        trips!inner (
+          *
         )
       `)
-      .eq('status', 'active')
-      .eq('trip_participants.child_profile_id', childProfileId)
-      .order('start_date', { ascending: true });
+      .eq('child_profile_id', childProfileId)
+      .eq('trips.status', 'active');
 
     if (error) throw error;
-    return (data || []).filter(t =>
-      (t.trip_participants || []).some(p => p.child_profile_id === childProfileId)
-    );
+
+    // Reshape into trip objects with trip_participants array
+    return (data || []).map(p => ({
+      ...p.trips,
+      trip_participants: [{ id: p.id, child_profile_id: p.child_profile_id, stars_banked: p.stars_banked }],
+    }));
   },
 
   async getTripById(tripId) {
