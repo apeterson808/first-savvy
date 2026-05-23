@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
@@ -13,6 +13,7 @@ import { RewardCard } from './RewardCard';
 import { ActivityTab } from './ActivityTab';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
+import { supabase } from '@/api/supabaseClient';
 
 function isTaskLocked(task, lastCompletion) {
   if (!lastCompletion) return false;
@@ -62,9 +63,30 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const { viewingChildProfile } = useProfile();
 
   useEffect(() => {
-    if (childProfile?.id) {
-      loadData();
-    }
+    if (!childProfile?.id) return;
+    loadData();
+
+    // Realtime: reload when a completion is approved/rejected or stars change
+    const channel = supabase
+      .channel(`child-profile-${childProfile.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'task_completions', filter: `child_profile_id=eq.${childProfile.id}` },
+        () => loadData()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'task_completions', filter: `child_profile_id=eq.${childProfile.id}` },
+        () => loadData()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'child_profiles', filter: `id=eq.${childProfile.id}` },
+        () => loadData()
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, [childProfile?.id]);
 
   const loadData = async () => {
