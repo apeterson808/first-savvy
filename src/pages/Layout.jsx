@@ -13,6 +13,7 @@ import { supabase } from '@/api/supabaseClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import NetworkStatus from '@/components/common/NetworkStatus';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
+import { getUserProfile } from '@/api/userSettings';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
@@ -26,7 +27,12 @@ import HouseholdJoinRequestDialog from '@/components/common/HouseholdJoinRequest
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [user, setUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
   const [profileSelectorOpen, setProfileSelectorOpen] = useState(false);
+  const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
+  const [childPermissionLevel, setChildPermissionLevel] = useState(1);
+  const [childDisplayName, setChildDisplayName] = useState('');
   const [joinRequests, setJoinRequests] = useState([]);
   const [activeRequest, setActiveRequest] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -45,9 +51,49 @@ export default function Layout({ children, currentPageName }) {
     }
   }, [currentPageName, location]);
 
-  const isLoggedInAsChild = !!activeProfile?.is_child_profile;
-  const childPermissionLevel = activeProfile?.current_permission_level || 1;
-  const childDisplayName = activeProfile?.display_name || activeProfile?.child_name || 'Child';
+  React.useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const authUser = await firstsavvy.auth.me();
+        setUser(authUser);
+
+        if (authUser?.id) {
+          const profile = await getUserProfile(authUser.id);
+          setUserProfile(profile);
+
+          const { data: childProfile } = await firstsavvy
+            .from('child_profiles')
+            .select('current_permission_level, display_name, child_name')
+            .eq('user_id', authUser.id)
+            .eq('is_active', true)
+            .maybeSingle();
+
+          if (childProfile) {
+            setIsLoggedInAsChild(true);
+            setChildPermissionLevel(childProfile.current_permission_level || 1);
+            setChildDisplayName(childProfile.display_name || childProfile.child_name || 'Child');
+          } else {
+            setIsLoggedInAsChild(false);
+            setChildPermissionLevel(1);
+            setChildDisplayName('');
+          }
+        }
+      } catch (error) {
+      }
+    };
+
+    loadUserData();
+
+    const handleProfileUpdate = () => {
+      loadUserData();
+    };
+
+    window.addEventListener('profileUpdated', handleProfileUpdate);
+
+    return () => {
+      window.removeEventListener('profileUpdated', handleProfileUpdate);
+    };
+  }, []);
 
   const loadJoinRequests = useCallback(async () => {
     try {
@@ -247,10 +293,10 @@ export default function Layout({ children, currentPageName }) {
                   </button>
                 )}
 
-                {activeProfile && (
+                {user && (
                   <span className="text-sm text-slate-600 hidden md:block">
                     Welcome, <span className="font-medium text-slate-900">
-                      {activeProfile.display_name || 'User'}
+                      {userProfile?.display_name || userProfile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'}
                     </span>
                   </span>
                 )}

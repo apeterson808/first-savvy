@@ -433,12 +433,6 @@ export const ProfileProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    if (!user) {
-      // Wipe all profile-related localStorage so the next login starts clean
-      localStorage.removeItem('activeProfileId');
-      const keysToRemove = Object.keys(localStorage).filter(k => k.startsWith('profile_nav_'));
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-    }
     setProfiles([]);
     setActiveProfile(null);
     setViewingChildProfile(null);
@@ -468,36 +462,23 @@ export const ProfileProvider = ({ children }) => {
     if (!user || !profile) return;
 
     try {
-      // Clicking a child profile tab = parent viewing child, not a full account switch
-      if (profile.is_child_profile) {
-        const childViewState = {
-          childProfileId: profile.child_profile_id,
-          profileId: profile.parent_profile_id,
-          childName: profile.child_name || profile.display_name,
-          display_name: profile.display_name,
-          loginType: 'parent-selected',
-        };
-        setViewingChildProfile(childViewState);
-        sessionStorage.setItem('viewingChildProfile', JSON.stringify(childViewState));
-        navigate('/Dashboard');
-        return;
-      }
+      if (!profile.is_child_profile) {
+        const { error: deactivateError } = await firstsavvy
+          .from('profile_tabs')
+          .update({ is_active: false })
+          .eq('owner_user_id', user.id);
 
-      const { error: deactivateError } = await firstsavvy
-        .from('profile_tabs')
-        .update({ is_active: false })
-        .eq('owner_user_id', user.id);
+        if (deactivateError) {
+        }
 
-      if (deactivateError) {
-      }
+        const { error: activateError } = await firstsavvy
+          .from('profile_tabs')
+          .update({ is_active: true })
+          .eq('owner_user_id', user.id)
+          .eq('profile_id', profile.id);
 
-      const { error: activateError } = await firstsavvy
-        .from('profile_tabs')
-        .update({ is_active: true })
-        .eq('owner_user_id', user.id)
-        .eq('profile_id', profile.id);
-
-      if (activateError) {
+        if (activateError) {
+        }
       }
 
       setViewingChildProfile(null);

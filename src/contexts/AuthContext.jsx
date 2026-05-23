@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { queryClient } from '@/App';
 
 const AuthContext = createContext(null);
 
@@ -59,10 +58,6 @@ export const AuthProvider = ({ children }) => {
     },
     signOut: async () => {
       sessionStorage.removeItem('viewingChildProfile');
-      localStorage.removeItem('activeProfileId');
-      const keysToRemove = Object.keys(localStorage).filter(k => k.startsWith('profile_nav_'));
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-      queryClient.clear();
       await firstsavvy.auth.signOut();
       setUser(null);
     }
