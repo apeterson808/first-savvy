@@ -706,8 +706,8 @@ export default function CalendarPage() {
             <Drawer.Root
               open={dayDrawerOpen}
               onOpenChange={setDayDrawerOpen}
-              snapPoints={[0.6, 1]}
-              defaultSnapPoint={0.6}
+              snapPoints={[0.85, 1]}
+              defaultSnapPoint={0.85}
             >
               <Drawer.Portal>
                 <Drawer.Overlay className="fixed inset-0 bg-black/40 z-40 lg:hidden" />
