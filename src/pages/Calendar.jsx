@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -58,6 +58,7 @@ import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
+import { Drawer } from 'vaul';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import WeekMealPlanner from '@/components/calendar/WeekMealPlanner';
 import RecipeLibrary from '@/components/calendar/RecipeLibrary';
@@ -317,6 +318,7 @@ export default function CalendarPage() {
     return new Date();
   });
   const [activeChildFilters, setActiveChildFilters] = useState([]);
+  const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [weekPlannerOpen, setWeekPlannerOpen] = useState(false);
   const [weekPlannerStart, setWeekPlannerStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 0 }));
   const activeTab = new URLSearchParams(location.search).get('tab') || 'calendar';
@@ -600,9 +602,14 @@ export default function CalendarPage() {
     );
   };
 
+  const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 1024;
+
   const handleDaySelect = (day) => {
     setSelectedDate(day);
     setCurrentMonth(day);
+    if (isMobile()) {
+      setDayDrawerOpen(true);
+    }
   };
 
   return (
@@ -654,10 +661,9 @@ export default function CalendarPage() {
               />
             </div>{/* end calendar card */}
 
-            {/* Day detail panel */}
+            {/* Day detail — desktop sidebar */}
             {selectedDate && (
-              <div className="mt-2 lg:mt-0 rounded-xl border bg-card shadow-sm overflow-hidden">
-                {/* Card header */}
+              <div className="hidden lg:block mt-0 rounded-xl border bg-card shadow-sm overflow-hidden">
                 <div className="px-4 py-3 border-b text-center">
                   <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
                     {format(selectedDate, 'EEEE')}
@@ -695,6 +701,64 @@ export default function CalendarPage() {
                 />
               </div>
             )}
+
+            {/* Day detail — mobile bottom drawer */}
+            <Drawer.Root
+              open={dayDrawerOpen}
+              onOpenChange={setDayDrawerOpen}
+              snapPoints={[0.6, 1]}
+              defaultSnapPoint={0.6}
+            >
+              <Drawer.Portal>
+                <Drawer.Overlay className="fixed inset-0 bg-black/40 z-40 lg:hidden" />
+                <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 lg:hidden flex flex-col rounded-t-2xl bg-card border-t border-l border-r shadow-xl outline-none max-h-[95dvh]">
+                  <div className="flex justify-center pt-3 pb-1 shrink-0">
+                    <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+                  </div>
+                  {selectedDate && (
+                    <div className="px-4 py-2 border-b text-center shrink-0">
+                      <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
+                        {format(selectedDate, 'EEEE')}
+                      </p>
+                      <p className="text-sm font-semibold leading-none">
+                        {format(selectedDate, 'MMMM d, yyyy')}
+                      </p>
+                    </div>
+                  )}
+                  <div className="flex-1 overflow-y-auto">
+                    {selectedDate && (
+                      <DayDetailPanel
+                        selectedDate={selectedDate}
+                        onClose={() => setDayDrawerOpen(false)}
+                        mealEntries={mealEntries}
+                        tasks={tasks}
+                        taskCompletions={allCompletions}
+                        calendarEvents={calendarEvents}
+                        transactions={transactions}
+                        recipes={recipes}
+                        childProfiles={childProfiles}
+                        childColors={childColors}
+                        showFinancials={showFinancials}
+                        trips={trips}
+                        onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
+                        onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
+                        onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
+                        onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+                        onApproveTask={(id) => approveTask.mutateAsync(id)}
+                        onRejectTask={(id) => rejectTask.mutateAsync(id)}
+                        onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
+                        onCreateEvent={(data) => createEvent.mutateAsync(data)}
+                        onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
+                        onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
+                        onOpenTaskDialog={() => navigate('/Dashboard')}
+                        onTripUpdated={invalidateTrips}
+                        hideHeader
+                      />
+                    )}
+                  </div>
+                </Drawer.Content>
+              </Drawer.Portal>
+            </Drawer.Root>
           </div>
         )}
 
