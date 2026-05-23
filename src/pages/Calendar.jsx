@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -58,7 +59,6 @@ import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
-import { Drawer } from 'vaul';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import WeekMealPlanner from '@/components/calendar/WeekMealPlanner';
 import RecipeLibrary from '@/components/calendar/RecipeLibrary';
@@ -296,6 +296,104 @@ function AgendaView({ startDate, mealEntries, tasks, calendarEvents, transaction
         );
       })}
     </div>
+  );
+}
+
+// ─── Mobile Bottom Sheet ───────────────────────────────────────────────────────
+
+function MobileBottomSheet({ open, onClose, selectedDate, children }) {
+  const sheetRef = useRef(null);
+  const startYRef = useRef(null);
+  const currentYRef = useRef(0);
+
+  // Lock body scroll when open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
+
+  const handleTouchStart = (e) => {
+    startYRef.current = e.touches[0].clientY;
+    currentYRef.current = 0;
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'none';
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    const delta = e.touches[0].clientY - startYRef.current;
+    if (delta < 0) return; // don't allow pulling up beyond start
+    currentYRef.current = delta;
+    if (sheetRef.current) {
+      sheetRef.current.style.transform = `translateY(${delta}px)`;
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'transform 0.3s ease';
+    }
+    if (currentYRef.current > 100) {
+      onClose();
+    } else {
+      if (sheetRef.current) {
+        sheetRef.current.style.transform = 'translateY(0)';
+      }
+    }
+    currentYRef.current = 0;
+  };
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <>
+      {/* Backdrop */}
+      <div
+        className="lg:hidden fixed inset-0 z-40 bg-black/50 transition-opacity duration-300"
+        style={{ opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none' }}
+        onClick={onClose}
+      />
+      {/* Sheet */}
+      <div
+        ref={sheetRef}
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col bg-background rounded-t-2xl shadow-2xl border-t"
+        style={{
+          height: '88dvh',
+          transform: open ? 'translateY(0)' : 'translateY(100%)',
+          transition: 'transform 0.35s cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
+      >
+        {/* Drag handle */}
+        <div
+          className="shrink-0 flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+        </div>
+        {/* Date header */}
+        {selectedDate && (
+          <div className="px-4 py-2 border-b text-center shrink-0">
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
+              {format(selectedDate, 'EEEE')}
+            </p>
+            <p className="text-sm font-semibold leading-none">
+              {format(selectedDate, 'MMMM d, yyyy')}
+            </p>
+          </div>
+        )}
+        {/* Scrollable content */}
+        <div className="flex-1 overflow-y-auto overscroll-contain">
+          {children}
+        </div>
+      </div>
+    </>,
+    document.body
   );
 }
 
@@ -702,63 +800,42 @@ export default function CalendarPage() {
               </div>
             )}
 
-            {/* Day detail — mobile bottom drawer */}
-            <Drawer.Root
+            {/* Day detail — mobile bottom sheet (portal) */}
+            <MobileBottomSheet
               open={dayDrawerOpen}
-              onOpenChange={setDayDrawerOpen}
-              snapPoints={[0.85, 1]}
-              defaultSnapPoint={0.85}
+              onClose={() => setDayDrawerOpen(false)}
+              selectedDate={selectedDate}
             >
-              <Drawer.Portal>
-                <Drawer.Overlay className="fixed inset-0 bg-black/40 z-40 lg:hidden" />
-                <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 lg:hidden flex flex-col rounded-t-2xl bg-card border-t border-l border-r shadow-xl outline-none max-h-[95dvh]">
-                  <div className="flex justify-center pt-3 pb-1 shrink-0">
-                    <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
-                  </div>
-                  {selectedDate && (
-                    <div className="px-4 py-2 border-b text-center shrink-0">
-                      <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
-                        {format(selectedDate, 'EEEE')}
-                      </p>
-                      <p className="text-sm font-semibold leading-none">
-                        {format(selectedDate, 'MMMM d, yyyy')}
-                      </p>
-                    </div>
-                  )}
-                  <div className="flex-1 overflow-y-auto">
-                    {selectedDate && (
-                      <DayDetailPanel
-                        selectedDate={selectedDate}
-                        onClose={() => setDayDrawerOpen(false)}
-                        mealEntries={mealEntries}
-                        tasks={tasks}
-                        taskCompletions={allCompletions}
-                        calendarEvents={calendarEvents}
-                        transactions={transactions}
-                        recipes={recipes}
-                        childProfiles={childProfiles}
-                        childColors={childColors}
-                        showFinancials={showFinancials}
-                        trips={trips}
-                        onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
-                        onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
-                        onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
-                        onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-                        onApproveTask={(id) => approveTask.mutateAsync(id)}
-                        onRejectTask={(id) => rejectTask.mutateAsync(id)}
-                        onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
-                        onCreateEvent={(data) => createEvent.mutateAsync(data)}
-                        onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
-                        onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
-                        onOpenTaskDialog={() => navigate('/Dashboard')}
-                        onTripUpdated={invalidateTrips}
-                        hideHeader
-                      />
-                    )}
-                  </div>
-                </Drawer.Content>
-              </Drawer.Portal>
-            </Drawer.Root>
+              {selectedDate && (
+                <DayDetailPanel
+                  selectedDate={selectedDate}
+                  onClose={() => setDayDrawerOpen(false)}
+                  mealEntries={mealEntries}
+                  tasks={tasks}
+                  taskCompletions={allCompletions}
+                  calendarEvents={calendarEvents}
+                  transactions={transactions}
+                  recipes={recipes}
+                  childProfiles={childProfiles}
+                  childColors={childColors}
+                  showFinancials={showFinancials}
+                  trips={trips}
+                  onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
+                  onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
+                  onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
+                  onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+                  onApproveTask={(id) => approveTask.mutateAsync(id)}
+                  onRejectTask={(id) => rejectTask.mutateAsync(id)}
+                  onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
+                  onCreateEvent={(data) => createEvent.mutateAsync(data)}
+                  onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
+                  onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
+                  onOpenTaskDialog={() => navigate('/Dashboard')}
+                  onTripUpdated={invalidateTrips}
+                  hideHeader
+                />
+              )}
+            </MobileBottomSheet>
           </div>
         )}
 
