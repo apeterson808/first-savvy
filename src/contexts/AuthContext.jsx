@@ -57,6 +57,7 @@ export const AuthProvider = ({ children }) => {
       }
     },
     signOut: async () => {
+      sessionStorage.removeItem('viewingChildProfile');
       await firstsavvy.auth.signOut();
       setUser(null);
     }

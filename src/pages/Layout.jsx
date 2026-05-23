@@ -362,7 +362,7 @@ export default function Layout({ children, currentPageName }) {
         </header>
 
         {/* Child View Mode Banner */}
-        {viewingChildProfile && (
+        {isParentViewingChild && (
           <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 flex items-center justify-between shadow-md">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
