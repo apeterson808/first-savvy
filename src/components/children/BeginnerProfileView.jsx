@@ -50,8 +50,8 @@ const TABS = [
 ];
 
 export function BeginnerProfileView({ childProfile, isParentView = false }) {
-  const [starBalance, setStarBalance] = useState(0);
-  const [starsPending, setStarsPending] = useState(0);
+  const [starBalance, setStarBalance] = useState(childProfile?.stars_balance || 0);
+  const [starsPending, setStarsPending] = useState(childProfile?.stars_pending || 0);
   const [tasks, setTasks] = useState([]);
   const [rewards, setRewards] = useState([]);
   const [completions, setCompletions] = useState([]);
@@ -61,6 +61,12 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [activeTrip, setActiveTrip] = useState(null);
   const [tripStars, setTripStars] = useState(0);
   const { viewingChildProfile } = useProfile();
+
+  useEffect(() => {
+    if (childProfile?.stars_balance !== undefined) {
+      setStarBalance(childProfile.stars_balance);
+    }
+  }, [childProfile?.stars_balance]);
 
   useEffect(() => {
     if (!childProfile?.id) return;
@@ -93,15 +99,21 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
     try {
       setLoading(true);
 
-      const [balanceData, tasksData, rewardsData, completionsData] = await Promise.all([
+      const [balanceResult, tasksResult, rewardsResult, completionsResult] = await Promise.allSettled([
         taskCompletionsAPI.getChildStarBalance(childProfile.id),
         tasksAPI.getTasksByChild(childProfile.id),
         rewardsAPI.getRewardsByChild(childProfile.id),
         taskCompletionsAPI.getCompletions(childProfile.id),
       ]);
 
-      setStarBalance(balanceData.stars_balance || 0);
-      const pendingCompletions = (completionsData || []).filter(c => c.status === 'pending');
+      const balanceData = balanceResult.status === 'fulfilled' ? balanceResult.value : null;
+      const tasksData = tasksResult.status === 'fulfilled' ? tasksResult.value : null;
+      const rewardsData = rewardsResult.status === 'fulfilled' ? rewardsResult.value : null;
+      const completionsData = completionsResult.status === 'fulfilled' ? completionsResult.value : null;
+
+      if (balanceData) setStarBalance(balanceData.stars_balance || 0);
+      const completions = completionsData || [];
+      const pendingCompletions = completions.filter(c => c.status === 'pending');
       const pendingStarsTotal = pendingCompletions.reduce((sum, c) => sum + (c.stars_earned || 0), 0);
       setStarsPending(pendingStarsTotal);
 
@@ -128,7 +140,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       }
       setTasks(tasksData || []);
       setRewards(rewardsData || []);
-      setCompletions(completionsData || []);
+      setCompletions(completions);
     } catch (error) {
       console.error('Error loading beginner profile data:', error);
       toast.error('Failed to load data');
