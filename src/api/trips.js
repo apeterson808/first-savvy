@@ -52,6 +52,33 @@ export const tripsAPI = {
     return data;
   },
 
+  async getActiveTripsForChild(childProfileId) {
+    const { data, error } = await supabase
+      .from('trips')
+      .select(`
+        *,
+        trip_participants (
+          id,
+          child_profile_id,
+          stars_banked,
+          child_profiles (
+            id,
+            child_name,
+            display_name,
+            avatar_url
+          )
+        )
+      `)
+      .eq('status', 'active')
+      .eq('trip_participants.child_profile_id', childProfileId)
+      .order('start_date', { ascending: true });
+
+    if (error) throw error;
+    return (data || []).filter(t =>
+      (t.trip_participants || []).some(p => p.child_profile_id === childProfileId)
+    );
+  },
+
   async getTripById(tripId) {
     const { data, error } = await supabase
       .from('trips')

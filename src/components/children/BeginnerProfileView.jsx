@@ -117,26 +117,21 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       const pendingStarsTotal = pendingCompletions.reduce((sum, c) => sum + (c.stars_earned || 0), 0);
       setStarsPending(pendingStarsTotal);
 
-      // Load active trips for this child
-      const parentProfileId = childProfile.parent_profile_id;
-      if (parentProfileId) {
-        try {
-          const activeTrips = await tripsAPI.getActiveTrips(parentProfileId);
-          const childTrip = activeTrips.find(t =>
-            t.stars_enabled &&
-            (t.trip_participants || []).some(p => p.child_profile_id === childProfile.id)
-          );
-          if (childTrip) {
-            setActiveTrip(childTrip);
-            const totals = await tripsAPI.getTripStarTotals(childTrip.id);
-            setTripStars(totals[childProfile.id] || 0);
-          } else {
-            setActiveTrip(null);
-            setTripStars(0);
-          }
-        } catch {
-          // Non-critical
+      // Load active trips — use child-scoped query so it works for both
+      // the child's own session and a parent viewing the child's profile
+      try {
+        const activeTrips = await tripsAPI.getActiveTripsForChild(childProfile.id);
+        const childTrip = activeTrips.find(t => t.stars_enabled);
+        if (childTrip) {
+          setActiveTrip(childTrip);
+          const totals = await tripsAPI.getTripStarTotals(childTrip.id);
+          setTripStars(totals[childProfile.id] || 0);
+        } else {
+          setActiveTrip(null);
+          setTripStars(0);
         }
+      } catch {
+        // Non-critical
       }
       setTasks(tasksData || []);
       setRewards(rewardsData || []);
