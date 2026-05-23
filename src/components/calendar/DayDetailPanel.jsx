@@ -465,21 +465,19 @@ export default function DayDetailPanel({
             </section>
 
             {/* Tasks grouped by child */}
-            {!isFutureDay && (
-              <TasksByChildSection
-                tasks={dayTasks}
-                taskCompletions={taskCompletions}
-                childProfiles={childProfiles}
-                childColors={childColors}
-                onApproveTask={onApproveTask}
-                onRejectTask={onRejectTask}
-                onAwardTask={setAwardingContext}
-                onNavigateToTasks={() => navigate('/Tasks')}
-                isPastDay={isPastDay}
-                isFutureDay={isFutureDay}
-                dateStr={dateStr}
-              />
-            )}
+            <TasksByChildSection
+              tasks={dayTasks}
+              taskCompletions={taskCompletions}
+              childProfiles={childProfiles}
+              childColors={childColors}
+              onApproveTask={onApproveTask}
+              onRejectTask={onRejectTask}
+              onAwardTask={setAwardingContext}
+              onNavigateToTasks={() => navigate('/Tasks')}
+              isPastDay={isPastDay}
+              isFutureDay={isFutureDay}
+              dateStr={dateStr}
+            />
 
             {/* Financial */}
             {showFinancials && (dayIncome.length > 0 || dayExpenses.length > 0) && (
