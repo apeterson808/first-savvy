@@ -301,7 +301,7 @@ function AgendaView({ startDate, mealEntries, tasks, calendarEvents, transaction
 
 // ─── Mobile Bottom Sheet ───────────────────────────────────────────────────────
 
-function MobileBottomSheet({ open, onClose, selectedDate, children }) {
+function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, children }) {
   const sheetRef = useRef(null);
   const startYRef = useRef(null);
   const currentYRef = useRef(0);
@@ -378,13 +378,29 @@ function MobileBottomSheet({ open, onClose, selectedDate, children }) {
         </div>
         {/* Date header */}
         {selectedDate && (
-          <div className="px-4 py-2 border-b text-center shrink-0">
-            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
-              {format(selectedDate, 'EEEE')}
-            </p>
-            <p className="text-sm font-semibold leading-none">
-              {format(selectedDate, 'MMMM d, yyyy')}
-            </p>
+          <div className="px-2 py-2 border-b shrink-0 flex items-center justify-between gap-2">
+            <button
+              onClick={onPrevDay}
+              className="h-9 w-9 flex items-center justify-center rounded-full hover:bg-muted active:bg-muted/80 transition-colors shrink-0"
+              aria-label="Previous day"
+            >
+              <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+            </button>
+            <div className="text-center flex-1">
+              <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
+                {format(selectedDate, 'EEEE')}
+              </p>
+              <p className="text-sm font-semibold leading-none">
+                {format(selectedDate, 'MMMM d, yyyy')}
+              </p>
+            </div>
+            <button
+              onClick={onNextDay}
+              className="h-9 w-9 flex items-center justify-center rounded-full hover:bg-muted active:bg-muted/80 transition-colors shrink-0"
+              aria-label="Next day"
+            >
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </button>
           </div>
         )}
         {/* Scrollable content */}
@@ -805,6 +821,8 @@ export default function CalendarPage() {
               open={dayDrawerOpen}
               onClose={() => setDayDrawerOpen(false)}
               selectedDate={selectedDate}
+              onPrevDay={() => { const d = addDays(selectedDate, -1); setSelectedDate(d); setCurrentMonth(d); }}
+              onNextDay={() => { const d = addDays(selectedDate, 1); setSelectedDate(d); setCurrentMonth(d); }}
             >
               {selectedDate && (
                 <DayDetailPanel
