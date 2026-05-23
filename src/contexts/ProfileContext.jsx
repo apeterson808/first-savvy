@@ -468,23 +468,36 @@ export const ProfileProvider = ({ children }) => {
     if (!user || !profile) return;
 
     try {
-      if (!profile.is_child_profile) {
-        const { error: deactivateError } = await firstsavvy
-          .from('profile_tabs')
-          .update({ is_active: false })
-          .eq('owner_user_id', user.id);
+      // Clicking a child profile tab = parent viewing child, not a full account switch
+      if (profile.is_child_profile) {
+        const childViewState = {
+          childProfileId: profile.child_profile_id,
+          profileId: profile.parent_profile_id,
+          childName: profile.child_name || profile.display_name,
+          display_name: profile.display_name,
+          loginType: 'parent-selected',
+        };
+        setViewingChildProfile(childViewState);
+        sessionStorage.setItem('viewingChildProfile', JSON.stringify(childViewState));
+        navigate('/Dashboard');
+        return;
+      }
 
-        if (deactivateError) {
-        }
+      const { error: deactivateError } = await firstsavvy
+        .from('profile_tabs')
+        .update({ is_active: false })
+        .eq('owner_user_id', user.id);
 
-        const { error: activateError } = await firstsavvy
-          .from('profile_tabs')
-          .update({ is_active: true })
-          .eq('owner_user_id', user.id)
-          .eq('profile_id', profile.id);
+      if (deactivateError) {
+      }
 
-        if (activateError) {
-        }
+      const { error: activateError } = await firstsavvy
+        .from('profile_tabs')
+        .update({ is_active: true })
+        .eq('owner_user_id', user.id)
+        .eq('profile_id', profile.id);
+
+      if (activateError) {
       }
 
       setViewingChildProfile(null);

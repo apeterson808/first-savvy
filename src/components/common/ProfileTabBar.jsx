@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Loader2, X } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useNavigate } from 'react-router-dom';
 import { ProfileSelector } from './ProfileSelector';
 
 export function ProfileTabBar({ onAddProfileClick }) {
-  const { profiles, activeProfile, switchProfile, loading, availableChildProfiles } = useProfile();
+  const { profiles, activeProfile, switchProfile, exitChildView, loading, availableChildProfiles, viewingChildProfile } = useProfile();
+  const navigate = useNavigate();
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
 
@@ -48,8 +50,22 @@ export function ProfileTabBar({ onAddProfileClick }) {
   const handleTabClick = (profile) => {
     const profileKey = getProfileKey(profile);
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
-    if (profileKey !== activeKey) {
+    const viewingChildKey = viewingChildProfile?.childProfileId;
+
+    if (profile.is_child_profile) {
+      // Already viewing this child — do nothing
+      if (profileKey === viewingChildKey) return;
       switchProfile(profile);
+    } else {
+      // Clicking your own tab while viewing a child — just exit child view
+      if (viewingChildProfile && profileKey === activeKey) {
+        exitChildView();
+        navigate('/Dashboard');
+        return;
+      }
+      if (profileKey !== activeKey) {
+        switchProfile(profile);
+      }
     }
   };
 
@@ -95,7 +111,10 @@ export function ProfileTabBar({ onAddProfileClick }) {
           {openTabs.map((profile) => {
             const profileKey = getProfileKey(profile);
             const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
-            const isActive = profileKey === activeKey;
+            const viewingChildKey = viewingChildProfile?.childProfileId;
+            const isActive = profile.is_child_profile
+              ? profileKey === viewingChildKey
+              : (profileKey === activeKey && !viewingChildProfile);
             const isChildProfile = profile.is_child_profile;
 
             return (
