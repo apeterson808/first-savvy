@@ -254,23 +254,21 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
           </div>
         </div>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <div className="flex gap-2 w-full justify-end">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={!name.trim() || saving}>
-              {saving ? 'Saving...' : recipe ? 'Save Changes' : 'Add Recipe'}
-            </Button>
-          </div>
+        <DialogFooter>
           {recipe && onDelete && (
             <Button
               variant="ghost"
-              className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 mr-auto"
               onClick={() => { onDelete(recipe.id); onOpenChange(false); }}
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              Delete Recipe
+              Delete
             </Button>
           )}
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleSave} disabled={!name.trim() || saving}>
+            {saving ? 'Saving...' : recipe ? 'Save Changes' : 'Add Recipe'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
