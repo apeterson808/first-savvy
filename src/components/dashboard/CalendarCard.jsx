@@ -292,13 +292,7 @@ export default function CalendarCard() {
         <MealPlannerSheet
           open={mealSheetOpen}
           onOpenChange={setMealSheetOpen}
-          selectedDate={selectedDate}
-          weekStart={weekStart}
-          mealEntries={mealEntries}
           recipes={recipes}
-          onAddEntry={(data) => addMealEntry.mutateAsync(data)}
-          onUpdateEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
-          onRemoveEntry={(id) => removeMealEntry.mutateAsync(id)}
           onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
           onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
           onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
