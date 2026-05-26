@@ -1,5 +1,5 @@
-import React, { useMemo, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -7,14 +7,17 @@ import { calendarEventsAPI } from '@/api/calendarEvents';
 import { calendarPreferencesAPI } from '@/api/calendarPreferences';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
+import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
+import { mealRecipesAPI } from '@/api/mealRecipes';
+import { tripsAPI } from '@/api/trips';
+import { supabase } from '@/api/supabaseClient';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
-import {
-  format, startOfWeek, endOfWeek,
-  startOfMonth, endOfMonth,
-  eachDayOfInterval, isToday, startOfDay, isBefore, isSameMonth
-} from 'date-fns';
-import { cn } from '@/lib/utils';
+import { format, addDays, subDays, startOfDay, isBefore, isAfter, startOfWeek, endOfWeek } from 'date-fns';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
+import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
@@ -35,32 +38,17 @@ function taskAppearsOnDay(task, day) {
   return false;
 }
 
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 export default function CalendarCard() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
 
-  const { today, monthLabel, calStart, calEnd, weeks, rangeStart, rangeEnd } = useMemo(() => {
-    const today = new Date();
-    const monthStart = startOfMonth(today);
-    const monthEnd = endOfMonth(today);
-    const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
-    const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
-    const allDays = eachDayOfInterval({ start: calStart, end: calEnd });
-    const weeks = [];
-    for (let i = 0; i < allDays.length; i += 7) weeks.push(allDays.slice(i, i + 7));
-    return {
-      today,
-      monthLabel: format(today, 'MMMM yyyy'),
-      calStart,
-      calEnd,
-      weeks,
-      rangeStart: format(calStart, 'yyyy-MM-dd'),
-      rangeEnd: format(calEnd, 'yyyy-MM-dd'),
-    };
-  }, []);
+  const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
+
+  const dateStr = format(selectedDate, 'yyyy-MM-dd');
+  const rangeStart = format(subDays(selectedDate, 1), 'yyyy-MM-dd');
+  const rangeEnd = format(addDays(selectedDate, 1), 'yyyy-MM-dd');
 
   const { data: preferences } = useQuery({
     queryKey: ['calendarPreferences', profileId],
@@ -77,8 +65,8 @@ export default function CalendarCard() {
   });
 
   const { data: calendarEvents = [] } = useQuery({
-    queryKey: ['calendarEvents', profileId, rangeStart, rangeEnd],
-    queryFn: () => calendarEventsAPI.getEventsForRange(profileId, rangeStart, rangeEnd),
+    queryKey: ['calendarEvents', profileId, dateStr, dateStr],
+    queryFn: () => calendarEventsAPI.getEventsForRange(profileId, dateStr, dateStr),
     enabled: !!profileId,
     staleTime: 30000,
   });
@@ -90,99 +78,189 @@ export default function CalendarCard() {
     staleTime: 30000,
   });
 
+  const { data: taskCompletions = [] } = useQuery({
+    queryKey: ['taskCompletionsAll', profileId],
+    queryFn: async () => {
+      if (!profileId || childProfiles.length === 0) return [];
+      const results = await Promise.all(
+        childProfiles.map(async (child) => {
+          const { data } = await supabase
+            .from('task_completions')
+            .select('id, status, stars_earned, submitted_at, reviewed_at, reviewed_by, note, submission_notes, task_id, child_profile_id, tasks(id, title, icon, color, star_reward)')
+            .eq('child_profile_id', child.id)
+            .order('submitted_at', { ascending: false })
+            .limit(100);
+          return data || [];
+        })
+      );
+      return results.flat();
+    },
+    enabled: !!profileId && childProfiles.length > 0,
+    staleTime: 30000,
+  });
+
+  const { data: mealEntries = [] } = useQuery({
+    queryKey: ['mealPlanEntries', profileId, dateStr, dateStr],
+    queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, dateStr, dateStr),
+    enabled: !!profileId,
+    staleTime: 30000,
+  });
+
+  const { data: recipes = [] } = useQuery({
+    queryKey: ['mealRecipes', profileId],
+    queryFn: () => mealRecipesAPI.getRecipes(profileId),
+    enabled: !!profileId,
+    staleTime: 60000,
+  });
+
+  const { data: trips = [] } = useQuery({
+    queryKey: ['trips', profileId],
+    queryFn: () => tripsAPI.getTrips(profileId),
+    enabled: !!profileId,
+    staleTime: 60000,
+  });
+
   const childColors = useMemo(() => {
     const existing = preferences?.child_colors || {};
     if (Object.keys(existing).length > 0) return existing;
     return calendarPreferencesAPI.assignColorsToChildren(childProfiles, {});
   }, [preferences?.child_colors, childProfiles]);
 
-  const getDayItems = useCallback((day) => {
-    const dateStr = format(day, 'yyyy-MM-dd');
-    const items = [];
-    calendarEvents
-      .filter(e => e.event_date === dateStr)
-      .slice(0, 3)
-      .forEach(e => items.push({ label: e.title || 'Event', color: e.color || '#10b981' }));
-    tasks
-      .filter(t => taskAppearsOnDay(t, day))
-      .slice(0, Math.max(0, 3 - items.length))
-      .forEach(t => items.push({ label: t.title || 'Task', color: childColors[t.assigned_to_child_id] || '#3b82f6' }));
-    return items.slice(0, 3);
-  }, [calendarEvents, tasks, childColors]);
+  const dayTasks = useMemo(
+    () => tasks.filter(t => taskAppearsOnDay(t, selectedDate)),
+    [tasks, selectedDate]
+  );
 
-  const handleDayClick = (day) => {
-    navigate(createPageUrl('Calendar'), { state: { selectedDate: format(day, 'yyyy-MM-dd') } });
-  };
+  const addMealEntry = useMutation({
+    mutationFn: (data) => mealPlanEntriesAPI.createEntry({ ...data, profile_id: profileId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] }),
+  });
+
+  const updateMealEntry = useMutation({
+    mutationFn: ({ id, data }) => mealPlanEntriesAPI.updateEntry(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] }),
+  });
+
+  const removeMealEntry = useMutation({
+    mutationFn: (id) => mealPlanEntriesAPI.deleteEntry(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] }),
+  });
+
+  const createEvent = useMutation({
+    mutationFn: (data) => calendarEventsAPI.createEvent({ ...data, profile_id: profileId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] }),
+  });
+
+  const updateEvent = useMutation({
+    mutationFn: ({ id, data }) => calendarEventsAPI.updateEvent(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] }),
+  });
+
+  const deleteEvent = useMutation({
+    mutationFn: (id) => calendarEventsAPI.deleteEvent(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] }),
+  });
+
+  const approveTask = useMutation({
+    mutationFn: (completionId) => taskCompletionsAPI.approveCompletion(completionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      toast.success('Task approved');
+    },
+  });
+
+  const rejectTask = useMutation({
+    mutationFn: (completionId) => taskCompletionsAPI.rejectCompletion(completionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      toast.success('Task rejected');
+    },
+  });
+
+  const awardTask = useCallback(async ({ task, child, stars, note }) => {
+    try {
+      await taskCompletionsAPI.createCompletion({
+        task_id: task.id,
+        child_profile_id: child.id,
+        profile_id: profileId,
+        status: 'approved',
+        stars_awarded: stars,
+        note,
+      });
+      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      toast.success('Stars awarded!');
+    } catch {
+      toast.error('Failed to award stars');
+    }
+  }, [profileId, queryClient]);
+
+  const isPastDay = isBefore(startOfDay(selectedDate), startOfDay(new Date()));
+  const isFutureDay = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
+  const isToday = !isPastDay && !isFutureDay;
+
+  const dayLabel = isToday
+    ? 'Today'
+    : format(selectedDate, 'EEE, MMM d');
 
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="flex flex-row items-center justify-between pb-2 pt-3 px-4">
-        <div>
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
-          <p className="text-sm font-semibold text-slate-700 leading-tight">{monthLabel}</p>
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 text-slate-500 hover:text-slate-700"
+            onClick={() => setSelectedDate(d => subDays(d, 1))}
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          <div>
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
+            <p className="text-sm font-semibold text-slate-700 leading-tight">{dayLabel}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 text-slate-500 hover:text-slate-700"
+            onClick={() => setSelectedDate(d => addDays(d, 1))}
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
         </div>
         <Button
           variant="link"
           className="text-[10px] p-0 h-auto text-sky-blue font-medium"
-          onClick={() => navigate(createPageUrl('Calendar'))}
+          onClick={() => navigate(createPageUrl('Calendar'), { state: { selectedDate: dateStr } })}
         >
           View all
         </Button>
       </CardHeader>
 
-      <CardContent className="px-3 pb-3 pt-0">
-        <div className="grid grid-cols-7 mb-1">
-          {DOW.map((d, i) => (
-            <div key={i} className="text-center text-[9px] font-medium text-slate-400 pb-1">
-              {d.slice(0, 2)}
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-px">
-          {weeks.map((week, wi) => (
-            <div key={wi} className="grid grid-cols-7 gap-px">
-              {week.map((day) => {
-                const items = getDayItems(day);
-                const todayDay = isToday(day);
-                const inMonth = isSameMonth(day, today);
-                return (
-                  <div
-                    key={day.toISOString()}
-                    onClick={() => handleDayClick(day)}
-                    className={cn(
-                      'relative flex flex-col min-h-[72px] p-1 cursor-pointer border rounded transition-colors hover:bg-slate-50 overflow-hidden',
-                      todayDay ? 'bg-sky-50 border-sky-200' : inMonth ? 'bg-white border-slate-100' : 'bg-slate-50/50 border-slate-100'
-                    )}
-                  >
-                    <span className={cn(
-                      'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full shrink-0',
-                      todayDay ? 'bg-sky-500 text-white' : inMonth ? 'text-slate-600' : 'text-slate-300'
-                    )}>
-                      {format(day, 'd')}
-                    </span>
-                    <div className="flex flex-col gap-px mt-1 w-full">
-                      {items.map((item, i) => (
-                        <div
-                          key={i}
-                          className="rounded px-0.5 py-px"
-                          style={{ backgroundColor: item.color + '22', borderLeft: `2px solid ${item.color}` }}
-                        >
-                          <span
-                            className="block text-[8px] font-medium leading-tight truncate"
-                            style={{ color: item.color }}
-                          >
-                            {item.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+      <CardContent className="px-0 pb-3 pt-0">
+        <DayDetailPanel
+          selectedDate={selectedDate}
+          mealEntries={mealEntries}
+          tasks={dayTasks}
+          taskCompletions={taskCompletions}
+          calendarEvents={calendarEvents}
+          transactions={[]}
+          recipes={recipes}
+          childProfiles={childProfiles}
+          childColors={childColors}
+          showFinancials={false}
+          trips={trips}
+          onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
+          onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
+          onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
+          onCreateEvent={(data) => createEvent.mutateAsync(data)}
+          onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
+          onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
+          onApproveTask={(id) => approveTask.mutateAsync(id)}
+          onRejectTask={(id) => rejectTask.mutateAsync(id)}
+          onAwardTask={awardTask}
+          onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
+          hideHeader={true}
+        />
       </CardContent>
     </Card>
   );
