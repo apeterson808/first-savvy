@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { format } from 'date-fns';
 import { Plane, Star } from 'lucide-react';
 
@@ -135,17 +135,18 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
     (isTrip ? (!tripStartDate || !tripEndDate) : !eventDate);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0">
+        <SheetHeader className="px-5 pt-5 pb-4 border-b shrink-0">
+          <SheetTitle>
             {isEditing
               ? (editingTrip ? 'Edit Trip' : 'Edit Event')
               : (isTrip ? 'Create Trip' : 'Add Event')}
-          </DialogTitle>
-        </DialogHeader>
+          </SheetTitle>
+        </SheetHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="space-y-4">
 
           {/* Trip toggle — only show when creating a new event with children present */}
           {!isEditing && childProfiles.length > 0 && (
@@ -341,13 +342,14 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
             />
           </div>
         </div>
+        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+        <SheetFooter className="px-5 py-4 border-t shrink-0 flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
+            className={`flex-1 ${isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}`}
             onClick={handleSave}
             disabled={isSaveDisabled}
-            className={isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}
           >
             {saving
               ? 'Saving...'
@@ -355,8 +357,8 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
                 ? (isEditing ? 'Save Trip' : 'Create Trip')
                 : (isEditing ? 'Save Changes' : 'Add Event')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
