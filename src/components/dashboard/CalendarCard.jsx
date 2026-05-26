@@ -149,7 +149,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
   );
 
   const addMealEntry = useMutation({
-    mutationFn: (data) => mealPlanEntriesAPI.createEntry({ ...data, profile_id: profileId }),
+    mutationFn: (data) => mealPlanEntriesAPI.createEntry(profileId, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] }),
   });
 
