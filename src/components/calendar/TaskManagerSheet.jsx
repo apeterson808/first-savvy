@@ -97,16 +97,8 @@ export default function TaskManagerSheet({ open, onOpenChange, profileId }) {
             <h2 className="text-base font-semibold leading-tight">Tasks</h2>
           </div>
 
-          {/* Toolbar: New button + child filters */}
+          {/* Toolbar: child filters + New button */}
           <div className="flex items-center gap-1.5 flex-wrap px-4 pt-3 pb-2 border-b shrink-0">
-            <Button
-              size="sm"
-              className="h-7 gap-1 text-xs shrink-0"
-              onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}
-            >
-              <Plus className="w-3 h-3" />
-              New
-            </Button>
             {children.length > 1 && (
               <>
                 <button
@@ -135,6 +127,16 @@ export default function TaskManagerSheet({ open, onOpenChange, profileId }) {
                 ))}
               </>
             )}
+            <div className="ml-auto">
+              <Button
+                size="sm"
+                className="h-7 gap-1 text-xs"
+                onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}
+              >
+                <Plus className="w-3 h-3" />
+                New
+              </Button>
+            </div>
           </div>
 
           {/* Task list */}
