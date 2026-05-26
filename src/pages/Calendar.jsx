@@ -60,6 +60,7 @@ import { supabase } from '@/api/supabaseClient';
 import CalendarCard from '@/components/dashboard/CalendarCard';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
+import EventDialog from '@/components/calendar/EventDialog';
 
 function getMealIcon(mealType) {
   return { breakfast: '🌅', lunch: '☀️', dinner: '🍽' }[mealType] || '🍴';
@@ -421,6 +422,8 @@ export default function CalendarPage() {
   const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
 
   const profileId = activeProfile?.id;
 
@@ -571,6 +574,33 @@ export default function CalendarPage() {
     onError: () => toast.error('Failed to delete recipe'),
   });
 
+  const invalidateEvents = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
+  }, [queryClient, profileId]);
+
+  const createEvent = useMutation({
+    mutationFn: (data) => calendarEventsAPI.createEvent(profileId, data),
+    onSuccess: () => { invalidateEvents(); toast.success('Event added'); },
+    onError: () => toast.error('Failed to add event'),
+  });
+
+  const updateEvent = useMutation({
+    mutationFn: ({ id, data }) => calendarEventsAPI.updateEvent(id, data),
+    onSuccess: () => { invalidateEvents(); toast.success('Event updated'); },
+    onError: () => toast.error('Failed to update event'),
+  });
+
+  const deleteEvent = useMutation({
+    mutationFn: (id) => calendarEventsAPI.deleteEvent(id),
+    onSuccess: () => { invalidateEvents(); toast.success('Event deleted'); },
+    onError: () => toast.error('Failed to delete event'),
+  });
+
+  const handleOpenEventDialog = useCallback((event) => {
+    setEditingEvent(event || null);
+    setEventDialogOpen(true);
+  }, []);
+
   const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
   const handleDaySelect = (day) => {
@@ -660,9 +690,10 @@ export default function CalendarPage() {
             onApproveTask={() => {}}
             onRejectTask={() => {}}
             onAwardTask={() => {}}
-            onCreateEvent={() => {}}
-            onUpdateEvent={() => {}}
-            onDeleteEvent={() => {}}
+            onCreateEvent={(data) => createEvent.mutateAsync(data)}
+            onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
+            onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
+            onOpenEventDialog={handleOpenEventDialog}
             onOpenTaskDialog={() => navigate('/Tasks')}
             onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
             hideHeader
@@ -679,6 +710,21 @@ export default function CalendarPage() {
         onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
         onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
         onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
+      />
+
+      <EventDialog
+        open={eventDialogOpen}
+        onOpenChange={(open) => { setEventDialogOpen(open); if (!open) setEditingEvent(null); }}
+        event={editingEvent}
+        defaultDate={selectedDate}
+        childProfiles={childProfiles}
+        onSave={async (data) => {
+          if (editingEvent) {
+            await updateEvent.mutateAsync({ id: editingEvent.id, data });
+          } else {
+            await createEvent.mutateAsync(data);
+          }
+        }}
       />
     </div>
   );

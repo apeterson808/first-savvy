@@ -14,7 +14,6 @@ import { format, parseISO, isSameDay, isBefore, isAfter, startOfDay } from 'date
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
-import EventDialog from './EventDialog';
 import TripDetailSheet from './TripDetailSheet';
 import { AwardStarsDialog } from '@/components/children/AwardStarsDialog';
 
@@ -274,6 +273,7 @@ export default function DayDetailPanel({
   onCreateEvent,
   onUpdateEvent,
   onDeleteEvent,
+  onOpenEventDialog,
   onOpenTaskDialog,
   onTripUpdated,
   hideHeader = false,
@@ -282,8 +282,6 @@ export default function DayDetailPanel({
 }) {
   const navigate = useNavigate();
   const [mealPickerState, setMealPickerState] = useState(null);
-  const [eventDialogOpen, setEventDialogOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState(null);
   const [awardingContext, setAwardingContext] = useState(null); // { task, child }
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState(null);
@@ -412,7 +410,7 @@ export default function DayDetailPanel({
                   icon={<CalendarDays />}
                   label="Events"
                   color="#10b981"
-                  onClick={() => { setEditingEvent(null); setEventDialogOpen(true); }}
+                  onClick={() => { onOpenEventDialog && onOpenEventDialog(null); }}
                 />
               ) : (
                 <div className="flex items-center justify-between mb-2">
@@ -424,7 +422,7 @@ export default function DayDetailPanel({
                     variant="ghost"
                     size="sm"
                     className="h-7 text-xs gap-1"
-                    onClick={() => { setEditingEvent(null); setEventDialogOpen(true); }}
+                    onClick={() => { onOpenEventDialog && onOpenEventDialog(null); }}
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add
@@ -485,7 +483,7 @@ export default function DayDetailPanel({
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            onClick={() => { setEditingEvent(event); setEventDialogOpen(true); }}
+                            onClick={() => { onOpenEventDialog && onOpenEventDialog(event); }}
                           >
                             <Pencil className="w-3 h-3" />
                           </Button>
@@ -572,22 +570,7 @@ export default function DayDetailPanel({
         </div>
       )}
 
-      <EventDialog
-        open={eventDialogOpen}
-        onOpenChange={(open) => { setEventDialogOpen(open); if (!open) setEditingEvent(null); }}
-        event={editingEvent}
-        defaultDate={selectedDate}
-        childProfiles={childProfiles}
-        onSave={async (data) => {
-          if (editingEvent) {
-            await onUpdateEvent(editingEvent.id, data);
-          } else {
-            await onCreateEvent(data);
-          }
-        }}
-      />
-
-      <AwardStarsDialog
+<AwardStarsDialog
         open={!!awardingContext}
         onOpenChange={(open) => { if (!open) setAwardingContext(null); }}
         onAward={async (stars, note) => {
