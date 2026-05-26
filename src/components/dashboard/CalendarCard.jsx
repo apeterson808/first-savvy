@@ -196,44 +196,47 @@ export default function CalendarCard() {
 
   const isPastDay = isBefore(startOfDay(selectedDate), startOfDay(new Date()));
   const isFutureDay = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
-  const isToday = !isPastDay && !isFutureDay;
-
-  const dayLabel = isToday
-    ? 'Today'
-    : format(selectedDate, 'EEE, MMM d');
+  const isTodaySelected = !isPastDay && !isFutureDay;
 
   return (
     <Card className="shadow-sm border-slate-200">
-      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-3 px-4">
-        <div className="flex items-center gap-1.5">
+      <CardHeader className="pb-2 pt-3 px-4">
+        <div className="flex items-start justify-between">
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
+          <Button
+            variant="link"
+            className="text-[10px] p-0 h-auto text-sky-blue font-medium"
+            onClick={() => navigate(createPageUrl('Calendar'), { state: { selectedDate: dateStr } })}
+          >
+            View all
+          </Button>
+        </div>
+        <div className="flex items-center justify-center gap-2 mt-1">
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-slate-500 hover:text-slate-700"
+            className="h-7 w-7 text-slate-500 hover:text-slate-700 shrink-0"
             onClick={() => setSelectedDate(d => subDays(d, 1))}
           >
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <div>
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
-            <p className="text-sm font-semibold text-slate-700 leading-tight">{dayLabel}</p>
+          <div className="text-center min-w-0">
+            {isTodaySelected && (
+              <p className="text-[10px] font-semibold text-sky-500 uppercase tracking-wide leading-none mb-0.5">Today</p>
+            )}
+            <p className="text-sm font-semibold text-slate-700 leading-tight">
+              {format(selectedDate, 'EEEE, MMMM d')}
+            </p>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6 text-slate-500 hover:text-slate-700"
+            className="h-7 w-7 text-slate-500 hover:text-slate-700 shrink-0"
             onClick={() => setSelectedDate(d => addDays(d, 1))}
           >
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
-        <Button
-          variant="link"
-          className="text-[10px] p-0 h-auto text-sky-blue font-medium"
-          onClick={() => navigate(createPageUrl('Calendar'), { state: { selectedDate: dateStr } })}
-        >
-          View all
-        </Button>
       </CardHeader>
 
       <CardContent className="px-0 pb-3 pt-0">
