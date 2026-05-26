@@ -525,7 +525,7 @@ export default function DayDetailPanel({
               onApproveTask={onApproveTask}
               onRejectTask={onRejectTask}
               onAwardTask={setAwardingContext}
-              onNavigateToTasks={onOpenTaskDialog || (() => navigate('/Tasks'))}
+              onNavigateToTasks={onOpenTaskDialog}
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
               dateStr={dateStr}

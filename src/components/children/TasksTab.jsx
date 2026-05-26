@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { AwardStarsDialog } from './AwardStarsDialog';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 
-export function TasksTab({ childId, profileId, childName = '', onUpdate, activeTrip = null, awardedById = null, onTripStarsAwarded }) {
+export function TasksTab({ childId, profileId, childName = '', onUpdate, activeTrip = null, awardedById = null, onTripStarsAwarded, onManageTasks }) {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -123,7 +123,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
               Award Stars
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => navigate('/Tasks')}>
+          <Button size="sm" variant="outline" onClick={() => onManageTasks ? onManageTasks() : navigate('/Tasks')}>
             <ListTodo className="h-4 w-4 shrink-0" />
             Manage Tasks
           </Button>
@@ -136,8 +136,8 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
             <div className="text-center py-8">
               <ListTodo className="w-8 h-8 text-slate-300 mx-auto mb-3" />
               <p className="text-slate-600 font-medium">No tasks yet</p>
-              <p className="text-slate-400 text-sm mt-1">Create tasks from the Tasks page</p>
-              <Button className="mt-4" size="sm" variant="outline" onClick={() => navigate('/Tasks')}>
+              <p className="text-slate-400 text-sm mt-1">Create tasks using the task manager</p>
+              <Button className="mt-4" size="sm" variant="outline" onClick={() => onManageTasks ? onManageTasks() : navigate('/Tasks')}>
                 <ListTodo className="mr-2 h-4 w-4" />
                 Manage Tasks
               </Button>

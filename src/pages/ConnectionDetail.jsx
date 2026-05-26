@@ -21,6 +21,7 @@ import { RewardsTab } from '@/components/children/RewardsTab';
 import { ActivityTab } from '@/components/children/ActivityTab';
 import { SettingsTab } from '@/components/children/SettingsTab';
 import TripDetailSheet from '@/components/calendar/TripDetailSheet';
+import TaskManagerSheet from '@/components/calendar/TaskManagerSheet';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 
@@ -61,6 +62,7 @@ export default function ConnectionDetail() {
   const [activeTrip, setActiveTrip] = useState(null);
   const [tripStars, setTripStars] = useState(0);
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
+  const [taskSheetOpen, setTaskSheetOpen] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -246,6 +248,7 @@ export default function ConnectionDetail() {
             onUpdate={loadChildData}
             activeTrip={activeTrip}
             awardedById={user?.id}
+            onManageTasks={() => setTaskSheetOpen(true)}
             onTripStarsAwarded={() => {
               tripsAPI.getTripStarTotals(activeTrip?.id).then(totals => {
                 setTripStars(totals[child.id] || 0);
@@ -277,6 +280,12 @@ export default function ConnectionDetail() {
         onOpenChange={setTripSheetOpen}
         trip={activeTrip}
         onTripUpdated={loadChildData}
+      />
+
+      <TaskManagerSheet
+        open={taskSheetOpen}
+        onOpenChange={setTaskSheetOpen}
+        profileId={child?.parent_profile_id}
       />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
