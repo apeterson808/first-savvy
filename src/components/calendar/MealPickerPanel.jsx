@@ -231,8 +231,8 @@ export default function MealPickerPanel({
         </div>
       </div>
 
-      {/* Recipe list */}
-      <div className="flex-1 overflow-y-auto" ref={scrollRef}>
+      {/* Recipe list — capped at 7 rows (~336px) */}
+      <div className="overflow-y-auto" style={{ maxHeight: '336px' }} ref={scrollRef}>
         {filteredRecipes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-4">
             <ChefHat className="w-8 h-8 mb-2 text-muted-foreground/30" />
