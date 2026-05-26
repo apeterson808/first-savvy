@@ -91,29 +91,24 @@ export default function TaskManagerSheet({ open, onOpenChange, profileId }) {
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
 
-          {/* Header — pr-10 avoids the SheetContent's built-in X button at right-4 */}
+          {/* Header */}
           <div className="flex items-center gap-2 pl-4 pr-10 pt-5 pb-4 border-b shrink-0">
             <ListTodo className="w-5 h-5 text-slate-600 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <h2 className="text-base font-semibold leading-tight">Tasks</h2>
-              <p className="text-xs text-muted-foreground">
-                {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              className="h-8 gap-1.5 shrink-0"
-              onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              New
-            </Button>
+            <h2 className="text-base font-semibold leading-tight">Tasks</h2>
           </div>
 
-          {/* Child filter */}
-          {children.length > 1 && (
-            <div className="px-4 pt-3 pb-2 border-b shrink-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Toolbar: New button + child filters */}
+          <div className="flex items-center gap-1.5 flex-wrap px-4 pt-3 pb-2 border-b shrink-0">
+            <Button
+              size="sm"
+              className="h-7 gap-1 text-xs shrink-0"
+              onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}
+            >
+              <Plus className="w-3 h-3" />
+              New
+            </Button>
+            {children.length > 1 && (
+              <>
                 <button
                   onClick={() => setFilterChildId(null)}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${
@@ -138,9 +133,9 @@ export default function TaskManagerSheet({ open, onOpenChange, profileId }) {
                     {child.display_name || child.child_name}
                   </button>
                 ))}
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </div>
 
           {/* Task list */}
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
