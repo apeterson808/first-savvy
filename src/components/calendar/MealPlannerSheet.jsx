@@ -100,7 +100,7 @@ export default function MealPlannerSheet({
           </div>
 
           {/* Recipe list */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
             {filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <UtensilsCrossed className="w-10 h-10 mb-3 text-muted-foreground/25" />
@@ -127,55 +127,42 @@ export default function MealPlannerSheet({
               filtered.map(recipe => (
                 <div
                   key={recipe.id}
-                  className="group flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:shadow-sm transition-all"
+                  className="group flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <p className="font-semibold text-sm text-slate-800 truncate">{recipe.name}</p>
-                      <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
-                        >
-                          <Edit2 className="w-3 h-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 text-destructive hover:text-destructive"
-                          onClick={() => onDeleteRecipe(recipe.id)}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    {recipe.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{recipe.description}</p>
-                    )}
-
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold', CATEGORY_COLORS[recipe.category])}>
+                      <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
+                      <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0', CATEGORY_COLORS[recipe.category])}>
                         {recipe.category}
                       </span>
                       {recipe.prep_time_minutes > 0 && (
-                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                          <Clock className="w-3 h-3" />
+                        <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground shrink-0">
+                          <Clock className="w-2.5 h-2.5" />
                           {recipe.prep_time_minutes}m
                         </span>
                       )}
-                      {recipe.ingredients?.length > 0 && (
-                        <span className="text-[10px] text-muted-foreground">{recipe.ingredients.length} ingredients</span>
-                      )}
-                      {recipe.tags?.slice(0, 3).map(tag => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">{tag}</span>
-                      ))}
-                      {recipe.tags?.length > 3 && (
-                        <span className="text-[10px] text-slate-400">+{recipe.tags.length - 3}</span>
+                      {recipe.description && (
+                        <span className="text-[10px] text-muted-foreground truncate hidden sm:inline">{recipe.description}</span>
                       )}
                     </div>
+                  </div>
+                  <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
+                    >
+                      <Edit2 className="w-3 h-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-destructive hover:text-destructive"
+                      onClick={() => onDeleteRecipe(recipe.id)}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </Button>
                   </div>
                 </div>
               ))
