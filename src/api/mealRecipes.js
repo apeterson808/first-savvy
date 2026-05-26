@@ -8,8 +8,8 @@ export const mealRecipesAPI = {
       .eq('profile_id', profileId)
       .eq('is_active', true);
 
-    if (filters.category && filters.category !== 'all') {
-      query = query.eq('category', filters.category);
+    if (filters.meal_type && filters.meal_type !== 'all') {
+      query = query.eq('meal_type', filters.meal_type);
     }
 
     query = query.order('name', { ascending: true });
@@ -26,7 +26,7 @@ export const mealRecipesAPI = {
         profile_id: profileId,
         name: recipeData.name,
         description: recipeData.description || '',
-        category: recipeData.category || 'dinner',
+        meal_type: recipeData.meal_type || 'versatile',
         prep_time_minutes: recipeData.prep_time_minutes || 0,
         tags: recipeData.tags || [],
         ingredients: recipeData.ingredients || [],

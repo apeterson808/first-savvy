@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import RecipeDialog from './RecipeDialog';
 
-const CATEGORIES = ['all', 'breakfast', 'lunch', 'dinner', 'snack'];
-const CATEGORY_COLORS = {
-  breakfast: 'bg-amber-100 text-amber-700',
-  lunch: 'bg-sky-100 text-sky-700',
-  dinner: 'bg-slate-100 text-slate-700',
-  snack: 'bg-green-100 text-green-700',
+const MEAL_TYPE_FILTERS = ['all', 'entree', 'side', 'versatile'];
+
+const MEAL_TYPE_BADGE = {
+  entree: 'bg-slate-100 text-slate-700',
+  side: 'bg-teal-100 text-teal-700',
+  versatile: 'bg-muted text-muted-foreground',
 };
 
 export default function MealPlannerSheet({
@@ -23,7 +23,7 @@ export default function MealPlannerSheet({
   onDeleteRecipe,
 }) {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
+  const [mealTypeFilter, setMealTypeFilter] = useState('all');
   const [editingRecipe, setEditingRecipe] = useState(null);
   const [recipeDialogOpen, setRecipeDialogOpen] = useState(false);
 
@@ -32,8 +32,8 @@ export default function MealPlannerSheet({
       r.name.toLowerCase().includes(search.toLowerCase()) ||
       r.description?.toLowerCase().includes(search.toLowerCase()) ||
       r.tags?.some(t => t.includes(search.toLowerCase()));
-    const matchesCat = category === 'all' || r.category === category;
-    return matchesSearch && matchesCat;
+    const matchesType = mealTypeFilter === 'all' || r.meal_type === mealTypeFilter;
+    return matchesSearch && matchesType;
   });
 
   const handleSave = async (data) => {
@@ -79,18 +79,18 @@ export default function MealPlannerSheet({
               </Button>
             </div>
             <div className="flex gap-1.5 flex-wrap">
-              {CATEGORIES.map(cat => (
+              {MEAL_TYPE_FILTERS.map(type => (
                 <button
-                  key={cat}
-                  onClick={() => setCategory(cat)}
+                  key={type}
+                  onClick={() => setMealTypeFilter(type)}
                   className={cn(
                     'px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors capitalize',
-                    category === cat
+                    mealTypeFilter === type
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   )}
                 >
-                  {cat}
+                  {type}
                 </button>
               ))}
             </div>
@@ -129,19 +129,23 @@ export default function MealPlannerSheet({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
-                      <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0', CATEGORY_COLORS[recipe.category])}>
-                        {recipe.category}
-                      </span>
+                      {recipe.meal_type && (
+                        <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 capitalize', MEAL_TYPE_BADGE[recipe.meal_type])}>
+                          {recipe.meal_type}
+                        </span>
+                      )}
                       {recipe.prep_time_minutes > 0 && (
                         <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground shrink-0">
                           <Clock className="w-2.5 h-2.5" />
                           {recipe.prep_time_minutes}m
                         </span>
                       )}
-                      {recipe.description && (
-                        <span className="text-[10px] text-muted-foreground truncate hidden sm:inline">{recipe.description}</span>
-                      )}
                     </div>
+                    {recipe.tags?.length > 0 && (
+                      <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                        {recipe.tags.slice(0, 4).join(' · ')}
+                      </p>
+                    )}
                   </div>
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                     <Button

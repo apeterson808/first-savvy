@@ -254,15 +254,24 @@ function AgendaView({ startDate, mealEntries, tasks, calendarEvents, transaction
               <p className="text-[10px] text-muted-foreground">{format(day, 'MMM')}</p>
             </div>
             <div className="flex-1 min-w-0 space-y-1.5 pt-1">
-              {dayMeals.map(meal => (
-                <div key={meal.id} className="flex items-center gap-2 text-sm">
-                  <span>{getMealIcon(meal.meal_type)}</span>
-                  <span className="text-foreground font-medium">
-                    {meal.meal_recipes?.name || meal.custom_meal_name}
-                  </span>
-                  <span className="text-xs text-muted-foreground capitalize">{meal.meal_type}</span>
-                </div>
-              ))}
+              {dayMeals.map(meal => {
+                const entreeName = meal.meal_recipes?.name || meal.custom_meal_name;
+                const sides = meal.sides || [];
+                return (
+                  <div key={meal.id} className="flex items-start gap-2 text-sm">
+                    <span className="mt-0.5">{getMealIcon(meal.meal_type)}</span>
+                    <div className="min-w-0">
+                      <span className="text-foreground font-medium">{entreeName}</span>
+                      {sides.length > 0 && (
+                        <span className="text-xs text-muted-foreground ml-1.5">
+                          + {sides.map(s => s.custom_name).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground capitalize shrink-0">{meal.meal_type}</span>
+                  </div>
+                );
+              })}
               {dayTasks.map(task => (
                 <div key={task.id} className="flex items-center gap-2 text-sm">
                   <div

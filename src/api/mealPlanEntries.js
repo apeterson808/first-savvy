@@ -1,21 +1,20 @@
 import { supabase } from './supabaseClient';
 
+const RECIPE_FIELDS = `
+  id,
+  name,
+  description,
+  meal_type,
+  prep_time_minutes,
+  ingredients,
+  tags
+`;
+
 export const mealPlanEntriesAPI = {
   async getEntriesForRange(profileId, startDate, endDate) {
     const { data, error } = await supabase
       .from('meal_plan_entries')
-      .select(`
-        *,
-        meal_recipes (
-          id,
-          name,
-          description,
-          category,
-          prep_time_minutes,
-          ingredients,
-          tags
-        )
-      `)
+      .select(`*, meal_recipes (${RECIPE_FIELDS})`)
       .eq('profile_id', profileId)
       .gte('scheduled_date', startDate)
       .lte('scheduled_date', endDate)
@@ -37,19 +36,9 @@ export const mealPlanEntriesAPI = {
         meal_type: entryData.meal_type || 'dinner',
         serves: entryData.serves || 4,
         notes: entryData.notes || '',
+        sides: entryData.sides || [],
       })
-      .select(`
-        *,
-        meal_recipes (
-          id,
-          name,
-          description,
-          category,
-          prep_time_minutes,
-          ingredients,
-          tags
-        )
-      `)
+      .select(`*, meal_recipes (${RECIPE_FIELDS})`)
       .single();
 
     if (error) throw error;
@@ -61,18 +50,7 @@ export const mealPlanEntriesAPI = {
       .from('meal_plan_entries')
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', entryId)
-      .select(`
-        *,
-        meal_recipes (
-          id,
-          name,
-          description,
-          category,
-          prep_time_minutes,
-          ingredients,
-          tags
-        )
-      `)
+      .select(`*, meal_recipes (${RECIPE_FIELDS})`)
       .single();
 
     if (error) throw error;

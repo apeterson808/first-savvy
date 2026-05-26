@@ -320,13 +320,13 @@ export default function DayDetailPanel({
       meal_type: mealType,
       recipe_id: mealData.recipe_id || null,
       custom_meal_name: mealData.custom_meal_name || '',
+      sides: mealData.sides || [],
     };
     if (existing) {
       await onUpdateMealEntry(existing.id, payload);
     } else {
       await onAddMealEntry(payload);
     }
-    setMealPickerState(null);
   };
 
   return (
@@ -350,7 +350,7 @@ export default function DayDetailPanel({
           existingEntry={dayMeals.find(e => e.meal_type === mealPickerState)}
           onSelect={(data) => handleMealSelect(mealPickerState, data)}
           onCustom={(data) => handleMealSelect(mealPickerState, data)}
-          onRemove={async (id) => { await onRemoveMealEntry(id); setMealPickerState(null); }}
+          onRemove={async (id) => { await onRemoveMealEntry(id); }}
           onClose={() => setMealPickerState(null)}
           onAddRecipe={() => {/* handled in parent */}}
         />
@@ -383,6 +383,7 @@ export default function DayDetailPanel({
                 {MEAL_TYPES.filter(t => t !== 'snack').map(mealType => {
                   const entry = dayMeals.find(e => e.meal_type === mealType);
                   const mealName = entry?.meal_recipes?.name || entry?.custom_meal_name;
+                  const sides = entry?.sides || [];
                   return (
                     <button
                       key={mealType}
@@ -393,7 +394,14 @@ export default function DayDetailPanel({
                         {MEAL_TYPE_LABELS[mealType]}
                       </span>
                       {mealName ? (
-                        <span className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{mealName}</span>
+                        <>
+                          <span className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{mealName}</span>
+                          {sides.length > 0 && (
+                            <span className="text-[10px] text-muted-foreground leading-tight line-clamp-2">
+                              {sides.map(s => s.custom_name).join(', ')}
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span className="text-xs text-muted-foreground/60 italic">Not planned</span>
                       )}

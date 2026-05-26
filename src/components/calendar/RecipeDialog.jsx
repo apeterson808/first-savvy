@@ -14,19 +14,21 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 
-const CATEGORIES = [
-  { value: 'breakfast', label: 'Breakfast' },
-  { value: 'lunch', label: 'Lunch' },
-  { value: 'dinner', label: 'Dinner' },
-  { value: 'snack', label: 'Snack' },
+const MEAL_TYPES = [
+  { value: 'versatile', label: 'Versatile (works as anything)' },
+  { value: 'entree', label: 'Entree / Main dish' },
+  { value: 'side', label: 'Side dish' },
 ];
 
-const SUGGESTED_TAGS = ['quick', 'vegetarian', 'kids love it', 'healthy', 'easy', 'slow cooker', 'freezer meal'];
+const SUGGESTED_TAGS = [
+  'breakfast', 'lunch', 'dinner', 'snack',
+  'quick', 'vegetarian', 'kids love it', 'healthy', 'easy', 'slow cooker', 'freezer meal',
+];
 
 export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('dinner');
+  const [mealType, setMealType] = useState('versatile');
   const [prepTime, setPrepTime] = useState('');
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
@@ -37,7 +39,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
     if (recipe) {
       setName(recipe.name || '');
       setDescription(recipe.description || '');
-      setCategory(recipe.category || 'dinner');
+      setMealType(recipe.meal_type || 'versatile');
       setPrepTime(recipe.prep_time_minutes ? String(recipe.prep_time_minutes) : '');
       setTags(recipe.tags || []);
       setIngredients(
@@ -48,7 +50,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
     } else {
       setName('');
       setDescription('');
-      setCategory('dinner');
+      setMealType('versatile');
       setPrepTime('');
       setTags([]);
       setTagInput('');
@@ -88,7 +90,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
       await onSave({
         name: name.trim(),
         description: description.trim(),
-        category,
+        meal_type: mealType,
         prep_time_minutes: prepTime ? parseInt(prepTime) : 0,
         tags,
         ingredients: cleanIngredients,
@@ -112,21 +114,21 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
             <Input
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="e.g. Taco Tuesday, Pasta Night..."
+              placeholder="e.g. Grilled Steak, Mashed Potatoes, Taco Tuesday..."
               autoFocus
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Category</Label>
-              <Select value={category} onValueChange={setCategory}>
+              <Label>Type</Label>
+              <Select value={mealType} onValueChange={setMealType}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORIES.map(c => (
-                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  {MEAL_TYPES.map(t => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -162,6 +164,9 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
               <Tag className="w-3.5 h-3.5 text-muted-foreground" />
               Tags
             </Label>
+            <p className="text-xs text-muted-foreground">
+              Add meal-time tags like "breakfast" or "dinner", or descriptive ones like "quick" or "healthy".
+            </p>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {tags.map(tag => (
                 <Badge
