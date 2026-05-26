@@ -1,15 +1,13 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CalendarDays,
-  Check, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, addMonths, subMonths, isSameDay, isSameMonth,
@@ -47,21 +45,17 @@ function taskAppearsOnDay(task, day) {
   return false;
 }
 
-import { mealRecipesAPI } from '@/api/mealRecipes';
 import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
 import { calendarEventsAPI } from '@/api/calendarEvents';
 import { calendarPreferencesAPI } from '@/api/calendarPreferences';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { mealRecipesAPI } from '@/api/mealRecipes';
 import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
 import CalendarCard from '@/components/dashboard/CalendarCard';
-import DayDetailPanel from '@/components/calendar/DayDetailPanel';
-import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
-import EventDialog from '@/components/calendar/EventDialog';
-import TaskManagerSheet from '@/components/calendar/TaskManagerSheet';
 
 function getMealIcon(mealType) {
   return { breakfast: '🌅', lunch: '☀️', dinner: '🍽' }[mealType] || '🍴';
@@ -431,10 +425,6 @@ export default function CalendarPage() {
   });
   const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
-  const [mealSheetOpen, setMealSheetOpen] = useState(false);
-  const [taskSheetOpen, setTaskSheetOpen] = useState(false);
-  const [eventDialogOpen, setEventDialogOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState(null);
 
   const profileId = activeProfile?.id;
 
@@ -555,63 +545,6 @@ export default function CalendarPage() {
     return calendarPreferencesAPI.assignColorsToChildren(childProfiles, {});
   }, [preferences?.child_colors, childProfiles]);
 
-  // ── Mutations ──────────────────────────────────────────────────────────────
-
-  const invalidateMeals = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] });
-  }, [queryClient, profileId]);
-
-  const createRecipe = useMutation({
-    mutationFn: (data) => mealRecipesAPI.createRecipe(profileId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] });
-      toast.success('Recipe added');
-    },
-    onError: () => toast.error('Failed to add recipe'),
-  });
-
-  const updateRecipe = useMutation({
-    mutationFn: ({ id, data }) => mealRecipesAPI.updateRecipe(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] }),
-    onError: () => toast.error('Failed to update recipe'),
-  });
-
-  const deleteRecipe = useMutation({
-    mutationFn: (id) => mealRecipesAPI.deleteRecipe(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] });
-      toast.success('Recipe removed');
-    },
-    onError: () => toast.error('Failed to delete recipe'),
-  });
-
-  const invalidateEvents = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
-  }, [queryClient, profileId]);
-
-  const createEvent = useMutation({
-    mutationFn: (data) => calendarEventsAPI.createEvent(profileId, data),
-    onSuccess: () => { invalidateEvents(); toast.success('Event added'); },
-    onError: () => toast.error('Failed to add event'),
-  });
-
-  const updateEvent = useMutation({
-    mutationFn: ({ id, data }) => calendarEventsAPI.updateEvent(id, data),
-    onSuccess: () => { invalidateEvents(); toast.success('Event updated'); },
-    onError: () => toast.error('Failed to update event'),
-  });
-
-  const deleteEvent = useMutation({
-    mutationFn: (id) => calendarEventsAPI.deleteEvent(id),
-    onSuccess: () => { invalidateEvents(); toast.success('Event deleted'); },
-    onError: () => toast.error('Failed to delete event'),
-  });
-
-  const handleOpenEventDialog = useCallback((event) => {
-    setEditingEvent(event || null);
-    setEventDialogOpen(true);
-  }, []);
-
   const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
   const handleDaySelect = (day) => {
@@ -665,9 +598,9 @@ export default function CalendarPage() {
             />
           </div>
 
-          {/* Day detail sidebar — desktop: reuse CalendarCard in standalone mode */}
+          {/* Day detail sidebar — desktop */}
           <div className="hidden lg:block mt-0">
-            <CalendarCard standalone initialDate={selectedDate} />
+            <CalendarCard standalone selectedDate={selectedDate} />
           </div>
         </div>
       </div>
@@ -681,68 +614,13 @@ export default function CalendarPage() {
         onNextDay={() => { const d = addDays(selectedDate, 1); setSelectedDate(d); setCurrentMonth(d); }}
       >
         {selectedDate && (
-          <DayDetailPanel
+          <CalendarCard
+            standalone
             selectedDate={selectedDate}
-            onClose={() => setDayDrawerOpen(false)}
-            mealEntries={mealEntries}
-            tasks={tasks.filter(t => taskAppearsOnDay(t, selectedDate))}
-            taskCompletions={allCompletions}
-            calendarEvents={calendarEvents}
-            transactions={transactions}
-            recipes={recipes}
-            childProfiles={childProfiles}
-            childColors={childColors}
-            showFinancials={showFinancials}
-            trips={trips}
-            onAddMealEntry={() => {}}
-            onUpdateMealEntry={() => {}}
-            onRemoveMealEntry={() => {}}
-            onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-            onApproveTask={() => {}}
-            onRejectTask={() => {}}
-            onAwardTask={() => {}}
-            onCreateEvent={(data) => createEvent.mutateAsync(data)}
-            onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
-            onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
-            onOpenEventDialog={handleOpenEventDialog}
-            onOpenTaskDialog={() => setTaskSheetOpen(true)}
-            onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
-            hideHeader
-            sectionHeaderBar={false}
-            onMealsBarClick={() => setMealSheetOpen(true)}
+            onSelectedDateChange={(d) => { setSelectedDate(d); setCurrentMonth(d); }}
           />
         )}
       </MobileBottomSheet>
-
-      <TaskManagerSheet
-        open={taskSheetOpen}
-        onOpenChange={setTaskSheetOpen}
-        profileId={profileId}
-      />
-
-      <MealPlannerSheet
-        open={mealSheetOpen}
-        onOpenChange={setMealSheetOpen}
-        recipes={recipes}
-        onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-        onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
-        onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
-      />
-
-      <EventDialog
-        open={eventDialogOpen}
-        onOpenChange={(open) => { setEventDialogOpen(open); if (!open) setEditingEvent(null); }}
-        event={editingEvent}
-        defaultDate={selectedDate}
-        childProfiles={childProfiles}
-        onSave={async (data) => {
-          if (editingEvent) {
-            await updateEvent.mutateAsync({ id: editingEvent.id, data });
-          } else {
-            await createEvent.mutateAsync(data);
-          }
-        }}
-      />
     </div>
   );
 }

@@ -41,13 +41,18 @@ function taskAppearsOnDay(task, day) {
   return false;
 }
 
-export default function CalendarCard({ standalone = false, initialDate = null }) {
+export default function CalendarCard({ standalone = false, initialDate = null, selectedDate: controlledDate = null, onSelectedDateChange = null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
 
-  const [selectedDate, setSelectedDate] = useState(initialDate ? startOfDay(initialDate) : startOfDay(new Date()));
+  const [internalDate, setInternalDate] = useState(initialDate ? startOfDay(initialDate) : startOfDay(new Date()));
+  const selectedDate = controlledDate ? startOfDay(controlledDate) : internalDate;
+  const setSelectedDate = (d) => {
+    setInternalDate(d);
+    onSelectedDateChange?.(d);
+  };
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
   const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
