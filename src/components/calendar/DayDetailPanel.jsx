@@ -54,7 +54,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
       <div className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
         <button
           className="flex items-center gap-3 flex-1 min-w-0 text-left"
-          onClick={() => navigate(`/Children/${childId}`)}
+          onClick={() => navigate(`/Contacts/family/${childId}`)}
         >
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
