@@ -18,6 +18,7 @@ import { format, addDays, subDays, startOfDay, isBefore, isAfter, startOfWeek, e
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
+import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
 
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
@@ -45,6 +46,7 @@ export default function CalendarCard() {
   const profileId = activeProfile?.id;
 
   const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
+  const [mealSheetOpen, setMealSheetOpen] = useState(false);
 
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
   const rangeStart = format(subDays(selectedDate, 1), 'yyyy-MM-dd');
@@ -264,6 +266,18 @@ export default function CalendarCard() {
           onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
           hideHeader={true}
           sectionHeaderBar={true}
+          onMealsBarClick={() => setMealSheetOpen(true)}
+        />
+
+        <MealPlannerSheet
+          open={mealSheetOpen}
+          onOpenChange={setMealSheetOpen}
+          selectedDate={selectedDate}
+          mealEntries={mealEntries}
+          recipes={recipes}
+          onAddEntry={(data) => addMealEntry.mutateAsync(data)}
+          onUpdateEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
+          onRemoveEntry={(id) => removeMealEntry.mutateAsync(id)}
         />
       </CardContent>
     </Card>

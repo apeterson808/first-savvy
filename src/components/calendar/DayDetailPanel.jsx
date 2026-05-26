@@ -278,6 +278,7 @@ export default function DayDetailPanel({
   onTripUpdated,
   hideHeader = false,
   sectionHeaderBar = false,
+  onMealsBarClick = null,
 }) {
   const navigate = useNavigate();
   const [mealPickerState, setMealPickerState] = useState(null);
@@ -366,7 +367,7 @@ export default function DayDetailPanel({
                   icon={<ChefHat />}
                   label="Meals"
                   color="#f59e0b"
-                  onClick={() => navigate('/Calendar?tab=meals')}
+                  onClick={onMealsBarClick ?? (() => navigate('/Calendar?tab=meals'))}
                 />
               ) : (
                 <div className="flex items-center justify-between mb-2">

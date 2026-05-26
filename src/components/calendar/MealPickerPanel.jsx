@@ -31,6 +31,7 @@ export default function MealPickerPanel({
   onRemove,
   onClose,
   onAddRecipe,
+  hideHeader = false,
 }) {
   const [search, setSearch] = useState('');
   const [customName, setCustomName] = useState('');
@@ -58,17 +59,19 @@ export default function MealPickerPanel({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b">
-        <div>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-            {MEAL_TYPE_LABELS[mealType]} · {dateLabel}
-          </p>
-          <h3 className="font-semibold text-base">Pick a Meal</h3>
+      {!hideHeader && (
+        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b">
+          <div>
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+              {MEAL_TYPE_LABELS[mealType]} · {dateLabel}
+            </p>
+            <h3 className="font-semibold text-base">Pick a Meal</h3>
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
+            <X className="w-4 h-4" />
+          </Button>
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
-          <X className="w-4 h-4" />
-        </Button>
-      </div>
+      )}
 
       {existingEntry && (
         <div className="mx-4 mt-3 p-2.5 rounded-lg bg-muted/50 border flex items-center justify-between">
