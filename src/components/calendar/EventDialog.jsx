@@ -161,6 +161,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       />
       {/* Drawer */}
       <div
+        className="bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800"
         style={{
           position: 'fixed',
           top: 0,
@@ -169,8 +170,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           zIndex: 9999,
           width: '100%',
           maxWidth: '28rem',
-          background: 'var(--background, #fff)',
-          borderLeft: '1px solid var(--border, #e5e7eb)',
           boxShadow: '-4px 0 24px rgba(0,0,0,0.12)',
           display: 'flex',
           flexDirection: 'column',
@@ -179,7 +178,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
         }}
       >
         {/* Header */}
-        <div style={{ padding: '1.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border, #e5e7eb)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div className="border-b border-slate-200 dark:border-slate-800" style={{ padding: '1.25rem 1.25rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: 0 }}>
             {isEditing
               ? (editingTrip ? 'Edit Trip' : 'Edit Event')
@@ -187,7 +186,8 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           </h2>
           <button
             onClick={() => onOpenChange(false)}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--muted-foreground, #6b7280)' }}
+            className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer' }}
           >
             <X size={16} />
           </button>
@@ -381,7 +381,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
         </div>
 
         {/* Footer */}
-        <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border, #e5e7eb)', display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+        <div className="border-t border-slate-200 dark:border-slate-800" style={{ padding: '1rem 1.25rem', display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             className={`flex-1 ${isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}`}
