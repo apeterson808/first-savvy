@@ -90,4 +90,6 @@ export const AUDIT_ACTIONS = {
   REJECT_REWARD: 'reject_reward',
   FULFILL_REWARD: 'fulfill_reward',
   AWARD_STARS: 'award_stars',
+  TRIP_STARS_BANKED: 'trip_stars_banked',
+  TRIP_STARS_AUTO_BANKED: 'trip_stars_auto_banked',
 };

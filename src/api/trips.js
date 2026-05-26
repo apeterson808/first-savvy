@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { calendarEventsAPI } from './calendarEvents';
 import { eachDayOfInterval, parseISO, format } from 'date-fns';
+import { logHouseholdAction } from './auditLog';
 
 export const tripsAPI = {
   async getTrips(profileId) {
@@ -185,7 +186,9 @@ export const tripsAPI = {
     return trip;
   },
 
-  async completeTrip(tripId) {
+  async completeTrip(tripId, opts = {}) {
+    const { profileId = null, actorUserId = null, actorName = null } = opts;
+
     const { data, error } = await supabase
       .from('trips')
       .update({ status: 'completed', updated_at: new Date().toISOString() })
@@ -194,6 +197,16 @@ export const tripsAPI = {
       .single();
 
     if (error) throw error;
+
+    // Auto-bank any remaining unbanked stars for all participants
+    if (profileId && actorUserId) {
+      try {
+        await this.bankAllStarsForTrip(tripId, profileId, actorUserId, actorName);
+      } catch {
+        // Non-critical — trip is already marked complete
+      }
+    }
+
     return data;
   },
 
@@ -224,7 +237,14 @@ export const tripsAPI = {
     const { data, error } = await supabase
       .from('trip_star_awards')
       .select(`
-        *,
+        id,
+        trip_id,
+        child_profile_id,
+        stars,
+        reason,
+        awarded_by,
+        awarded_at,
+        banked_at,
         child_profiles (
           id,
           child_name,
@@ -254,18 +274,40 @@ export const tripsAPI = {
     return totals;
   },
 
-  async bankStarsForChild(tripId, childProfileId) {
-    // Get total unbaned stars for this child on this trip
+  // Returns only unbanked star totals per child for a trip
+  async getUnbankedStarTotals(tripId) {
+    const { data, error } = await supabase
+      .from('trip_star_awards')
+      .select('child_profile_id, stars')
+      .eq('trip_id', tripId)
+      .is('banked_at', null);
+
+    if (error) throw error;
+
+    const totals = {};
+    for (const award of data || []) {
+      totals[award.child_profile_id] = (totals[award.child_profile_id] || 0) + award.stars;
+    }
+    return totals;
+  },
+
+  async bankStarsForChild(tripId, childProfileId, opts = {}) {
+    const { profileId = null, actorUserId = null, actorName = null, isAutoBank = false } = opts;
+
+    // Get only unbanked awards for this child on this trip
     const { data: awards, error: awardsError } = await supabase
       .from('trip_star_awards')
-      .select('stars')
+      .select('id, stars')
       .eq('trip_id', tripId)
-      .eq('child_profile_id', childProfileId);
+      .eq('child_profile_id', childProfileId)
+      .is('banked_at', null);
 
     if (awardsError) throw awardsError;
 
-    const totalStars = awards.reduce((sum, a) => sum + a.stars, 0);
+    const totalStars = (awards || []).reduce((sum, a) => sum + a.stars, 0);
     if (totalStars <= 0) return { banked: 0 };
+
+    const now = new Date().toISOString();
 
     // Add to child's stars_balance
     const { data: child, error: childError } = await supabase
@@ -284,16 +326,55 @@ export const tripsAPI = {
 
     if (updateError) throw updateError;
 
-    // Mark participant as banked
-    const { error: bankError } = await supabase
-      .from('trip_participants')
-      .update({ stars_banked: true })
-      .eq('trip_id', tripId)
-      .eq('child_profile_id', childProfileId);
+    // Stamp all banked awards with banked_at
+    const awardIds = awards.map(a => a.id);
+    const { error: stampError } = await supabase
+      .from('trip_star_awards')
+      .update({ banked_at: now })
+      .in('id', awardIds);
 
-    if (bankError) throw bankError;
+    if (stampError) throw stampError;
+
+    // Write audit log entry
+    if (profileId && actorUserId) {
+      const action = isAutoBank ? 'trip_stars_auto_banked' : 'trip_stars_banked';
+      logHouseholdAction({
+        profileId,
+        userId: actorUserId,
+        actorName: actorName || 'Unknown',
+        action,
+        entityType: 'trip',
+        entityId: tripId,
+        description: isAutoBank
+          ? `${totalStars} trip star${totalStars !== 1 ? 's' : ''} auto-banked when trip ended`
+          : `${totalStars} trip star${totalStars !== 1 ? 's' : ''} banked`,
+        metadata: { stars_banked: totalStars, new_balance: newBalance, child_profile_id: childProfileId },
+      });
+    }
 
     return { banked: totalStars, newBalance };
+  },
+
+  // Banks all unbanked stars for every participant — used when completing a trip
+  async bankAllStarsForTrip(tripId, profileId, actorUserId, actorName) {
+    const { data: participants, error } = await supabase
+      .from('trip_participants')
+      .select('child_profile_id')
+      .eq('trip_id', tripId);
+
+    if (error) throw error;
+
+    const results = [];
+    for (const p of participants || []) {
+      const result = await this.bankStarsForChild(tripId, p.child_profile_id, {
+        profileId,
+        actorUserId,
+        actorName,
+        isAutoBank: true,
+      });
+      if (result.banked > 0) results.push({ childProfileId: p.child_profile_id, ...result });
+    }
+    return results;
   },
 
   async _generateTripCalendarEvents(profileId, trip, participantChildIds) {

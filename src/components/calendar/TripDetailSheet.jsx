@@ -15,6 +15,7 @@ import { format, parseISO, differenceInDays } from 'date-fns';
 import { tripsAPI } from '@/api/trips';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { useProfile } from '@/contexts/ProfileContext';
 
 function AwardStarsInline({ child, tripId, awardedBy, onAwarded }) {
   const [open, setOpen] = useState(false);
@@ -123,8 +124,10 @@ function AwardStarsInline({ child, tripId, awardedBy, onAwarded }) {
 
 export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdated }) {
   const { user } = useAuth();
+  const { activeProfile } = useProfile();
   const [awards, setAwards] = useState([]);
   const [starTotals, setStarTotals] = useState({});
+  const [unbankedTotals, setUnbankedTotals] = useState({});
   const [bankingChildId, setBankingChildId] = useState(null);
   const [completing, setCompleting] = useState(false);
   const [loadingAwards, setLoadingAwards] = useState(false);
@@ -139,12 +142,14 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
     if (!trip) return;
     setLoadingAwards(true);
     try {
-      const [awardsData, totalsData] = await Promise.all([
+      const [awardsData, totalsData, unbankedData] = await Promise.all([
         tripsAPI.getAwardsForTrip(trip.id),
         tripsAPI.getTripStarTotals(trip.id),
+        tripsAPI.getUnbankedStarTotals(trip.id),
       ]);
       setAwards(awardsData);
       setStarTotals(totalsData);
+      setUnbankedTotals(unbankedData);
     } finally {
       setLoadingAwards(false);
     }
@@ -153,13 +158,17 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
   const handleBankStars = async (childId) => {
     setBankingChildId(childId);
     try {
-      const { banked } = await tripsAPI.bankStarsForChild(trip.id, childId);
+      const { banked } = await tripsAPI.bankStarsForChild(trip.id, childId, {
+        profileId: activeProfile?.id,
+        actorUserId: user?.id,
+        actorName: user?.user_metadata?.full_name || user?.email || 'Parent',
+      });
       const childName = trip.trip_participants?.find(p => p.child_profile_id === childId)
         ?.child_profiles?.display_name || 'Child';
       toast.success(`Banked ${banked} star${banked !== 1 ? 's' : ''} for ${childName}`);
       onTripUpdated();
       loadAwards();
-    } catch (err) {
+    } catch {
       toast.error('Failed to bank stars');
     } finally {
       setBankingChildId(null);
@@ -169,11 +178,15 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
   const handleCompleteTrip = async () => {
     setCompleting(true);
     try {
-      await tripsAPI.completeTrip(trip.id);
+      await tripsAPI.completeTrip(trip.id, {
+        profileId: activeProfile?.id,
+        actorUserId: user?.id,
+        actorName: user?.user_metadata?.full_name || user?.email || 'Parent',
+      });
       toast.success(`"${trip.name}" marked as complete`);
       onTripUpdated();
       onOpenChange(false);
-    } catch (err) {
+    } catch {
       toast.error('Failed to complete trip');
     } finally {
       setCompleting(false);
@@ -241,7 +254,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
                     const child = p.child_profiles;
                     if (!child) return null;
                     const total = starTotals[p.child_profile_id] || 0;
-                    const isBanked = p.stars_banked;
+                    const unbanked = unbankedTotals[p.child_profile_id] || 0;
                     const childName = child.display_name || child.child_name;
 
                     return (
@@ -257,6 +270,9 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
                             <p className="text-xs text-muted-foreground flex items-center gap-0.5">
                               <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                               {total} star{total !== 1 ? 's' : ''} earned
+                              {unbanked > 0 && total !== unbanked && (
+                                <span className="ml-1 text-amber-600">({unbanked} unbanked)</span>
+                              )}
                             </p>
                           </div>
                           {isActive && (
@@ -267,7 +283,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
                               onAwarded={loadAwards}
                             />
                           )}
-                          {!isActive && total > 0 && !isBanked && (
+                          {unbanked > 0 && (
                             <Button
                               size="sm"
                               className="h-7 px-2 text-xs gap-1 bg-amber-500 hover:bg-amber-600 text-white"
@@ -275,10 +291,10 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
                               disabled={bankingChildId === p.child_profile_id}
                             >
                               <Coins className="w-3 h-3" />
-                              {bankingChildId === p.child_profile_id ? 'Banking...' : 'Bank Stars'}
+                              {bankingChildId === p.child_profile_id ? 'Banking...' : `Bank ${unbanked}`}
                             </Button>
                           )}
-                          {isBanked && (
+                          {unbanked === 0 && total > 0 && (
                             <Badge variant="outline" className="text-xs border-green-300 text-green-600 bg-green-50 gap-1">
                               <Check className="w-2.5 h-2.5" />
                               Banked

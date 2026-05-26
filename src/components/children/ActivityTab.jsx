@@ -3,7 +3,7 @@ import { supabase } from '@/api/supabaseClient';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Star, Gift, CheckCircle, XCircle, Clock, Check, X } from 'lucide-react';
+import { Star, Gift, CheckCircle, XCircle, Clock, Check, X, Plane } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
@@ -54,6 +54,11 @@ const TYPE_CONFIG = {
     badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
     rowClass: '',
   },
+  trip_stars_banked: {
+    icon: <Plane className="h-3.5 w-3.5 text-sky-500 shrink-0" />,
+    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+    rowClass: '',
+  },
 };
 
 function rowLabel(row) {
@@ -62,6 +67,7 @@ function rowLabel(row) {
   if (row.type === 'task_rejected') return row.reviewerName ? `Rejected by ${row.reviewerName}` : 'Task Rejected';
   if (row.type === 'stars_awarded') return 'Stars Awarded';
   if (row.type === 'reward_redeemed') return 'Reward Claimed';
+  if (row.type === 'trip_stars_banked') return row.isAutoBank ? 'Auto-banked' : 'Trip Stars Banked';
   return '';
 }
 
@@ -133,7 +139,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
     try {
       setLoading(true);
 
-      const [completionsResult, redemptionsResult] = await Promise.all([
+      const [completionsResult, redemptionsResult, bankingResult] = await Promise.all([
         supabase
           .from('task_completions')
           .select('id, status, stars_earned, submitted_at, reviewed_at, reviewed_by, note, submission_notes, tasks(id, title, icon, color)')
@@ -145,6 +151,13 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
           .select('id, status, requested_at, rewards(title, star_cost)')
           .eq('child_profile_id', childId)
           .order('requested_at', { ascending: false })
+          .limit(50),
+        supabase
+          .from('trip_star_awards')
+          .select('id, stars, banked_at, trips(id, name)')
+          .eq('child_profile_id', childId)
+          .not('banked_at', 'is', null)
+          .order('banked_at', { ascending: false })
           .limit(50),
       ]);
 
@@ -204,7 +217,26 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
         time: r.requested_at,
       }));
 
-      const sorted = [...completionRows, ...redemptionRows].sort(
+      // Group banked trip star awards by trip + minute-bucketed banked_at time
+      const bankingGroups = {};
+      for (const award of bankingResult.data || []) {
+        const tripName = award.trips?.name || 'Vacation';
+        const minuteKey = award.banked_at?.slice(0, 16); // YYYY-MM-DDTHH:MM
+        const key = `${award.trips?.id || 'unknown'}-${minuteKey}`;
+        if (!bankingGroups[key]) {
+          bankingGroups[key] = { tripName, stars: 0, time: award.banked_at, id: award.id };
+        }
+        bankingGroups[key].stars += award.stars;
+      }
+      const bankingRows = Object.entries(bankingGroups).map(([key, g]) => ({
+        id: `tsa-${key}`,
+        type: 'trip_stars_banked',
+        title: `Stars banked from ${g.tripName}`,
+        starsDelta: g.stars,
+        time: g.time,
+      }));
+
+      const sorted = [...completionRows, ...redemptionRows, ...bankingRows].sort(
         (a, b) => new Date(b.time) - new Date(a.time)
       );
 
