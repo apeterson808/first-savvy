@@ -19,6 +19,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
+import EventDialog from '@/components/calendar/EventDialog';
 
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
@@ -47,6 +48,8 @@ export default function CalendarCard({ standalone = false, initialDate = null })
 
   const [selectedDate, setSelectedDate] = useState(initialDate ? startOfDay(initialDate) : startOfDay(new Date()));
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
 
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
   const rangeStart = format(subDays(selectedDate, 1), 'yyyy-MM-dd');
@@ -285,10 +288,26 @@ export default function CalendarCard({ standalone = false, initialDate = null })
           onApproveTask={(id) => approveTask.mutateAsync(id)}
           onRejectTask={(id) => rejectTask.mutateAsync(id)}
           onAwardTask={awardTask}
+          onOpenEventDialog={(ev) => { setEditingEvent(ev || null); setEventDialogOpen(true); }}
           onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
           hideHeader={true}
           sectionHeaderBar={true}
           onMealsBarClick={() => setMealSheetOpen(true)}
+        />
+
+        <EventDialog
+          open={eventDialogOpen}
+          onOpenChange={(open) => { setEventDialogOpen(open); if (!open) setEditingEvent(null); }}
+          event={editingEvent}
+          defaultDate={selectedDate}
+          childProfiles={childProfiles}
+          onSave={async (data) => {
+            if (editingEvent) {
+              await updateEvent.mutateAsync({ id: editingEvent.id, data });
+            } else {
+              await createEvent.mutateAsync(data);
+            }
+          }}
         />
 
         <MealPlannerSheet
