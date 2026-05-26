@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
 import EventDialog from '@/components/calendar/EventDialog';
+import TaskManagerSheet from '@/components/calendar/TaskManagerSheet';
 
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
@@ -48,6 +49,7 @@ export default function CalendarCard({ standalone = false, initialDate = null })
 
   const [selectedDate, setSelectedDate] = useState(initialDate ? startOfDay(initialDate) : startOfDay(new Date()));
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
 
@@ -289,6 +291,7 @@ export default function CalendarCard({ standalone = false, initialDate = null })
           onRejectTask={(id) => rejectTask.mutateAsync(id)}
           onAwardTask={awardTask}
           onOpenEventDialog={(ev) => { setEditingEvent(ev || null); setEventDialogOpen(true); }}
+          onOpenTaskDialog={() => setTaskSheetOpen(true)}
           onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
           hideHeader={true}
           sectionHeaderBar={true}
@@ -308,6 +311,12 @@ export default function CalendarCard({ standalone = false, initialDate = null })
               await createEvent.mutateAsync(data);
             }
           }}
+        />
+
+        <TaskManagerSheet
+          open={taskSheetOpen}
+          onOpenChange={setTaskSheetOpen}
+          profileId={profileId}
         />
 
         <MealPlannerSheet

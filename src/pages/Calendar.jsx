@@ -61,6 +61,7 @@ import CalendarCard from '@/components/dashboard/CalendarCard';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
 import EventDialog from '@/components/calendar/EventDialog';
+import TaskManagerSheet from '@/components/calendar/TaskManagerSheet';
 
 function getMealIcon(mealType) {
   return { breakfast: '🌅', lunch: '☀️', dinner: '🍽' }[mealType] || '🍴';
@@ -422,6 +423,7 @@ export default function CalendarPage() {
   const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
 
@@ -694,7 +696,7 @@ export default function CalendarPage() {
             onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
             onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
             onOpenEventDialog={handleOpenEventDialog}
-            onOpenTaskDialog={() => navigate('/Tasks')}
+            onOpenTaskDialog={() => setTaskSheetOpen(true)}
             onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
             hideHeader
             sectionHeaderBar={false}
@@ -702,6 +704,12 @@ export default function CalendarPage() {
           />
         )}
       </MobileBottomSheet>
+
+      <TaskManagerSheet
+        open={taskSheetOpen}
+        onOpenChange={setTaskSheetOpen}
+        profileId={profileId}
+      />
 
       <MealPlannerSheet
         open={mealSheetOpen}
