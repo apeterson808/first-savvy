@@ -136,7 +136,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0">
+      <SheetContent side="right" className="sm:max-w-md flex flex-col p-0 overflow-hidden">
         <SheetHeader className="px-5 pt-5 pb-4 border-b shrink-0">
           <SheetTitle>
             {isEditing
