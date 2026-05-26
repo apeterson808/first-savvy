@@ -73,10 +73,7 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
             {subtitle}
           </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-xs font-semibold tabular-nums w-4 text-center text-muted-foreground">{tasks.length}</span>
-          <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
-        </div>
+        <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform shrink-0', open && 'rotate-180')} />
       </button>
 
       {open && (
