@@ -372,7 +372,7 @@ export default function DayDetailPanel({
               ) : (
                 <div className="flex items-center justify-between mb-2">
                   <button
-                    onClick={() => navigate('/Calendar?tab=meals')}
+                    onClick={onMealsBarClick ?? (() => navigate('/Calendar?tab=meals'))}
                     className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors group"
                   >
                     <ChefHat className="w-4 h-4 text-amber-500" />

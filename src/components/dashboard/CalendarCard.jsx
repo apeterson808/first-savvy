@@ -39,13 +39,13 @@ function taskAppearsOnDay(task, day) {
   return false;
 }
 
-export default function CalendarCard() {
+export default function CalendarCard({ standalone = false, initialDate = null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
 
-  const [selectedDate, setSelectedDate] = useState(startOfDay(new Date()));
+  const [selectedDate, setSelectedDate] = useState(initialDate ? startOfDay(initialDate) : startOfDay(new Date()));
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
 
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
@@ -223,16 +223,18 @@ export default function CalendarCard() {
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-3 px-4">
-        <div className="flex items-start justify-between">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
-          <Button
-            variant="link"
-            className="text-[10px] p-0 h-auto text-sky-blue font-medium"
-            onClick={() => navigate(createPageUrl('Calendar'), { state: { selectedDate: dateStr } })}
-          >
-            View all
-          </Button>
-        </div>
+        {!standalone && (
+          <div className="flex items-start justify-between">
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Calendar</p>
+            <Button
+              variant="link"
+              className="text-[10px] p-0 h-auto text-sky-blue font-medium"
+              onClick={() => navigate(createPageUrl('Calendar'), { state: { selectedDate: dateStr } })}
+            >
+              View all
+            </Button>
+          </div>
+        )}
         <div className="flex items-center justify-center gap-2 mt-1">
           <Button
             variant="ghost"

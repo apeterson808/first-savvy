@@ -8,7 +8,6 @@ import {
   Check, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
@@ -17,7 +16,6 @@ import {
   addDays, isToday, startOfDay, isBefore
 } from 'date-fns';
 
-// Returns true if a recurring task should appear on a given calendar day (for month grid dots)
 function taskAppearsOnDay(task, day) {
   if (task.due_date) {
     const dueDateStr = task.due_date.startsWith
@@ -59,11 +57,9 @@ import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
+import CalendarCard from '@/components/dashboard/CalendarCard';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
-import WeekMealPlanner from '@/components/calendar/WeekMealPlanner';
-import RecipeLibrary from '@/components/calendar/RecipeLibrary';
-
-const MEAL_TYPE_ORDER = ['breakfast', 'lunch', 'dinner'];
+import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
 
 function getMealIcon(mealType) {
   return { breakfast: '🌅', lunch: '☀️', dinner: '🍽' }[mealType] || '🍴';
@@ -103,7 +99,6 @@ function MonthGrid({
     const expense = dayTxns.filter(t => t.type === 'expense' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
 
-    // Completions submitted on this day (grouped by child for avatar display)
     const dayCompletions = taskCompletions.filter(c =>
       c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
     );
@@ -128,13 +123,11 @@ function MonthGrid({
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const todayDay = isToday(day);
 
-          // Collect up to 3 text items to show (events and meals only)
           const items = [
             ...dayEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
             ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
           ].slice(0, 3);
 
-          // Group completions by child and count pending per child
           const childCompletionMap = dayCompletions.reduce((acc, c) => {
             const cid = c.child_profile_id;
             if (!acc[cid]) acc[cid] = { pending: 0, total: 0 };
@@ -306,7 +299,6 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
   const startYRef = useRef(null);
   const currentYRef = useRef(0);
 
-  // Lock body scroll when open
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden';
@@ -326,7 +318,7 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
 
   const handleTouchMove = (e) => {
     const delta = e.touches[0].clientY - startYRef.current;
-    if (delta < 0) return; // don't allow pulling up beyond start
+    if (delta < 0) return;
     currentYRef.current = delta;
     if (sheetRef.current) {
       sheetRef.current.style.transform = `translateY(${delta}px)`;
@@ -351,13 +343,11 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
 
   return createPortal(
     <>
-      {/* Backdrop */}
       <div
         className="lg:hidden fixed inset-0 z-40 bg-black/50 transition-opacity duration-300"
         style={{ opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none' }}
         onClick={onClose}
       />
-      {/* Sheet */}
       <div
         ref={sheetRef}
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col bg-background rounded-t-2xl shadow-2xl border-t"
@@ -367,7 +357,6 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
           transition: 'transform 0.35s cubic-bezier(0.32, 0.72, 0, 1)',
         }}
       >
-        {/* Drag handle */}
         <div
           className="shrink-0 flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
           onTouchStart={handleTouchStart}
@@ -376,7 +365,6 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
         >
           <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
         </div>
-        {/* Date header */}
         {selectedDate && (
           <div className="px-2 py-2 border-b shrink-0 flex items-center justify-between gap-2">
             <button
@@ -403,7 +391,6 @@ function MobileBottomSheet({ open, onClose, selectedDate, onPrevDay, onNextDay, 
             </button>
           </div>
         )}
-        {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
@@ -433,9 +420,7 @@ export default function CalendarPage() {
   });
   const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
-  const [weekPlannerOpen, setWeekPlannerOpen] = useState(false);
-  const [weekPlannerStart, setWeekPlannerStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 0 }));
-  const activeTab = new URLSearchParams(location.search).get('tab') || 'calendar';
+  const [mealSheetOpen, setMealSheetOpen] = useState(false);
 
   const profileId = activeProfile?.id;
 
@@ -471,18 +456,6 @@ export default function CalendarPage() {
     queryKey: ['mealPlanEntries', profileId, monthRange.start, monthRange.end],
     queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, monthRange.start, monthRange.end),
     enabled: !!profileId,
-    staleTime: 30000,
-  });
-
-  const weekPlannerRange = useMemo(() => ({
-    start: format(weekPlannerStart, 'yyyy-MM-dd'),
-    end: format(addDays(weekPlannerStart, 6), 'yyyy-MM-dd'),
-  }), [weekPlannerStart]);
-
-  const { data: weekMealEntries = [] } = useQuery({
-    queryKey: ['mealPlanEntries', profileId, weekPlannerRange.start, weekPlannerRange.end],
-    queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, weekPlannerRange.start, weekPlannerRange.end),
-    enabled: !!profileId && weekPlannerOpen,
     staleTime: 30000,
   });
 
@@ -530,8 +503,6 @@ export default function CalendarPage() {
         })
       );
       const flat = results.flat();
-
-      // Batch-fetch reviewer display names
       const reviewerIds = [...new Set(flat.map(c => c.reviewed_by).filter(Boolean))];
       let reviewerNames = {};
       if (reviewerIds.length > 0) {
@@ -570,38 +541,11 @@ export default function CalendarPage() {
     return calendarPreferencesAPI.assignColorsToChildren(childProfiles, {});
   }, [preferences?.child_colors, childProfiles]);
 
-  const monthStats = useMemo(() => {
-    const income = transactions.filter(t => t.type === 'income' && t.status === 'posted')
-      .reduce((s, t) => s + (t.amount || 0), 0);
-    const expense = transactions.filter(t => t.type === 'expense' && t.status === 'posted')
-      .reduce((s, t) => s + (t.amount || 0), 0);
-    const pending = allCompletions.filter(c => c.status === 'pending').length;
-    return { income, expense, net: income - expense, pending };
-  }, [transactions, allCompletions]);
-
   // ── Mutations ──────────────────────────────────────────────────────────────
 
   const invalidateMeals = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] });
   }, [queryClient, profileId]);
-
-  const addMealEntry = useMutation({
-    mutationFn: (data) => mealPlanEntriesAPI.createEntry(profileId, data),
-    onSuccess: invalidateMeals,
-    onError: () => toast.error('Failed to add meal'),
-  });
-
-  const updateMealEntry = useMutation({
-    mutationFn: ({ id, data }) => mealPlanEntriesAPI.updateEntry(id, data),
-    onSuccess: invalidateMeals,
-    onError: () => toast.error('Failed to update meal'),
-  });
-
-  const removeMealEntry = useMutation({
-    mutationFn: (id) => mealPlanEntriesAPI.deleteEntry(id),
-    onSuccess: invalidateMeals,
-    onError: () => toast.error('Failed to remove meal'),
-  });
 
   const createRecipe = useMutation({
     mutationFn: (data) => mealRecipesAPI.createRecipe(profileId, data),
@@ -627,95 +571,6 @@ export default function CalendarPage() {
     onError: () => toast.error('Failed to delete recipe'),
   });
 
-  const invalidateTrips = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['trips', profileId] });
-    queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
-  }, [queryClient, profileId]);
-
-  const createEvent = useMutation({
-    mutationFn: (data) => {
-      if (data._isTrip) {
-        const { _isTrip, ...tripData } = data;
-        return tripsAPI.createTrip(profileId, tripData);
-      }
-      return calendarEventsAPI.createEvent(profileId, data);
-    },
-    onSuccess: (_, variables) => {
-      if (variables._isTrip) {
-        invalidateTrips();
-        toast.success('Trip created');
-      } else {
-        queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
-        toast.success('Event added');
-      }
-    },
-    onError: () => toast.error('Failed to save'),
-  });
-
-  const updateEvent = useMutation({
-    mutationFn: ({ id, data }) => calendarEventsAPI.updateEvent(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] }),
-    onError: () => toast.error('Failed to update event'),
-  });
-
-  const deleteEvent = useMutation({
-    mutationFn: (id) => calendarEventsAPI.deleteEvent(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['calendarEvents', profileId] });
-      toast.success('Event deleted');
-    },
-    onError: () => toast.error('Failed to delete event'),
-  });
-
-  const invalidateCompletions = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll', profileId] });
-    queryClient.invalidateQueries({ queryKey: ['taskCompletionsPending', profileId] });
-  }, [queryClient, profileId]);
-
-  const awardTask = useMutation({
-    mutationFn: ({ task, child, stars, note }) =>
-      taskCompletionsAPI.awardStarsDirectly(child.id, stars, note, task.id),
-    onSuccess: () => {
-      invalidateCompletions();
-      toast.success('Stars awarded!');
-    },
-    onError: () => toast.error('Failed to award stars'),
-  });
-
-  const approveTask = useMutation({
-    mutationFn: (completionId) => taskCompletionsAPI.approveCompletion(completionId),
-    onSuccess: () => {
-      invalidateCompletions();
-      toast.success('Task approved');
-    },
-    onError: () => toast.error('Failed to approve task'),
-  });
-
-  const rejectTask = useMutation({
-    mutationFn: (completionId) => taskCompletionsAPI.rejectCompletion(completionId),
-    onSuccess: () => {
-      invalidateCompletions();
-      toast.success('Task rejected');
-    },
-    onError: () => toast.error('Failed to reject task'),
-  });
-
-  const savePreference = useCallback(async (updates) => {
-    if (!profileId) return;
-    try {
-      await calendarPreferencesAPI.upsertPreferences(profileId, updates);
-      queryClient.invalidateQueries({ queryKey: ['calendarPreferences', profileId] });
-    } catch (e) {
-      toast.error('Failed to save preference');
-    }
-  }, [profileId, queryClient]);
-
-  const handleChildFilterToggle = (childId) => {
-    setActiveChildFilters(prev =>
-      prev.includes(childId) ? prev.filter(id => id !== childId) : [...prev, childId]
-    );
-  };
-
   const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
   const handleDaySelect = (day) => {
@@ -728,167 +583,102 @@ export default function CalendarPage() {
 
   return (
     <div className="flex flex-col min-h-full">
-
-      {/* ── Content ── */}
       <div className="flex-1 flex flex-col">
+        <div className="p-2 md:p-0 lg:grid lg:grid-cols-[1fr_320px] lg:gap-4 lg:items-start">
 
-        {/* Calendar tab */}
-        {activeTab === 'calendar' && (
-          <div className="p-2 md:p-0 lg:grid lg:grid-cols-[1fr_320px] lg:gap-4 lg:items-start">
-
-            {/* Calendar card */}
-            <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-              {/* Controls */}
-              <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8"
-                    onClick={() => setCurrentMonth(m => subMonths(m, 1))}>
-                    <ChevronLeft className="w-4 h-4" />
-                  </Button>
-                  <span className="text-base font-semibold px-1 select-none whitespace-nowrap min-w-[110px] text-center">
-                    {format(currentMonth, 'MMMM yyyy')}
-                  </span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8"
-                    onClick={() => setCurrentMonth(m => addMonths(m, 1))}>
-                    <ChevronRight className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Button variant="outline" size="sm" className="h-8 text-xs px-2.5 shrink-0"
-                  onClick={() => { const t = new Date(); setCurrentMonth(t); setSelectedDate(t); }}>
-                  Today
+          {/* Calendar grid card */}
+          <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+            <div className="flex items-center gap-2 px-3 pt-3 pb-2">
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="icon" className="h-8 w-8"
+                  onClick={() => setCurrentMonth(m => subMonths(m, 1))}>
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <span className="text-base font-semibold px-1 select-none whitespace-nowrap min-w-[110px] text-center">
+                  {format(currentMonth, 'MMMM yyyy')}
+                </span>
+                <Button variant="ghost" size="icon" className="h-8 w-8"
+                  onClick={() => setCurrentMonth(m => addMonths(m, 1))}>
+                  <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
-
-              <MonthGrid
-                currentMonth={currentMonth}
-                selectedDate={selectedDate}
-                onSelectDate={handleDaySelect}
-                mealEntries={mealEntries}
-                tasks={tasks}
-                taskCompletions={allCompletions}
-                calendarEvents={calendarEvents}
-                transactions={transactions}
-                childColors={childColors}
-                childProfiles={childProfiles}
-                activeChildFilters={activeChildFilters}
-                showFinancials={showFinancials}
-              />
-            </div>{/* end calendar card */}
-
-            {/* Day detail — desktop sidebar */}
-            {selectedDate && (
-              <div className="hidden lg:block mt-0 rounded-xl border bg-card shadow-sm overflow-hidden">
-                <div className="px-4 py-3 border-b text-center">
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium leading-none mb-1">
-                    {format(selectedDate, 'EEEE')}
-                  </p>
-                  <p className="text-sm font-semibold leading-none">
-                    {format(selectedDate, 'MMMM d, yyyy')}
-                  </p>
-                </div>
-                <DayDetailPanel
-                  selectedDate={selectedDate}
-                  onClose={() => setSelectedDate(null)}
-                  mealEntries={mealEntries}
-                  tasks={tasks}
-                  taskCompletions={allCompletions}
-                  calendarEvents={calendarEvents}
-                  transactions={transactions}
-                  recipes={recipes}
-                  childProfiles={childProfiles}
-                  childColors={childColors}
-                  showFinancials={showFinancials}
-                  trips={trips}
-                  onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
-                  onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
-                  onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
-                  onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-                  onApproveTask={(id) => approveTask.mutateAsync(id)}
-                  onRejectTask={(id) => rejectTask.mutateAsync(id)}
-                  onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
-                  onCreateEvent={(data) => createEvent.mutateAsync(data)}
-                  onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
-                  onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
-                  onOpenTaskDialog={() => navigate('/Dashboard')}
-                  onTripUpdated={invalidateTrips}
-                  hideHeader
-                />
-              </div>
-            )}
-
-            {/* Day detail — mobile bottom sheet (portal) */}
-            <MobileBottomSheet
-              open={dayDrawerOpen}
-              onClose={() => setDayDrawerOpen(false)}
-              selectedDate={selectedDate}
-              onPrevDay={() => { const d = addDays(selectedDate, -1); setSelectedDate(d); setCurrentMonth(d); }}
-              onNextDay={() => { const d = addDays(selectedDate, 1); setSelectedDate(d); setCurrentMonth(d); }}
-            >
-              {selectedDate && (
-                <DayDetailPanel
-                  selectedDate={selectedDate}
-                  onClose={() => setDayDrawerOpen(false)}
-                  mealEntries={mealEntries}
-                  tasks={tasks}
-                  taskCompletions={allCompletions}
-                  calendarEvents={calendarEvents}
-                  transactions={transactions}
-                  recipes={recipes}
-                  childProfiles={childProfiles}
-                  childColors={childColors}
-                  showFinancials={showFinancials}
-                  trips={trips}
-                  onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
-                  onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
-                  onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
-                  onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-                  onApproveTask={(id) => approveTask.mutateAsync(id)}
-                  onRejectTask={(id) => rejectTask.mutateAsync(id)}
-                  onAwardTask={(ctx) => awardTask.mutateAsync(ctx)}
-                  onCreateEvent={(data) => createEvent.mutateAsync(data)}
-                  onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
-                  onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
-                  onOpenTaskDialog={() => navigate('/Dashboard')}
-                  onTripUpdated={invalidateTrips}
-                  hideHeader
-                />
-              )}
-            </MobileBottomSheet>
-          </div>
-        )}
-
-        {/* Meals tab */}
-        {activeTab === 'meals' && (
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 px-4 py-2.5 border-b bg-background shrink-0">
-              <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs px-2" onClick={() => navigate('/Calendar')}>
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Back to Calendar
+              <Button variant="outline" size="sm" className="h-8 text-xs px-2.5 shrink-0"
+                onClick={() => { const t = new Date(); setCurrentMonth(t); setSelectedDate(t); }}>
+                Today
               </Button>
             </div>
-            <div className="p-4">
-              <RecipeLibrary
-                recipes={recipes}
-                onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
-                onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
-                onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
-              />
-            </div>
+
+            <MonthGrid
+              currentMonth={currentMonth}
+              selectedDate={selectedDate}
+              onSelectDate={handleDaySelect}
+              mealEntries={mealEntries}
+              tasks={tasks}
+              taskCompletions={allCompletions}
+              calendarEvents={calendarEvents}
+              transactions={transactions}
+              childColors={childColors}
+              childProfiles={childProfiles}
+              activeChildFilters={activeChildFilters}
+              showFinancials={showFinancials}
+            />
           </div>
-        )}
+
+          {/* Day detail sidebar — desktop: reuse CalendarCard in standalone mode */}
+          <div className="hidden lg:block mt-0">
+            <CalendarCard standalone initialDate={selectedDate} />
+          </div>
+        </div>
       </div>
 
-      <WeekMealPlanner
-        open={weekPlannerOpen}
-        onOpenChange={setWeekPlannerOpen}
-        weekStart={weekPlannerStart}
-        onWeekChange={setWeekPlannerStart}
-        mealEntries={weekMealEntries}
+      {/* Mobile bottom sheet */}
+      <MobileBottomSheet
+        open={dayDrawerOpen}
+        onClose={() => setDayDrawerOpen(false)}
+        selectedDate={selectedDate}
+        onPrevDay={() => { const d = addDays(selectedDate, -1); setSelectedDate(d); setCurrentMonth(d); }}
+        onNextDay={() => { const d = addDays(selectedDate, 1); setSelectedDate(d); setCurrentMonth(d); }}
+      >
+        {selectedDate && (
+          <DayDetailPanel
+            selectedDate={selectedDate}
+            onClose={() => setDayDrawerOpen(false)}
+            mealEntries={mealEntries}
+            tasks={tasks.filter(t => taskAppearsOnDay(t, selectedDate))}
+            taskCompletions={allCompletions}
+            calendarEvents={calendarEvents}
+            transactions={transactions}
+            recipes={recipes}
+            childProfiles={childProfiles}
+            childColors={childColors}
+            showFinancials={showFinancials}
+            trips={trips}
+            onAddMealEntry={() => {}}
+            onUpdateMealEntry={() => {}}
+            onRemoveMealEntry={() => {}}
+            onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+            onApproveTask={() => {}}
+            onRejectTask={() => {}}
+            onAwardTask={() => {}}
+            onCreateEvent={() => {}}
+            onUpdateEvent={() => {}}
+            onDeleteEvent={() => {}}
+            onOpenTaskDialog={() => navigate('/Tasks')}
+            onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
+            hideHeader
+            sectionHeaderBar={false}
+            onMealsBarClick={() => setMealSheetOpen(true)}
+          />
+        )}
+      </MobileBottomSheet>
+
+      <MealPlannerSheet
+        open={mealSheetOpen}
+        onOpenChange={setMealSheetOpen}
         recipes={recipes}
-        onAddEntry={(data) => addMealEntry.mutateAsync(data)}
-        onUpdateEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
-        onRemoveEntry={(id) => removeMealEntry.mutateAsync(id)}
         onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+        onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
+        onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
       />
     </div>
   );
