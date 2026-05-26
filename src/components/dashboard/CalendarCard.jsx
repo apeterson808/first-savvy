@@ -263,6 +263,7 @@ export default function CalendarCard() {
           onAwardTask={awardTask}
           onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
           hideHeader={true}
+          sectionHeaderBar={true}
         />
       </CardContent>
     </Card>

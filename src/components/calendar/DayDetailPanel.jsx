@@ -173,7 +173,19 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onAwardTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr }) {
+function SectionBar({ icon, label, color, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center justify-center gap-2 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 transition-colors mb-2"
+    >
+      {React.cloneElement(icon, { className: `w-3.5 h-3.5 shrink-0`, style: { color } })}
+      <span className="text-xs font-semibold text-slate-700 tracking-wide">{label}</span>
+    </button>
+  );
+}
+
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onAwardTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr, sectionHeaderBar }) {
   // Group tasks by assigned child using the `assignments` array from getAllTasks
   const grouped = tasks.reduce((acc, task) => {
     const assignments = task.assignments || task.task_assignments || [];
@@ -187,21 +199,30 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
 
   return (
     <section>
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-          <CheckSquare className="w-4 h-4 text-blue-500" />
-          Tasks
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 text-xs gap-1"
+      {sectionHeaderBar ? (
+        <SectionBar
+          icon={<CheckSquare />}
+          label="Tasks"
+          color="#3b82f6"
           onClick={onNavigateToTasks}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Add
-        </Button>
-      </div>
+        />
+      ) : (
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <CheckSquare className="w-4 h-4 text-blue-500" />
+            Tasks
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs gap-1"
+            onClick={onNavigateToTasks}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add
+          </Button>
+        </div>
+      )}
       <div className="space-y-2">
         {Object.keys(grouped).length === 0 && (
           <p className="text-sm text-muted-foreground">No tasks</p>
@@ -256,6 +277,7 @@ export default function DayDetailPanel({
   onOpenTaskDialog,
   onTripUpdated,
   hideHeader = false,
+  sectionHeaderBar = false,
 }) {
   const navigate = useNavigate();
   const [mealPickerState, setMealPickerState] = useState(null);
@@ -339,16 +361,25 @@ export default function DayDetailPanel({
 
             {/* Meals */}
             <section>
-              <div className="flex items-center justify-between mb-2">
-                <button
+              {sectionHeaderBar ? (
+                <SectionBar
+                  icon={<ChefHat />}
+                  label="Meals"
+                  color="#f59e0b"
                   onClick={() => navigate('/Calendar?tab=meals')}
-                  className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors group"
-                >
-                  <ChefHat className="w-4 h-4 text-amber-500" />
-                  Meals
-                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-                </button>
-              </div>
+                />
+              ) : (
+                <div className="flex items-center justify-between mb-2">
+                  <button
+                    onClick={() => navigate('/Calendar?tab=meals')}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors group"
+                  >
+                    <ChefHat className="w-4 h-4 text-amber-500" />
+                    Meals
+                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-3 gap-2">
                 {MEAL_TYPES.filter(t => t !== 'snack').map(mealType => {
                   const entry = dayMeals.find(e => e.meal_type === mealType);
@@ -375,21 +406,30 @@ export default function DayDetailPanel({
 
             {/* Calendar Events */}
             <section>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <CalendarDays className="w-4 h-4 text-emerald-500" />
-                  Events
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs gap-1"
+              {sectionHeaderBar ? (
+                <SectionBar
+                  icon={<CalendarDays />}
+                  label="Events"
+                  color="#10b981"
                   onClick={() => { setEditingEvent(null); setEventDialogOpen(true); }}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add
-                </Button>
-              </div>
+                />
+              ) : (
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <CalendarDays className="w-4 h-4 text-emerald-500" />
+                    Events
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={() => { setEditingEvent(null); setEventDialogOpen(true); }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add
+                  </Button>
+                </div>
+              )}
               {dayEvents.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic py-1">No events</p>
               ) : (
@@ -477,6 +517,7 @@ export default function DayDetailPanel({
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
               dateStr={dateStr}
+              sectionHeaderBar={sectionHeaderBar}
             />
 
             {/* Financial */}
