@@ -258,14 +258,6 @@ export default function MealPickerPanel({
           </div>
         )}
 
-        {/* Done button at bottom for easy reach */}
-        {hasSelections && (
-          <div className="px-4 py-3 border-t mt-2">
-            <Button className="w-full" onClick={handleDone}>
-              Done — {allSelectedRecipes.length} item{allSelectedRecipes.length !== 1 ? 's' : ''} selected
-            </Button>
-          </div>
-        )}
       </div>
     </div>
   );
