@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
-import { Search, ChefHat, Plus, Clock, X, Utensils, UtensilsCrossed } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Search, X, Check, ChefHat } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
 
@@ -14,44 +12,30 @@ const MEAL_TYPE_LABELS = {
   snack: 'Snack',
 };
 
-const MEAL_TYPE_BADGE = {
-  entree: 'bg-slate-100 text-slate-700',
-  side: 'bg-teal-100 text-teal-700',
-  versatile: 'bg-muted text-muted-foreground',
-};
+// Tab definitions — each tab shows recipes matching these meal_type values or tags
+const TABS = [
+  { key: 'entree',     label: 'Entree',     filter: r => r.meal_type === 'entree' || r.meal_type === 'versatile' },
+  { key: 'side',       label: 'Sides',      filter: r => r.meal_type === 'side' || r.meal_type === 'versatile' },
+  { key: 'appetizer',  label: 'Appetizers', filter: r => r.tags?.includes('appetizer') },
+];
 
-function RecipeRow({ recipe, selected, onSelect }) {
+function SelectableRow({ name, checked, onToggle }) {
   return (
     <button
-      onClick={() => onSelect(recipe)}
+      onClick={onToggle}
       className={cn(
-        'w-full text-left p-3 rounded-lg border transition-all hover:border-primary hover:bg-primary/5',
-        selected ? 'border-primary bg-primary/5' : 'border-transparent bg-muted/30'
+        'w-full flex items-center justify-between px-4 py-3 border-b last:border-b-0 transition-colors text-left',
+        checked ? 'bg-primary/5' : 'hover:bg-muted/40'
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm truncate">{recipe.name}</p>
-          {recipe.description && (
-            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{recipe.description}</p>
-          )}
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-            {recipe.meal_type && recipe.meal_type !== 'versatile' && (
-              <span className={cn('text-xs px-1.5 py-0.5 rounded-full font-medium capitalize', MEAL_TYPE_BADGE[recipe.meal_type])}>
-                {recipe.meal_type}
-              </span>
-            )}
-            {recipe.prep_time_minutes > 0 && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Clock className="w-3 h-3" />
-                {recipe.prep_time_minutes}m
-              </span>
-            )}
-            {recipe.tags?.slice(0, 2).map(tag => (
-              <span key={tag} className="text-xs text-muted-foreground">· {tag}</span>
-            ))}
-          </div>
-        </div>
+      <span className={cn('text-sm', checked ? 'font-semibold text-foreground' : 'text-foreground')}>
+        {name}
+      </span>
+      <div className={cn(
+        'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors',
+        checked ? 'bg-primary border-primary' : 'border-muted-foreground/30'
+      )}>
+        {checked && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
       </div>
     </button>
   );
@@ -69,312 +53,220 @@ export default function MealPickerPanel({
   onAddRecipe,
   hideHeader = false,
 }) {
-  const [search, setSearch] = useState('');
-  const [sidesSearch, setSidesSearch] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [showCustom, setShowCustom] = useState(false);
-  const [customSideName, setCustomSideName] = useState('');
-  const [showCustomSide, setShowCustomSide] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
+  const [searches, setSearches] = useState({ 0: '', 1: '', 2: '' });
 
-  const currentEntreeId = existingEntry?.recipe_id || null;
-  const currentCustomName = existingEntry?.custom_meal_name || '';
-  const currentSides = existingEntry?.sides || [];
+  // Multi-select state: selected entrees & sides/appetizers
+  const initEntrees = () => {
+    if (!existingEntry) return [];
+    const ids = [];
+    if (existingEntry.recipe_id) ids.push(existingEntry.recipe_id);
+    return ids;
+  };
+  const initSides = () => (existingEntry?.sides || []).map(s => s.recipe_id ? s.recipe_id : `__custom__${s.custom_name}`);
 
-  const filteredEntrees = recipes.filter(r => {
-    if (!search) return r.meal_type !== 'side';
-    return r.name.toLowerCase().includes(search.toLowerCase()) ||
-      r.description?.toLowerCase().includes(search.toLowerCase()) ||
-      r.tags?.some(t => t.includes(search.toLowerCase()));
-  });
+  const [selectedEntrees, setSelectedEntrees] = useState(initEntrees);
+  const [selectedSides, setSelectedSides] = useState(initSides);
 
-  const filteredSides = recipes.filter(r => {
-    const isSideOrVersatile = r.meal_type === 'side' || r.meal_type === 'versatile';
-    if (!sidesSearch) return isSideOrVersatile;
-    return r.name.toLowerCase().includes(sidesSearch.toLowerCase()) ||
-      r.description?.toLowerCase().includes(sidesSearch.toLowerCase()) ||
-      r.tags?.some(t => t.includes(sidesSearch.toLowerCase()));
-  });
+  const [customInput, setCustomInput] = useState('');
+  const [showCustomInput, setShowCustomInput] = useState(false);
+
+  const scrollRef = useRef(null);
 
   const dateLabel = date instanceof Date ? format(date, 'EEE, MMM d') : format(parseISO(date), 'EEE, MMM d');
 
-  const handleSelectEntree = (recipe) => {
-    onSelect({
-      recipe_id: recipe.id,
-      custom_meal_name: '',
-      recipe,
-      sides: currentSides,
-    });
+  const search = searches[activeTab] || '';
+  const tab = TABS[activeTab];
+
+  const filteredRecipes = recipes
+    .filter(tab.filter)
+    .filter(r => !search || r.name.toLowerCase().includes(search.toLowerCase()));
+
+  const isEntreeTab = activeTab === 0;
+
+  const toggleEntree = (id) => {
+    setSelectedEntrees(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
   };
 
-  const handleCustomEntreeSubmit = () => {
-    if (!customName.trim()) return;
-    onCustom({
-      recipe_id: null,
-      custom_meal_name: customName.trim(),
-      sides: currentSides,
-    });
-    setCustomName('');
-    setShowCustom(false);
+  const toggleSide = (id) => {
+    setSelectedSides(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
   };
 
-  const handleAddSide = (recipe) => {
-    if (currentSides.some(s => s.recipe_id === recipe.id)) return;
-    const newSides = [...currentSides, { recipe_id: recipe.id, custom_name: recipe.name }];
-    onSelect({
-      recipe_id: currentEntreeId,
-      custom_meal_name: currentCustomName,
-      sides: newSides,
-    });
+  const handleDone = () => {
+    const entreeRecipes = recipes.filter(r => selectedEntrees.includes(r.id));
+    const sideRecipes = recipes.filter(r => selectedSides.includes(r.id));
+
+    const primaryEntree = entreeRecipes[0] || null;
+    const extraEntrees = entreeRecipes.slice(1);
+
+    const sides = [
+      ...extraEntrees.map(r => ({ recipe_id: r.id, custom_name: r.name })),
+      ...sideRecipes.map(r => ({ recipe_id: r.id, custom_name: r.name })),
+      // carry over existing custom sides that aren't recipe-backed
+      ...(existingEntry?.sides || []).filter(s => !s.recipe_id && !selectedSides.includes(`__custom__${s.custom_name}`)),
+    ];
+
+    if (primaryEntree) {
+      onSelect({
+        recipe_id: primaryEntree.id,
+        custom_meal_name: '',
+        sides,
+      });
+    } else {
+      onSelect({
+        recipe_id: null,
+        custom_meal_name: '',
+        sides,
+      });
+    }
+    onClose();
   };
 
-  const handleAddCustomSide = () => {
-    if (!customSideName.trim()) return;
-    const newSides = [...currentSides, { recipe_id: null, custom_name: customSideName.trim() }];
-    onSelect({
-      recipe_id: currentEntreeId,
-      custom_meal_name: currentCustomName,
-      sides: newSides,
-    });
-    setCustomSideName('');
-    setShowCustomSide(false);
+  const handleClear = () => {
+    if (existingEntry?.id) onRemove?.(existingEntry.id);
+    setSelectedEntrees([]);
+    setSelectedSides([]);
   };
 
-  const handleRemoveSide = (index) => {
-    const newSides = currentSides.filter((_, i) => i !== index);
-    onSelect({
-      recipe_id: currentEntreeId,
-      custom_meal_name: currentCustomName,
-      sides: newSides,
-    });
-  };
+  // Build summary text for header
+  const allSelectedRecipes = [
+    ...recipes.filter(r => selectedEntrees.includes(r.id)),
+    ...recipes.filter(r => selectedSides.includes(r.id)),
+  ];
+  const hasSelections = allSelectedRecipes.length > 0;
+  const summaryText = allSelectedRecipes.map(r => r.name).join(', ');
 
-  const hasEntree = currentEntreeId || currentCustomName;
+  const handleTabChange = (i) => {
+    setActiveTab(i);
+  };
 
   return (
     <div className="flex flex-col h-full">
+      {/* Header */}
       {!hideHeader && (
-        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b shrink-0">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-              {MEAL_TYPE_LABELS[mealType]} · {dateLabel}
-            </p>
-            <h3 className="font-semibold text-base">Plan this meal</h3>
+        <div className="px-4 pt-4 pb-3 border-b shrink-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                {MEAL_TYPE_LABELS[mealType]} · {dateLabel}
+              </p>
+              {hasSelections ? (
+                <div className="flex items-start gap-2">
+                  <p className="text-sm font-semibold text-foreground leading-snug flex-1 min-w-0">
+                    {summaryText}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-base font-semibold text-foreground">Plan this meal</p>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {hasSelections && (
+                <Button size="sm" className="h-7 px-3 text-xs" onClick={handleDone}>
+                  Done
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
-            <X className="w-4 h-4" />
-          </Button>
+          {(hasSelections || existingEntry?.recipe_id || existingEntry?.custom_meal_name) && (
+            <button
+              className="text-xs text-destructive/70 hover:text-destructive mt-1 transition-colors"
+              onClick={handleClear}
+            >
+              Clear meal
+            </button>
+          )}
         </div>
       )}
 
-      <ScrollArea className="flex-1">
-        <div className="px-4 pt-4 pb-6 space-y-5">
-
-          {/* ── Entree section ── */}
-          <section>
-            <div className="flex items-center gap-2 mb-2">
-              <Utensils className="w-4 h-4 text-amber-500 shrink-0" />
-              <h4 className="text-sm font-semibold">Main / Entree</h4>
-              {hasEntree && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs text-destructive hover:text-destructive ml-auto px-2"
-                  onClick={() => onRemove && onRemove(existingEntry?.id)}
-                >
-                  Clear meal
-                </Button>
-              )}
-            </div>
-
-            {hasEntree && (
-              <div className="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2">
-                <ChefHat className="w-4 h-4 text-amber-600 shrink-0" />
-                <p className="text-sm font-medium text-amber-900 truncate flex-1">
-                  {existingEntry?.meal_recipes?.name || currentCustomName}
-                </p>
-                <span className="text-xs text-amber-600">Planned</span>
-              </div>
+      {/* Swipeable tab bar */}
+      <div className="flex border-b shrink-0 overflow-x-auto scrollbar-none">
+        {TABS.map((tab, i) => (
+          <button
+            key={tab.key}
+            onClick={() => handleTabChange(i)}
+            className={cn(
+              'flex-1 min-w-[80px] px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap',
+              activeTab === i
+                ? 'border-b-2 border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground'
             )}
+          >
+            {tab.label}
+            {/* Show count badge if items selected in this tab */}
+            {(() => {
+              const count = i === 0
+                ? selectedEntrees.length
+                : selectedSides.filter(id => {
+                    const r = recipes.find(r => r.id === id);
+                    return r && TABS[i].filter(r);
+                  }).length;
+              return count > 0 ? (
+                <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                  {count}
+                </span>
+              ) : null;
+            })()}
+          </button>
+        ))}
+      </div>
 
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search entrees..."
-                className="pl-9 h-9"
-                autoFocus={!hasEntree}
-              />
-            </div>
-
-            {filteredEntrees.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">
-                {search ? 'No matches' : 'No recipes yet'}
-              </p>
-            ) : (
-              <div className="space-y-1.5">
-                {filteredEntrees.map(recipe => (
-                  <RecipeRow
-                    key={recipe.id}
-                    recipe={recipe}
-                    selected={currentEntreeId === recipe.id}
-                    onSelect={handleSelectEntree}
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="mt-2 space-y-1.5">
-              {showCustom ? (
-                <div className="flex gap-2">
-                  <Input
-                    value={customName}
-                    onChange={e => setCustomName(e.target.value)}
-                    placeholder="Type a meal name..."
-                    className="flex-1 h-9 text-sm"
-                    autoFocus
-                    onKeyDown={e => e.key === 'Enter' && handleCustomEntreeSubmit()}
-                  />
-                  <Button size="sm" onClick={handleCustomEntreeSubmit} disabled={!customName.trim()}>
-                    Set
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setShowCustom(false); setCustomName(''); }}>
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 border-dashed text-sm h-9"
-                    onClick={() => setShowCustom(true)}
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1.5" />
-                    Custom name
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 border-dashed text-sm h-9"
-                    onClick={onAddRecipe}
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1.5" />
-                    New recipe
-                  </Button>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* ── Sides section ── */}
-          <section>
-            <div className="flex items-center gap-2 mb-2">
-              <UtensilsCrossed className="w-4 h-4 text-teal-500 shrink-0" />
-              <h4 className="text-sm font-semibold">Sides</h4>
-              <span className="text-xs text-muted-foreground ml-1">
-                {currentSides.length > 0 ? `${currentSides.length} added` : 'optional'}
-              </span>
-            </div>
-
-            {currentSides.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {currentSides.map((side, i) => (
-                  <Badge
-                    key={i}
-                    variant="secondary"
-                    className="cursor-pointer hover:bg-destructive hover:text-destructive-foreground text-xs gap-1"
-                    onClick={() => handleRemoveSide(i)}
-                  >
-                    {side.custom_name}
-                    <X className="w-3 h-3" />
-                  </Badge>
-                ))}
-              </div>
-            )}
-
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={sidesSearch}
-                onChange={e => setSidesSearch(e.target.value)}
-                placeholder="Search sides..."
-                className="pl-9 h-9"
-              />
-            </div>
-
-            {filteredSides.length > 0 && (
-              <div className="space-y-1.5">
-                {filteredSides.map(recipe => {
-                  const isAdded = currentSides.some(s => s.recipe_id === recipe.id);
-                  return (
-                    <button
-                      key={recipe.id}
-                      onClick={() => !isAdded && handleAddSide(recipe)}
-                      disabled={isAdded}
-                      className={cn(
-                        'w-full text-left p-2.5 rounded-lg border transition-all text-sm',
-                        isAdded
-                          ? 'border-teal-200 bg-teal-50 opacity-60 cursor-default'
-                          : 'border-transparent bg-muted/30 hover:border-teal-300 hover:bg-teal-50/50'
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{recipe.name}</p>
-                          {recipe.prep_time_minutes > 0 && (
-                            <span className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                              <Clock className="w-3 h-3" />
-                              {recipe.prep_time_minutes}m
-                            </span>
-                          )}
-                        </div>
-                        {isAdded ? (
-                          <span className="text-xs text-teal-600 font-medium shrink-0">Added</span>
-                        ) : (
-                          <Plus className="w-4 h-4 text-muted-foreground shrink-0" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="mt-2">
-              {showCustomSide ? (
-                <div className="flex gap-2">
-                  <Input
-                    value={customSideName}
-                    onChange={e => setCustomSideName(e.target.value)}
-                    placeholder="e.g. Rice, Salad, Corn..."
-                    className="flex-1 h-9 text-sm"
-                    autoFocus
-                    onKeyDown={e => e.key === 'Enter' && handleAddCustomSide()}
-                  />
-                  <Button size="sm" onClick={handleAddCustomSide} disabled={!customSideName.trim()}>
-                    Add
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setShowCustomSide(false); setCustomSideName(''); }}>
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full border-dashed text-sm h-9"
-                  onClick={() => setShowCustomSide(true)}
-                >
-                  <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Add a side
-                </Button>
-              )}
-            </div>
-          </section>
-
+      {/* Search */}
+      <div className="px-4 py-2.5 border-b shrink-0">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={e => setSearches(prev => ({ ...prev, [activeTab]: e.target.value }))}
+            placeholder={`Search ${tab.label.toLowerCase()}...`}
+            className="pl-9 h-9"
+          />
         </div>
-      </ScrollArea>
+      </div>
+
+      {/* Recipe list */}
+      <div className="flex-1 overflow-y-auto" ref={scrollRef}>
+        {filteredRecipes.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+            <ChefHat className="w-8 h-8 mb-2 text-muted-foreground/30" />
+            <p className="text-sm text-muted-foreground">
+              {search ? 'No matches' : `No ${tab.label.toLowerCase()} yet`}
+            </p>
+          </div>
+        ) : (
+          <div>
+            {filteredRecipes.map(recipe => {
+              const checked = isEntreeTab
+                ? selectedEntrees.includes(recipe.id)
+                : selectedSides.includes(recipe.id);
+              return (
+                <SelectableRow
+                  key={recipe.id}
+                  name={recipe.name}
+                  checked={checked}
+                  onToggle={() => isEntreeTab ? toggleEntree(recipe.id) : toggleSide(recipe.id)}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* Done button at bottom for easy reach */}
+        {hasSelections && (
+          <div className="px-4 py-3 border-t mt-2">
+            <Button className="w-full" onClick={handleDone}>
+              Done — {allSelectedRecipes.length} item{allSelectedRecipes.length !== 1 ? 's' : ''} selected
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
