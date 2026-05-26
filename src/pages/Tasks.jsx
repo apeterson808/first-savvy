@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useProfile } from '@/contexts/ProfileContext';
 import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
@@ -39,10 +40,11 @@ const SCHEDULE_LABELS = {
 
 export default function Tasks() {
   const { activeProfile } = useProfile();
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
   const [children, setChildren] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterChildId, setFilterChildId] = useState(null);
+  const [filterChildId, setFilterChildId] = useState(searchParams.get('childId') || null);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [deletingTask, setDeletingTask] = useState(null);
