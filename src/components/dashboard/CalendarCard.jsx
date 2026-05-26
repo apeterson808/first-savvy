@@ -101,9 +101,14 @@ export default function CalendarCard() {
     staleTime: 30000,
   });
 
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
+  const weekEnd = endOfWeek(selectedDate, { weekStartsOn: 0 });
+  const weekStartStr = format(weekStart, 'yyyy-MM-dd');
+  const weekEndStr = format(weekEnd, 'yyyy-MM-dd');
+
   const { data: mealEntries = [] } = useQuery({
-    queryKey: ['mealPlanEntries', profileId, dateStr, dateStr],
-    queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, dateStr, dateStr),
+    queryKey: ['mealPlanEntries', profileId, weekStartStr, weekEndStr],
+    queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, weekStartStr, weekEndStr),
     enabled: !!profileId,
     staleTime: 30000,
   });
@@ -146,6 +151,21 @@ export default function CalendarCard() {
   const removeMealEntry = useMutation({
     mutationFn: (id) => mealPlanEntriesAPI.deleteEntry(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealPlanEntries', profileId] }),
+  });
+
+  const createRecipe = useMutation({
+    mutationFn: (data) => mealRecipesAPI.createRecipe({ ...data, profile_id: profileId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] }),
+  });
+
+  const updateRecipe = useMutation({
+    mutationFn: ({ id, data }) => mealRecipesAPI.updateRecipe(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] }),
+  });
+
+  const deleteRecipe = useMutation({
+    mutationFn: (id) => mealRecipesAPI.deleteRecipe(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] }),
   });
 
   const createEvent = useMutation({
@@ -273,11 +293,15 @@ export default function CalendarCard() {
           open={mealSheetOpen}
           onOpenChange={setMealSheetOpen}
           selectedDate={selectedDate}
+          weekStart={weekStart}
           mealEntries={mealEntries}
           recipes={recipes}
           onAddEntry={(data) => addMealEntry.mutateAsync(data)}
           onUpdateEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
           onRemoveEntry={(id) => removeMealEntry.mutateAsync(id)}
+          onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+          onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
+          onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
         />
       </CardContent>
     </Card>
