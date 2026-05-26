@@ -25,7 +25,7 @@ const SUGGESTED_TAGS = [
   'quick', 'vegetarian', 'kids love it', 'healthy', 'easy', 'slow cooker', 'freezer meal',
 ];
 
-export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
+export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDelete }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [mealType, setMealType] = useState('versatile');
@@ -254,11 +254,23 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave }) {
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!name.trim() || saving}>
-            {saving ? 'Saving...' : recipe ? 'Save Changes' : 'Add Recipe'}
-          </Button>
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          <div className="flex gap-2 w-full justify-end">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={!name.trim() || saving}>
+              {saving ? 'Saving...' : recipe ? 'Save Changes' : 'Add Recipe'}
+            </Button>
+          </div>
+          {recipe && onDelete && (
+            <Button
+              variant="ghost"
+              className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={() => { onDelete(recipe.id); onOpenChange(false); }}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Recipe
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

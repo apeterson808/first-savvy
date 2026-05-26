@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChefHat, Plus, Search, Clock, Edit2, Trash2, UtensilsCrossed } from 'lucide-react';
+import { ChefHat, Plus, Search, UtensilsCrossed } from 'lucide-react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,12 +7,6 @@ import { cn } from '@/lib/utils';
 import RecipeDialog from './RecipeDialog';
 
 const MEAL_TYPE_FILTERS = ['all', 'entree', 'side', 'versatile'];
-
-const MEAL_TYPE_BADGE = {
-  entree: 'bg-slate-100 text-slate-700',
-  side: 'bg-teal-100 text-teal-700',
-  versatile: 'bg-muted text-muted-foreground',
-};
 
 export default function MealPlannerSheet({
   open,
@@ -122,50 +116,13 @@ export default function MealPlannerSheet({
               </div>
             ) : (
               filtered.map(recipe => (
-                <div
+                <button
                   key={recipe.id}
-                  className="group flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
+                  onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
                 >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
-                      {recipe.meal_type && (
-                        <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 capitalize', MEAL_TYPE_BADGE[recipe.meal_type])}>
-                          {recipe.meal_type}
-                        </span>
-                      )}
-                      {recipe.prep_time_minutes > 0 && (
-                        <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground shrink-0">
-                          <Clock className="w-2.5 h-2.5" />
-                          {recipe.prep_time_minutes}m
-                        </span>
-                      )}
-                    </div>
-                    {recipe.tags?.length > 0 && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
-                        {recipe.tags.slice(0, 4).join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
-                    >
-                      <Edit2 className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 text-destructive hover:text-destructive"
-                      onClick={() => onDeleteRecipe(recipe.id)}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-                  </div>
-                </div>
+                  <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
+                </button>
               ))
             )}
           </div>
@@ -177,6 +134,7 @@ export default function MealPlannerSheet({
         onOpenChange={(v) => { setRecipeDialogOpen(v); if (!v) setEditingRecipe(null); }}
         recipe={editingRecipe}
         onSave={handleSave}
+        onDelete={onDeleteRecipe}
       />
     </>
   );
