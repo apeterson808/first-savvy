@@ -54,10 +54,7 @@ export default function MealPlannerSheet({
           {/* Header */}
           <div className="flex items-center gap-2 px-4 pt-5 pb-4 border-b shrink-0">
             <ChefHat className="w-5 h-5 text-amber-500 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <h2 className="text-base font-semibold leading-tight">Meal Manager</h2>
-              <p className="text-xs text-muted-foreground">{recipes.length} saved {recipes.length === 1 ? 'recipe' : 'recipes'}</p>
-            </div>
+            <h2 className="text-base font-semibold leading-tight">Meal Manager</h2>
           </div>
 
           {/* Search + filter */}
