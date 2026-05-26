@@ -37,6 +37,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [starsEnabled, setStarsEnabled] = useState(true);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
   const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   const isEditing = !!event;
   const editingTrip = isEditing && !!event?.trip_id;
@@ -44,7 +45,11 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   useEffect(() => {
     if (open) {
       setMounted(true);
+      // one-frame delay so CSS transition fires from translateX(100%) → translateX(0)
+      const raf = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(raf);
     } else {
+      setVisible(false);
       const t = setTimeout(() => setMounted(false), 300);
       return () => clearTimeout(t);
     }
@@ -154,9 +159,9 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           inset: 0,
           zIndex: 9998,
           background: 'rgba(0,0,0,0.5)',
-          opacity: open ? 1 : 0,
+          opacity: visible ? 1 : 0,
           transition: 'opacity 0.25s ease',
-          pointerEvents: open ? 'auto' : 'none',
+          pointerEvents: visible ? 'auto' : 'none',
         }}
       />
       {/* Drawer */}
@@ -173,7 +178,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           boxShadow: '-4px 0 24px rgba(0,0,0,0.12)',
           display: 'flex',
           flexDirection: 'column',
-          transform: open ? 'translateX(0)' : 'translateX(100%)',
+          transform: visible ? 'translateX(0)' : 'translateX(100%)',
           transition: 'transform 0.3s cubic-bezier(0.32,0.72,0,1)',
         }}
       >
