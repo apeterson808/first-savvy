@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { format } from 'date-fns';
-import { Plane, Star, X } from 'lucide-react';
+import { Plane, Star } from 'lucide-react';
 
 const EVENT_COLORS = [
   { value: '#3b82f6', label: 'Blue' },
@@ -22,6 +22,7 @@ const EVENT_COLORS = [
 
 export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], onSave }) {
   const [isTrip, setIsTrip] = useState(false);
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -31,29 +32,15 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [assignedChild, setAssignedChild] = useState('none');
   const [color, setColor] = useState('#3b82f6');
   const [saving, setSaving] = useState(false);
+
   const [tripStartDate, setTripStartDate] = useState('');
   const [tripEndDate, setTripEndDate] = useState('');
   const [destination, setDestination] = useState('');
   const [starsEnabled, setStarsEnabled] = useState(true);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
 
   const isEditing = !!event;
   const editingTrip = isEditing && !!event?.trip_id;
-
-  useEffect(() => {
-    if (open) {
-      setMounted(true);
-      // one-frame delay so CSS transition fires from translateX(100%) → translateX(0)
-      const raf = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(raf);
-    } else {
-      setVisible(false);
-      const t = setTimeout(() => setMounted(false), 300);
-      return () => clearTimeout(t);
-    }
-  }, [open]);
 
   useEffect(() => {
     if (event) {
@@ -145,61 +132,18 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const isSaveDisabled = saving || !title.trim() ||
     (isTrip ? (!tripStartDate || !tripEndDate) : !eventDate);
 
-  if (!mounted) return null;
-
-  const root = document.getElementById('root') || document.body;
-
-  return createPortal(
-    <>
-      {/* Backdrop */}
-      <div
-        onClick={() => onOpenChange(false)}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 9998,
-          background: 'rgba(0,0,0,0.5)',
-          opacity: visible ? 1 : 0,
-          transition: 'opacity 0.25s ease',
-          pointerEvents: visible ? 'auto' : 'none',
-        }}
-      />
-      {/* Drawer */}
-      <div
-        className="bg-white dark:bg-slate-950 border-l border-slate-200 dark:border-slate-800"
-        style={{
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 9999,
-          width: '100%',
-          maxWidth: '28rem',
-          boxShadow: '-4px 0 24px rgba(0,0,0,0.12)',
-          display: 'flex',
-          flexDirection: 'column',
-          transform: visible ? 'translateX(0)' : 'translateX(100%)',
-          transition: 'transform 0.3s cubic-bezier(0.32,0.72,0,1)',
-        }}
-      >
-        {/* Header */}
-        <div className="border-b border-slate-200 dark:border-slate-800" style={{ padding: '1.25rem 1.25rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-          <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: 0 }}>
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="sm:max-w-md flex flex-col p-0 overflow-hidden">
+        <SheetHeader className="px-5 pt-5 pb-4 border-b shrink-0">
+          <SheetTitle>
             {isEditing
               ? (editingTrip ? 'Edit Trip' : 'Edit Event')
               : (isTrip ? 'Create Trip' : 'Add Event')}
-          </h2>
-          <button
-            onClick={() => onOpenChange(false)}
-            className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
+          </SheetTitle>
+        </SheetHeader>
 
-        {/* Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.25rem' }}>
+        <div className="flex-1 overflow-y-auto px-5 py-4">
           <div className="space-y-4">
 
             {!isEditing && childProfiles.length > 0 && (
@@ -385,8 +329,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="border-t border-slate-200 dark:border-slate-800" style={{ padding: '1rem 1.25rem', display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+        <SheetFooter className="px-5 py-4 border-t shrink-0 flex gap-2">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             className={`flex-1 ${isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}`}
@@ -399,9 +342,8 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
                 ? (isEditing ? 'Save Trip' : 'Create Trip')
                 : (isEditing ? 'Save Changes' : 'Add Event')}
           </Button>
-        </div>
-      </div>
-    </>,
-    root
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
