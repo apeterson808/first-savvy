@@ -3,7 +3,7 @@ import { supabase } from '@/api/supabaseClient';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Star, Gift, CheckCircle, XCircle, Clock, Check, X, Plane } from 'lucide-react';
+import { Star, Gift, CheckCircle, XCircle, Clock, Check, X, Plane, ShoppingBag } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
@@ -54,6 +54,11 @@ const TYPE_CONFIG = {
     badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
     rowClass: '',
   },
+  spend_stars: {
+    icon: <ShoppingBag className="h-3.5 w-3.5 text-rose-500 shrink-0" />,
+    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+    rowClass: '',
+  },
   trip_stars_banked: {
     icon: <Plane className="h-3.5 w-3.5 text-sky-500 shrink-0" />,
     badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
@@ -67,6 +72,7 @@ function rowLabel(row) {
   if (row.type === 'task_rejected') return row.reviewerName ? `Rejected by ${row.reviewerName}` : 'Task Rejected';
   if (row.type === 'stars_awarded') return 'Stars Awarded';
   if (row.type === 'reward_redeemed') return 'Reward Claimed';
+  if (row.type === 'spend_stars') return 'Spent at Store';
   if (row.type === 'trip_stars_banked') return row.isAutoBank ? 'Auto-banked' : 'Trip Stars Banked';
   return '';
 }
@@ -148,7 +154,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
           .limit(100),
         supabase
           .from('reward_redemptions')
-          .select('id, status, requested_at, rewards(title, star_cost)')
+          .select('id, status, requested_at, notes, metadata, rewards(title, star_cost)')
           .eq('child_profile_id', childId)
           .order('requested_at', { ascending: false })
           .limit(50),
@@ -209,13 +215,20 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
         };
       });
 
-      const redemptionRows = (redemptionsResult.data || []).map(r => ({
-        id: `rr-${r.id}`,
-        type: 'reward_redeemed',
-        title: r.rewards?.title || 'Reward',
-        starsDelta: -(r.rewards?.star_cost || 0),
-        time: r.requested_at,
-      }));
+      const redemptionRows = (redemptionsResult.data || []).map(r => {
+        const isInstantSpend = r.metadata?.instant_spend === true;
+        return {
+          id: `rr-${r.id}`,
+          type: isInstantSpend ? 'spend_stars' : 'reward_redeemed',
+          title: isInstantSpend
+            ? (r.metadata?.item_name || r.notes || 'Store purchase')
+            : (r.rewards?.title || 'Reward'),
+          starsDelta: isInstantSpend
+            ? -(r.metadata?.stars_spent || 0)
+            : -(r.rewards?.star_cost || 0),
+          time: r.requested_at,
+        };
+      });
 
       // Group banked trip star awards by trip + minute-bucketed banked_at time
       const bankingGroups = {};

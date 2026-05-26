@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Activity, Tag, DollarSign, Check, X, Star, Gift,
-  PlusCircle, Pencil, Trash2, FileText, ChevronDown, Plane
+  PlusCircle, Pencil, Trash2, FileText, ChevronDown, Plane, ShoppingBag
 } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getHouseholdActivityFeed } from '@/api/auditLog';
@@ -106,6 +106,12 @@ const ACTION_CONFIG = {
     color: 'text-yellow-600',
     bg: 'bg-yellow-50',
     label: 'Awarded stars',
+  },
+  spend_stars: {
+    icon: <ShoppingBag className="h-3.5 w-3.5" />,
+    color: 'text-rose-600',
+    bg: 'bg-rose-50',
+    label: 'Spent stars',
   },
   trip_stars_banked: {
     icon: <Plane className="h-3.5 w-3.5" />,

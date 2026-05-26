@@ -226,6 +226,44 @@ export const rewardsAPI = {
     return data;
   },
 
+  async spendStarsInstantly(childProfileId, stars, itemName, note = null) {
+    const { data: child, error: childError } = await supabase
+      .from('child_profiles')
+      .select('stars_balance')
+      .eq('id', childProfileId)
+      .single();
+
+    if (childError) throw childError;
+
+    const currentBalance = child.stars_balance || 0;
+    if (currentBalance < stars) throw new Error('Not enough stars');
+
+    const newBalance = currentBalance - stars;
+
+    const { error: balanceError } = await supabase
+      .from('child_profiles')
+      .update({ stars_balance: newBalance })
+      .eq('id', childProfileId);
+
+    if (balanceError) throw balanceError;
+
+    const { error: redemptionError } = await supabase
+      .from('reward_redemptions')
+      .insert({
+        child_profile_id: childProfileId,
+        reward_id: null,
+        status: 'fulfilled',
+        requested_at: new Date().toISOString(),
+        fulfilled_at: new Date().toISOString(),
+        notes: itemName,
+        metadata: { instant_spend: true, item_name: itemName, stars_spent: stars, parent_note: note },
+      });
+
+    if (redemptionError) throw redemptionError;
+
+    return { stars_spent: stars, new_balance: newBalance, item_name: itemName };
+  },
+
   async getPendingRedemptions(profileId) {
     const { data, error } = await supabase
       .from('reward_redemptions')
