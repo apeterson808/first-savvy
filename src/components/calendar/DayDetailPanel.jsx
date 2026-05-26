@@ -51,34 +51,33 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
 
   return (
     <div className="rounded-lg border overflow-hidden">
-      <div className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
-        <button
-          className="flex items-center gap-3 flex-1 min-w-0 text-left"
-          onClick={() => navigate(`/Contacts/family/${childId}`)}
+      <button
+        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors text-left"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+          style={{ backgroundColor: childColor }}
+          onClick={e => { e.stopPropagation(); navigate(`/Contacts/family/${childId}`); }}
         >
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-            style={{ backgroundColor: childColor }}
-          >
-            {child?.avatar_url ? (
-              <img src={child.avatar_url} alt={name} className="w-8 h-8 rounded-full object-cover" />
-            ) : initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium hover:underline">{name}</p>
-            <p className={cn('text-xs', pendingCount > 0 && !isPastDay && !isFutureDay ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
-              {subtitle}
-            </p>
-          </div>
-        </button>
-        <button
-          className="flex items-center gap-1.5 shrink-0 p-1"
-          onClick={() => setOpen(o => !o)}
-        >
+          {child?.avatar_url ? (
+            <img src={child.avatar_url} alt={name} className="w-8 h-8 rounded-full object-cover" />
+          ) : initials}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p
+            className="text-sm font-medium hover:underline w-fit"
+            onClick={e => { e.stopPropagation(); navigate(`/Contacts/family/${childId}`); }}
+          >{name}</p>
+          <p className={cn('text-xs', pendingCount > 0 && !isPastDay && !isFutureDay ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
+            {subtitle}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-xs font-semibold tabular-nums w-4 text-center text-muted-foreground">{tasks.length}</span>
           <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
-        </button>
-      </div>
+        </div>
+      </button>
 
       {open && (
         <div className="border-t divide-y">
