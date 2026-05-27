@@ -82,14 +82,11 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
           <button
             onClick={onCashIn}
             disabled={!onCashIn}
-            className="group flex items-center gap-2 bg-amber-500 rounded-xl px-3 py-2 shadow-lg ring-2 ring-amber-600 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
+            className="group relative flex items-center gap-2 bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
             title="Cash in stars"
           >
-            <Star className="w-4 h-4 fill-amber-100 text-amber-100 flex-shrink-0" />
-            <div>
-              <p className="text-amber-100 text-[10px] font-bold uppercase tracking-wide leading-none mb-0.5">Stars</p>
-              <p className="text-white font-black text-lg leading-none">{starsBalance}</p>
-            </div>
+            <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+            <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starsBalance}</p>
             {onCashIn && (
               <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
                 <Gift className="w-3.5 h-3.5 text-white" />
