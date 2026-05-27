@@ -114,6 +114,7 @@ export function SpendStarsDialog({ open, onOpenChange, onSpend, childName = '', 
                     const val = parseInt(e.target.value, 10);
                     if (!isNaN(val)) setStars(Math.min(starBalance, Math.max(1, val)));
                   }}
+                  onFocus={(e) => e.target.select()}
                   className="w-16 text-center text-xl font-bold text-slate-800 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
               </div>

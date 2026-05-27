@@ -76,6 +76,7 @@ function AwardStarsInline({ child, tripId, awardedBy, onAwarded }) {
               const v = parseInt(e.target.value, 10);
               if (!isNaN(v)) setStars(Math.min(50, Math.max(1, v)));
             }}
+            onFocus={(e) => e.target.select()}
             className="w-14 text-center font-bold h-7 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
         </div>

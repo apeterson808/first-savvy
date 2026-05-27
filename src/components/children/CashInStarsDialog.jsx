@@ -170,6 +170,7 @@ export function CashInStarsDialog({
                   max={totalAvailable}
                   value={clampedStars}
                   onChange={(e) => setStarsValue(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   className="w-16 text-center text-xl font-bold text-slate-800 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
               </div>
