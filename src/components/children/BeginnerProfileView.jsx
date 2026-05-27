@@ -240,7 +240,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
               <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
             </div>
             <button
-              className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2 shrink-0 cursor-pointer hover:bg-amber-400 active:scale-95 transition-all group"
+              className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-3 gap-2 shrink-0 cursor-pointer hover:bg-amber-400 active:scale-95 transition-all group"
               onClick={() => setCashInOpen(true)}
               title="Cash in stars"
             >
