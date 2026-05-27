@@ -53,6 +53,43 @@ export const tripsAPI = {
     return data;
   },
 
+  // Returns completed trips that have unclaimed (banked_at IS NULL) awards for this child
+  async getUnclaimedTripStarsForChild(childProfileId) {
+    const { data, error } = await supabase
+      .from('trip_star_awards')
+      .select(`
+        id,
+        trip_id,
+        stars,
+        banked_at,
+        trips!inner (
+          id,
+          name,
+          destination,
+          color,
+          status
+        )
+      `)
+      .eq('child_profile_id', childProfileId)
+      .is('banked_at', null)
+      .eq('trips.status', 'completed');
+
+    if (error) throw error;
+
+    // Group by trip and sum unclaimed stars
+    const tripMap = {};
+    for (const award of data || []) {
+      const trip = award.trips;
+      if (!tripMap[trip.id]) {
+        tripMap[trip.id] = { trip, awardIds: [], totalStars: 0 };
+      }
+      tripMap[trip.id].awardIds.push(award.id);
+      tripMap[trip.id].totalStars += award.stars;
+    }
+
+    return Object.values(tripMap);
+  },
+
   async getActiveTripsForChild(childProfileId) {
     const { data, error } = await supabase
       .from('trip_participants')
@@ -186,9 +223,7 @@ export const tripsAPI = {
     return trip;
   },
 
-  async completeTrip(tripId, opts = {}) {
-    const { profileId = null, actorUserId = null, actorName = null } = opts;
-
+  async completeTrip(tripId) {
     const { data, error } = await supabase
       .from('trips')
       .update({ status: 'completed', updated_at: new Date().toISOString() })
@@ -197,16 +232,6 @@ export const tripsAPI = {
       .single();
 
     if (error) throw error;
-
-    // Auto-bank any remaining unbanked stars for all participants
-    if (profileId && actorUserId) {
-      try {
-        await this.bankAllStarsForTrip(tripId, profileId, actorUserId, actorName);
-      } catch {
-        // Non-critical — trip is already marked complete
-      }
-    }
-
     return data;
   },
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays, Coins } from 'lucide-react';
+import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
+import { TripStarsCelebration } from './TripStarsCelebration';
 import { Card, CardContent } from '@/components/ui/card';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tasksAPI } from '@/api/tasks';
@@ -60,8 +61,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [activeTab, setActiveTab] = useState('tasks');
   const [activeTrip, setActiveTrip] = useState(null);
   const [tripStars, setTripStars] = useState(0);
-  const [unbankedTripStars, setUnbankedTripStars] = useState(0);
-  const [bankingTripStars, setBankingTripStars] = useState(false);
+  const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
   const { viewingChildProfile } = useProfile();
 
   useEffect(() => {
@@ -119,24 +119,22 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       const pendingStarsTotal = pendingCompletions.reduce((sum, c) => sum + (c.stars_earned || 0), 0);
       setStarsPending(pendingStarsTotal);
 
-      // Load active trips — use child-scoped query so it works for both
-      // the child's own session and a parent viewing the child's profile
+      // Load active trip and unclaimed completed-trip stars
       try {
-        const activeTrips = await tripsAPI.getActiveTripsForChild(childProfile.id);
+        const [activeTrips, unclaimedTrips] = await Promise.all([
+          tripsAPI.getActiveTripsForChild(childProfile.id),
+          tripsAPI.getUnclaimedTripStarsForChild(childProfile.id),
+        ]);
         const childTrip = activeTrips.find(t => t.stars_enabled);
         if (childTrip) {
           setActiveTrip(childTrip);
-          const [totals, unbankedTotals] = await Promise.all([
-            tripsAPI.getTripStarTotals(childTrip.id),
-            tripsAPI.getUnbankedStarTotals(childTrip.id),
-          ]);
+          const totals = await tripsAPI.getTripStarTotals(childTrip.id);
           setTripStars(totals[childProfile.id] || 0);
-          setUnbankedTripStars(unbankedTotals[childProfile.id] || 0);
         } else {
           setActiveTrip(null);
           setTripStars(0);
-          setUnbankedTripStars(0);
         }
+        setUnclaimedTripStars(unclaimedTrips);
       } catch {
         // Non-critical
       }
@@ -159,22 +157,6 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
     } catch (error) {
       console.error('Error completing task:', error);
       toast.error('Failed to submit task');
-    }
-  };
-
-  const handleBankTripStars = async () => {
-    if (!activeTrip || unbankedTripStars <= 0) return;
-    setBankingTripStars(true);
-    try {
-      const { banked, newBalance } = await tripsAPI.bankStarsForChild(activeTrip.id, childProfile.id);
-      toast.success(`${banked} star${banked !== 1 ? 's' : ''} added to your balance!`, {
-        description: `You now have ${newBalance} stars to spend`,
-      });
-      await loadData();
-    } catch {
-      toast.error('Failed to bank stars');
-    } finally {
-      setBankingTripStars(false);
     }
   };
 
@@ -218,6 +200,14 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   }
 
   return (
+    <>
+    {!isParentView && unclaimedTripStars.length > 0 && (
+      <TripStarsCelebration
+        unclaimedTrips={unclaimedTripStars}
+        childProfileId={childProfile.id}
+        onClaimed={loadData}
+      />
+    )}
     <div className="min-h-screen bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 p-3 sm:p-4 md:p-8 relative">
 
       <AnimatePresence>
@@ -288,21 +278,9 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                   {format(parseISO(activeTrip.start_date), 'MMM d')} – {format(parseISO(activeTrip.end_date), 'MMM d')}
                 </p>
               </div>
-              <div className="flex flex-col items-end gap-2 shrink-0">
-                <div className="flex items-center gap-1.5 bg-white rounded-xl px-3 py-2 shadow-sm border">
-                  <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-                  <span className="text-2xl font-black text-amber-600">{tripStars}</span>
-                </div>
-                {unbankedTripStars > 0 && !isParentView && (
-                  <button
-                    onClick={handleBankTripStars}
-                    disabled={bankingTripStars}
-                    className="flex items-center gap-1 bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
-                  >
-                    <Coins className="w-3.5 h-3.5" />
-                    {bankingTripStars ? 'Banking...' : `Bank ${unbankedTripStars} Stars`}
-                  </button>
-                )}
+              <div className="flex items-center gap-1.5 bg-white rounded-xl px-3 py-2 shadow-sm border shrink-0">
+                <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
+                <span className="text-2xl font-black text-amber-600">{tripStars}</span>
               </div>
             </div>
           </div>
@@ -405,5 +383,6 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         )}
       </div>
     </div>
+    </>
   );
 }
