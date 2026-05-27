@@ -46,7 +46,7 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Rewards</h3>
+        <h3 className="text-lg font-semibold">Goals</h3>
         <Button size="sm" onClick={() => { setEditingReward(null); setIsRewardDialogOpen(true); }}>
           <Plus className="mr-2 h-4 w-4" />
           Add Reward

@@ -47,7 +47,7 @@ function isTaskLocked(task, lastCompletion) {
 
 const TABS = [
   { key: 'tasks', label: 'Tasks', icon: Trophy },
-  { key: 'rewards', label: 'Rewards', icon: Gift },
+  { key: 'rewards', label: 'Goals', icon: Gift },
   { key: 'activity', label: 'Activity', icon: Activity },
 ];
 
@@ -383,7 +383,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
             {availableRewards.length === 0 && redeemedRewards.length === 0 ? (
               <Card>
                 <CardContent className="pt-6 text-center">
-                  <p className="text-slate-500">No rewards yet. Ask your parent to add some!</p>
+                  <p className="text-slate-500">No goals yet. Ask your parent to add some!</p>
                 </CardContent>
               </Card>
             ) : (
