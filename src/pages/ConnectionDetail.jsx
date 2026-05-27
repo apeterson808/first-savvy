@@ -15,6 +15,7 @@ import { PageTabs } from '@/components/common/PageTabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ArrowLeft, TrendingUp, Award, CheckCircle, Clock, Plane, MapPin, CalendarDays, Star } from 'lucide-react';
 import { SimpleProfileHeader } from '@/components/children/SimpleProfileHeader';
+import { CashInStarsDialog } from '@/components/children/CashInStarsDialog';
 import { AdultFamilyMemberView } from '@/components/children/AdultFamilyMemberView';
 import { TasksTab } from '@/components/children/TasksTab';
 import { RewardsTab } from '@/components/children/RewardsTab';
@@ -63,6 +64,7 @@ export default function ConnectionDetail() {
   const [tripStars, setTripStars] = useState(0);
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [taskSheetOpen, setTaskSheetOpen] = useState(false);
+  const [cashInOpen, setCashInOpen] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -193,7 +195,7 @@ export default function ConnectionDetail() {
 
   return (
     <div className="h-full flex flex-col pb-6 p-4 md:p-6">
-      <SimpleProfileHeader child={child} starsBalance={child.stars_balance || 0} starsPending={child.stars_pending || 0} />
+      <SimpleProfileHeader child={child} starsBalance={child.stars_balance || 0} starsPending={child.stars_pending || 0} onCashIn={() => setCashInOpen(true)} />
 
       {/* Active trip banner */}
       {activeTrip && (
@@ -286,6 +288,15 @@ export default function ConnectionDetail() {
         open={taskSheetOpen}
         onOpenChange={setTaskSheetOpen}
         profileId={child?.parent_profile_id}
+      />
+
+      <CashInStarsDialog
+        open={cashInOpen}
+        onOpenChange={setCashInOpen}
+        childProfile={child}
+        activeTrip={activeTrip}
+        tripStars={tripStars}
+        onSuccess={loadChildData}
       />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

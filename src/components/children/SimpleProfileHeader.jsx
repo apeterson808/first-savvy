@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Star } from 'lucide-react';
+import { Star, ShoppingBag } from 'lucide-react';
 
 const AVATAR_COLORS = [
   { id: 'sky-blue', bg: 'bg-sky-blue', text: 'text-white' },
@@ -17,7 +17,7 @@ const AVATAR_COLORS = [
   { id: 'slate', bg: 'bg-slate-500', text: 'text-white' },
 ];
 
-export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0 }) {
+export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn }) {
   const getInitials = () => {
     const first = child.first_name?.[0] || '';
     const last = child.last_name?.[0] || '';
@@ -79,13 +79,23 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0 
 
       <div className="flex items-center gap-2 flex-shrink-0">
         <div className="relative">
-          <div className="flex items-center gap-2 bg-amber-500 rounded-xl px-3 py-2 shadow-lg ring-2 ring-amber-600">
+          <button
+            onClick={onCashIn}
+            disabled={!onCashIn}
+            className="group flex items-center gap-2 bg-amber-500 rounded-xl px-3 py-2 shadow-lg ring-2 ring-amber-600 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
+            title="Cash in stars"
+          >
             <Star className="w-4 h-4 fill-amber-100 text-amber-100 flex-shrink-0" />
             <div>
               <p className="text-amber-100 text-[10px] font-bold uppercase tracking-wide leading-none mb-0.5">Stars</p>
               <p className="text-white font-black text-lg leading-none">{starsBalance}</p>
             </div>
-          </div>
+            {onCashIn && (
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-white rounded-full border-2 border-rose-400 flex items-center justify-center shadow-sm group-hover:border-rose-500 transition-colors">
+                <ShoppingBag className="w-3 h-3 text-rose-500" />
+              </span>
+            )}
+          </button>
           {starsPending > 0 && (
             <div className="absolute -top-2 -right-2 min-w-[20px] h-5 bg-red-500 rounded-full flex items-center justify-center px-1 shadow-sm ring-2 ring-white">
               <span className="text-white text-[10px] font-bold leading-none">{starsPending}</span>
