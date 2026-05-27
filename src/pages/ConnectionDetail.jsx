@@ -239,7 +239,7 @@ export default function ConnectionDetail() {
         </div>
       )}
 
-      <PageTabs tabs={['tasks', 'rewards', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
+      <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
 
       <Tabs value={activeTab} className="flex-1 flex flex-col">
         <TabsContent value="tasks" className="flex-1 mt-0 pb-6">
@@ -259,7 +259,7 @@ export default function ConnectionDetail() {
           />
         </TabsContent>
 
-        <TabsContent value="rewards" className="flex-1 mt-0 pb-6">
+        <TabsContent value="goals" className="flex-1 mt-0 pb-6">
           <RewardsTab childId={child.id} child={child} profileId={child.parent_profile_id} onUpdate={loadChildData} />
         </TabsContent>
 
