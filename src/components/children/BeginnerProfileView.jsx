@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
+import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays, ShoppingBag } from 'lucide-react';
 import { TripStarsCelebration } from './TripStarsCelebration';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { tasksAPI } from '@/api/tasks';
 import { rewardsAPI } from '@/api/rewards';
@@ -12,6 +13,7 @@ import ChildAvatar from './ChildAvatar';
 import { TaskCard } from './TaskCard';
 import { RewardCard } from './RewardCard';
 import { ActivityTab } from './ActivityTab';
+import { CashInStarsDialog } from './CashInStarsDialog';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '@/api/supabaseClient';
@@ -62,6 +64,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [activeTrip, setActiveTrip] = useState(null);
   const [tripStars, setTripStars] = useState(0);
   const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
+  const [cashInOpen, setCashInOpen] = useState(false);
   const { viewingChildProfile } = useProfile();
 
   useEffect(() => {
@@ -237,15 +240,26 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
               </h1>
               <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
             </div>
-            <div className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2 shrink-0">
-              <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
-              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
-              {starsPending > 0 && (
-                <div className="flex items-center gap-1 ml-1">
-                  <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
-                  <p className="text-xs font-bold text-white/90">+{starsPending}</p>
-                </div>
-              )}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-1.5 gap-2">
+                <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+                <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
+                {starsPending > 0 && (
+                  <div className="flex items-center gap-1 ml-1">
+                    <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
+                    <p className="text-xs font-bold text-white/90">+{starsPending}</p>
+                  </div>
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-xs px-2.5 py-1.5 h-auto font-semibold"
+                onClick={() => setCashInOpen(true)}
+              >
+                <ShoppingBag className="w-3.5 h-3.5 mr-1" />
+                Cash In
+              </Button>
             </div>
           </div>
         </div>
@@ -383,6 +397,15 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         )}
       </div>
     </div>
+
+    <CashInStarsDialog
+      open={cashInOpen}
+      onOpenChange={setCashInOpen}
+      childProfile={{ ...childProfile, stars_balance: starBalance }}
+      activeTrip={activeTrip}
+      tripStars={tripStars}
+      onSuccess={loadData}
+    />
     </>
   );
 }

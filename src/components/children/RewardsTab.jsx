@@ -1,24 +1,22 @@
 import { useState, useEffect } from 'react';
 import { rewardsAPI } from '@/api/rewards';
+import { tripsAPI } from '@/api/trips';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Award, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { RewardDialog } from './RewardDialog';
 import { RewardCard } from './RewardCard';
-import { SpendStarsDialog } from './SpendStarsDialog';
-import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
-import { useAuth } from '@/contexts/AuthContext';
-import { useProfile } from '@/contexts/ProfileContext';
+import { CashInStarsDialog } from './CashInStarsDialog';
 
 export function RewardsTab({ childId, child, profileId, onUpdate }) {
-  const { user } = useAuth();
-  const { activeProfile } = useProfile();
   const [rewards, setRewards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRewardDialogOpen, setIsRewardDialogOpen] = useState(false);
   const [editingReward, setEditingReward] = useState(null);
-  const [isSpendDialogOpen, setIsSpendDialogOpen] = useState(false);
+  const [isCashInOpen, setIsCashInOpen] = useState(false);
+  const [activeTrip, setActiveTrip] = useState(null);
+  const [tripStars, setTripStars] = useState(0);
 
   useEffect(() => {
     loadRewardsData();
@@ -33,6 +31,22 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
       setLoading(true);
       const rewardsData = await rewardsAPI.getRewardsByChild(childId);
       setRewards(rewardsData || []);
+
+      // Load active trip for Cash In dialog
+      try {
+        const activeTrips = await tripsAPI.getActiveTripsForChild(childId);
+        const trip = activeTrips.find(t => t.stars_enabled);
+        if (trip) {
+          setActiveTrip(trip);
+          const totals = await tripsAPI.getTripStarTotals(trip.id);
+          setTripStars(totals[childId] || 0);
+        } else {
+          setActiveTrip(null);
+          setTripStars(0);
+        }
+      } catch {
+        // Non-critical
+      }
     } catch (error) {
       console.error('Error loading rewards:', error);
       toast.error('Failed to load rewards');
@@ -50,20 +64,9 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
     if (onUpdate) onUpdate();
   };
 
-  const handleSpendStars = async (stars, itemName, note) => {
-    await rewardsAPI.spendStarsInstantly(childId, stars, itemName, note);
-    if (user && activeProfile?.id) {
-      logHouseholdAction({
-        profileId: activeProfile.id,
-        userId: user.id,
-        actorName: user.user_metadata?.full_name || user.email || 'Unknown',
-        action: AUDIT_ACTIONS.SPEND_STARS,
-        entityType: 'reward_redemption',
-        description: `Spent ${stars} ${stars === 1 ? 'star' : 'stars'} on "${itemName}" for ${child?.child_name || child?.display_name || 'child'}`,
-      });
-    }
-    toast.success(`Spent ${stars} ${stars === 1 ? 'star' : 'stars'} on "${itemName}"`);
+  const handleCashInSuccess = () => {
     if (onUpdate) onUpdate();
+    loadRewardsData();
   };
 
   return (
@@ -75,10 +78,10 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
             size="sm"
             variant="outline"
             className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-            onClick={() => setIsSpendDialogOpen(true)}
+            onClick={() => setIsCashInOpen(true)}
           >
             <ShoppingBag className="mr-2 h-4 w-4" />
-            Spend Stars
+            Cash In Stars
           </Button>
           <Button size="sm" onClick={() => { setEditingReward(null); setIsRewardDialogOpen(true); }}>
             <Plus className="mr-2 h-4 w-4" />
@@ -143,12 +146,13 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
         reward={editingReward}
       />
 
-      <SpendStarsDialog
-        open={isSpendDialogOpen}
-        onOpenChange={setIsSpendDialogOpen}
-        onSpend={handleSpendStars}
-        childName={child?.child_name || child?.display_name || 'child'}
-        starBalance={child?.stars_balance ?? 0}
+      <CashInStarsDialog
+        open={isCashInOpen}
+        onOpenChange={setIsCashInOpen}
+        childProfile={child}
+        activeTrip={activeTrip}
+        tripStars={tripStars}
+        onSuccess={handleCashInSuccess}
       />
     </div>
   );

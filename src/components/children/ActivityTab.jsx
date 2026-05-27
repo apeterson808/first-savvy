@@ -216,17 +216,25 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
       });
 
       const redemptionRows = (redemptionsResult.data || []).map(r => {
-        const isInstantSpend = r.metadata?.instant_spend === true;
+        const isCashIn = r.metadata?.cash_in === true;
+        const isInstantSpend = r.metadata?.instant_spend === true || isCashIn;
+        const itemName = r.item_name || r.metadata?.item_name || r.notes || 'Store purchase';
+        const storeName = r.store_name || r.metadata?.store_name;
+        const starsFromTrip = r.stars_from_trip || r.metadata?.stars_from_trip || 0;
+        const starsFromNormal = r.stars_from_normal || r.metadata?.stars_from_normal;
         return {
           id: `rr-${r.id}`,
           type: isInstantSpend ? 'spend_stars' : 'reward_redeemed',
           title: isInstantSpend
-            ? (r.metadata?.item_name || r.notes || 'Store purchase')
+            ? (storeName ? `${itemName} at ${storeName}` : itemName)
             : (r.rewards?.title || 'Reward'),
           starsDelta: isInstantSpend
             ? -(r.metadata?.stars_spent || 0)
             : -(r.rewards?.star_cost || 0),
           time: r.requested_at,
+          storeName,
+          starsFromTrip,
+          starsFromNormal,
         };
       });
 
@@ -393,6 +401,12 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                           <p className="text-[11px] text-slate-500 italic">"{row.note}"</p>
                         )}
 
+                        {row.type === 'spend_stars' && row.starsFromTrip > 0 && (
+                          <p className="text-[11px] text-sky-600">
+                            {row.starsFromNormal != null ? `${row.starsFromNormal} regular` : ''}{row.starsFromNormal != null && row.starsFromTrip > 0 ? ' + ' : ''}{row.starsFromTrip} trip {row.starsFromTrip === 1 ? 'star' : 'stars'}
+                          </p>
+                        )}
+
                         {isPending && !isChildView && (
                           <PendingActions item={row} onApprove={handleApprove} onReject={handleReject} />
                         )}
@@ -448,6 +462,11 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                               <span className="font-medium text-slate-800">{row.title}</span>
                               {row.note && (
                                 <p className="text-xs text-slate-400 italic mt-0.5">"{row.note}"</p>
+                              )}
+                              {row.type === 'spend_stars' && row.starsFromTrip > 0 && (
+                                <p className="text-xs text-sky-600 mt-0.5">
+                                  {row.starsFromNormal != null ? `${row.starsFromNormal} regular` : ''}{row.starsFromNormal != null && row.starsFromTrip > 0 ? ' + ' : ''}{row.starsFromTrip} trip {row.starsFromTrip === 1 ? 'star' : 'stars'}
+                                </p>
                               )}
                             </div>
                           </div>
