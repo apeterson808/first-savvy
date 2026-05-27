@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { tripsAPI } from '@/api/trips';
+import { TripStarsCelebration } from '@/components/children/TripStarsCelebration';
 import {
   CheckCircle,
   Circle,
@@ -35,6 +37,8 @@ export default function ChildDashboard() {
   const childProfileId = viewingChildProfile?.childProfileId || activeProfile?.child_profile_id;
   const permissionLevel = activeProfile?.permission_level || 1;
   const [selectedTask, setSelectedTask] = useState(null);
+  const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
+  const claimedTripIds = useRef(new Set());
 
   const { data: childProfile } = useQuery({
     queryKey: ['child-profile', childProfileId],
@@ -117,6 +121,16 @@ export default function ChildDashboard() {
     }
   });
 
+  useQuery({
+    queryKey: ['unclaimed-trip-stars', childProfileId],
+    queryFn: async () => {
+      const data = await tripsAPI.getUnclaimedTripStarsForChild(childProfileId);
+      setUnclaimedTripStars((data || []).filter(t => !claimedTripIds.current.has(t.trip?.id)));
+      return data;
+    },
+    enabled: !!childProfileId,
+  });
+
   if (childProfile && childProfile.current_permission_level === 1) {
     return <BeginnerProfileView childProfile={childProfile} />;
   }
@@ -137,6 +151,18 @@ export default function ChildDashboard() {
     : 0;
 
   return (
+    <div className="relative min-h-screen">
+      {unclaimedTripStars.length > 0 && (
+        <TripStarsCelebration
+          unclaimedTrips={unclaimedTripStars}
+          childProfileId={childProfileId}
+          onClaimed={(claimedStars) => {
+            unclaimedTripStars.forEach(t => { if (t.trip?.id) claimedTripIds.current.add(t.trip.id); });
+            setUnclaimedTripStars([]);
+            queryClient.invalidateQueries(['child-profile', childProfileId]);
+          }}
+        />
+      )}
     <div className="p-4 md:p-6 bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
       <div className="mb-6">
         <div className="flex items-center justify-between">
@@ -432,6 +458,7 @@ export default function ChildDashboard() {
           </CardContent>
         </Card>
       )}
+    </div>
     </div>
   );
 }
