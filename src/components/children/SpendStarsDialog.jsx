@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ShoppingBag, Star, Minus, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,8 @@ export function SpendStarsDialog({ open, onOpenChange, onSpend, childName = '', 
     try {
       await onSpend(stars, itemName.trim(), note.trim() || null);
       handleOpenChange(false);
+    } catch (err) {
+      toast.error(err.message || 'Failed to spend stars');
     } finally {
       setLoading(false);
     }
