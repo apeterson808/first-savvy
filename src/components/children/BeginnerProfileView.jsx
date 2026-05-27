@@ -89,6 +89,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [tripStars, setTripStars] = useState(0);
   const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
   const [cashInOpen, setCashInOpen] = useState(false);
+  const claimedTripIds = useRef(new Set());
   const { viewingChildProfile } = useProfile();
   const displayBalance = useAnimatedCounter(starBalance);
 
@@ -162,7 +163,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
           setActiveTrip(null);
           setTripStars(0);
         }
-        setUnclaimedTripStars(unclaimedTrips);
+        setUnclaimedTripStars(unclaimedTrips.filter(t => !claimedTripIds.current.has(t.trip?.id)));
       } catch {
         // Non-critical
       }
@@ -235,6 +236,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         unclaimedTrips={unclaimedTripStars}
         childProfileId={childProfile.id}
         onClaimed={(claimedStars) => {
+          unclaimedTripStars.forEach(t => { if (t.trip?.id) claimedTripIds.current.add(t.trip.id); });
           setUnclaimedTripStars([]);
           setStarBalance(prev => prev + (claimedStars || 0));
           loadData();
