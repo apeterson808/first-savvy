@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Star, ShoppingBag } from 'lucide-react';
+import { Star, Gift } from 'lucide-react';
 
 const AVATAR_COLORS = [
   { id: 'sky-blue', bg: 'bg-sky-blue', text: 'text-white' },
@@ -91,8 +91,8 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
               <p className="text-white font-black text-lg leading-none">{starsBalance}</p>
             </div>
             {onCashIn && (
-              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-white rounded-full border-2 border-rose-400 flex items-center justify-center shadow-sm group-hover:border-rose-500 transition-colors">
-                <ShoppingBag className="w-3 h-3 text-rose-500" />
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
+                <Gift className="w-3.5 h-3.5 text-white" />
               </span>
             )}
           </button>

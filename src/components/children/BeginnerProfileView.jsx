@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays, ShoppingBag } from 'lucide-react';
+import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
 import { TripStarsCelebration } from './TripStarsCelebration';
 import { Card, CardContent } from '@/components/ui/card';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
@@ -253,8 +253,8 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                 </div>
               )}
               {/* Cash-in pip */}
-              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-white rounded-full border-2 border-rose-400 flex items-center justify-center shadow-sm group-hover:border-rose-500 transition-colors">
-                <ShoppingBag className="w-3 h-3 text-rose-500" />
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
+                <Gift className="w-3.5 h-3.5 text-white" />
               </span>
             </button>
           </div>
