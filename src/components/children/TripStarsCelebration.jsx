@@ -81,25 +81,33 @@ function ConfettiCanvas() {
 export function TripStarsCelebration({ unclaimedTrips, childProfileId, onClaimed }) {
   const [claiming, setClaiming] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
 
-  if (!unclaimedTrips || unclaimedTrips.length === 0) return null;
+  if (!unclaimedTrips || unclaimedTrips.length === 0 || dismissed) return null;
 
   const current = unclaimedTrips[currentIdx];
   const { trip, totalStars } = current;
 
   const handleClaim = async () => {
+    if (claiming) return;
     setClaiming(true);
+
+    const isLast = currentIdx + 1 >= unclaimedTrips.length;
+
+    // Dismiss immediately so it never re-shows
+    if (isLast) setDismissed(true);
+
     try {
       await tripsAPI.bankStarsForChild(trip.id, childProfileId);
-      toast.success(`${totalStars} star${totalStars !== 1 ? 's' : ''} added to your balance!`);
-      if (currentIdx + 1 < unclaimedTrips.length) {
+      if (!isLast) {
         setCurrentIdx(i => i + 1);
         setClaiming(false);
       } else {
-        onClaimed();
+        onClaimed(totalStars);
       }
     } catch {
       toast.error('Failed to claim stars');
+      if (isLast) setDismissed(false);
       setClaiming(false);
     }
   };

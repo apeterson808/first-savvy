@@ -51,6 +51,31 @@ const TABS = [
   { key: 'activity', label: 'Activity', icon: Activity },
 ];
 
+function useAnimatedCounter(value, duration = 1200) {
+  const [display, setDisplay] = useState(value);
+  const rafRef = useRef(null);
+
+  useEffect(() => {
+    cancelAnimationFrame(rafRef.current);
+    const start = display;
+    const end = value;
+    if (start === end) return;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(start + (end - start) * eased));
+      if (progress < 1) rafRef.current = requestAnimationFrame(step);
+    }
+    rafRef.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [value]);
+
+  return display;
+}
+
 export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [starBalance, setStarBalance] = useState(childProfile?.stars_balance || 0);
   const [starsPending, setStarsPending] = useState(childProfile?.stars_pending || 0);
@@ -65,6 +90,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
   const [cashInOpen, setCashInOpen] = useState(false);
   const { viewingChildProfile } = useProfile();
+  const displayBalance = useAnimatedCounter(starBalance);
 
   useEffect(() => {
     if (childProfile?.stars_balance !== undefined) {
@@ -207,7 +233,11 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       <TripStarsCelebration
         unclaimedTrips={unclaimedTripStars}
         childProfileId={childProfile.id}
-        onClaimed={loadData}
+        onClaimed={(claimedStars) => {
+          setUnclaimedTripStars([]);
+          setStarBalance(prev => prev + (claimedStars || 0));
+          loadData();
+        }}
       />
     )}
     <div className="min-h-screen bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 p-3 sm:p-4 md:p-8 relative">
@@ -245,7 +275,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
               title="Cash in stars"
             >
               <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
-              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starBalance}</p>
+              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{displayBalance}</p>
               {starsPending > 0 && (
                 <div className="flex items-center gap-1 ml-1">
                   <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
