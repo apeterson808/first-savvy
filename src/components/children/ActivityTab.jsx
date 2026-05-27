@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/api/supabaseClient';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { rewardsAPI } from '@/api/rewards';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, Gift, CheckCircle, XCircle, Clock, Check, X, Plane, ShoppingBag } from 'lucide-react';
@@ -31,6 +32,11 @@ function formatTimeAgo(iso) {
 
 const TYPE_CONFIG = {
   pending: {
+    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+    rowClass: 'bg-amber-50/60',
+  },
+  pending_cash_in: {
+    icon: <ShoppingBag className="h-3.5 w-3.5 text-rose-500 shrink-0" />,
     badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
     rowClass: 'bg-amber-50/60',
   },
@@ -68,6 +74,7 @@ const TYPE_CONFIG = {
 
 function rowLabel(row) {
   if (row.type === 'pending') return 'Needs Review';
+  if (row.type === 'pending_cash_in') return 'Needs Approval';
   if (row.type === 'task_approved') return row.reviewerName ? `Approved by ${row.reviewerName}` : 'Task Approved';
   if (row.type === 'task_rejected') return row.reviewerName ? `Rejected by ${row.reviewerName}` : 'Task Rejected';
   if (row.type === 'stars_awarded') return 'Stars Awarded';
@@ -77,14 +84,16 @@ function rowLabel(row) {
   return '';
 }
 
-function PendingActions({ item, onApprove, onReject }) {
+function PendingActions({ item, onApprove, onReject, onApproveCashIn, onRejectCashIn }) {
   const [note, setNote] = useState('');
   const [showNote, setShowNote] = useState(false);
   const [acting, setActing] = useState(false);
 
+  const isCashIn = item.type === 'pending_cash_in';
+
   const handle = async (fn) => {
     setActing(true);
-    try { await fn(item.completionId, note || null); }
+    try { await fn(isCashIn ? item.redemptionId : item.completionId, note || null); }
     finally { setActing(false); }
   };
 
@@ -93,14 +102,14 @@ function PendingActions({ item, onApprove, onReject }) {
       <div className="flex items-center gap-1.5 flex-wrap">
         <button
           disabled={acting}
-          onClick={() => handle(onReject)}
+          onClick={() => handle(isCashIn ? onRejectCashIn : onReject)}
           className="h-6 px-2.5 rounded-full text-xs font-medium text-red-600 bg-white border border-red-200 hover:bg-red-50 transition-colors flex items-center gap-1 disabled:opacity-50"
         >
           <X className="h-2.5 w-2.5" /> Reject
         </button>
         <button
           disabled={acting}
-          onClick={() => handle(onApprove)}
+          onClick={() => handle(isCashIn ? onApproveCashIn : onApprove)}
           className="h-6 px-2.5 rounded-full text-xs font-medium text-white bg-green-500 hover:bg-green-600 transition-colors flex items-center gap-1 disabled:opacity-50"
         >
           <Check className="h-2.5 w-2.5" /> Approve
@@ -222,6 +231,21 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
         const storeName = r.store_name || r.metadata?.store_name;
         const starsFromTrip = r.stars_from_trip || r.metadata?.stars_from_trip || 0;
         const starsFromNormal = r.stars_from_normal || r.metadata?.stars_from_normal;
+
+        if (isCashIn && r.status === 'pending') {
+          return {
+            id: `rr-${r.id}`,
+            type: 'pending_cash_in',
+            title: storeName ? `${itemName} at ${storeName}` : itemName,
+            starsDelta: -(r.metadata?.stars_spent || 0),
+            time: r.requested_at,
+            storeName,
+            starsFromTrip,
+            starsFromNormal,
+            redemptionId: r.id,
+          };
+        }
+
         return {
           id: `rr-${r.id}`,
           type: isInstantSpend ? 'spend_stars' : 'reward_redeemed',
@@ -266,7 +290,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
       let running = currentBalance;
       const withBalance = sorted.map(row => {
         const bal = running;
-        if (row.type !== 'pending') running -= row.starsDelta;
+        if (row.type !== 'pending' && row.type !== 'pending_cash_in') running -= row.starsDelta;
         return { ...row, balanceAfter: bal };
       });
 
@@ -326,6 +350,32 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
     }
   };
 
+  const handleApproveCashIn = async (redemptionId) => {
+    try {
+      await rewardsAPI.approveCashIn(redemptionId, user?.id);
+      const row = rows.find(r => r.redemptionId === redemptionId);
+      toast.success(`Approved: ${row?.title || 'cash-in request'}`);
+      await loadActivity();
+      if (onUpdate) onUpdate();
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || 'Failed to approve');
+    }
+  };
+
+  const handleRejectCashIn = async (redemptionId, reason) => {
+    try {
+      await rewardsAPI.rejectCashIn(redemptionId, user?.id, reason);
+      const row = rows.find(r => r.redemptionId === redemptionId);
+      toast.success(`Rejected: ${row?.title || 'cash-in request'}`);
+      await loadActivity();
+      if (onUpdate) onUpdate();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to reject');
+    }
+  };
+
   if (loading) {
     return <div className="text-center py-8 text-slate-500">Loading activity...</div>;
   }
@@ -355,7 +405,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
             <div className="sm:hidden divide-y divide-slate-100">
               {rows.slice(0, visibleCount).map(row => {
                 const cfg = TYPE_CONFIG[row.type];
-                const isPending = row.type === 'pending';
+                const isPending = row.type === 'pending' || row.type === 'pending_cash_in';
                 return (
                   <div key={row.id} className={`px-3 py-3 ${cfg.rowClass}`}>
                     <div className="flex items-start gap-2">
@@ -408,7 +458,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                         )}
 
                         {isPending && !isChildView && (
-                          <PendingActions item={row} onApprove={handleApprove} onReject={handleReject} />
+                          <PendingActions item={row} onApprove={handleApprove} onReject={handleReject} onApproveCashIn={handleApproveCashIn} onRejectCashIn={handleRejectCashIn} />
                         )}
                       </div>
                     </div>
@@ -433,7 +483,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                 <tbody>
                   {rows.slice(0, visibleCount).map((row, idx) => {
                     const cfg = TYPE_CONFIG[row.type];
-                    const isPending = row.type === 'pending';
+                    const isPending = row.type === 'pending' || row.type === 'pending_cash_in';
                     const isLast = idx === Math.min(visibleCount, rows.length) - 1;
                     return (
                       <tr
@@ -498,7 +548,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                         {!isChildView && (
                           <td className="px-4 py-3 align-top">
                             {isPending && (
-                              <PendingActions item={row} onApprove={handleApprove} onReject={handleReject} />
+                              <PendingActions item={row} onApprove={handleApprove} onReject={handleReject} onApproveCashIn={handleApproveCashIn} onRejectCashIn={handleRejectCashIn} />
                             )}
                           </td>
                         )}
