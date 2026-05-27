@@ -21,6 +21,7 @@ export function CashInStarsDialog({
   activeTrip = null,
   tripStars = 0,
   onSuccess,
+  isParentView = false,
 }) {
   const [stars, setStars] = useState(1);
   const [itemName, setItemName] = useState('');
@@ -60,13 +61,23 @@ export function CashInStarsDialog({
     if (!canSubmit) return;
     setLoading(true);
     try {
-      const result = await rewardsAPI.cashInStars(childProfile.id, {
-        stars: clampedStars,
-        itemName: itemName.trim(),
-        storeName: storeName.trim() || null,
-        tripId: starsFromTrip > 0 && activeTrip ? activeTrip.id : null,
-      });
-      toast.success(`Request sent! A parent needs to approve cashing in ${clampedStars} ${clampedStars === 1 ? 'star' : 'stars'} for "${result.item_name}".`);
+      if (isParentView) {
+        await rewardsAPI.cashInStarsInstantly(childProfile.id, {
+          stars: clampedStars,
+          itemName: itemName.trim(),
+          storeName: storeName.trim() || null,
+          tripId: starsFromTrip > 0 && activeTrip ? activeTrip.id : null,
+        });
+        toast.success(`Cashed in ${clampedStars} ${clampedStars === 1 ? 'star' : 'stars'} for "${itemName.trim()}"`);
+      } else {
+        const result = await rewardsAPI.cashInStars(childProfile.id, {
+          stars: clampedStars,
+          itemName: itemName.trim(),
+          storeName: storeName.trim() || null,
+          tripId: starsFromTrip > 0 && activeTrip ? activeTrip.id : null,
+        });
+        toast.success(`Request sent! A parent needs to approve cashing in ${clampedStars} ${clampedStars === 1 ? 'star' : 'stars'} for "${result.item_name}".`);
+      }
       handleOpenChange(false);
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -234,7 +245,7 @@ export function CashInStarsDialog({
             className="bg-rose-500 hover:bg-rose-600 text-white font-semibold shadow-md shadow-rose-200"
           >
             <ShoppingBag className="w-4 h-4 mr-2" />
-            Request {clampedStars} {clampedStars === 1 ? 'Star' : 'Stars'}
+            {isParentView ? `Cash In ${clampedStars} ${clampedStars === 1 ? 'Star' : 'Stars'}` : `Request ${clampedStars} ${clampedStars === 1 ? 'Star' : 'Stars'}`}
           </Button>
         </DialogFooter>
       </DialogContent>

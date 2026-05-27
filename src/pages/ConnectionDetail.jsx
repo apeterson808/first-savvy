@@ -296,6 +296,7 @@ export default function ConnectionDetail() {
         childProfile={child}
         activeTrip={activeTrip}
         tripStars={tripStars}
+        isParentView={true}
         onSuccess={loadChildData}
       />
 

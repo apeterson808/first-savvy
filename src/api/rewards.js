@@ -326,6 +326,101 @@ export const rewardsAPI = {
     return { item_name: itemName, store_name: storeName, redemption_id: data.id };
   },
 
+  // Instantly deduct stars (parent-initiated cash-in, no approval needed).
+  async cashInStarsInstantly(childProfileId, { stars, itemName, storeName, tripId = null }) {
+    const { data: child, error: childError } = await supabase
+      .from('child_profiles')
+      .select('stars_balance')
+      .eq('id', childProfileId)
+      .single();
+    if (childError) throw childError;
+
+    const normalBalance = child.stars_balance || 0;
+
+    let unbankedAwards = [];
+    let tripStarsAvailable = 0;
+    if (tripId) {
+      const { data: awards, error: awardsError } = await supabase
+        .from('trip_star_awards')
+        .select('id, stars')
+        .eq('trip_id', tripId)
+        .eq('child_profile_id', childProfileId)
+        .is('banked_at', null)
+        .order('awarded_at', { ascending: true });
+      if (awardsError) throw awardsError;
+      unbankedAwards = awards || [];
+      tripStarsAvailable = unbankedAwards.reduce((sum, a) => sum + a.stars, 0);
+    }
+
+    const totalAvailable = normalBalance + tripStarsAvailable;
+    if (totalAvailable < stars) {
+      throw new Error(`Not enough stars. You have ${normalBalance} regular star${normalBalance !== 1 ? 's' : ''}${tripStarsAvailable > 0 ? ` and ${tripStarsAvailable} trip star${tripStarsAvailable !== 1 ? 's' : ''}` : ''}, but need ${stars}.`);
+    }
+
+    const starsFromNormal = Math.min(stars, normalBalance);
+    const starsFromTrip = stars - starsFromNormal;
+    const newNormalBalance = normalBalance - starsFromNormal;
+    const now = new Date().toISOString();
+
+    const { error: balanceError } = await supabase
+      .from('child_profiles')
+      .update({ stars_balance: newNormalBalance })
+      .eq('id', childProfileId);
+    if (balanceError) throw balanceError;
+
+    if (starsFromTrip > 0 && unbankedAwards.length > 0) {
+      let remaining = starsFromTrip;
+      const idsToBank = [];
+      for (const award of unbankedAwards) {
+        if (remaining <= 0) break;
+        idsToBank.push(award.id);
+        remaining -= award.stars;
+      }
+      const { error: bankError } = await supabase
+        .from('trip_star_awards')
+        .update({ banked_at: now })
+        .in('id', idsToBank);
+      if (bankError) throw bankError;
+
+      const bankedTotal = idsToBank.reduce((sum, id) => {
+        const award = unbankedAwards.find(a => a.id === id);
+        return sum + (award?.stars || 0);
+      }, 0);
+      const surplus = bankedTotal - starsFromTrip;
+      if (surplus > 0) {
+        await supabase.from('child_profiles').update({ stars_balance: newNormalBalance + surplus }).eq('id', childProfileId);
+      }
+    }
+
+    const { error: redemptionError } = await supabase
+      .from('reward_redemptions')
+      .insert({
+        child_profile_id: childProfileId,
+        reward_id: null,
+        status: 'fulfilled',
+        requested_at: now,
+        fulfilled_at: now,
+        item_name: itemName,
+        store_name: storeName || null,
+        stars_from_normal: starsFromNormal,
+        stars_from_trip: starsFromTrip,
+        trip_id: starsFromTrip > 0 ? tripId : null,
+        notes: storeName ? `${itemName} at ${storeName}` : itemName,
+        metadata: {
+          cash_in: true,
+          item_name: itemName,
+          store_name: storeName || null,
+          stars_spent: stars,
+          stars_from_normal: starsFromNormal,
+          stars_from_trip: starsFromTrip,
+          trip_id: starsFromTrip > 0 ? tripId : null,
+        },
+      });
+    if (redemptionError) throw redemptionError;
+
+    return { stars_spent: stars, item_name: itemName, store_name: storeName };
+  },
+
   // Approve a cash-in redemption: deduct stars and bank trip stars if needed.
   async approveCashIn(redemptionId, userId) {
     const { data: redemption, error: rErr } = await supabase
