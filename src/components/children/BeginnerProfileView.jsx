@@ -229,7 +229,8 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
 
   return (
     <>
-    {!isParentView && unclaimedTripStars.length > 0 && (
+    <div className="relative min-h-screen overflow-hidden">
+    {unclaimedTripStars.length > 0 && (
       <TripStarsCelebration
         unclaimedTrips={unclaimedTripStars}
         childProfileId={childProfile.id}
@@ -432,6 +433,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       tripStars={tripStars}
       onSuccess={loadData}
     />
+    </div>
     </>
   );
 }

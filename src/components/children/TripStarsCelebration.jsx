@@ -14,8 +14,8 @@ function ConfettiCanvas() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    const W = canvas.width = window.innerWidth;
-    const H = canvas.height = window.innerHeight;
+    const W = canvas.width = canvas.parentElement?.offsetWidth || window.innerWidth;
+    const H = canvas.height = canvas.parentElement?.offsetHeight || window.innerHeight;
 
     const COLORS = ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#f97316', '#06b6d4', '#fbbf24'];
 
@@ -72,8 +72,8 @@ function ConfettiCanvas() {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none z-40"
-      style={{ width: '100vw', height: '100vh' }}
+      className="absolute inset-0 pointer-events-none z-40"
+      style={{ width: '100%', height: '100%' }}
     />
   );
 }
@@ -114,7 +114,7 @@ export function TripStarsCelebration({ unclaimedTrips, childProfileId, onClaimed
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 z-50 flex items-center justify-center">
         {/* Confetti behind overlay */}
         <ConfettiCanvas />
 
