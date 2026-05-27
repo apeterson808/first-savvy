@@ -82,7 +82,7 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
           <button
             onClick={onCashIn}
             disabled={!onCashIn}
-            className="group relative flex items-center gap-2 bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-3 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
+            className="group relative flex items-center gap-2 bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-4 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
             title="Cash in stars"
           >
             <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
