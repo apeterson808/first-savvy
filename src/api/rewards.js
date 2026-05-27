@@ -102,11 +102,11 @@ export const rewardsAPI = {
     if (rewardError) throw rewardError;
 
     if (reward.stock_quantity !== null && reward.stock_quantity <= 0) {
-      throw new Error('This reward is out of stock');
+      throw new Error('This goal is out of stock');
     }
 
     if (reward.expires_at && new Date(reward.expires_at) < new Date()) {
-      throw new Error('This reward has expired');
+      throw new Error('This goal has expired');
     }
 
     if ((child.stars_balance || 0) < reward.star_cost) {

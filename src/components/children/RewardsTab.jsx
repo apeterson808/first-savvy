@@ -28,14 +28,14 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
       setRewards(rewardsData || []);
     } catch (error) {
       console.error('Error loading rewards:', error);
-      toast.error('Failed to load rewards');
+      toast.error('Failed to load goals');
     } finally {
       setLoading(false);
     }
   };
 
   if (loading) {
-    return <div className="text-center py-8">Loading rewards...</div>;
+    return <div className="text-center py-8">Loading goals...</div>;
   }
 
   const handleRewardSuccess = () => {
@@ -49,7 +49,7 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
         <h3 className="text-lg font-semibold">Goals</h3>
         <Button size="sm" onClick={() => { setEditingReward(null); setIsRewardDialogOpen(true); }}>
           <Plus className="mr-2 h-4 w-4" />
-          Add Reward
+          Add Goal
         </Button>
       </div>
 
@@ -58,10 +58,10 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <Award className="mx-auto h-12 w-12 text-slate-400" />
-              <p className="mt-2 text-slate-600">No rewards yet</p>
+              <p className="mt-2 text-slate-600">No goals yet</p>
               <Button className="mt-4" size="sm" onClick={() => setIsRewardDialogOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                Create First Reward
+                Create First Goal
               </Button>
             </div>
           </CardContent>
@@ -78,21 +78,21 @@ export function RewardsTab({ childId, child, profileId, onUpdate }) {
               onDelete={async (rewardId) => {
                 try {
                   await rewardsAPI.deleteReward(rewardId);
-                  toast.success('Reward deleted');
+                  toast.success('Goal deleted');
                   loadRewardsData();
                   if (onUpdate) onUpdate();
                 } catch {
-                  toast.error('Failed to delete reward');
+                  toast.error('Failed to delete goal');
                 }
               }}
               onRedeem={async (rewardId) => {
                 try {
                   await rewardsAPI.redeemReward(childId, rewardId);
-                  toast.success('Reward redeemed!');
+                  toast.success('Goal claimed!');
                   loadRewardsData();
                   if (onUpdate) onUpdate();
                 } catch (error) {
-                  toast.error(error.message || 'Failed to redeem reward');
+                  toast.error(error.message || 'Failed to claim goal');
                 }
               }}
             />

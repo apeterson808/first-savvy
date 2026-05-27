@@ -143,7 +143,7 @@ export default function Layout({ children, currentPageName }) {
     ];
 
     if (childPermissionLevel >= 2) {
-      childNav.push({ name: 'My Rewards', icon: Star, page: 'Goals', minLevel: 2 });
+      childNav.push({ name: 'My Goals', icon: Star, page: 'Goals', minLevel: 2 });
     }
 
     if (childPermissionLevel >= 3) {

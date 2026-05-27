@@ -161,7 +161,7 @@ export function RewardCard({
                   {canAfford ? (
                     <>
                       <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                      Redeem Now
+                      Claim Now
                     </>
                   ) : (
                     <>
@@ -176,7 +176,7 @@ export function RewardCard({
             {isRedeemed && (
               <div className="flex items-center justify-center gap-2 py-2 bg-green-50 rounded-lg border border-green-200">
                 <Check className="w-4 h-4 text-green-600" />
-                <span className="font-semibold text-green-700 text-sm">Redeemed!</span>
+                <span className="font-semibold text-green-700 text-sm">Claimed!</span>
                 {reward.redeemed_at && (
                   <span className="text-xs text-green-500">
                     {new Date(reward.redeemed_at).toLocaleDateString()}
@@ -197,7 +197,7 @@ export function RewardCard({
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Reward?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Goal?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete <span className="font-semibold text-slate-900">{reward.title}</span>? This cannot be undone.
             </AlertDialogDescription>
@@ -219,10 +219,10 @@ export function RewardCard({
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-amber-500" />
-              Redeem Reward?
+              Claim Goal?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-base">
-              Are you sure you want to redeem{' '}
+              Are you sure you want to claim{' '}
               <span className="font-semibold text-slate-900">{reward.title}</span> for{' '}
               <span className="font-bold text-amber-600">{reward.star_cost} stars</span>?
               <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
@@ -242,7 +242,7 @@ export function RewardCard({
               className="bg-amber-500 hover:bg-amber-600 text-white"
             >
               <Gift className="w-4 h-4 mr-2" />
-              Redeem Now
+              Claim Now
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

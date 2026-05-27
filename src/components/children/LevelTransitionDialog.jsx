@@ -18,9 +18,9 @@ const LEVEL_INFO = {
     features: ['View dashboard', 'View tasks', 'Mark tasks complete (needs approval)', 'View points balance'],
   },
   2: {
-    name: 'Rewards',
-    description: 'Can view and redeem rewards. Can suggest tasks and redeem rewards independently. Parent gets notifications.',
-    features: ['All Tier 1 features', 'Suggest tasks', 'Redeem rewards', 'View reward history'],
+    name: 'Goals',
+    description: 'Can view and claim goals. Can suggest tasks and claim goals independently. Parent gets notifications.',
+    features: ['All Tier 1 features', 'Suggest tasks', 'Claim goals', 'View goal history'],
   },
   3: {
     name: 'Money',

@@ -110,10 +110,10 @@ export default function ChildDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries(['child-profile', childProfileId]);
       queryClient.invalidateQueries(['child-rewards', childProfileId]);
-      toast.success('Reward redeemed successfully!');
+      toast.success('Goal claimed successfully!');
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to redeem reward');
+      toast.error(error.message || 'Failed to claim goal');
     }
   });
 
@@ -184,7 +184,7 @@ export default function ChildDashboard() {
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-amber-200">
               <p className="text-sm text-amber-700">
-                {affordableRewards.length} rewards unlocked
+                {affordableRewards.length} goals unlocked
               </p>
               <ArrowRight className="w-4 h-4 text-amber-600" />
             </div>
@@ -328,7 +328,7 @@ export default function ChildDashboard() {
                 <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
                   <Gift className="w-5 h-5 text-purple-600" />
                 </div>
-                <CardTitle className="text-lg font-bold text-slate-900">Rewards Store</CardTitle>
+                <CardTitle className="text-lg font-bold text-slate-900">My Goals</CardTitle>
               </div>
             </div>
           </CardHeader>
@@ -338,8 +338,8 @@ export default function ChildDashboard() {
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
                   <Gift className="w-8 h-8 text-slate-300" />
                 </div>
-                <p className="text-sm font-medium">No rewards yet</p>
-                <p className="text-xs text-slate-400 mt-1">Your parent will add rewards soon</p>
+                <p className="text-sm font-medium">No goals yet</p>
+                <p className="text-xs text-slate-400 mt-1">Your parent will add goals soon</p>
               </div>
             ) : (
               <div className="space-y-3">

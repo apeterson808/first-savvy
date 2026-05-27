@@ -191,13 +191,13 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const handleRedeemReward = async (rewardId) => {
     try {
       const result = await taskCompletionsAPI.redeemReward(rewardId, childProfile.id);
-      toast.success(`Redeemed: ${result.reward_title}!`, {
+      toast.success(`Claimed: ${result.reward_title}!`, {
         description: `Spent ${result.stars_spent} stars`,
       });
       await loadData();
     } catch (error) {
       console.error('Error redeeming reward:', error);
-      toast.error(error.message || 'Failed to redeem reward');
+      toast.error(error.message || 'Failed to claim goal');
     }
   };
 

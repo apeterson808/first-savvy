@@ -259,7 +259,7 @@ export default function Contacts() {
     }
     const tiers = {
       1: { name: 'Basic Access', color: 'bg-slate-100 text-slate-700' },
-      2: { name: 'Rewards', color: 'bg-blue-100 text-blue-700' },
+      2: { name: 'Goals', color: 'bg-blue-100 text-blue-700' },
       3: { name: 'Money', color: 'bg-green-100 text-green-700' },
     };
     return tiers[level] || tiers[1];

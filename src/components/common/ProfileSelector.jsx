@@ -69,7 +69,7 @@ export function ProfileSelector({ open, onOpenChange, onOpenChildTab }) {
       const level = profile.current_permission_level || profile.permission_level || 1;
       const tierNames = {
         1: 'Basic access',
-        2: 'Rewards',
+        2: 'Goals',
         3: 'Money'
       };
       const tierName = tierNames[level] || `Tier ${level}`;

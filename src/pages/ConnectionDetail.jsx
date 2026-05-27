@@ -36,7 +36,7 @@ const TIER_COLORS = {
 
 const TIER_NAMES = {
   1: 'Basic Access',
-  2: 'Rewards',
+  2: 'Goals',
   3: 'Money',
 };
 

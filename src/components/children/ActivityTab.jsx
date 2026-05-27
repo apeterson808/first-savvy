@@ -78,7 +78,7 @@ function rowLabel(row) {
   if (row.type === 'task_approved') return row.reviewerName ? `Approved by ${row.reviewerName}` : 'Task Approved';
   if (row.type === 'task_rejected') return row.reviewerName ? `Rejected by ${row.reviewerName}` : 'Task Rejected';
   if (row.type === 'stars_awarded') return 'Stars Awarded';
-  if (row.type === 'reward_redeemed') return 'Reward Claimed';
+  if (row.type === 'reward_redeemed') return 'Goal Claimed';
   if (row.type === 'spend_stars') return 'Spent at Store';
   if (row.type === 'trip_stars_banked') return row.isAutoBank ? 'Auto-banked' : 'Trip Stars Banked';
   return '';

@@ -115,7 +115,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
 
       if (isEditing) {
         await rewardsAPI.updateReward(reward.id, payload);
-        toast.success(`Reward "${formData.title}" updated`);
+        toast.success(`Goal "${formData.title}" updated`);
       } else {
         await rewardsAPI.createReward(profileId, {
           ...payload,
@@ -123,7 +123,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
           status: 'available',
           created_by_user_id: user.id,
         });
-        toast.success(`Reward "${formData.title}" created`);
+        toast.success(`Goal "${formData.title}" created`);
       }
 
       if (onSuccess) onSuccess();
@@ -131,7 +131,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
     } catch (error) {
       console.error('Error saving reward:', error);
       setUploadingImage(false);
-      toast.error(`Failed to ${isEditing ? 'update' : 'create'} reward`);
+      toast.error(`Failed to ${isEditing ? 'update' : 'create'} goal`);
     } finally {
       setLoading(false);
     }
@@ -143,7 +143,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md max-h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Edit Reward' : 'New Reward'}</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit Goal' : 'New Goal'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 overflow-y-auto flex-1 px-1 pb-1">
@@ -166,7 +166,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
               id="description"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Add details about the reward..."
+              placeholder="Add details about this goal..."
               rows={2}
             />
           </div>
@@ -246,7 +246,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
             <p className="text-xs text-muted-foreground">Upload an image to replace the icon. Max 5MB.</p>
             {imagePreview ? (
               <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-border group">
-                <img src={imagePreview} alt="Reward preview" className="w-full h-full object-cover" />
+                <img src={imagePreview} alt="Goal preview" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={handleRemoveImage}
@@ -273,7 +273,7 @@ export function RewardDialog({ isOpen, onClose, profileId, childId, onSuccess, r
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {uploadingImage ? 'Uploading...' : loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create Reward')}
+              {uploadingImage ? 'Uploading...' : loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create Goal')}
             </Button>
           </DialogFooter>
         </form>

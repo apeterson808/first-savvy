@@ -87,19 +87,19 @@ const ACTION_CONFIG = {
     icon: <Gift className="h-3.5 w-3.5" />,
     color: 'text-blue-600',
     bg: 'bg-blue-50',
-    label: 'Approved reward',
+    label: 'Approved goal',
   },
   reject_reward: {
     icon: <X className="h-3.5 w-3.5" />,
     color: 'text-red-600',
     bg: 'bg-red-50',
-    label: 'Rejected reward',
+    label: 'Rejected goal',
   },
   fulfill_reward: {
     icon: <Gift className="h-3.5 w-3.5" />,
     color: 'text-purple-600',
     bg: 'bg-purple-50',
-    label: 'Fulfilled reward',
+    label: 'Fulfilled goal',
   },
   award_stars: {
     icon: <Star className="h-3.5 w-3.5" />,

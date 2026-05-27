@@ -145,7 +145,7 @@ export default function ParentViewOfChildDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries(['tasks', childProfileId]);
       queryClient.invalidateQueries(['child-profile', childProfileId]);
-      toast.success('Task approved and rewards granted!');
+      toast.success('Task approved and stars granted!');
     },
     onError: () => {
       toast.error('Failed to approve chore');
@@ -163,7 +163,7 @@ export default function ParentViewOfChildDashboard() {
           <h1 className="text-2xl font-bold text-slate-900">{activeProfile?.display_name}'s Profile</h1>
           <p className="text-sm text-slate-600 mt-1 flex items-center gap-2">
             <Shield className="w-4 h-4" />
-            Parent View - Manage permissions, tasks, and rewards
+            Parent View - Manage permissions, tasks, and goals
           </p>
         </div>
         <Button
@@ -348,7 +348,7 @@ export default function ParentViewOfChildDashboard() {
                   <Shield className="w-5 h-5 text-slate-400" />
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Basic profile with access to tasks, rewards, and allowance tracking.
+                  Basic profile with access to tasks, goals, and allowance tracking.
                 </p>
               </div>
             </CardContent>
@@ -367,7 +367,7 @@ export default function ParentViewOfChildDashboard() {
                 </Button>
                 <Button variant="outline" className="w-full justify-start" size="sm" onClick={() => navigate(createPageUrl('Children') + `/${childProfileId}`)}>
                   <Gift className="w-4 h-4 mr-2" />
-                  Manage Rewards
+                  Manage Goals
                 </Button>
                 <Button variant="outline" className="w-full justify-start" size="sm" onClick={() => navigate(createPageUrl('Children') + `/${childProfileId}`)}>
                   <Settings className="w-4 h-4 mr-2" />
