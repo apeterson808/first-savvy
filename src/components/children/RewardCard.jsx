@@ -91,12 +91,12 @@ export function RewardCard({
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex flex-col min-w-0">
                     <h3 className="font-semibold text-base sm:text-lg text-slate-900 leading-tight break-words">
                       {reward.title}
                     </h3>
                     {isRedeemed && (
-                      <span className="inline-flex items-center gap-1 shrink-0 text-xs font-medium text-green-700 bg-green-100 border border-green-200 rounded-full px-2 py-0.5">
+                      <span className="inline-flex items-center gap-1 self-start mt-1 text-xs font-medium text-green-700 bg-green-100 border border-green-200 rounded-full px-2 py-0.5">
                         <Check className="w-3 h-3" />
                         Claimed
                         {reward.redeemed_at && (
