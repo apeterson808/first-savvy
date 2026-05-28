@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Lock, Gift, Check, Sparkles, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Star, Lock, Gift, Check, Sparkles, MoreVertical, Pencil, Trash2, Archive } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,7 +54,7 @@ export function RewardCard({
   };
 
   const borderClass = isRedeemed
-    ? 'border-green-300'
+    ? 'border-green-200 bg-green-50/40'
     : canAfford
     ? 'border-amber-400 shadow-md shadow-amber-100'
     : 'border-slate-200';
@@ -70,8 +70,8 @@ export function RewardCard({
         <Card
           className={`border-2 transition-all ${borderClass} ${!canAfford && !isRedeemed ? 'opacity-60' : ''}`}
         >
-          <CardContent className="pt-4 sm:pt-5 px-4 sm:px-5 pb-4 sm:pb-5">
-            <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
+          <CardContent className={`px-4 sm:px-5 ${isRedeemed ? 'pt-3 pb-3' : 'pt-4 sm:pt-5 pb-4 sm:pb-5'}`}>
+            <div className={`flex items-start gap-3 sm:gap-4 ${isRedeemed ? '' : 'mb-3 sm:mb-4'}`}>
               {reward.image_url ? (
                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg shrink-0 overflow-hidden border border-slate-200">
                   <img
@@ -91,9 +91,20 @@ export function RewardCard({
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-base sm:text-lg text-slate-900 leading-tight break-words">
-                    {reward.title}
-                  </h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="font-semibold text-base sm:text-lg text-slate-900 leading-tight break-words">
+                      {reward.title}
+                    </h3>
+                    {isRedeemed && (
+                      <span className="inline-flex items-center gap-1 shrink-0 text-xs font-medium text-green-700 bg-green-100 border border-green-200 rounded-full px-2 py-0.5">
+                        <Check className="w-3 h-3" />
+                        Claimed
+                        {reward.redeemed_at && (
+                          <span className="text-green-500">{new Date(reward.redeemed_at).toLocaleDateString()}</span>
+                        )}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="flex items-center gap-1 text-amber-500 font-bold text-base sm:text-lg">
                       <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-400" />
@@ -107,14 +118,20 @@ export function RewardCard({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          {onEdit && (
+                          {onEdit && !isRedeemed && (
                             <DropdownMenuItem onClick={() => onEdit(reward)}>
                               <Pencil className="w-4 h-4 mr-2" />
                               Edit
                             </DropdownMenuItem>
                           )}
-                          {onEdit && onDelete && <DropdownMenuSeparator />}
-                          {onDelete && (
+                          {isRedeemed && onDelete && (
+                            <DropdownMenuItem onClick={() => onDelete(reward.id)}>
+                              <Archive className="w-4 h-4 mr-2" />
+                              Archive
+                            </DropdownMenuItem>
+                          )}
+                          {!isRedeemed && onEdit && onDelete && <DropdownMenuSeparator />}
+                          {!isRedeemed && onDelete && (
                             <DropdownMenuItem
                               className="text-red-600 focus:text-red-600"
                               onClick={() => setShowDeleteDialog(true)}
@@ -173,19 +190,7 @@ export function RewardCard({
               </>
             )}
 
-            {isRedeemed && (
-              <div className="flex items-center justify-center gap-2 py-2 bg-green-50 rounded-lg border border-green-200">
-                <Check className="w-4 h-4 text-green-600" />
-                <span className="font-semibold text-green-700 text-sm">Claimed!</span>
-                {reward.redeemed_at && (
-                  <span className="text-xs text-green-500">
-                    {new Date(reward.redeemed_at).toLocaleDateString()}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {reward.stock_quantity !== null && reward.stock_quantity > 0 && (
+            {reward.stock_quantity !== null && reward.stock_quantity > 0 && !isRedeemed && (
               <Badge variant="outline" className="mt-2 text-xs">
                 {reward.stock_quantity} left
               </Badge>
