@@ -117,7 +117,7 @@ const ACTION_CONFIG = {
     icon: <Plane className="h-3.5 w-3.5" />,
     color: 'text-sky-600',
     bg: 'bg-sky-50',
-    label: 'Banked trip stars',
+    label: 'Claimed trip stars',
   },
   trip_stars_auto_banked: {
     icon: <Plane className="h-3.5 w-3.5" />,

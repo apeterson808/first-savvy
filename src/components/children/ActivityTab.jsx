@@ -80,7 +80,7 @@ function rowLabel(row) {
   if (row.type === 'stars_awarded') return 'Stars Awarded';
   if (row.type === 'reward_redeemed') return 'Goal Claimed';
   if (row.type === 'spend_stars') return 'Spent at Store';
-  if (row.type === 'trip_stars_banked') return row.isAutoBank ? 'Auto-banked' : 'Trip Stars Banked';
+  if (row.type === 'trip_stars_banked') return row.isAutoBank ? 'Auto-banked' : 'Claimed Trip Stars';
   return '';
 }
 
