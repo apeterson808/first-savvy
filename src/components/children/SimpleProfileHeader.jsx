@@ -38,19 +38,13 @@ function ChildAvatarCircle({ child, isActive = false, onClick }) {
       onClick={onClick}
       disabled={!onClick}
       className={cn(
-        'flex flex-col items-center gap-1.5 flex-shrink-0 transition-opacity',
+        'flex-shrink-0 transition-opacity rounded-full p-0.5',
         onClick ? 'cursor-pointer' : 'cursor-default',
-        !isActive && onClick ? 'opacity-50 hover:opacity-80' : '',
-        isActive ? 'opacity-100' : ''
+        !isActive && onClick ? 'opacity-50 hover:opacity-80' : 'opacity-100',
+        isActive ? 'bg-slate-800' : 'bg-transparent'
       )}
     >
-      <div
-        style={isActive ? { outline: '2px solid #1e293b', outlineOffset: '2px' } : undefined}
-        className={cn(
-          'w-11 h-11 rounded-full overflow-hidden flex-shrink-0 transition-all',
-          !isActive && onClick ? 'hover:opacity-100' : ''
-        )}
-      >
+      <div className="w-10 h-10 rounded-full overflow-hidden">
         {isImage ? (
           <img
             src={child.avatar_url}
