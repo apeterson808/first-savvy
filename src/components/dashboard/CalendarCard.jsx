@@ -195,7 +195,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
   const approveTask = useMutation({
     mutationFn: (completionId) => taskCompletionsAPI.approveCompletion(completionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll', profileId] });
       toast.success('Task approved');
     },
   });
@@ -203,7 +203,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
   const rejectTask = useMutation({
     mutationFn: (completionId) => taskCompletionsAPI.rejectCompletion(completionId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll', profileId] });
       toast.success('Task rejected');
     },
   });
@@ -211,7 +211,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
   const awardTask = useCallback(async ({ task, child, stars, note }) => {
     try {
       await taskCompletionsAPI.awardStarsDirectly(child.id, stars, note, task.id);
-      queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll', profileId] });
       queryClient.invalidateQueries({ queryKey: ['childProfiles'] });
       toast.success('Stars awarded!');
     } catch {

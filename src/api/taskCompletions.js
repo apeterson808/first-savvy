@@ -154,37 +154,18 @@ export const taskCompletionsAPI = {
 
     if (updateError) throw updateError;
 
-    if (taskId) {
-      const { data: task } = await supabase
-        .from('tasks')
-        .select('reset_mode, repeatable, frequency')
-        .eq('id', taskId)
-        .maybeSingle();
-
-      const shouldReset = task?.reset_mode === 'instant' || task?.repeatable === true || task?.frequency === 'always_available';
-
-      await supabase
-        .from('tasks')
-        .update({
-          status: shouldReset ? 'in_progress' : 'approved',
-          approved_at: new Date().toISOString(),
-          completed_at: null,
-        })
-        .eq('id', taskId);
-    } else {
-      // One-time award — write a completion record so it appears in the activity log
-      const now = new Date().toISOString();
-      await supabase.from('task_completions').insert({
-        task_id: null,
-        child_profile_id: childProfileId,
-        stars_earned: stars,
-        note: note,
-        submission_notes: note,
-        status: 'approved',
-        submitted_at: now,
-        reviewed_at: now,
-      });
-    }
+    // Always write a completion record so it shows in the day detail and activity log
+    const now = new Date().toISOString();
+    await supabase.from('task_completions').insert({
+      task_id: taskId || null,
+      child_profile_id: childProfileId,
+      stars_earned: stars,
+      note: note,
+      submission_notes: note,
+      status: 'approved',
+      submitted_at: now,
+      reviewed_at: now,
+    });
 
     return { stars_balance: newBalance, stars_awarded: stars };
   },

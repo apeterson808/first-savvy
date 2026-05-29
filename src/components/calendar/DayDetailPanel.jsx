@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { format, parseISO, isSameDay, isBefore, isAfter, startOfDay } from 'date-fns';
+import { format, parseISO, isSameDay, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
@@ -24,16 +24,26 @@ function getMealDisplay(entries, mealType) {
   return entries.filter(e => e.meal_type === mealType);
 }
 
-function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, onAwardTask, isPastDay, isFutureDay, dateStr }) {
+function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, onAwardTask, isPastDay, isFutureDay, dateStr, selectedDate }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const childId = child?.id;
+
+  const weekStart = format(startOfWeek(selectedDate, { weekStartsOn: 0 }), 'yyyy-MM-dd');
+  const weekEnd = format(endOfWeek(selectedDate, { weekStartsOn: 0 }), 'yyyy-MM-dd');
 
   // Completions for this child on this date
   const childCompletionsToday = taskCompletions.filter(c =>
     c.child_profile_id === childId &&
     c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
   );
+
+  // Completions for this child this week (for weekly tasks)
+  const childCompletionsThisWeek = taskCompletions.filter(c => {
+    if (c.child_profile_id !== childId) return false;
+    const d = c.submitted_at?.slice(0, 10);
+    return d && d >= weekStart && d <= weekEnd;
+  });
 
   const pendingCount = childCompletionsToday.filter(c => c.status === 'pending').length;
   const approvedCount = childCompletionsToday.filter(c => c.status === 'approved').length;
@@ -80,24 +90,32 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
         <div className="border-t divide-y">
           {[...tasks].sort((a, b) => {
             const getCompletionStatus = (task) => {
-              const c = childCompletionsToday
-                .filter(c => c.task_id === task.id)
+              const pool = task.reset_mode === 'weekly' ? childCompletionsThisWeek : childCompletionsToday;
+              const c = pool
+                .filter(c => c.task_id === task.id && c.status === 'approved')
                 .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
-              if (!c) return 1; // unstarted — middle
-              if (c.status === 'pending') return 0; // needs approval — top
-              if (c.status === 'approved') return 2; // approved — bottom
-              return 1;
+              const pending = childCompletionsToday
+                .filter(c => c.task_id === task.id && c.status === 'pending')
+                .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+              if (pending) return 0; // needs approval — top
+              if (c) return 2; // awarded — bottom
+              return 1; // unstarted — middle
             };
             return getCompletionStatus(a) - getCompletionStatus(b);
           }).map(task => {
-            // Find the most recent completion for this task/child on this date
+            // Find the most recent completion for this task/child in the relevant period
+            const periodCompletions = task.reset_mode === 'weekly' ? childCompletionsThisWeek : childCompletionsToday;
+            const completionInPeriod = periodCompletions
+              .filter(c => c.task_id === task.id && c.status === 'approved')
+              .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+
             const completionToday = childCompletionsToday
               .filter(c => c.task_id === task.id)
               .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
 
             const isPending = completionToday?.status === 'pending';
-            const isApproved = completionToday?.status === 'approved';
-            const isRejected = completionToday?.status === 'rejected';
+            const isApproved = !!completionInPeriod;
+            const isRejected = completionToday?.status === 'rejected' && !isApproved;
 
             return (
               <div key={task.id} className="flex items-center gap-2 px-3 py-2 bg-muted/20">
@@ -186,7 +204,7 @@ function SectionBar({ icon, label, color, onClick }) {
   );
 }
 
-function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onAwardTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr, sectionHeaderBar }) {
+function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColors, onApproveTask, onRejectTask, onAwardTask, onNavigateToTasks, isPastDay, isFutureDay, dateStr, selectedDate, sectionHeaderBar }) {
   // Group tasks by assigned child using the `assignments` array from getAllTasks
   const grouped = tasks.reduce((acc, task) => {
     const assignments = task.assignments || task.task_assignments || [];
@@ -244,6 +262,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
               dateStr={dateStr}
+              selectedDate={selectedDate}
             />
           );
         })}
@@ -526,6 +545,7 @@ export default function DayDetailPanel({
               isPastDay={isPastDay}
               isFutureDay={isFutureDay}
               dateStr={dateStr}
+              selectedDate={selectedDate}
               sectionHeaderBar={sectionHeaderBar}
             />
 
