@@ -210,15 +210,9 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
 
   const awardTask = useCallback(async ({ task, child, stars, note }) => {
     try {
-      await taskCompletionsAPI.createCompletion({
-        task_id: task.id,
-        child_profile_id: child.id,
-        profile_id: profileId,
-        status: 'approved',
-        stars_awarded: stars,
-        note,
-      });
+      await taskCompletionsAPI.awardStarsDirectly(child.id, stars, note, task.id);
       queryClient.invalidateQueries({ queryKey: ['taskCompletions'] });
+      queryClient.invalidateQueries({ queryKey: ['childProfiles'] });
       toast.success('Stars awarded!');
     } catch {
       toast.error('Failed to award stars');
