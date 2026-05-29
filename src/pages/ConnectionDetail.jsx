@@ -76,7 +76,14 @@ export default function ConnectionDetail() {
         isFirstLoad.current = false;
         loadChildData(false);
       } else {
-        loadChildData(true);
+        // We already have the sibling's profile data — switch instantly, load tab data in background
+        const cached = siblings.find(s => s.id === id);
+        if (cached) {
+          setChild(cached);
+          loadTabData(id, cached.parent_profile_id || cached.owned_by_profile_id);
+        } else {
+          loadChildData(false);
+        }
       }
     }
   }, [id]);
@@ -103,6 +110,43 @@ export default function ConnectionDetail() {
       clearInterval(interval);
     };
   }, [activeTab]);
+
+  const loadTabData = async (childId, profileId) => {
+    try {
+      const [tasks, redemptions, achievements, pendingResult] = await Promise.all([
+        tasksAPI.getTasksByChild(childId),
+        rewardsAPI.getRedemptions(childId),
+        childProfilesAPI.getChildAchievements(childId),
+        supabase.from('task_completions').select('*', { count: 'exact', head: true }).eq('child_profile_id', childId).eq('status', 'pending'),
+      ]);
+      setPendingApprovalCount(pendingResult.count || 0);
+      setStats({
+        completedTasks: tasks.filter(c => c.status === 'approved').length,
+        pendingTasks: tasks.filter(c => c.status === 'completed').length,
+        totalRedemptions: redemptions.length,
+        achievementsEarned: achievements.length,
+      });
+      if (profileId) {
+        try {
+          const activeTrips = await tripsAPI.getActiveTrips(profileId);
+          const childTrip = activeTrips.find(t =>
+            t.stars_enabled &&
+            (t.trip_participants || []).some(p => p.child_profile_id === childId)
+          );
+          if (childTrip) {
+            setActiveTrip(childTrip);
+            const totals = await tripsAPI.getTripStarTotals(childTrip.id);
+            setTripStars(totals[childId] || 0);
+          } else {
+            setActiveTrip(null);
+            setTripStars(0);
+          }
+        } catch { /* non-critical */ }
+      }
+    } catch (error) {
+      console.error('Error loading tab data:', error);
+    }
+  };
 
   const loadChildData = async (isSwitch = false) => {
     try {

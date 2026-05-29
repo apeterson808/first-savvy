@@ -20,6 +20,11 @@
             "command": "bash /tmp/cc-agent/61486229/project/.claude/sync-mobile.sh 2>/dev/null || true",
             "statusMessage": "Syncing mobile repo state...",
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "cd /tmp/cc-agent/61486229/project && node_modules/.bin/vite build 2>&1 | tail -3",
+            "statusMessage": "Building project..."
           }
         ]
       }
