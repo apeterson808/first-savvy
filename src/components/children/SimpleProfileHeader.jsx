@@ -25,49 +25,48 @@ function getAvatarColorForChild(avatarUrl) {
   return AVATAR_COLORS.find(c => c.id === 'slate');
 }
 
-function ChildAvatarCircle({ child, size = 'md', isActive = false, onClick }) {
+function ChildAvatarCircle({ child, isActive = false, onClick }) {
   const isImage = child.avatar_url && !child.avatar_url.startsWith('color:');
   const color = getAvatarColorForChild(child.avatar_url);
   const first = child.first_name?.[0] || child.display_name?.[0] || child.child_name?.[0] || '?';
   const last = child.last_name?.[0] || '';
   const initials = `${first}${last}`.toUpperCase();
-
-  const sizeClasses = size === 'lg' ? 'w-14 h-14' : 'w-11 h-11';
-  const textSize = size === 'lg' ? 'text-lg' : 'text-sm';
+  const displayName = child.display_name || child.first_name || child.child_name || '';
 
   return (
     <button
       onClick={onClick}
-      disabled={isActive && !onClick}
+      disabled={!onClick}
       className={cn(
-        'flex flex-col items-center gap-1.5 flex-shrink-0 group',
-        onClick && !isActive ? 'cursor-pointer' : 'cursor-default'
+        'flex flex-col items-center gap-1.5 flex-shrink-0 transition-opacity',
+        onClick ? 'cursor-pointer' : 'cursor-default',
+        !isActive && onClick ? 'opacity-50 hover:opacity-80' : '',
+        isActive ? 'opacity-100' : ''
       )}
     >
       <div className={cn(
-        sizeClasses,
-        'rounded-full overflow-hidden flex-shrink-0 transition-all',
+        'w-16 h-16 rounded-full overflow-hidden flex-shrink-0 transition-all',
         isActive
-          ? 'ring-[3px] ring-offset-2 ring-slate-700 shadow-md'
-          : onClick ? 'ring-2 ring-transparent group-hover:ring-slate-300 opacity-60 group-hover:opacity-90' : 'opacity-60'
+          ? 'ring-[3px] ring-slate-800 ring-offset-2 shadow-md'
+          : onClick ? 'ring-2 ring-transparent hover:ring-slate-300' : ''
       )}>
         {isImage ? (
           <img
             src={child.avatar_url}
-            alt={child.display_name || child.first_name || 'Avatar'}
+            alt={displayName}
             className="w-full h-full object-cover"
           />
         ) : (
           <div className={cn('w-full h-full flex items-center justify-center', color.bg, color.text)}>
-            <span className={cn('font-bold', textSize)}>{initials}</span>
+            <span className="text-lg font-bold">{initials}</span>
           </div>
         )}
       </div>
       <span className={cn(
-        'text-xs leading-none max-w-[56px] truncate',
-        isActive ? 'font-semibold text-slate-900' : 'text-slate-500'
+        'text-xs leading-none max-w-[68px] truncate text-center',
+        isActive ? 'font-semibold text-slate-800' : 'text-slate-500'
       )}>
-        {child.display_name || child.first_name || child.child_name}
+        {displayName}
       </span>
     </button>
   );
@@ -84,63 +83,82 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
 
   return (
     <div className="mb-5">
-      {/* Avatar strip — always shown, scrollable when many children */}
-      <div className={cn(
-        'flex gap-5 mb-4',
-        hasMultiple ? 'overflow-x-auto pb-1 scrollbar-hide' : 'justify-start'
-      )}>
-        {hasMultiple ? (
-          siblings.map(sibling => (
+      {/* Avatar strip */}
+      {hasMultiple && (
+        <div className="flex gap-4 mb-5 overflow-x-auto pb-1 scrollbar-hide">
+          {siblings.map(sibling => (
             <ChildAvatarCircle
               key={sibling.id}
               child={sibling}
               isActive={sibling.id === child.id}
               onClick={sibling.id !== child.id ? () => onSwitch?.(sibling.id) : undefined}
             />
-          ))
-        ) : (
-          <ChildAvatarCircle child={child} size="lg" isActive />
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {/* Name + details row */}
+      {/* Name + details + star balance */}
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-semibold text-slate-900 leading-tight">
-            {child.display_name || `${child.first_name} ${child.last_name}`}
-          </h2>
-          <div className="flex items-center gap-2 mt-1">
-            <Badge variant="secondary" className="text-xs font-normal">
-              Beginner
-            </Badge>
-            {age !== null && (
-              <span className="text-xs text-slate-500">Age {age}</span>
-            )}
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Single-child avatar shown inline with name when no strip */}
+          {!hasMultiple && (
+            <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0">
+              {child.avatar_url && !child.avatar_url.startsWith('color:') ? (
+                <img
+                  src={child.avatar_url}
+                  alt={child.display_name || child.first_name || 'Avatar'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className={cn(
+                  'w-full h-full flex items-center justify-center',
+                  getAvatarColorForChild(child.avatar_url).bg,
+                  getAvatarColorForChild(child.avatar_url).text
+                )}>
+                  <span className="text-lg font-bold">
+                    {(child.first_name?.[0] || child.display_name?.[0] || '?').toUpperCase()}
+                    {(child.last_name?.[0] || '').toUpperCase()}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="min-w-0">
+            <h2 className="text-2xl font-semibold text-slate-900 leading-tight">
+              {child.display_name || `${child.first_name} ${child.last_name}`}
+            </h2>
+            <div className="flex items-center gap-2 mt-1.5">
+              <Badge variant="secondary" className="text-xs font-normal">
+                Beginner
+              </Badge>
+              {age !== null && (
+                <span className="text-xs text-slate-500">Age {age}</span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="relative">
-            <button
-              onClick={onCashIn}
-              disabled={!onCashIn}
-              className="group relative flex items-center gap-2 bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-4 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
-              title="Cash in stars"
-            >
-              <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
-              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starsBalance}</p>
-              {onCashIn && (
-                <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
-                  <Gift className="w-3.5 h-3.5 text-white" />
-                </span>
-              )}
-            </button>
-            {starsPending > 0 && (
-              <div className="absolute -top-2 -right-2 min-w-[20px] h-5 bg-red-500 rounded-full flex items-center justify-center px-1 shadow-sm ring-2 ring-white">
-                <span className="text-white text-[10px] font-bold leading-none">{starsPending}</span>
-              </div>
+        {/* Star balance */}
+        <div className="relative flex-shrink-0">
+          <button
+            onClick={onCashIn}
+            disabled={!onCashIn}
+            className="group relative flex items-center gap-2 bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-4 hover:bg-amber-400 active:scale-95 transition-all disabled:cursor-default disabled:hover:bg-amber-500 disabled:active:scale-100"
+            title="Cash in stars"
+          >
+            <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+            <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starsBalance}</p>
+            {onCashIn && (
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
+                <Gift className="w-3.5 h-3.5 text-white" />
+              </span>
             )}
-          </div>
+          </button>
+          {starsPending > 0 && (
+            <div className="absolute -top-2 -right-2 min-w-[20px] h-5 bg-red-500 rounded-full flex items-center justify-center px-1 shadow-sm ring-2 ring-white">
+              <span className="text-white text-[10px] font-bold leading-none">{starsPending}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
