@@ -309,7 +309,7 @@ export default function ConnectionDetail() {
         </div>
       )}
 
-      {!contentLoading && <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />}
+      <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
 
       {!contentLoading && <Tabs value={activeTab} className="flex-1 flex flex-col">
         <TabsContent value="tasks" className="flex-1 mt-0 pb-6">

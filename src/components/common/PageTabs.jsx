@@ -180,8 +180,8 @@ export function PageTabs({ tabs, defaultTab = 'overview', disabledTabs = [], act
 
   return (
     <div className="flex items-center justify-between mb-4 min-w-0">
-      <div className="flex items-center gap-1 min-w-0 overflow-hidden">
-        <div className="overflow-x-auto scrollbar-none flex-1 min-w-0">
+      <div className="flex items-center gap-1 min-w-0 flex-1">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center rounded-lg bg-muted p-1 gap-0.5 w-full">
             {tabs.map((tab) => renderTab(tab))}
           </div>
