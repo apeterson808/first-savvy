@@ -7,10 +7,12 @@ import { supabase } from '@/api/supabaseClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, Sparkles, ListTodo, Plane } from 'lucide-react';
+import { Star, Sparkles, ListTodo, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AwardStarsDialog } from './AwardStarsDialog';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
+import { cn } from '@/lib/utils';
+import { startOfWeek, endOfWeek, format } from 'date-fns';
 
 export function TasksTab({ childId, profileId, childName = '', onUpdate, activeTrip = null, awardedById = null, onTripStarsAwarded, onManageTasks }) {
   const navigate = useNavigate();
@@ -18,7 +20,8 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
   const [loading, setLoading] = useState(true);
   const [awardingTask, setAwardingTask] = useState(null);
   const [showOneTimeAward, setShowOneTimeAward] = useState(false);
-  const [todaySubmittedTaskIds, setTodaySubmittedTaskIds] = useState(new Set());
+  // Map of task_id -> { status: 'pending' | 'approved', completionId }
+  const [todayCompletionMap, setTodayCompletionMap] = useState({});
 
   useEffect(() => {
     if (profileId) loadData();
@@ -31,15 +34,20 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const [allTasks, todayCompletions] = await Promise.all([
+      const weekStart = format(startOfWeek(new Date(), { weekStartsOn: 0 }), 'yyyy-MM-dd');
+      const weekEnd = format(endOfWeek(new Date(), { weekStartsOn: 0 }), 'yyyy-MM-dd');
+
+      const [allTasks, recentCompletions] = await Promise.all([
         tasksAPI.getAllTasks(profileId),
         childId
           ? supabase
               .from('task_completions')
-              .select('task_id')
+              .select('id, task_id, status, submitted_at')
               .eq('child_profile_id', childId)
               .in('status', ['pending', 'approved'])
-              .gte('submitted_at', todayStart.toISOString())
+              .gte('submitted_at', weekStart + 'T00:00:00')
+              .lte('submitted_at', weekEnd + 'T23:59:59')
+              .order('submitted_at', { ascending: false })
               .then(({ data }) => data || [])
           : Promise.resolve([]),
       ]);
@@ -51,12 +59,64 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
         : allTasks;
 
       setTasks(filtered);
-      setTodaySubmittedTaskIds(new Set(todayCompletions.map(c => c.task_id).filter(Boolean)));
+
+      // Build map: task_id -> most recent completion this period
+      const map = {};
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      for (const c of recentCompletions) {
+        if (!c.task_id) continue;
+        const existing = map[c.task_id];
+        if (!existing) {
+          map[c.task_id] = { status: c.status, completionId: c.id, submittedAt: c.submitted_at };
+        }
+      }
+
+      // For daily tasks, only count today's completions as "awarded"
+      // We'll filter at render time using task.reset_mode
+      setTodayCompletionMap({ map, todayStr, weekStart, weekEnd, allCompletions: recentCompletions });
     } catch (error) {
       console.error('Error loading tasks:', error);
       toast.error('Failed to load tasks');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getTaskCompletion = (task) => {
+    if (!todayCompletionMap?.map) return null;
+    const { map, todayStr, allCompletions } = todayCompletionMap;
+
+    // For weekly tasks, check within the week
+    if (task.reset_mode === 'weekly') {
+      return map[task.id] || null;
+    }
+
+    // For daily/always_available tasks, only check today
+    const todayCompletion = (allCompletions || [])
+      .filter(c => c.task_id === task.id && c.submitted_at?.slice(0, 10) === todayStr)
+      .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
+    return todayCompletion ? { status: todayCompletion.status, completionId: todayCompletion.id } : null;
+  };
+
+  const handleApprove = async (completionId) => {
+    try {
+      await taskCompletionsAPI.approveCompletion(completionId);
+      toast.success('Task approved!');
+      loadData();
+      if (onUpdate) onUpdate();
+    } catch {
+      toast.error('Failed to approve task');
+    }
+  };
+
+  const handleReject = async (completionId) => {
+    try {
+      await taskCompletionsAPI.rejectCompletion(completionId);
+      toast.success('Task rejected');
+      loadData();
+      if (onUpdate) onUpdate();
+    } catch {
+      toast.error('Failed to reject task');
     }
   };
 
@@ -103,6 +163,15 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
     }
   };
 
+  const getSortOrder = (task) => {
+    const completion = getTaskCompletion(task);
+    if (completion?.status === 'pending') return 0;
+    if (completion?.status === 'approved') return 2;
+    return 1;
+  };
+
+  const sortedTasks = [...tasks].sort((a, b) => getSortOrder(a) - getSortOrder(b));
+
   if (loading) {
     return <div className="text-center py-8">Loading tasks...</div>;
   }
@@ -146,13 +215,15 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
         </Card>
       ) : (
         <div className="space-y-3">
-          {tasks.map((task) => {
+          {sortedTasks.map((task) => {
             const IconComp = PICKER_ICON_MAP[task.icon] || Star;
             const stars = task.star_reward || 1;
-            const alreadySubmittedToday = todaySubmittedTaskIds.has(task.id);
+            const completion = getTaskCompletion(task);
+            const isPending = completion?.status === 'pending';
+            const isApproved = completion?.status === 'approved';
 
             return (
-              <Card key={task.id}>
+              <Card key={task.id} className={cn(isApproved && 'opacity-60')}>
                 <CardContent className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div
@@ -162,25 +233,50 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
                       <IconComp className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm text-slate-900 leading-tight truncate">{task.title}</p>
+                      <p className={cn('font-semibold text-sm leading-tight truncate', isApproved ? 'line-through text-slate-400' : 'text-slate-900')}>
+                        {task.title}
+                      </p>
                       <span className="text-xs font-medium text-yellow-600 flex items-center gap-0.5 mt-0.5">
                         <Star className="w-3 h-3 fill-yellow-500" />
                         {stars} {stars === 1 ? 'star' : 'stars'}
                       </span>
                     </div>
                     {childId && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 px-2 text-xs flex-shrink-0 disabled:opacity-50"
-                        disabled={alreadySubmittedToday}
-                        onClick={() => !alreadySubmittedToday && setAwardingTask(task)}
-                        title={alreadySubmittedToday ? 'Already submitted today' : undefined}
-                        style={alreadySubmittedToday ? {} : { color: '#ca8a04' }}
-                      >
-                        <Star className={`w-3 h-3 mr-1 ${alreadySubmittedToday ? '' : 'fill-yellow-500'}`} />
-                        {alreadySubmittedToday ? 'Submitted' : 'Award'}
-                      </Button>
+                      isPending ? (
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <span className="text-xs text-amber-600 font-medium mr-1">Needs approval</span>
+                          <Button
+                            size="icon"
+                            className="h-7 w-7 bg-green-500 hover:bg-green-600"
+                            onClick={() => handleApprove(completion.completionId)}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="h-7 w-7 border-red-300 text-red-500 hover:bg-red-50"
+                            onClick={() => handleReject(completion.completionId)}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      ) : isApproved ? (
+                        <Badge variant="outline" className="text-xs flex-shrink-0 border-green-300 text-green-600 bg-green-50">
+                          Awarded
+                        </Badge>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs flex-shrink-0"
+                          style={{ color: '#ca8a04' }}
+                          onClick={() => setAwardingTask(task)}
+                        >
+                          <Star className="w-3 h-3 mr-1 fill-yellow-500" />
+                          Award
+                        </Button>
+                      )
                     )}
                   </div>
                 </CardContent>
