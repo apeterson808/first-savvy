@@ -31,7 +31,6 @@ function taskAppearsOnDay(task, day) {
   const dayStart = startOfDay(day);
   if (isBefore(dayStart, today)) return false;
   const { reset_mode, frequency } = task;
-  if (reset_mode === 'instant') return false;
   if (frequency === 'always_available' || reset_mode === 'daily') return true;
   if (reset_mode === 'weekly') {
     const weekStart = startOfWeek(today, { weekStartsOn: 0 });
