@@ -15,6 +15,7 @@ export default function FamilyConnectionsCard() {
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
   const [pendingCounts, setPendingCounts] = useState({});
+  const [activityScores, setActivityScores] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,37 +25,52 @@ export default function FamilyConnectionsCard() {
   const loadFamily = async () => {
     if (!activeProfile?.id) return;
 
-    // Only load for the owner's own profile (not when viewing a shared profile)
     const profileId = activeProfile.is_child_profile ? activeProfile.parent_profile_id : activeProfile.id;
     if (!profileId) return;
 
     try {
       setLoading(true);
 
-      // Load children
       const { data: children, error: childrenError } = await supabase
         .from('child_profiles')
         .select('*')
         .eq('parent_profile_id', profileId)
-        .eq('is_active', true)
-        .order('child_name', { ascending: true });
+        .eq('is_active', true);
 
       if (childrenError) throw childrenError;
       setChildProfiles(children || []);
 
-      // Pending task counts per child
-      const counts = {};
-      for (const child of children || []) {
-        const { count } = await supabase
-          .from('task_completions')
-          .select('*', { count: 'exact', head: true })
-          .eq('child_profile_id', child.id)
-          .eq('status', 'pending');
-        counts[child.id] = count || 0;
-      }
-      setPendingCounts(counts);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-      // Load household members (spouse/partner contacts) for this profile
+      const counts = {};
+      const scores = {};
+
+      await Promise.all((children || []).map(async (child) => {
+        const [pendingResult, recentResult] = await Promise.all([
+          supabase
+            .from('task_completions')
+            .select('*', { count: 'exact', head: true })
+            .eq('child_profile_id', child.id)
+            .eq('status', 'pending'),
+          supabase
+            .from('task_completions')
+            .select('*', { count: 'exact', head: true })
+            .eq('child_profile_id', child.id)
+            .gte('created_at', sevenDaysAgo),
+        ]);
+
+        const pending = pendingResult.count || 0;
+        const recent = recentResult.count || 0;
+        const stars = child.stars_balance || 0;
+
+        counts[child.id] = pending;
+        // Pending tasks needing review are highest priority, then recent activity, then stars banked
+        scores[child.id] = pending * 10 + recent * 2 + Math.min(stars, 50);
+      }));
+
+      setPendingCounts(counts);
+      setActivityScores(scores);
+
       const { data: members } = await supabase
         .from('contacts')
         .select('id, name, email, group_name, linked_user_id')
@@ -142,7 +158,7 @@ export default function FamilyConnectionsCard() {
             </div>
           ))}
           {[...childProfiles]
-            .sort((a, b) => (pendingCounts[b.id] || 0) - (pendingCounts[a.id] || 0))
+            .sort((a, b) => (activityScores[b.id] || 0) - (activityScores[a.id] || 0))
             .slice(0, 6)
             .map((child) => {
               const displayName = child.display_name || child.child_name || `${child.first_name || ''} ${child.last_name || ''}`.trim();

@@ -23,8 +23,8 @@
           },
           {
             "type": "command",
-            "command": "cd /tmp/cc-agent/61486229/project && node_modules/.bin/vite build 2>&1 | tail -3",
-            "statusMessage": "Building project..."
+            "command": "cd /tmp/cc-agent/61486229/project && npm run build 2>&1 | tail -3",
+            "statusMessage": "Running npm run build..."
           }
         ]
       }
