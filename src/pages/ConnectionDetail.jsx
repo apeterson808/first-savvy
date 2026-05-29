@@ -46,6 +46,7 @@ export default function ConnectionDetail() {
   const { activeProfile, refreshProfiles } = useProfile();
   const { user } = useAuth();
   const [child, setChild] = useState(null);
+  const [siblings, setSiblings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -101,7 +102,20 @@ export default function ConnectionDetail() {
       const childData = await childProfilesAPI.getChildProfileById(id);
       setChild(childData);
 
-      const profileId = childData.parent_profile_id;
+      const profileId = childData.parent_profile_id || childData.owned_by_profile_id;
+
+      // Fetch all family children for the switcher strip
+      if (profileId) {
+        try {
+          const allChildren = await childProfilesAPI.getChildProfiles(profileId);
+          const ADULT_ROLES = ['spouse_partner', 'parent', 'sibling', 'grandparent', 'other'];
+          setSiblings(allChildren.filter(c => !ADULT_ROLES.includes(c.family_role)));
+        } catch {
+          setSiblings([childData]);
+        }
+      } else {
+        setSiblings([childData]);
+      }
 
       const [tasks, redemptions, achievements, pendingResult] = await Promise.all([
         tasksAPI.getTasksByChild(id),
@@ -144,6 +158,10 @@ export default function ConnectionDetail() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSwitch = (childId) => {
+    navigate(`/Contacts/family/${childId}?tab=${activeTab}`);
   };
 
   const handleDelete = async () => {
@@ -195,7 +213,14 @@ export default function ConnectionDetail() {
 
   return (
     <div className="h-full flex flex-col pb-6 p-4 md:p-6">
-      <SimpleProfileHeader child={child} starsBalance={child.stars_balance || 0} starsPending={child.stars_pending || 0} onCashIn={() => setCashInOpen(true)} />
+      <SimpleProfileHeader
+        child={child}
+        starsBalance={child.stars_balance || 0}
+        starsPending={child.stars_pending || 0}
+        onCashIn={() => setCashInOpen(true)}
+        siblings={siblings}
+        onSwitch={handleSwitch}
+      />
 
       {/* Active trip banner */}
       {activeTrip && (
