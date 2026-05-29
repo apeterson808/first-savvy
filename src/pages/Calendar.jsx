@@ -29,8 +29,6 @@ function taskAppearsOnDay(task, day) {
 
   const { reset_mode, frequency } = task;
 
-  if (reset_mode === 'instant') return false;
-
   const isRecurring = frequency === 'always_available' || reset_mode === 'daily' || reset_mode === 'weekly';
   if (!isRecurring) return false;
 
