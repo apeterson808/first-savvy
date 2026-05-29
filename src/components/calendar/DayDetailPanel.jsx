@@ -46,18 +46,28 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   });
 
   const pendingCount = childCompletionsToday.filter(c => c.status === 'pending').length;
-  const approvedCount = childCompletionsToday.filter(c => c.status === 'approved').length;
+
+  // Count how many distinct tasks have been awarded in their relevant period
+  const completedTaskCount = tasks.filter(task => {
+    const pool = task.reset_mode === 'weekly' ? childCompletionsThisWeek : childCompletionsToday;
+    return pool.some(c => c.task_id === task.id && c.status === 'approved');
+  }).length;
+
+  const approvedCount = completedTaskCount;
+  const total = tasks.length;
 
   const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
   const name = child?.display_name || child?.child_name || 'Child';
 
   const subtitle = isPastDay
-    ? approvedCount > 0 ? `${approvedCount} approved` : 'No completions'
+    ? approvedCount > 0 ? `${approvedCount}/${total} completed` : 'No completions'
     : isFutureDay
-      ? `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`
+      ? `${total} task${total !== 1 ? 's' : ''}`
       : pendingCount > 0
         ? `${pendingCount} need${pendingCount === 1 ? 's' : ''} approval`
-        : `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
+        : completedTaskCount > 0
+          ? `${completedTaskCount}/${total} completed`
+          : `${total} task${total !== 1 ? 's' : ''}`;
 
   return (
     <div className="rounded-lg border overflow-hidden">
@@ -79,7 +89,11 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
             className="text-sm font-medium hover:underline w-fit"
             onClick={e => { e.stopPropagation(); navigate(`/Contacts/family/${childId}`); }}
           >{name}</p>
-          <p className={cn('text-xs', pendingCount > 0 && !isPastDay && !isFutureDay ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
+          <p className={cn('text-xs',
+            pendingCount > 0 && !isPastDay && !isFutureDay ? 'text-amber-600 font-medium' :
+            completedTaskCount > 0 ? 'text-green-600 font-medium' :
+            'text-muted-foreground'
+          )}>
             {subtitle}
           </p>
         </div>
