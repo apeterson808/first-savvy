@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -68,10 +68,16 @@ export default function ConnectionDetail() {
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [cashInOpen, setCashInOpen] = useState(false);
+  const isFirstLoad = useRef(true);
 
   useEffect(() => {
     if (id) {
-      loadChildData();
+      if (isFirstLoad.current) {
+        isFirstLoad.current = false;
+        loadChildData(false);
+      } else {
+        loadChildData(true);
+      }
     }
   }, [id]);
 

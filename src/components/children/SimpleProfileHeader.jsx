@@ -75,7 +75,7 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
     <div className="mb-5">
       {/* Avatar strip */}
       {hasMultiple && (
-        <div className="flex gap-3 mb-5 overflow-x-auto pb-1 scrollbar-hide">
+        <div className="flex gap-3 mb-4 overflow-x-auto pb-1 pt-2 scrollbar-hide">
           {siblings.map(sibling => (
             <ChildAvatarCircle
               key={sibling.id}

@@ -1,8 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run build)",
-      "Bash(npm run build 2>&1 | tail *)",
+      "Bash(npm run build*)",
+      "Bash(node_modules/.bin/vite build*)",
       "mcp__supabase__execute_sql",
       "mcp__supabase__apply_migration",
       "mcp__supabase__list_edge_functions",
