@@ -44,12 +44,13 @@ function ChildAvatarCircle({ child, isActive = false, onClick }) {
         isActive ? 'opacity-100' : ''
       )}
     >
-      <div className={cn(
-        'w-11 h-11 rounded-full overflow-hidden flex-shrink-0 transition-all',
-        isActive
-          ? 'ring-2 ring-slate-800 ring-offset-2 shadow-sm'
-          : onClick ? 'ring-2 ring-transparent hover:ring-slate-300' : ''
-      )}>
+      <div
+        style={isActive ? { outline: '2px solid #1e293b', outlineOffset: '2px' } : undefined}
+        className={cn(
+          'w-11 h-11 rounded-full overflow-hidden flex-shrink-0 transition-all',
+          !isActive && onClick ? 'hover:opacity-100' : ''
+        )}
+      >
         {isImage ? (
           <img
             src={child.avatar_url}
@@ -79,7 +80,7 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
     <div className="mb-5">
       {/* Avatar strip */}
       {hasMultiple && (
-        <div className="flex gap-3 mb-5 overflow-x-auto pb-1 pt-1 px-0.5 scrollbar-hide">
+        <div className="flex gap-3 mb-5 overflow-x-auto pb-1 scrollbar-hide">
           {siblings.map(sibling => (
             <ChildAvatarCircle
               key={sibling.id}
