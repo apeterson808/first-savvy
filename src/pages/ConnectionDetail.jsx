@@ -48,6 +48,8 @@ export default function ConnectionDetail() {
   const [child, setChild] = useState(null);
   const [siblings, setSiblings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [contentLoading, setContentLoading] = useState(false);
+  const [siblingPendingCounts, setSiblingPendingCounts] = useState({});
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState(() => {
@@ -96,20 +98,26 @@ export default function ConnectionDetail() {
     };
   }, [activeTab]);
 
-  const loadChildData = async () => {
+  const loadChildData = async (isSwitch = false) => {
     try {
-      setLoading(true);
+      if (isSwitch) {
+        setContentLoading(true);
+      } else {
+        setLoading(true);
+      }
       const childData = await childProfilesAPI.getChildProfileById(id);
       setChild(childData);
 
       const profileId = childData.parent_profile_id || childData.owned_by_profile_id;
 
       // Fetch all family children for the switcher strip
+      let siblingList = [childData];
       if (profileId) {
         try {
           const allChildren = await childProfilesAPI.getChildProfiles(profileId);
           const ADULT_ROLES = ['spouse_partner', 'parent', 'sibling', 'grandparent', 'other'];
-          setSiblings(allChildren.filter(c => !ADULT_ROLES.includes(c.family_role)));
+          siblingList = allChildren.filter(c => !ADULT_ROLES.includes(c.family_role));
+          setSiblings(siblingList);
         } catch {
           setSiblings([childData]);
         }
@@ -125,6 +133,25 @@ export default function ConnectionDetail() {
       ]);
 
       setPendingApprovalCount(pendingResult.count || 0);
+
+      // Fetch pending counts for all siblings for the avatar dots
+      if (siblingList.length > 1) {
+        const counts = {};
+        await Promise.all(
+          siblingList.map(async (s) => {
+            const { count } = await supabase
+              .from('task_completions')
+              .select('*', { count: 'exact', head: true })
+              .eq('child_profile_id', s.id)
+              .eq('status', 'pending');
+            counts[s.id] = count || 0;
+          })
+        );
+        setSiblingPendingCounts(counts);
+      } else {
+        setSiblingPendingCounts({ [id]: pendingResult.count || 0 });
+      }
+
       setStats({
         completedTasks: tasks.filter(c => c.status === 'approved').length,
         pendingTasks: tasks.filter(c => c.status === 'completed').length,
@@ -157,10 +184,14 @@ export default function ConnectionDetail() {
       toast.error('Failed to load child data');
     } finally {
       setLoading(false);
+      setContentLoading(false);
     }
   };
 
   const handleSwitch = (childId) => {
+    // Optimistically switch the active child in the header immediately
+    const target = siblings.find(s => s.id === childId);
+    if (target) setChild(target);
     navigate(`/Contacts/family/${childId}?tab=${activeTab}`);
   };
 
@@ -220,10 +251,18 @@ export default function ConnectionDetail() {
         onCashIn={() => setCashInOpen(true)}
         siblings={siblings}
         onSwitch={handleSwitch}
+        siblingPendingCounts={siblingPendingCounts}
       />
 
+      {contentLoading && (
+        <div className="flex items-center justify-center py-12">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900"></div>
+        </div>
+      )}
+
+      {/* Content below header — hidden while switching children */}
       {/* Active trip banner */}
-      {activeTrip && (
+      {!contentLoading && activeTrip && (
         <div
           onClick={() => setTripSheetOpen(true)}
           className="mb-4 rounded-xl border-2 bg-amber-50 cursor-pointer hover:shadow-md transition-shadow"
@@ -264,9 +303,9 @@ export default function ConnectionDetail() {
         </div>
       )}
 
-      <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
+      {!contentLoading && <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />}
 
-      <Tabs value={activeTab} className="flex-1 flex flex-col">
+      {!contentLoading && <Tabs value={activeTab} className="flex-1 flex flex-col">
         <TabsContent value="tasks" className="flex-1 mt-0 pb-6">
           <TasksTab
             childId={child.id}
@@ -300,7 +339,7 @@ export default function ConnectionDetail() {
             onDelete={() => setShowDeleteDialog(true)}
           />
         </TabsContent>
-      </Tabs>
+      </Tabs>}
 
       <TripDetailSheet
         open={tripSheetOpen}

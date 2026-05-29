@@ -25,7 +25,7 @@ function getAvatarColorForChild(avatarUrl) {
   return AVATAR_COLORS.find(c => c.id === 'slate');
 }
 
-function ChildAvatarCircle({ child, isActive = false, onClick }) {
+function ChildAvatarCircle({ child, isActive = false, onClick, pendingCount = 0 }) {
   const isImage = child.avatar_url && !child.avatar_url.startsWith('color:');
   const color = getAvatarColorForChild(child.avatar_url);
   const first = child.first_name?.[0] || child.display_name?.[0] || child.child_name?.[0] || '?';
@@ -34,40 +34,41 @@ function ChildAvatarCircle({ child, isActive = false, onClick }) {
   const displayName = child.display_name || child.first_name || child.child_name || '';
 
   return (
-    <button
-      onClick={onClick}
-      disabled={!onClick}
-      className={cn(
-        'flex-shrink-0 transition-opacity rounded-full p-0.5',
-        onClick ? 'cursor-pointer' : 'cursor-default',
-        !isActive && onClick ? 'opacity-50 hover:opacity-80' : 'opacity-100',
-        isActive ? 'bg-slate-800' : 'bg-transparent'
-      )}
-    >
-      <div className="w-10 h-10 rounded-full overflow-hidden">
-        {isImage ? (
-          <img
-            src={child.avatar_url}
-            alt={displayName}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className={cn('w-full h-full flex items-center justify-center', color.bg, color.text)}>
-            <span className="text-sm font-bold">{initials}</span>
-          </div>
+    <div className="relative flex-shrink-0">
+      <button
+        onClick={onClick}
+        disabled={!onClick}
+        className={cn(
+          'flex-shrink-0 transition-opacity rounded-full p-0.5 block',
+          onClick ? 'cursor-pointer' : 'cursor-default',
+          !isActive && onClick ? 'opacity-50 hover:opacity-80' : 'opacity-100',
+          isActive ? 'bg-slate-800' : 'bg-transparent'
         )}
-      </div>
-    </button>
+      >
+        <div className="w-10 h-10 rounded-full overflow-hidden">
+          {isImage ? (
+            <img
+              src={child.avatar_url}
+              alt={displayName}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className={cn('w-full h-full flex items-center justify-center', color.bg, color.text)}>
+              <span className="text-sm font-bold">{initials}</span>
+            </div>
+          )}
+        </div>
+      </button>
+      {pendingCount > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1 leading-none ring-2 ring-white pointer-events-none">
+          {pendingCount > 9 ? '9+' : pendingCount}
+        </span>
+      )}
+    </div>
   );
 }
 
-export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn, siblings = [], onSwitch }) {
-  const calculateAge = () => {
-    if (!child.date_of_birth) return null;
-    return Math.floor((new Date() - new Date(child.date_of_birth)) / 31557600000);
-  };
-
-  const age = calculateAge();
+export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn, siblings = [], onSwitch, siblingPendingCounts = {} }) {
   const hasMultiple = siblings.length > 1;
 
   return (
@@ -81,6 +82,7 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
               child={sibling}
               isActive={sibling.id === child.id}
               onClick={sibling.id !== child.id ? () => onSwitch?.(sibling.id) : undefined}
+              pendingCount={siblingPendingCounts[sibling.id] || 0}
             />
           ))}
         </div>
@@ -120,9 +122,6 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
               <Badge variant="secondary" className="text-xs font-normal">
                 Beginner
               </Badge>
-              {age !== null && (
-                <span className="text-xs text-slate-500">Age {age}</span>
-              )}
             </div>
           </div>
         </div>
@@ -138,7 +137,7 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
             <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
             <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{starsBalance}</p>
             {onCashIn && (
-              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-amber-700 rounded-full flex items-center justify-center shadow-md group-hover:bg-amber-800 transition-colors">
                 <Gift className="w-3.5 h-3.5 text-white" />
               </span>
             )}
