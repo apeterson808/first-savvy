@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { differenceInYears } from 'date-fns';
 import { Pencil, Check, X, Loader2 as LoaderIcon } from 'lucide-react';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 
 const CUSTOM_COLOR_PALETTE = [
   { name: 'Tea Green', hex: '#AACC96' },
@@ -399,11 +400,9 @@ export function CreateChildProfileSheet({ open, onOpenChange, onChildCreated, pr
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="date-of-birth">Date of Birth</Label>
-                <Input
-                  id="date-of-birth"
-                  type="date"
+                <BirthdatePicker
                   value={formData.date_of_birth}
-                  onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                  onChange={(val) => setFormData({ ...formData, date_of_birth: val })}
                 />
                 {age !== null && (
                   <p className="text-sm text-slate-500">Age: {age} years old</p>

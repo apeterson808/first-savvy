@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Users, Crown, Check, AlertCircle, Edit, Lock, LockOpen, Shield, Key, Trash2 } from 'lucide-react';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { InviteChildDialog } from './InviteChildDialog';
 import { ShareProfileDialog } from './ShareProfileDialog';
 import { PINManagementDialog } from './PINManagementDialog';
@@ -358,11 +359,9 @@ export function ProfileHeaderCard({ child, currentProfileId, onUpdate, onDelete 
                   <div className="space-y-1">
                     <Label className="text-xs text-slate-500">Date of Birth</Label>
                     {isEditMode ? (
-                      <Input
-                        type="date"
+                      <BirthdatePicker
                         value={formData.date_of_birth}
-                        onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                        className="text-sm"
+                        onChange={(val) => setFormData({ ...formData, date_of_birth: val })}
                       />
                     ) : (
                       <div className="text-sm text-slate-900">

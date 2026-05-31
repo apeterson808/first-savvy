@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AvatarSelector from './AvatarSelector';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { toast } from 'sonner';
 
 export function EditChildProfileDialog({ open, onOpenChange, child, currentProfileId, onUpdate }) {
@@ -126,11 +127,9 @@ export function EditChildProfileDialog({ open, onOpenChange, child, currentProfi
 
           <div className="space-y-2">
             <Label htmlFor="date_of_birth">Date of Birth</Label>
-            <Input
-              id="date_of_birth"
-              type="date"
+            <BirthdatePicker
               value={formData.date_of_birth}
-              onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+              onChange={(val) => setFormData({ ...formData, date_of_birth: val })}
             />
           </div>
 
