@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Users, Lock, LockOpen, Shield, Trash2, Check } from 'lucide-react';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { InviteChildDialog } from './InviteChildDialog';
 import { ShareProfileDialog } from './ShareProfileDialog';
 import { PINManagementDialog } from './PINManagementDialog';
@@ -328,10 +329,9 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
 
                       <div className="space-y-2">
                         <Label className="text-xs font-medium text-slate-600">Date of Birth</Label>
-                        <Input
-                          type="date"
+                        <BirthdatePicker
                           value={formData.date_of_birth}
-                          onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                          onChange={(val) => setFormData({ ...formData, date_of_birth: val })}
                         />
                       </div>
 

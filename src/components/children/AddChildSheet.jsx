@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { differenceInYears } from 'date-fns';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { Circle } from 'lucide-react';
 import {
@@ -264,12 +265,9 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
 
             <div className="space-y-2">
               <Label htmlFor="date_of_birth">Date of Birth</Label>
-              <Input
-                id="date_of_birth"
-                type="date"
+              <BirthdatePicker
                 value={formData.date_of_birth}
-                onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                max={new Date().toISOString().split('T')[0]}
+                onChange={(val) => setFormData({ ...formData, date_of_birth: val })}
               />
               {age !== null && (
                 <p className="text-xs text-slate-600">Age: {age} years old</p>

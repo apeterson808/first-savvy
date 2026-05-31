@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, Loader2, Eye, EyeOff, Users, Search, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 
 export default function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -366,14 +367,10 @@ export default function Login() {
 
                 <div className="space-y-2">
                   <Label htmlFor="dateOfBirth">Date of Birth <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="dateOfBirth"
-                    type="date"
+                  <BirthdatePicker
                     value={dateOfBirth}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
-                    required
-                    disabled={loading}
-                    max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
+                    onChange={setDateOfBirth}
+                    maxYear={new Date().getFullYear() - 18}
                   />
                 </div>
 
