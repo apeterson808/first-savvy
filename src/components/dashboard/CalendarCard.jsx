@@ -305,6 +305,11 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
           onSave={async (data) => {
             if (editingEvent) {
               await updateEvent.mutateAsync({ id: editingEvent.id, data });
+            } else if (data._isTrip) {
+              const { _isTrip, ...tripData } = data;
+              await tripsAPI.createTrip(profileId, tripData);
+              queryClient.invalidateQueries({ queryKey: ['trips', profileId] });
+              toast.success('Trip created!');
             } else {
               await createEvent.mutateAsync(data);
             }
