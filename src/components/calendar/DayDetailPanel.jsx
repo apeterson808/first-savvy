@@ -32,16 +32,22 @@ function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask
   const weekStart = format(startOfWeek(selectedDate, { weekStartsOn: 0 }), 'yyyy-MM-dd');
   const weekEnd = format(endOfWeek(selectedDate, { weekStartsOn: 0 }), 'yyyy-MM-dd');
 
-  // Completions for this child on this date
+  // Convert a submitted_at timestamp to local YYYY-MM-DD
+  const toLocalDate = (ts) => {
+    if (!ts) return null;
+    return format(new Date(ts), 'yyyy-MM-dd');
+  };
+
+  // Completions for this child on this date (using local timezone)
   const childCompletionsToday = taskCompletions.filter(c =>
     c.child_profile_id === childId &&
-    c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+    toLocalDate(c.submitted_at) === dateStr
   );
 
-  // Completions for this child this week (for weekly tasks)
+  // Completions for this child this week (for weekly tasks, using local timezone)
   const childCompletionsThisWeek = taskCompletions.filter(c => {
     if (c.child_profile_id !== childId) return false;
-    const d = c.submitted_at?.slice(0, 10);
+    const d = toLocalDate(c.submitted_at);
     return d && d >= weekStart && d <= weekEnd;
   });
 

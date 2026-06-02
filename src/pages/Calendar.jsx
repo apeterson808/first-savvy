@@ -94,7 +94,7 @@ function MonthGrid({
       .reduce((s, t) => s + (t.amount || 0), 0);
 
     const dayCompletions = taskCompletions.filter(c =>
-      c.submitted_at && c.submitted_at.slice(0, 10) === dateStr
+      c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
     );
 
     return { dayMeals, dayTasks, dayEvents, income, expense, dayCompletions };
