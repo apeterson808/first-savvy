@@ -31,6 +31,9 @@ export default function FamilyConnectionsCard() {
     try {
       setLoading(true);
 
+      // Get the current auth user so we can exclude their own contact entry
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+
       const { data: children, error: childrenError } = await supabase
         .from('child_profiles')
         .select('*')
@@ -78,7 +81,13 @@ export default function FamilyConnectionsCard() {
         .eq('group_name', 'Spouse / Partner')
         .eq('connection_status', 'connected');
 
-      setHouseholdMembers(members || []);
+      // Exclude the contact entry that belongs to the currently logged-in user
+      // (e.g. when Jenna is logged in, don't show Jenna in her own family list)
+      const filteredMembers = (members || []).filter(
+        m => !currentUser || m.linked_user_id !== currentUser.id
+      );
+
+      setHouseholdMembers(filteredMembers);
     } catch (error) {
       toast.error('Failed to load family');
     } finally {
