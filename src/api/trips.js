@@ -102,7 +102,9 @@ export const tripsAPI = {
         )
       `)
       .eq('child_profile_id', childProfileId)
-      .eq('trips.status', 'active');
+      .eq('trips.status', 'active')
+      .lte('trips.start_date', format(new Date(), 'yyyy-MM-dd'))
+      .gte('trips.end_date', format(new Date(), 'yyyy-MM-dd'));
 
     if (error) throw error;
 
