@@ -47,6 +47,8 @@ export const tripsAPI = {
       `)
       .eq('profile_id', profileId)
       .eq('status', 'active')
+      .lte('start_date', format(new Date(), 'yyyy-MM-dd'))
+      .gte('end_date', format(new Date(), 'yyyy-MM-dd'))
       .order('start_date', { ascending: true });
 
     if (error) throw error;
