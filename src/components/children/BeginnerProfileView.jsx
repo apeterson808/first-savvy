@@ -280,10 +280,9 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
               <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
               <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{displayBalance}</p>
               {starsPending > 0 && (
-                <div className="flex items-center gap-1 ml-1">
-                  <Sparkles className="w-3 h-3 text-white/80 shrink-0" />
-                  <p className="text-xs font-bold text-white/90">+{starsPending}</p>
-                </div>
+                <span className="absolute -top-2 -right-2 min-w-[20px] h-5 bg-white rounded-full flex items-center justify-center px-1 shadow-sm ring-2 ring-amber-500">
+                  <span className="text-amber-600 text-[10px] font-black leading-none">+{starsPending}</span>
+                </span>
               )}
               {/* Cash-in pip */}
               <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
