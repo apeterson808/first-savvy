@@ -142,11 +142,6 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
               </span>
             )}
           </button>
-          {starsPending > 0 && (
-            <div className="absolute -top-2 -right-2 min-w-[20px] h-5 bg-red-500 rounded-full flex items-center justify-center px-1 shadow-sm ring-2 ring-white">
-              <span className="text-white text-[10px] font-bold leading-none">{starsPending}</span>
-            </div>
-          )}
         </div>
       </div>
     </div>
