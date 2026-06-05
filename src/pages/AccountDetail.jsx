@@ -11,6 +11,13 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -29,7 +36,7 @@ import {
   Building2, Hash, DollarSign, Calendar, Edit2, Save, X, Trash2, ArrowLeft,
   TrendingUp, TrendingDown, Link2, Car, CreditCard as CreditCardIcon, Wallet,
   Download, Printer, Search, Filter, ExternalLink, FileText, Minus, Equal, History, Upload,
-  Target, Undo, Check, Undo2
+  Target, Undo, Check, Undo2, MoreHorizontal
 } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
@@ -1963,8 +1970,8 @@ export default function AccountDetail() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0 flex-1">
                   {/* Line 1: Name, Account Number */}
                   <div className="flex items-center gap-3 flex-wrap">
                     <h1 className="text-lg font-semibold">
@@ -1989,64 +1996,54 @@ export default function AccountDetail() {
                       <span className="text-xs">{account.institution || account.institution_name}</span>
                     </div>
                   )}
-                  <div className="flex items-center gap-1.5 pt-1">
-                    {isBudgetableAccount && !isBudgetEditMode && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsBudgetEditMode(true)}
-                        className="gap-1.5 h-8 px-2.5"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        Edit Budget
-                      </Button>
-                    )}
+                </div>
+                <div className="flex items-center gap-1.5 ml-4 flex-shrink-0">
+                  {isBudgetableAccount && !isBudgetEditMode && (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={initializeEditMode}
+                      onClick={() => setIsBudgetEditMode(true)}
                       className="gap-1.5 h-8 px-2.5"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
-                      Edit
+                      Edit Budget
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleImport}
-                      className="gap-1.5 h-8 px-2.5"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Import
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleExport}
-                      className="gap-1.5 h-8 px-2.5"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Export
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handlePrint}
-                      className="gap-1.5 h-8 px-2.5"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      Print
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={handleDelete}
-                      className="gap-1.5 h-8 px-2.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </Button>
-                  </div>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={initializeEditMode}
+                    className="gap-1.5 h-8 px-2.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    Edit
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuItem onClick={handleImport} className="gap-2">
+                        <Upload className="w-3.5 h-3.5" />
+                        Import
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleExport} className="gap-2">
+                        <Download className="w-3.5 h-3.5" />
+                        Export
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handlePrint} className="gap-2">
+                        <Printer className="w-3.5 h-3.5" />
+                        Print
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
                 {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
                   <div className="text-right">
