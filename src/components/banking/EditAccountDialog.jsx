@@ -27,7 +27,8 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
         account_type: account.account_type || null,
         account_detail: account.account_detail || null,
         include_in_net_worth: account.include_in_net_worth !== false,
-        include_in_cash_balance: account.include_in_cash_balance || false
+        include_in_cash_balance: account.include_in_cash_balance || false,
+        household_visibility: account.household_visibility || 'shared'
       });
     }
   }, [account]);
@@ -44,7 +45,8 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
         account_type: data.account_type || null,
         account_detail: data.account_detail || null,
         include_in_net_worth: data.include_in_net_worth,
-        include_in_cash_balance: data.include_in_cash_balance
+        include_in_cash_balance: data.include_in_cash_balance,
+        household_visibility: data.household_visibility || 'shared'
       });
     },
     onSuccess: () => {
@@ -159,6 +161,18 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
                   id="include-cash-balance"
                   checked={formData.include_in_cash_balance}
                   onCheckedChange={(checked) => setFormData({ ...formData, include_in_cash_balance: checked })}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="household-visibility" className="text-sm font-medium">Shared with Household</Label>
+                  <p className="text-xs text-slate-500">Household members can see this account</p>
+                </div>
+                <Switch
+                  id="household-visibility"
+                  checked={formData.household_visibility !== 'private'}
+                  onCheckedChange={(checked) => setFormData({ ...formData, household_visibility: checked ? 'shared' : 'private' })}
                 />
               </div>
             </div>

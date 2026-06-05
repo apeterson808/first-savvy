@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import ProfileTab from '../components/settings/ProfileTab';
 import SecurityTab from '../components/settings/SecurityTab';
@@ -9,6 +10,8 @@ import NotificationsTab from '../components/settings/NotificationsTab';
 import ProtectedConfigurationsTab from '../components/settings/ProtectedConfigurationsTab';
 import HouseholdActivityFeed from '../components/dashboard/HouseholdActivityFeed';
 import AccountingPeriodsTab from '../components/settings/AccountingPeriodsTab';
+import HouseholdSettingsSheet from '../components/common/HouseholdSettingsSheet';
+import { Settings2 } from 'lucide-react';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -16,6 +19,7 @@ export default function Settings() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || 'profile';
   });
+  const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
 
   React.useEffect(() => {
     const handleUrlChange = () => {
@@ -58,12 +62,23 @@ export default function Settings() {
 
         <TabsContent value="household" className="mt-4">
           <div className="max-w-2xl">
-            <div className="mb-4">
-              <h2 className="text-xl font-semibold text-slate-800">Household Activity</h2>
-              <p className="text-sm text-slate-500 mt-1">
-                A complete record of all actions taken by household members — who categorized transactions,
-                approved tasks, managed budgets, and more.
-              </p>
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-800">Household Activity</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  A complete record of all actions taken by household members — who categorized transactions,
+                  approved tasks, managed budgets, and more.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={() => setHouseholdSettingsOpen(true)}
+              >
+                <Settings2 className="w-4 h-4 mr-2" />
+                Manage Household
+              </Button>
             </div>
             <HouseholdActivityFeed compact={false} />
           </div>
@@ -77,6 +92,11 @@ export default function Settings() {
           <AccountingPeriodsTab />
         </TabsContent>
       </Tabs>
+
+      <HouseholdSettingsSheet
+        open={householdSettingsOpen}
+        onOpenChange={setHouseholdSettingsOpen}
+      />
     </div>
   );
 }

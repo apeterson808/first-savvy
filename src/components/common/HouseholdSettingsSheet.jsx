@@ -1,0 +1,356 @@
+import React, { useState, useEffect } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { UserCheck, Eye, X, Save, LogOut, Users } from 'lucide-react';
+import { supabase } from '@/api/supabaseClient';
+import { updateHouseholdName } from '@/api/chartOfAccounts';
+import HouseholdJoinRequestDialog from './HouseholdJoinRequestDialog';
+import { toast } from 'sonner';
+import { useProfile } from '@/contexts/ProfileContext';
+
+export default function HouseholdSettingsSheet({ open, onOpenChange }) {
+  const { activeProfile, refreshProfiles } = useProfile();
+  const [householdName, setHouseholdName] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const [members, setMembers] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [requestDialogOpen, setRequestDialogOpen] = useState(false);
+  const [leavingHousehold, setLeavingHousehold] = useState(false);
+
+  const isOwner = activeProfile?.role === 'owner';
+  const isMember = activeProfile?.role === 'member' || activeProfile?.role === 'viewer';
+
+  useEffect(() => {
+    if (open && activeProfile?.id) {
+      loadData();
+    }
+  }, [open, activeProfile?.id]);
+
+  const loadData = async () => {
+    setLoadingMembers(true);
+    try {
+      const profileId = activeProfile.id;
+
+      // Load current household name
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('household_name')
+        .eq('id', profileId)
+        .maybeSingle();
+
+      setHouseholdName(profile?.household_name || '');
+
+      // Load members who have access to this profile
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select(`
+          user_id,
+          role,
+          created_at
+        `)
+        .eq('profile_id', profileId)
+        .neq('role', 'owner');
+
+      if (memberships && memberships.length > 0) {
+        const userIds = memberships.map(m => m.user_id);
+        const { data: settings } = await supabase
+          .from('user_settings')
+          .select('id, display_name, email')
+          .in('id', userIds);
+
+        const enriched = memberships.map(m => {
+          const s = (settings || []).find(s => s.id === m.user_id);
+          return {
+            ...m,
+            displayName: s?.display_name || s?.email || 'Unknown',
+            email: s?.email || '',
+          };
+        });
+        setMembers(enriched);
+      } else {
+        setMembers([]);
+      }
+
+      // Load pending join requests (only for owners)
+      if (isOwner) {
+        const { data: requests } = await supabase
+          .from('household_join_requests')
+          .select('*')
+          .eq('target_profile_id', profileId)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false });
+
+        setPendingRequests(requests || []);
+      }
+    } catch (err) {
+      toast.error('Failed to load household data');
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
+  const handleSaveName = async () => {
+    setSavingName(true);
+    try {
+      await updateHouseholdName(activeProfile.id, householdName.trim());
+      toast.success('Household name saved');
+    } catch (err) {
+      toast.error('Failed to save name');
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleRemoveMember = async (userId) => {
+    try {
+      const { error } = await supabase
+        .from('profile_memberships')
+        .delete()
+        .eq('profile_id', activeProfile.id)
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      // Restore their own profile so they can use the app independently
+      await supabase
+        .from('profiles')
+        .update({ is_deleted: false, household_status: null })
+        .eq('user_id', userId)
+        .eq('role', 'owner');
+
+      toast.success('Member removed from household');
+      loadData();
+    } catch (err) {
+      toast.error('Failed to remove member');
+    }
+  };
+
+  const handleLeaveHousehold = async () => {
+    setLeavingHousehold(true);
+    try {
+      const { error } = await supabase.rpc('leave_household');
+      if (error) throw error;
+      toast.success('You have left the household');
+      onOpenChange(false);
+      await refreshProfiles();
+    } catch (err) {
+      toast.error('Failed to leave household');
+    } finally {
+      setLeavingHousehold(false);
+    }
+  };
+
+  const getRoleBadge = (role) => {
+    if (role === 'member') return <Badge className="text-xs bg-blue-100 text-blue-700 hover:bg-blue-100">Full Access</Badge>;
+    if (role === 'viewer') return <Badge className="text-xs bg-slate-100 text-slate-600 hover:bg-slate-100">View Only</Badge>;
+    return null;
+  };
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Household Settings</SheetTitle>
+          </SheetHeader>
+
+          <div className="mt-6 space-y-6">
+            {/* Household Name */}
+            {isOwner && (
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">Household Name</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Give your household a name that appears across the app.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    value={householdName}
+                    onChange={(e) => setHouseholdName(e.target.value)}
+                    placeholder="e.g. The Peterson Household"
+                    className="flex-1"
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSaveName(); }}
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handleSaveName}
+                    disabled={savingName}
+                    className="shrink-0"
+                  >
+                    <Save className="w-4 h-4 mr-1.5" />
+                    {savingName ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Members */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-slate-500" />
+                <h3 className="text-sm font-semibold text-slate-800">Members</h3>
+                {members.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">{members.length}</Badge>
+                )}
+              </div>
+
+              {loadingMembers ? (
+                <div className="py-4 flex justify-center">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-500" />
+                </div>
+              ) : members.length === 0 ? (
+                <p className="text-sm text-slate-500 py-2">No other members in your household yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {members.map((m) => (
+                    <div key={m.user_id} className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+                      <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                        {(m.displayName || '?').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-800 truncate">{m.displayName}</p>
+                        {m.email && <p className="text-xs text-slate-500 truncate">{m.email}</p>}
+                      </div>
+                      {getRoleBadge(m.role)}
+                      {isOwner && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0">
+                              <X className="w-3.5 h-3.5" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove {m.displayName}?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                They will lose access to your household and be restored as an independent user.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-red-600 hover:bg-red-700"
+                                onClick={() => handleRemoveMember(m.user_id)}
+                              >
+                                Remove
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Pending Join Requests */}
+            {isOwner && pendingRequests.length > 0 && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-slate-800">Pending Requests</h3>
+                    <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-700">{pendingRequests.length}</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    {pendingRequests.map((req) => (
+                      <div key={req.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-amber-200 bg-amber-50">
+                        <div className="w-8 h-8 rounded-full bg-amber-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                          {(req.requester_display_name || req.requester_email).slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-800 truncate">{req.requester_display_name || req.requester_email}</p>
+                          <p className="text-xs text-slate-500 truncate">{req.requester_email}</p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 h-7 text-xs"
+                          onClick={() => {
+                            setSelectedRequest(req);
+                            setRequestDialogOpen(true);
+                          }}
+                        >
+                          Review
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Danger Zone */}
+            {isMember && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-red-700">Leave Household</h3>
+                  <p className="text-xs text-slate-500">
+                    You will be removed from this household and restored as an independent account. Your original data will not be affected.
+                  </p>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 w-full">
+                        <LogOut className="w-4 h-4 mr-2" />
+                        Leave Household
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Leave this household?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          You will lose access to the shared profile. Your own account will be restored. This cannot be undone without a new invite.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-red-600 hover:bg-red-700"
+                          onClick={handleLeaveHousehold}
+                          disabled={leavingHousehold}
+                        >
+                          {leavingHousehold ? 'Leaving...' : 'Leave Household'}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <HouseholdJoinRequestDialog
+        request={selectedRequest}
+        open={requestDialogOpen}
+        onOpenChange={setRequestDialogOpen}
+        onResolved={() => {
+          setRequestDialogOpen(false);
+          setSelectedRequest(null);
+          loadData();
+        }}
+      />
+    </>
+  );
+}

@@ -69,7 +69,8 @@ export const getHouseholdChartOfAccounts = async (classFilter = null) => {
   let query = supabase
     .from('user_chart_of_accounts')
     .select('*')
-    .eq('is_active', true);
+    .eq('is_active', true)
+    .eq('household_visibility', 'shared');
 
   if (classFilter) {
     query = query.eq('class', classFilter);
@@ -80,6 +81,15 @@ export const getHouseholdChartOfAccounts = async (classFilter = null) => {
   const { data, error } = await query;
   if (error) throw error;
   return data || [];
+};
+
+export const updateHouseholdName = async (profileId, name) => {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ household_name: name || null })
+    .eq('id', profileId);
+
+  if (error) throw error;
 };
 
 export const getUserChartOfAccountsHierarchy = async (profileId, classFilter = null, showInactive = false) => {

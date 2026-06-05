@@ -104,7 +104,7 @@ export default function FamilyConnectionsCard() {
     return (
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-3 px-3">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Family</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="flex items-center justify-center py-8">
@@ -120,7 +120,7 @@ export default function FamilyConnectionsCard() {
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-3 px-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Family</p>
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
             <Button variant="link" className="text-xs p-0 h-auto text-sky-blue" onClick={() => navigate('/Contacts')}>
               Add family
             </Button>
@@ -142,7 +142,7 @@ export default function FamilyConnectionsCard() {
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-3 px-3">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Family</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
           <Button variant="link" className="text-xs p-0 h-auto text-sky-blue" onClick={() => navigate('/Contacts')}>
             View all
           </Button>
