@@ -1217,19 +1217,10 @@ export default function AccountDetail() {
   };
 
   return (
-    <div className="p-3 md:p-4">
+    <div className="px-3 md:px-4 pt-1 pb-3 md:pb-4">
       <div className="mx-auto space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="gap-1.5 h-8"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back
-            </Button>
             {isBudgetableAccount && !isEditMode && isBudgetEditMode && (
               <div className="flex items-center gap-2 ml-2">
                 <Button
