@@ -2113,7 +2113,7 @@ export default function AccountDetail() {
               </div>
             )}
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="pt-2 px-4 pb-4">
             {isEditMode ? (
               <form onSubmit={handleSubmit} className="space-y-6">
                 {isBankAccount ? (
