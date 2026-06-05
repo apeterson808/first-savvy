@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
@@ -1922,20 +1923,6 @@ export default function AccountDetail() {
                         ({account.account_number})
                       </span>
                     )}
-                    <Badge
-                      variant={editIsActive ? "default" : "secondary"}
-                      className="cursor-pointer select-none"
-                      onClick={() => setEditIsActive(!editIsActive)}
-                    >
-                      {editIsActive ? 'Active' : 'Inactive'}
-                    </Badge>
-                    <Badge
-                      variant={editHouseholdVisibility === 'shared' ? "outline" : "secondary"}
-                      className="cursor-pointer select-none border"
-                      onClick={() => setEditHouseholdVisibility(editHouseholdVisibility === 'shared' ? 'private' : 'shared')}
-                    >
-                      {editHouseholdVisibility === 'shared' ? 'Household' : 'Private'}
-                    </Badge>
                   </div>
 
                   {/* Line 2: Class, Account Type, Account Detail */}
@@ -2180,7 +2167,27 @@ export default function AccountDetail() {
                   </div>
                 )}
 
-                <div className="flex gap-2 justify-end pt-4 border-t">
+                <div className="flex items-center gap-6 justify-end pt-4 border-t">
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="edit-active"
+                      checked={editIsActive}
+                      onCheckedChange={setEditIsActive}
+                    />
+                    <Label htmlFor="edit-active" className="text-sm text-slate-600 cursor-pointer">
+                      {editIsActive ? 'Active' : 'Inactive'}
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="edit-household"
+                      checked={editHouseholdVisibility === 'shared'}
+                      onCheckedChange={(checked) => setEditHouseholdVisibility(checked ? 'shared' : 'private')}
+                    />
+                    <Label htmlFor="edit-household" className="text-sm text-slate-600 cursor-pointer">
+                      {editHouseholdVisibility === 'shared' ? 'Household' : 'Private'}
+                    </Label>
+                  </div>
                   <Button type="submit" className="gap-2 bg-primary hover:bg-primary/90">
                     <Save className="w-4 h-4" />
                     Save Changes
