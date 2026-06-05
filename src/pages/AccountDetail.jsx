@@ -2174,11 +2174,6 @@ export default function AccountDetail() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {isBankAccount ? (
                     <>
-                      {(account.bank_name || account.institution || account.institution_name) && (
-                        <div>
-                          <p className="text-sm">{account.bank_name || account.institution || account.institution_name}</p>
-                        </div>
-                      )}
                     </>
                   ) : account.entityType === 'Asset' ? (
                     <>
