@@ -80,7 +80,7 @@ export default function Dashboard() {
   });
 
   const { data: assets = [] } = useQuery({
-    queryKey: ['assets'],
+    queryKey: ['assets', activeProfile?.id],
     queryFn: async () => {
       if (!activeProfile?.id) return [];
       const accounts = await getUserChartOfAccounts(activeProfile.id);
@@ -90,7 +90,7 @@ export default function Dashboard() {
   });
 
   const { data: liabilities = [] } = useQuery({
-    queryKey: ['liabilities'],
+    queryKey: ['liabilities', activeProfile?.id],
     queryFn: async () => {
       if (!activeProfile?.id) return [];
       const accounts = await getUserChartOfAccounts(activeProfile.id);
