@@ -120,6 +120,7 @@ export default function AccountDetail() {
   const [editAccountType, setEditAccountType] = useState('');
   const [editAccountDetail, setEditAccountDetail] = useState('');
   const [editIsActive, setEditIsActive] = useState(true);
+  const [editHouseholdVisibility, setEditHouseholdVisibility] = useState('shared');
 
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
@@ -474,6 +475,7 @@ export default function AccountDetail() {
     setEditAccountType('');
     setEditAccountDetail('');
     setEditIsActive(true);
+    setEditHouseholdVisibility('shared');
   };
 
   const updateMutation = useMutation({
@@ -876,7 +878,8 @@ export default function AccountDetail() {
       class: editClass,
       account_type: editAccountType,
       account_detail: editAccountDetail || null,
-      is_active: editIsActive
+      is_active: editIsActive,
+      household_visibility: editHouseholdVisibility
     };
 
     // For bank accounts (asset/liability with bank-related account_detail)
@@ -1208,6 +1211,7 @@ export default function AccountDetail() {
     setEditAccountType(account.account_type || '');
     setEditAccountDetail(account.account_detail || '');
     setEditIsActive(account.is_active !== false);
+    setEditHouseholdVisibility(account.household_visibility || 'shared');
     setIsEditMode(true);
   };
 
@@ -1924,6 +1928,13 @@ export default function AccountDetail() {
                       onClick={() => setEditIsActive(!editIsActive)}
                     >
                       {editIsActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                    <Badge
+                      variant={editHouseholdVisibility === 'shared' ? "outline" : "secondary"}
+                      className="cursor-pointer select-none border"
+                      onClick={() => setEditHouseholdVisibility(editHouseholdVisibility === 'shared' ? 'private' : 'shared')}
+                    >
+                      {editHouseholdVisibility === 'shared' ? 'Household' : 'Private'}
                     </Badge>
                   </div>
 
