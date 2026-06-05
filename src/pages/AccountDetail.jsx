@@ -1831,7 +1831,7 @@ export default function AccountDetail() {
           </>
         ) : (
           <Card>
-            <CardHeader className="py-2 px-4">
+            <CardHeader className="pt-2 pb-1 px-4">
               {isEditMode ? (
               <div className="flex items-start justify-between">
                 <div className="flex-1 space-y-3">
@@ -2122,7 +2122,7 @@ export default function AccountDetail() {
               </div>
             )}
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             {isEditMode ? (
               <form onSubmit={handleSubmit} className="space-y-6">
                 {isBankAccount ? (
