@@ -14,12 +14,19 @@ export default function FamilyConnectionsCard() {
   const { activeProfile } = useProfile();
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
+  const [householdName, setHouseholdName] = useState('');
   const [pendingCounts, setPendingCounts] = useState({});
   const [activityScores, setActivityScores] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadFamily();
+  }, [activeProfile?.id]);
+
+  useEffect(() => {
+    const handler = () => loadFamily();
+    window.addEventListener('householdNameChanged', handler);
+    return () => window.removeEventListener('householdNameChanged', handler);
   }, [activeProfile?.id]);
 
   const loadFamily = async () => {
@@ -33,6 +40,13 @@ export default function FamilyConnectionsCard() {
 
       // Get the current auth user so we can exclude their own contact entry
       const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('household_name')
+        .eq('id', profileId)
+        .maybeSingle();
+      setHouseholdName(profileData?.household_name || '');
 
       const { data: children, error: childrenError } = await supabase
         .from('child_profiles')
@@ -104,7 +118,7 @@ export default function FamilyConnectionsCard() {
     return (
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-3 px-3">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{householdName || 'Household'}</p>
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="flex items-center justify-center py-8">
@@ -120,7 +134,7 @@ export default function FamilyConnectionsCard() {
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-3 px-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{householdName || 'Household'}</p>
             <Button variant="link" className="text-xs p-0 h-auto text-sky-blue" onClick={() => navigate('/Contacts')}>
               Add family
             </Button>
@@ -142,7 +156,7 @@ export default function FamilyConnectionsCard() {
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-3 px-3">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Household</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{householdName || 'Household'}</p>
           <Button variant="link" className="text-xs p-0 h-auto text-sky-blue" onClick={() => navigate('/Contacts')}>
             View all
           </Button>

@@ -141,6 +141,7 @@ export default function Contacts() {
   const [editingValue, setEditingValue] = useState('');
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
+  const [householdName, setHouseholdName] = useState('');
   const [businessProfiles, setBusinessProfiles] = useState([]);
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [pendingCounts, setPendingCounts] = useState({});
@@ -154,7 +155,11 @@ export default function Contacts() {
     };
 
     window.addEventListener('profileSwitched', handleProfileSwitch);
-    return () => window.removeEventListener('profileSwitched', handleProfileSwitch);
+    window.addEventListener('householdNameChanged', loadAllProfiles);
+    return () => {
+      window.removeEventListener('profileSwitched', handleProfileSwitch);
+      window.removeEventListener('householdNameChanged', loadAllProfiles);
+    };
   }, [queryClient]);
 
   useEffect(() => {
@@ -169,7 +174,7 @@ export default function Contacts() {
 
       const { data: ownerProfile } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, household_name')
         .eq('user_id', user.id)
         .eq('profile_type', 'personal')
         .eq('is_deleted', false)
@@ -178,6 +183,7 @@ export default function Contacts() {
       if (!ownerProfile) return;
 
       const activeProfileId = localStorage.getItem('activeProfileId') || ownerProfile.id;
+      setHouseholdName(ownerProfile.household_name || '');
 
       // Fetch linked household members from the current profile's contacts
       const { data: householdContacts } = await supabase
@@ -389,7 +395,9 @@ export default function Contacts() {
                   <ChevronUp className="w-4 h-4 text-slate-500 flex-shrink-0" />
                 )}
                 <Home className="w-4 h-4 text-blue-600" />
-                <CardTitle className="text-base font-semibold">Household</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  {householdName || 'Household'}
+                </CardTitle>
                 <Badge variant="secondary" className="text-xs">{childProfiles.length + householdMembers.length}</Badge>
               </CollapsibleTrigger>
               <button

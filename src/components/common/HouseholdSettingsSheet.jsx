@@ -111,6 +111,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     try {
       await updateHouseholdName(activeProfile.id, householdName.trim());
       toast.success('Household name saved');
+      window.dispatchEvent(new CustomEvent('householdNameChanged'));
     } catch (err) {
       toast.error('Failed to save name');
     } finally {
