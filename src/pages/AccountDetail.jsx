@@ -1831,7 +1831,7 @@ export default function AccountDetail() {
           </>
         ) : (
           <Card>
-            <CardHeader className="pb-2 pt-3">
+            <CardHeader className="pb-3 pt-3 relative">
               {isEditMode ? (
               <div className="flex items-start justify-between">
                 <div className="flex-1 space-y-3">
@@ -1970,61 +1970,28 @@ export default function AccountDetail() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-1 min-w-0 flex-1">
-                  {/* Line 1: Name, Account Number */}
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-lg font-semibold">
-                      {isBudgetableAccount && budget?.custom_name
-                        ? budget.custom_name
-                        : (account.display_name || account.name)}
-                    </h1>
-                    {account.account_number && (
-                      <span className="text-sm text-slate-500 font-mono">
-                        ({account.account_number})
-                      </span>
-                    )}
-                    {isBudgetableAccount && budget && (
-                      <Badge variant={budget.is_active ? 'default' : 'secondary'}>
-                        {budget.is_active ? 'Budget Active' : 'Budget Inactive'}
-                      </Badge>
-                    )}
-                  </div>
-                  {account.entityType === 'Liability' && (account.institution || account.institution_name) && (
-                    <div className="flex items-center gap-1.5 text-slate-500">
-                      <Building2 className="w-3.5 h-3.5" />
-                      <span className="text-xs">{account.institution || account.institution_name}</span>
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5 ml-4 flex-shrink-0">
-                  {isBudgetableAccount && !isBudgetEditMode && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsBudgetEditMode(true)}
-                      className="gap-1.5 h-8 px-2.5"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      Edit Budget
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={initializeEditMode}
-                    className="gap-1.5 h-8 px-2.5"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    Edit
-                  </Button>
+              <div className="relative">
+                <div className="absolute top-0 right-0">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-slate-700">
                         <MoreHorizontal className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end" className="w-44">
+                      {isBudgetableAccount && !isBudgetEditMode && (
+                        <>
+                          <DropdownMenuItem onClick={() => setIsBudgetEditMode(true)} className="gap-2">
+                            <Edit2 className="w-3.5 h-3.5" />
+                            Edit Budget
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      <DropdownMenuItem onClick={initializeEditMode} className="gap-2">
+                        <Edit2 className="w-3.5 h-3.5" />
+                        Edit
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleImport} className="gap-2">
                         <Upload className="w-3.5 h-3.5" />
                         Import
@@ -2045,8 +2012,34 @@ export default function AccountDetail() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
+
+                <div className="space-y-0.5 pr-10">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h1 className="text-lg font-semibold">
+                      {isBudgetableAccount && budget?.custom_name
+                        ? budget.custom_name
+                        : (account.display_name || account.name)}
+                    </h1>
+                    {account.account_number && (
+                      <span className="text-sm text-slate-500 font-mono">
+                        ({account.account_number})
+                      </span>
+                    )}
+                    {isBudgetableAccount && budget && (
+                      <Badge variant={budget.is_active ? 'default' : 'secondary'}>
+                        {budget.is_active ? 'Budget Active' : 'Budget Inactive'}
+                      </Badge>
+                    )}
+                  </div>
+                  {(account.institution || account.institution_name || account.bank_name) && (
+                    <p className="text-sm text-slate-500">
+                      {account.bank_name || account.institution || account.institution_name}
+                    </p>
+                  )}
+                </div>
+
                 {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
-                  <div className="text-right">
+                  <div className="text-right mt-4">
                     <TooltipProvider>
                       <div className="space-y-1">
                         {account.entityType === 'Equity' ? (
