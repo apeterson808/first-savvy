@@ -1243,78 +1243,6 @@ export default function AccountDetail() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-1.5">
-            {!isEditMode ? (
-              <>
-                {isBudgetableAccount && !isBudgetEditMode && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsBudgetEditMode(true)}
-                    className="gap-1.5 h-8 px-2.5"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    Edit Budget
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={initializeEditMode}
-                  className="gap-1.5 h-8 px-2.5"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  Edit
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleImport}
-                  className="gap-1.5 h-8 px-2.5"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  Import
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExport}
-                  className="gap-1.5 h-8 px-2.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Export
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePrint}
-                  className="gap-1.5 h-8 px-2.5"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Print
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleDelete}
-                  className="gap-1.5 h-8 px-2.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={cancelEditMode}
-                className="gap-1.5 h-8 px-2.5"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancel
-              </Button>
-            )}
-          </div>
         </div>
 
         {isBudgetableAccount && !isEditMode && (
@@ -1975,7 +1903,16 @@ export default function AccountDetail() {
                     )}
                   </div>
                 </div>
-                <div className="text-right ml-6">
+                <div className="text-right ml-6 flex flex-col items-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={cancelEditMode}
+                    className="gap-1.5 h-8 px-2.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </Button>
                   <TooltipProvider>
                     <div className="space-y-1">
                       <div className="flex items-center justify-end gap-2">
@@ -2052,7 +1989,64 @@ export default function AccountDetail() {
                       <span className="text-xs">{account.institution || account.institution_name}</span>
                     </div>
                   )}
-
+                  <div className="flex items-center gap-1.5 pt-1">
+                    {isBudgetableAccount && !isBudgetEditMode && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsBudgetEditMode(true)}
+                        className="gap-1.5 h-8 px-2.5"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        Edit Budget
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={initializeEditMode}
+                      className="gap-1.5 h-8 px-2.5"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleImport}
+                      className="gap-1.5 h-8 px-2.5"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Import
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExport}
+                      className="gap-1.5 h-8 px-2.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Export
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handlePrint}
+                      className="gap-1.5 h-8 px-2.5"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Print
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDelete}
+                      className="gap-1.5 h-8 px-2.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </Button>
+                  </div>
                 </div>
                 {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
                   <div className="text-right">
