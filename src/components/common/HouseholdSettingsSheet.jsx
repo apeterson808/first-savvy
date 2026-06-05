@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { UserCheck, Eye, X, Save, LogOut, Users } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby } from 'lucide-react';
 import { supabase } from '@/api/supabaseClient';
 import { updateHouseholdName } from '@/api/chartOfAccounts';
 import HouseholdJoinRequestDialog from './HouseholdJoinRequestDialog';
@@ -28,6 +28,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const [householdName, setHouseholdName] = useState('');
   const [savingName, setSavingName] = useState(false);
   const [members, setMembers] = useState([]);
+  const [childProfiles, setChildProfiles] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -48,7 +49,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     try {
       const profileId = activeProfile.id;
 
-      // Load current household name
       const { data: profile } = await supabase
         .from('profiles')
         .select('household_name')
@@ -57,36 +57,43 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
 
       setHouseholdName(profile?.household_name || '');
 
-      // Load members who have access to this profile
+      // Load adult members (profile_memberships, non-owner)
       const { data: memberships } = await supabase
         .from('profile_memberships')
-        .select(`
-          user_id,
-          role,
-          created_at
-        `)
+        .select('user_id, role, created_at')
         .eq('profile_id', profileId)
         .neq('role', 'owner');
 
       if (memberships && memberships.length > 0) {
         const userIds = memberships.map(m => m.user_id);
-        const { data: settings } = await supabase
-          .from('user_settings')
-          .select('id, display_name, email')
-          .in('id', userIds);
+
+        // Try user_settings first, then fall back to contacts for name resolution
+        const [{ data: settings }, { data: linkedContacts }] = await Promise.all([
+          supabase.from('user_settings').select('id, display_name, email').in('id', userIds),
+          supabase.from('contacts').select('linked_user_id, name, email').eq('profile_id', profileId).in('linked_user_id', userIds),
+        ]);
 
         const enriched = memberships.map(m => {
           const s = (settings || []).find(s => s.id === m.user_id);
-          return {
-            ...m,
-            displayName: s?.display_name || s?.email || 'Unknown',
-            email: s?.email || '',
-          };
+          const c = (linkedContacts || []).find(c => c.linked_user_id === m.user_id);
+          const displayName = s?.display_name || c?.name || s?.email || c?.email || 'Unknown';
+          const email = s?.email || c?.email || '';
+          return { ...m, displayName, email };
         });
         setMembers(enriched);
       } else {
         setMembers([]);
       }
+
+      // Load child profiles
+      const { data: children } = await supabase
+        .from('child_profiles')
+        .select('id, display_name, child_name, first_name, last_name, avatar_url')
+        .eq('parent_profile_id', profileId)
+        .eq('is_active', true)
+        .order('created_at');
+
+      setChildProfiles(children || []);
 
       // Load pending join requests (only for owners)
       if (isOwner) {
@@ -129,7 +136,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
 
       if (error) throw error;
 
-      // Restore their own profile so they can use the app independently
       await supabase
         .from('profiles')
         .update({ is_deleted: false, household_status: null })
@@ -163,6 +169,12 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     if (role === 'viewer') return <Badge className="text-xs bg-slate-100 text-slate-600 hover:bg-slate-100">View Only</Badge>;
     return null;
   };
+
+  const getChildDisplayName = (child) => {
+    return child.display_name || child.child_name || `${child.first_name || ''} ${child.last_name || ''}`.trim() || 'Unknown';
+  };
+
+  const totalCount = members.length + childProfiles.length;
 
   return (
     <>
@@ -208,8 +220,8 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-slate-500" />
                 <h3 className="text-sm font-semibold text-slate-800">Members</h3>
-                {members.length > 0 && (
-                  <Badge variant="secondary" className="text-xs">{members.length}</Badge>
+                {totalCount > 0 && (
+                  <Badge variant="secondary" className="text-xs">{totalCount}</Badge>
                 )}
               </div>
 
@@ -217,48 +229,77 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                 <div className="py-4 flex justify-center">
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-slate-500" />
                 </div>
-              ) : members.length === 0 ? (
-                <p className="text-sm text-slate-500 py-2">No other members in your household yet.</p>
               ) : (
-                <div className="space-y-2">
-                  {members.map((m) => (
-                    <div key={m.user_id} className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
-                      <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
-                        {(m.displayName || '?').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-800 truncate">{m.displayName}</p>
-                        {m.email && <p className="text-xs text-slate-500 truncate">{m.email}</p>}
-                      </div>
-                      {getRoleBadge(m.role)}
-                      {isOwner && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0">
-                              <X className="w-3.5 h-3.5" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Remove {m.displayName}?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                They will lose access to your household and be restored as an independent user.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                className="bg-red-600 hover:bg-red-700"
-                                onClick={() => handleRemoveMember(m.user_id)}
-                              >
-                                Remove
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
+                <div className="space-y-4">
+                  {/* Adults */}
+                  {members.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Adults</p>
+                      {members.map((m) => (
+                        <div key={m.user_id} className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+                          <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                            {(m.displayName || '?').slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-slate-800 truncate">{m.displayName}</p>
+                            {m.email && <p className="text-xs text-slate-500 truncate">{m.email}</p>}
+                          </div>
+                          {getRoleBadge(m.role)}
+                          {isOwner && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0">
+                                  <X className="w-3.5 h-3.5" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Remove {m.displayName}?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    They will lose access to your household and be restored as an independent user.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    className="bg-red-600 hover:bg-red-700"
+                                    onClick={() => handleRemoveMember(m.user_id)}
+                                  >
+                                    Remove
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
+
+                  {/* Children */}
+                  {childProfiles.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Children</p>
+                      {childProfiles.map((child) => {
+                        const name = getChildDisplayName(child);
+                        return (
+                          <div key={child.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+                            <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                              {name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-slate-800 truncate">{name}</p>
+                            </div>
+                            <Badge className="text-xs bg-blue-50 text-blue-600 hover:bg-blue-50 shrink-0">Child</Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {members.length === 0 && childProfiles.length === 0 && (
+                    <p className="text-sm text-slate-500 py-2">No other members in your household yet.</p>
+                  )}
                 </div>
               )}
             </div>
@@ -355,3 +396,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     </>
   );
 }
+
+
+export default HouseholdSettingsSheet
