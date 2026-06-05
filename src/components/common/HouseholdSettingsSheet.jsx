@@ -396,6 +396,3 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     </>
   );
 }
-
-
-export default HouseholdSettingsSheet
