@@ -1831,7 +1831,7 @@ export default function AccountDetail() {
           </>
         ) : (
           <Card>
-            <CardHeader className="pb-3 pt-3 relative">
+            <CardHeader className="py-2 px-4">
               {isEditMode ? (
               <div className="flex items-start justify-between">
                 <div className="flex-1 space-y-3">
@@ -1971,157 +1971,154 @@ export default function AccountDetail() {
               </div>
             ) : (
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h1 className="text-lg font-semibold">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-base font-semibold leading-tight">
                       {isBudgetableAccount && budget?.custom_name
                         ? budget.custom_name
                         : (account.display_name || account.name)}
                     </h1>
                     {account.account_number && (
-                      <span className="text-sm text-slate-500 font-mono">
+                      <span className="text-sm text-slate-400 font-mono">
                         ({account.account_number})
                       </span>
                     )}
                     {isBudgetableAccount && budget && (
-                      <Badge variant={budget.is_active ? 'default' : 'secondary'}>
+                      <Badge variant={budget.is_active ? 'default' : 'secondary'} className="text-xs">
                         {budget.is_active ? 'Budget Active' : 'Budget Inactive'}
                       </Badge>
                     )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-400 hover:text-slate-700">
+                          <MoreHorizontal className="w-3.5 h-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-44">
+                        {isBudgetableAccount && !isBudgetEditMode && (
+                          <>
+                            <DropdownMenuItem onClick={() => setIsBudgetEditMode(true)} className="gap-2">
+                              <Edit2 className="w-3.5 h-3.5" />
+                              Edit Budget
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                          </>
+                        )}
+                        <DropdownMenuItem onClick={initializeEditMode} className="gap-2">
+                          <Edit2 className="w-3.5 h-3.5" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleImport} className="gap-2">
+                          <Upload className="w-3.5 h-3.5" />
+                          Import
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExport} className="gap-2">
+                          <Download className="w-3.5 h-3.5" />
+                          Export
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handlePrint} className="gap-2">
+                          <Printer className="w-3.5 h-3.5" />
+                          Print
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                   {(account.institution || account.institution_name || account.bank_name) && (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       {account.bank_name || account.institution || account.institution_name}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-col items-end flex-shrink-0">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-slate-700">
-                        <MoreHorizontal className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      {isBudgetableAccount && !isBudgetEditMode && (
-                        <>
-                          <DropdownMenuItem onClick={() => setIsBudgetEditMode(true)} className="gap-2">
-                            <Edit2 className="w-3.5 h-3.5" />
-                            Edit Budget
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                        </>
-                      )}
-                      <DropdownMenuItem onClick={initializeEditMode} className="gap-2">
-                        <Edit2 className="w-3.5 h-3.5" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleImport} className="gap-2">
-                        <Upload className="w-3.5 h-3.5" />
-                        Import
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleExport} className="gap-2">
-                        <Download className="w-3.5 h-3.5" />
-                        Export
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handlePrint} className="gap-2">
-                        <Printer className="w-3.5 h-3.5" />
-                        Print
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                  {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
-                    <div className="text-right mt-1">
-                      <TooltipProvider>
-                        <div className="space-y-1">
-                          {account.entityType === 'Equity' ? (
-                            <>
-                              {!isOpeningBalanceEquity && beginningBalance !== null && (
-                                <div className="flex items-center justify-end gap-2">
-                                  <span className="text-xs text-slate-500">Beginning Balance</span>
-                                  <span className="text-base font-medium text-slate-700">
-                                    {formatCurrency(beginningBalance)}
-                                  </span>
-                                </div>
-                              )}
+                {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
+                  <div className="text-right flex-shrink-0">
+                    <TooltipProvider>
+                      <div className="space-y-0.5">
+                        {account.entityType === 'Equity' ? (
+                          <>
+                            {!isOpeningBalanceEquity && beginningBalance !== null && (
                               <div className="flex items-center justify-end gap-2">
-                                <span className="text-xs text-slate-500">
-                                  {isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance'}
-                                </span>
-                                <span className="text-2xl font-bold text-blue-600">
-                                  {formatCurrency(endingBalance)}
+                                <span className="text-xs text-slate-500">Beginning Balance</span>
+                                <span className="text-sm font-medium text-slate-700">
+                                  {formatCurrency(beginningBalance)}
                                 </span>
                               </div>
-                              {!isOpeningBalanceEquity && beginningBalance !== null && (
-                                <div className="flex items-center justify-end gap-2 pt-1 border-t">
-                                  <span className="text-xs text-slate-500">Net Change</span>
-                                  <span className={`text-base font-semibold ${
-                                    (endingBalance - beginningBalance) >= 0 ? 'text-forest-green' : 'text-burgundy'
+                            )}
+                            <div className="flex items-center justify-end gap-2">
+                              <span className="text-xs text-slate-500">
+                                {isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance'}
+                              </span>
+                              <span className="text-lg font-bold text-blue-600">
+                                {formatCurrency(endingBalance)}
+                              </span>
+                            </div>
+                            {!isOpeningBalanceEquity && beginningBalance !== null && (
+                              <div className="flex items-center justify-end gap-2 pt-0.5 border-t">
+                                <span className="text-xs text-slate-500">Net Change</span>
+                                <span className={`text-sm font-semibold ${
+                                  (endingBalance - beginningBalance) >= 0 ? 'text-forest-green' : 'text-burgundy'
+                                }`}>
+                                  {formatCurrency(endingBalance - beginningBalance)}
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-center justify-end gap-2">
+                              <span className="text-xs text-slate-500">Bank Balance</span>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className={`text-sm font-semibold cursor-help ${
+                                    account.entityType === 'Asset' ? 'text-forest-green' :
+                                    account.entityType === 'Liability' ? 'text-burgundy' :
+                                    'text-slate-900'
                                   }`}>
-                                    {formatCurrency(endingBalance - beginningBalance)}
+                                    {account.bank_balance !== null && account.bank_balance !== undefined
+                                      ? formatCurrency(account.bank_balance)
+                                      : 'Not synced'}
                                   </span>
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <div className="flex items-center justify-end gap-2">
-                                <span className="text-xs text-slate-500">Bank Balance</span>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className={`text-lg font-semibold cursor-help ${
-                                      account.entityType === 'Asset' ? 'text-forest-green' :
-                                      account.entityType === 'Liability' ? 'text-burgundy' :
-                                      'text-slate-900'
-                                    }`}>
-                                      {account.bank_balance !== null && account.bank_balance !== undefined
-                                        ? formatCurrency(account.bank_balance)
-                                        : 'Not synced'}
-                                    </span>
-                                  </TooltipTrigger>
-                                  {account.last_synced_at && (
-                                    <TooltipContent>
-                                      <p className="text-xs">Last synced: {format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
-                                    </TooltipContent>
-                                  )}
-                                </Tooltip>
-                              </div>
-                              <div className="flex items-center justify-end gap-2">
-                                <span className="text-xs text-slate-500">Savvy Balance</span>
-                                <span className={`text-lg font-semibold ${
-                                  account.entityType === 'Asset' || account.entityType === 'Income' ? 'text-forest-green' :
-                                  account.entityType === 'Liability' || account.entityType === 'Expense' ? 'text-burgundy' :
-                                  'text-slate-900'
-                                }`}>
-                                  {formatCurrency(endingBalance)}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-end gap-2 pt-1 border-t">
-                                <span className="text-xs text-slate-500">Difference</span>
-                                <span className={`text-base font-bold ${
-                                  account.bank_balance !== null && account.bank_balance !== undefined
-                                    ? ((account.bank_balance - endingBalance) >= 0 ? 'text-forest-green' : 'text-burgundy')
-                                    : 'text-slate-400'
-                                }`}>
-                                  {account.bank_balance !== null && account.bank_balance !== undefined
-                                    ? formatCurrency(account.bank_balance - endingBalance)
-                                    : '—'}
-                                </span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </TooltipProvider>
-                    </div>
-                  )}
-                </div>
+                                </TooltipTrigger>
+                                {account.last_synced_at && (
+                                  <TooltipContent>
+                                    <p className="text-xs">Last synced: {format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
+                                  </TooltipContent>
+                                )}
+                              </Tooltip>
+                            </div>
+                            <div className="flex items-center justify-end gap-2">
+                              <span className="text-xs text-slate-500">Savvy Balance</span>
+                              <span className={`text-sm font-semibold ${
+                                account.entityType === 'Asset' || account.entityType === 'Income' ? 'text-forest-green' :
+                                account.entityType === 'Liability' || account.entityType === 'Expense' ? 'text-burgundy' :
+                                'text-slate-900'
+                              }`}>
+                                {formatCurrency(endingBalance)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-end gap-2 pt-0.5 border-t">
+                              <span className="text-xs text-slate-500">Difference</span>
+                              <span className={`text-sm font-semibold ${
+                                account.bank_balance !== null && account.bank_balance !== undefined
+                                  ? ((account.bank_balance - endingBalance) >= 0 ? 'text-forest-green' : 'text-burgundy')
+                                  : 'text-slate-400'
+                              }`}>
+                                {account.bank_balance !== null && account.bank_balance !== undefined
+                                  ? formatCurrency(account.bank_balance - endingBalance)
+                                  : '—'}
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </TooltipProvider>
+                  </div>
+                )}
               </div>
             )}
           </CardHeader>
