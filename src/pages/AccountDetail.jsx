@@ -1911,15 +1911,6 @@ export default function AccountDetail() {
                   </div>
                 </div>
                 <div className="text-right ml-6 flex flex-col items-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={cancelEditMode}
-                    className="gap-1.5 h-8 px-2.5"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Cancel
-                  </Button>
                   <TooltipProvider>
                     <div className="space-y-1">
                       <div className="flex items-center justify-end gap-2">
@@ -2131,6 +2122,7 @@ export default function AccountDetail() {
                     name="institution_name"
                     defaultValue={account.institution_name || account.institution}
                     placeholder="e.g., Chase, Wells Fargo"
+                    className="max-w-[240px]"
                   />
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2139,7 +2131,18 @@ export default function AccountDetail() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-6 justify-end pt-4 border-t">
+                <div className="flex items-center justify-between pt-4 border-t">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={cancelEditMode}
+                    className="gap-1.5 h-8 px-2.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </Button>
+                  <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
                     <Switch
                       id="edit-active"
@@ -2164,6 +2167,7 @@ export default function AccountDetail() {
                     <Save className="w-4 h-4" />
                     Save Changes
                   </Button>
+                  </div>
                 </div>
               </form>
             ) : (
