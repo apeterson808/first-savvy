@@ -25,7 +25,7 @@ import RetirementSettingsModal from '../components/dashboard/RetirementSettingsM
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getRetirementSettings } from '@/api/retirementSettings';
-import { getUserChartOfAccounts, getDisplayName } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getDisplayName, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -81,21 +81,13 @@ export default function Dashboard() {
 
   const { data: assets = [] } = useQuery({
     queryKey: ['assets', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id) return [];
-      const accounts = await getUserChartOfAccounts(activeProfile.id);
-      return accounts.filter(acc => acc.class === 'asset' && acc.is_active);
-    },
+    queryFn: () => getHouseholdChartOfAccounts('asset'),
     enabled: !!activeProfile?.id
   });
 
   const { data: liabilities = [] } = useQuery({
     queryKey: ['liabilities', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id) return [];
-      const accounts = await getUserChartOfAccounts(activeProfile.id);
-      return accounts.filter(acc => acc.class === 'liability' && acc.is_active);
-    },
+    queryFn: () => getHouseholdChartOfAccounts('liability'),
     enabled: !!activeProfile?.id
   });
 

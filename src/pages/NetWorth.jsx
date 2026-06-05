@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowUp, TrendingUp } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
-import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
 
 export default function NetWorth() {
@@ -12,21 +12,13 @@ export default function NetWorth() {
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id) return [];
-      const accounts = await getUserChartOfAccounts(activeProfile.id);
-      return accounts.filter(acc => acc.class === 'asset' && acc.is_active);
-    },
+    queryFn: () => getHouseholdChartOfAccounts('asset'),
     enabled: !!activeProfile?.id
   });
 
   const { data: liabilities = [], isLoading: liabilitiesLoading } = useQuery({
     queryKey: ['liabilities', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id) return [];
-      const accounts = await getUserChartOfAccounts(activeProfile.id);
-      return accounts.filter(acc => acc.class === 'liability' && acc.is_active);
-    },
+    queryFn: () => getHouseholdChartOfAccounts('liability'),
     enabled: !!activeProfile?.id
   });
 

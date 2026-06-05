@@ -65,6 +65,23 @@ export const getUserChartOfAccounts = async (profileId, filters = {}) => {
   });
 };
 
+export const getHouseholdChartOfAccounts = async (classFilter = null) => {
+  let query = supabase
+    .from('user_chart_of_accounts')
+    .select('*')
+    .eq('is_active', true);
+
+  if (classFilter) {
+    query = query.eq('class', classFilter);
+  }
+
+  query = query.order('account_number');
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+};
+
 export const getUserChartOfAccountsHierarchy = async (profileId, classFilter = null, showInactive = false) => {
   const filters = classFilter ? { class: classFilter } : {};
 
