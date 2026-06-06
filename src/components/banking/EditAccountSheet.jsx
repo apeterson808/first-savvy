@@ -231,17 +231,19 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
           )}
 
           <div className="space-y-3 pt-2 border-t">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="is-active" className="text-sm font-medium">Active</Label>
-                <p className="text-xs text-slate-500">Show this account in lists and reports</p>
+            {!account?.is_system_account && (
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="is-active" className="text-sm font-medium">Active</Label>
+                  <p className="text-xs text-slate-500">Show this account in lists and reports</p>
+                </div>
+                <Switch
+                  id="is-active"
+                  checked={formData.is_active}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                />
               </div>
-              <Switch
-                id="is-active"
-                checked={formData.is_active}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-              />
-            </div>
+            )}
 
             {showBalance && (
               <>
