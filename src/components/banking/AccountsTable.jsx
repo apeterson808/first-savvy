@@ -18,17 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Trash2, FileText } from 'lucide-react';
+import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import AccountCreationWizard from './AccountCreationWizard';
 import EditAccountDialog from './EditAccountDialog';
@@ -116,8 +106,6 @@ export default function AccountsTable() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
   const [amazonImporterOpen, setAmazonImporterOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [accountToDelete, setAccountToDelete] = useState(null);
   const [showCreateJE, setShowCreateJE] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -250,37 +238,22 @@ export default function AccountsTable() {
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: async (accountId) => {
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({ accountId, isActive }) => {
       const { error } = await firstsavvy
         .from('user_chart_of_accounts')
-        .delete()
+        .update({ is_active: isActive })
         .eq('id', accountId);
-
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, { isActive }) => {
       handleSuccess();
-      setDeleteDialogOpen(false);
-      setAccountToDelete(null);
-      toast.success('Account deleted successfully');
+      toast.success(isActive ? 'Account marked as active' : 'Account marked as inactive');
     },
-    onError: (error) => {
-      toast.error('Failed to delete account. Please try again.');
+    onError: () => {
+      toast.error('Failed to update account status');
     }
   });
-
-  const handleDeleteClick = (e, account) => {
-    e.stopPropagation();
-    setAccountToDelete(account);
-    setDeleteDialogOpen(true);
-  };
-
-  const confirmDelete = () => {
-    if (accountToDelete) {
-      deleteMutation.mutate(accountToDelete.id);
-    }
-  };
 
   // Helper function to check if an account is "used" (has transactions or non-zero balance)
   const isAccountUsed = React.useCallback((account) => {
@@ -866,34 +839,35 @@ export default function AccountsTable() {
                             )}
                             {visibleColumns.actions && (() => {
                               const isSystemAccount = account.template_account_number === 3000 || account.template_account_number === 3200;
-                              const canDelete = account.is_editable !== false && !isSystemAccount;
+                              const isEditable = account.is_editable !== false && !isSystemAccount;
 
                               return (
                                 <td className="px-4 py-0.5 text-center" onClick={(e) => e.stopPropagation()}>
-                                  {canDelete ? (
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="h-7 w-7"
-                                        >
-                                          <MoreVertical className="w-4 h-4" />
-                                        </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent align="end">
-                                        <DropdownMenuItem
-                                          className="text-red-600 focus:text-red-600"
-                                          onClick={(e) => handleDeleteClick(e, account)}
-                                        >
-                                          <Trash2 className="w-4 h-4 mr-2" />
-                                          Delete
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7">
+                                        <MoreVertical className="w-4 h-4" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}>
+                                        <Eye className="w-4 h-4 mr-2" />
+                                        View
+                                      </DropdownMenuItem>
+                                      {isEditable && (
+                                        <DropdownMenuItem onClick={() => { setEditingAccount(account); setEditSheetOpen(true); }}>
+                                          <Edit2 className="w-4 h-4 mr-2" />
+                                          Edit
                                         </DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-                                  ) : (
-                                    <div className="h-7 w-7" />
-                                  )}
+                                      )}
+                                      <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ accountId: account.id, isActive: account.is_active === false })}>
+                                        {account.is_active === false
+                                          ? <><ToggleRight className="w-4 h-4 mr-2" />Mark Active</>
+                                          : <><ToggleLeft className="w-4 h-4 mr-2" />Mark Inactive</>
+                                        }
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
                                 </td>
                               );
                             })()}
@@ -942,28 +916,6 @@ export default function AccountsTable() {
       {showCreateJE && (
         <CreateJournalEntry onClose={() => setShowCreateJE(false)} />
       )}
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Account</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete {accountToDelete ? getAccountDisplayName(accountToDelete) : 'this account'}?
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
     </>
   );
