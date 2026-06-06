@@ -777,7 +777,7 @@ export default function AccountsTable() {
                               </td>
                             )}
                             {visibleColumns.actions && (() => {
-                              const isSystemAccount = account.template_account_number === 3000 || account.template_account_number === 3200;
+                              const isSystemAccount = account.is_system_account || account.template_account_number === 3000 || account.template_account_number === 3200;
                               const isEditable = account.is_editable !== false && !isSystemAccount;
 
                               return (
@@ -799,12 +799,14 @@ export default function AccountsTable() {
                                           Edit
                                         </DropdownMenuItem>
                                       )}
-                                      <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ accountId: account.id, isActive: account.is_active === false })}>
-                                        {account.is_active === false
-                                          ? <><ToggleRight className="w-4 h-4 mr-2" />Mark Active</>
-                                          : <><ToggleLeft className="w-4 h-4 mr-2" />Mark Inactive</>
-                                        }
-                                      </DropdownMenuItem>
+                                      {!isSystemAccount && (
+                                        <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ accountId: account.id, isActive: account.is_active === false })}>
+                                          {account.is_active === false
+                                            ? <><ToggleRight className="w-4 h-4 mr-2" />Mark Active</>
+                                            : <><ToggleLeft className="w-4 h-4 mr-2" />Mark Inactive</>
+                                          }
+                                        </DropdownMenuItem>
+                                      )}
                                     </DropdownMenuContent>
                                   </DropdownMenu>
                                 </td>
