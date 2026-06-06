@@ -10,7 +10,6 @@ import TypeDetailSelector from '@/components/common/TypeDetailSelector';
 import { showErrorToast } from '../utils/errorHandler';
 import { toast } from 'sonner';
 import { getAccountDisplayName } from '../utils/constants';
-import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -200,17 +199,6 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                 value={formData.institution || ''}
                 onChange={(e) => setFormData({ ...formData, institution: e.target.value })}
                 placeholder="Enter institution"
-              />
-            </div>
-          )}
-
-          {showBalance && (
-            <div>
-              <Label htmlFor="balance">Current Balance</Label>
-              <CalculatorAmountInput
-                value={parseFloat(formData.current_balance) || 0}
-                onChange={(value) => setFormData({ ...formData, current_balance: value })}
-                placeholder="0.00"
               />
             </div>
           )}
