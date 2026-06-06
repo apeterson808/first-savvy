@@ -354,10 +354,6 @@ export default function AccountsTable() {
     }
   }, [accountTypeFilter]);
 
-  React.useEffect(() => {
-    setVisibleColumns(v => ({ ...v, owner: hasHouseholdMember }));
-  }, [hasHouseholdMember]);
-
   const entityTypeLabels = {
     'Asset': 'Assets',
     'Liability': 'Liabilities',
