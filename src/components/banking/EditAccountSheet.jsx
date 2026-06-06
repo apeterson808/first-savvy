@@ -99,7 +99,6 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         account_type: account.account_type || null,
         account_detail: account.account_detail || null,
         include_in_net_worth: account.include_in_net_worth !== false,
-        include_in_cash_balance: account.include_in_cash_balance || false,
         ownership_type: account.ownership_type || 'joint',
         acquired_before_marriage: account.acquired_before_marriage || false,
         is_active: account.is_active !== false,
@@ -120,7 +119,6 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         account_type: data.account_type || null,
         account_detail: data.account_detail || null,
         include_in_net_worth: data.include_in_net_worth,
-        include_in_cash_balance: data.include_in_cash_balance,
         ownership_type: data.ownership_type || 'joint',
         acquired_before_marriage: data.acquired_before_marriage || false,
         is_active: data.is_active,
@@ -256,18 +254,6 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                     id="include-net-worth"
                     checked={formData.include_in_net_worth}
                     onCheckedChange={(checked) => setFormData({ ...formData, include_in_net_worth: checked })}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="include-cash-balance" className="text-sm font-medium">Include in Cash Balance</Label>
-                    <p className="text-xs text-slate-500">Include this account in cash balance chart</p>
-                  </div>
-                  <Switch
-                    id="include-cash-balance"
-                    checked={formData.include_in_cash_balance}
-                    onCheckedChange={(checked) => setFormData({ ...formData, include_in_cash_balance: checked })}
                   />
                 </div>
 

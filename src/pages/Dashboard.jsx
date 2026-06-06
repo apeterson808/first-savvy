@@ -336,8 +336,12 @@ export default function Dashboard() {
       let currentBalance = 0;
       if (chartView === 'balance') {
         if (selectedAccount === 'all') {
+          const CASH_BALANCE_DETAILS = ['checking_account','savings_account','high_yield_savings','money_market','cash_on_hand','physical_cash','emergency_cash','petty_cash','digital_wallet_cash'];
           const cashBalanceAccounts = [...assets, ...liabilities].filter(acc =>
-            acc.is_active && acc.include_in_cash_balance
+            acc.is_active && (
+              CASH_BALANCE_DETAILS.includes(acc.account_detail) ||
+              (acc.class === 'liability' && acc.account_detail === 'personal_credit_card')
+            )
           );
           currentBalance = cashBalanceAccounts.reduce((sum, acc) => {
             const balance = acc.current_balance || 0;
@@ -392,8 +396,12 @@ export default function Dashboard() {
       // For balance chart: calculate historical cash balance
       if (chartView === 'balance') {
         // Get accounts included in cash balance
+        const CASH_BALANCE_DETAILS = ['checking_account','savings_account','high_yield_savings','money_market','cash_on_hand','physical_cash','emergency_cash','petty_cash','digital_wallet_cash'];
         const cashBalanceAccounts = [...assets, ...liabilities].filter(acc =>
-          acc.is_active && acc.include_in_cash_balance
+          acc.is_active && (
+            CASH_BALANCE_DETAILS.includes(acc.account_detail) ||
+            (acc.class === 'liability' && acc.account_detail === 'personal_credit_card')
+          )
         );
         const cashAccountIds = cashBalanceAccounts.map(a => a.id);
 
