@@ -2196,9 +2196,9 @@ export default function AccountDetail() {
                   <div className="flex items-center gap-1.5">
                     {[
                       { value: 'joint', label: 'Both' },
-                      { value: 'owner', label: householdNames?.ownerName || 'Mine' },
-                      { value: 'member', label: householdNames?.memberName || 'Theirs', disabled: !householdNames?.memberName }
-                    ].map(({ value, label, disabled }) => (
+                      { value: 'owner', label: householdNames?.ownerName, hidden: !householdNames?.ownerName },
+                      { value: 'member', label: householdNames?.memberName, disabled: !householdNames?.memberName, hidden: !householdNames?.memberName }
+                    ].filter(opt => !opt.hidden).map(({ value, label, disabled }) => (
                       <button
                         key={value}
                         type="button"

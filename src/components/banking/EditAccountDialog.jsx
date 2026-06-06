@@ -225,9 +225,9 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
                 <div className="grid grid-cols-3 gap-2 pt-1">
                   {[
                     { value: 'joint', label: 'Both of Us' },
-                    { value: 'owner', label: ownerDisplayName || 'Mine' },
-                    { value: 'member', label: householdMemberName || 'Theirs', disabled: !householdMemberName }
-                  ].map(({ value, label, disabled }) => (
+                    { value: 'owner', label: ownerDisplayName, hidden: !ownerDisplayName },
+                    { value: 'member', label: householdMemberName, disabled: !householdMemberName, hidden: !householdMemberName }
+                  ].filter(opt => !opt.hidden).map(({ value, label, disabled }) => (
                     <button
                       key={value}
                       type="button"

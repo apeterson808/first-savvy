@@ -11,7 +11,9 @@ import { supabase } from '@/api/supabaseClient';
 function OwnershipBadge({ ownershipType, ownerName, memberName }) {
   if (!ownershipType || ownershipType === 'joint') return null;
 
-  const label = ownershipType === 'owner' ? (ownerName || 'Mine') : (memberName || 'Theirs');
+  const label = ownershipType === 'owner' ? ownerName : memberName;
+  if (!label) return null;
+
   return (
     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 ml-1.5 flex-shrink-0">
       {label}

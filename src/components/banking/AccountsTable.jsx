@@ -5,6 +5,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
+import { supabase } from '@/api/supabaseClient';
 
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -126,19 +127,56 @@ export default function AccountsTable() {
   const [showInactive, setShowInactive] = useState(true);
   const [sortColumn, setSortColumn] = useState('accountNumber');
   const [sortDirection, setSortDirection] = useState('asc');
+  const queryClient = useQueryClient();
+
+  const { data: householdNames } = useQuery({
+    queryKey: ['household-names', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .in('role', ['owner', 'member']);
+
+      if (!memberships) return { ownerName: null, memberName: null };
+
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+
+      const fetchName = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase
+          .from('user_settings')
+          .select('display_name, first_name')
+          .eq('id', userId)
+          .maybeSingle();
+        return data?.display_name || data?.first_name || null;
+      };
+
+      const [ownerName, memberName] = await Promise.all([
+        fetchName(ownerEntry?.user_id),
+        fetchName(memberEntry?.user_id)
+      ]);
+
+      return { ownerName, memberName };
+    },
+    enabled: !!activeProfile?.id
+  });
+
+  const hasHouseholdMember = !!householdNames?.memberName;
+
   const [visibleColumns, setVisibleColumns] = useState({
     accountNumber: true,
     name: true,
     type: true,
     accountType: true,
     detail: true,
+    owner: true,
     savvyBalance: true,
     bankBalance: true,
     status: true,
     actions: true
   });
-
-  const queryClient = useQueryClient();
 
   const { data: rawAccounts = [], isLoading } = useQuery({
     queryKey: ['accounts-table', activeProfile?.id, showInactive],
@@ -316,6 +354,10 @@ export default function AccountsTable() {
     }
   }, [accountTypeFilter]);
 
+  React.useEffect(() => {
+    setVisibleColumns(v => ({ ...v, owner: hasHouseholdMember }));
+  }, [hasHouseholdMember]);
+
   const entityTypeLabels = {
     'Asset': 'Assets',
     'Liability': 'Liabilities',
@@ -389,6 +431,16 @@ export default function AccountsTable() {
           aVal = getDetailTypeDisplayName(a.account_detail).toLowerCase();
           bVal = getDetailTypeDisplayName(b.account_detail).toLowerCase();
           break;
+        case 'owner': {
+          const resolveOwner = (acc) => {
+            if (!acc.ownership_type || acc.ownership_type === 'joint') return 'both';
+            if (acc.ownership_type === 'owner') return (householdNames?.ownerName || '').toLowerCase();
+            return (householdNames?.memberName || '').toLowerCase();
+          };
+          aVal = resolveOwner(a);
+          bVal = resolveOwner(b);
+          break;
+        }
         case 'balance':
         case 'savvyBalance':
           aVal = getAccountBalance(a);
@@ -566,6 +618,12 @@ export default function AccountsTable() {
                     </div>
                     Detail
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setVisibleColumns(v => ({ ...v, owner: !v.owner }))}>
+                    <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${visibleColumns.owner ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
+                      {visibleColumns.owner && <Check className="w-3 h-3 text-white" />}
+                    </div>
+                    Owner
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setVisibleColumns(v => ({ ...v, savvyBalance: !v.savvyBalance }))}>
                     <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${visibleColumns.savvyBalance ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
                       {visibleColumns.savvyBalance && <Check className="w-3 h-3 text-white" />}
@@ -693,6 +751,14 @@ export default function AccountsTable() {
                       <div className="flex items-center">Detail{getSortIcon('detail')}</div>
                     </th>
                   )}
+                  {visibleColumns.owner && (
+                    <th
+                      className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
+                      onClick={() => handleSort('owner')}
+                    >
+                      <div className="flex items-center">Owner{getSortIcon('owner')}</div>
+                    </th>
+                  )}
                   {visibleColumns.savvyBalance && (
                     <th
                       className="font-semibold text-slate-700 text-right px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
@@ -739,11 +805,6 @@ export default function AccountsTable() {
                                   <span className="text-xs text-slate-900 font-medium group-hover:text-blue-700">
                                     {getAccountDisplayName(account)}
                                   </span>
-                                  {account.ownership_type && account.ownership_type !== 'joint' && (
-                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-500 flex-shrink-0">
-                                      {account.ownership_type === 'owner' ? 'Mine' : 'Theirs'}
-                                    </span>
-                                  )}
                                 </div>
                               </td>
                             )}
@@ -767,6 +828,17 @@ export default function AccountsTable() {
                                  {getDetailTypeDisplayName(account.account_detail)}
                                </span>
                              </td>
+                            )}
+                            {visibleColumns.owner && (
+                              <td className="px-4 py-0.5 whitespace-nowrap">
+                                <span className="text-xs text-slate-600">
+                                  {!account.ownership_type || account.ownership_type === 'joint'
+                                    ? 'Both'
+                                    : account.ownership_type === 'owner'
+                                    ? householdNames?.ownerName
+                                    : householdNames?.memberName}
+                                </span>
+                              </td>
                             )}
                             {visibleColumns.savvyBalance && (
                               <td className="px-4 py-0.5 text-right whitespace-nowrap">
