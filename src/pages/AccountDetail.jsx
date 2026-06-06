@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
@@ -68,6 +69,11 @@ import { ChildBudgetSection } from '@/components/budgeting/ChildBudgetSection';
 import CategoryDropdown from '@/components/common/CategoryDropdown';
 import ContactDropdown from '@/components/common/ContactDropdown';
 import { TRANSACTION_TABLE_CONFIG, getRowClassName, getHeaderCellClassName, getBodyCellClassName } from '@/components/common/TransactionTableConfig';
+
+function getInitials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+}
 
 function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmount) {
   // New specific types — just clean up the name
@@ -164,27 +170,32 @@ export default function AccountDetail() {
         .eq('profile_id', activeProfile.id)
         .in('role', ['owner', 'member']);
 
-      if (!memberships) return { ownerName: null, memberName: null };
+      if (!memberships) return { ownerName: null, memberName: null, ownerAvatar: null, memberAvatar: null };
 
       const ownerEntry = memberships.find(m => m.role === 'owner');
       const memberEntry = memberships.find(m => m.role === 'member');
 
-      const fetchName = async (userId) => {
+      const fetchPerson = async (userId) => {
         if (!userId) return null;
         const { data } = await supabase
           .from('user_settings')
-          .select('display_name, first_name')
+          .select('display_name, first_name, avatar_url')
           .eq('id', userId)
           .maybeSingle();
-        return data?.display_name || data?.first_name || null;
+        return data ? { name: data.display_name || data.first_name || null, avatarUrl: data.avatar_url || null } : null;
       };
 
-      const [ownerName, memberName] = await Promise.all([
-        fetchName(ownerEntry?.user_id),
-        fetchName(memberEntry?.user_id)
+      const [ownerPerson, memberPerson] = await Promise.all([
+        fetchPerson(ownerEntry?.user_id),
+        fetchPerson(memberEntry?.user_id)
       ]);
 
-      return { ownerName, memberName };
+      return {
+        ownerName: ownerPerson?.name || null,
+        memberName: memberPerson?.name || null,
+        ownerAvatar: ownerPerson?.avatarUrl || null,
+        memberAvatar: memberPerson?.avatarUrl || null
+      };
     },
     enabled: !!activeProfile?.id
   });
@@ -2193,28 +2204,61 @@ export default function AccountDetail() {
                       {editIsActive ? 'Active' : 'Inactive'}
                     </Label>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {[
-                      { value: 'joint', label: 'Both' },
-                      { value: 'owner', label: householdNames?.ownerName, hidden: !householdNames?.ownerName },
-                      { value: 'member', label: householdNames?.memberName, disabled: !householdNames?.memberName, hidden: !householdNames?.memberName }
-                    ].filter(opt => !opt.hidden).map(({ value, label, disabled }) => (
+                  <div className="flex items-center gap-3">
+                    {householdNames?.ownerName && (
                       <button
-                        key={value}
                         type="button"
-                        disabled={disabled}
-                        onClick={() => !disabled && setEditOwnershipType(value)}
-                        className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                          editOwnershipType === value
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : disabled
-                            ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
-                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                        }`}
+                        onClick={() => {
+                          const ownerSel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
+                          const memberSel = editOwnershipType === 'joint' || editOwnershipType === 'member';
+                          if (ownerSel && memberSel) setEditOwnershipType('member');
+                          else setEditOwnershipType('joint');
+                        }}
+                        className="flex flex-col items-center gap-1"
                       >
-                        {label}
+                        {(() => {
+                          const sel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
+                          return (
+                            <>
+                              <div className={`rounded-full p-0.5 transition-all ${sel ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
+                                <Avatar className="h-9 w-9">
+                                  <AvatarImage src={householdNames?.ownerAvatar} alt={householdNames?.ownerName} />
+                                  <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(householdNames?.ownerName)}</AvatarFallback>
+                                </Avatar>
+                              </div>
+                              <span className={`text-xs font-medium transition-colors ${sel ? 'text-blue-600' : 'text-slate-400'}`}>{householdNames?.ownerName}</span>
+                            </>
+                          );
+                        })()}
                       </button>
-                    ))}
+                    )}
+                    {householdNames?.memberName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ownerSel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
+                          const memberSel = editOwnershipType === 'joint' || editOwnershipType === 'member';
+                          if (ownerSel && memberSel) setEditOwnershipType('owner');
+                          else setEditOwnershipType('joint');
+                        }}
+                        className="flex flex-col items-center gap-1"
+                      >
+                        {(() => {
+                          const sel = editOwnershipType === 'joint' || editOwnershipType === 'member';
+                          return (
+                            <>
+                              <div className={`rounded-full p-0.5 transition-all ${sel ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
+                                <Avatar className="h-9 w-9">
+                                  <AvatarImage src={householdNames?.memberAvatar} alt={householdNames?.memberName} />
+                                  <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(householdNames?.memberName)}</AvatarFallback>
+                                </Avatar>
+                              </div>
+                              <span className={`text-xs font-medium transition-colors ${sel ? 'text-blue-600' : 'text-slate-400'}`}>{householdNames?.memberName}</span>
+                            </>
+                          );
+                        })()}
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Checkbox

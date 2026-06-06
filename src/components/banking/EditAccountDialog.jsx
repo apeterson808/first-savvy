@@ -13,62 +13,91 @@ import { getAccountDisplayName } from '../utils/constants';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
+
+function getInitials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+}
 
 export default function EditAccountDialog({ open, onOpenChange, account, onSuccess }) {
   const [formData, setFormData] = useState({});
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
 
-  // Load household member display name for ownership selector labels
-  const { data: householdMemberName } = useQuery({
-    queryKey: ['household-member-name', activeProfile?.id],
+  const { data: householdPeople } = useQuery({
+    queryKey: ['household-people', activeProfile?.id],
     queryFn: async () => {
       const { data: memberships } = await supabase
         .from('profile_memberships')
         .select('user_id, role')
         .eq('profile_id', activeProfile.id)
-        .eq('role', 'member');
+        .in('role', ['owner', 'member']);
 
-      if (!memberships || memberships.length === 0) return null;
+      if (!memberships) return { owner: null, member: null };
 
-      const memberUserId = memberships[0].user_id;
-      const { data: settings } = await supabase
-        .from('user_settings')
-        .select('display_name, first_name')
-        .eq('id', memberUserId)
-        .maybeSingle();
+      const fetchPerson = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase
+          .from('user_settings')
+          .select('display_name, first_name, avatar_url')
+          .eq('id', userId)
+          .maybeSingle();
+        if (!data) return null;
+        return {
+          name: data.display_name || data.first_name || null,
+          avatarUrl: data.avatar_url || null
+        };
+      };
 
-      return settings?.display_name || settings?.first_name || null;
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+      const [owner, member] = await Promise.all([
+        fetchPerson(ownerEntry?.user_id),
+        fetchPerson(memberEntry?.user_id)
+      ]);
+      return { owner, member };
     },
     enabled: !!activeProfile?.id
   });
 
-  // Load owner display name
-  const { data: ownerDisplayName } = useQuery({
-    queryKey: ['owner-display-name', activeProfile?.id],
-    queryFn: async () => {
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role')
-        .eq('profile_id', activeProfile.id)
-        .eq('role', 'owner');
+  const owner = householdPeople?.owner;
+  const member = householdPeople?.member;
 
-      if (!memberships || memberships.length === 0) return null;
+  // Derive which avatars are "selected" from ownership_type
+  const ownershipType = formData.ownership_type || 'joint';
+  const ownerSelected = ownershipType === 'joint' || ownershipType === 'owner';
+  const memberSelected = ownershipType === 'joint' || ownershipType === 'member';
 
-      const ownerUserId = memberships[0].user_id;
-      const { data: settings } = await supabase
-        .from('user_settings')
-        .select('display_name, first_name')
-        .eq('id', ownerUserId)
-        .maybeSingle();
+  const handleOwnerClick = () => {
+    if (ownerSelected && memberSelected) {
+      // deselect owner → member only
+      setFormData(f => ({ ...f, ownership_type: 'member' }));
+    } else if (ownerSelected && !memberSelected) {
+      // only owner selected, clicking reverts to joint
+      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+    } else {
+      // owner not selected, select both → joint
+      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+    }
+  };
 
-      return settings?.display_name || settings?.first_name || null;
-    },
-    enabled: !!activeProfile?.id
-  });
+  const handleMemberClick = () => {
+    if (ownerSelected && memberSelected) {
+      // deselect member → owner only
+      setFormData(f => ({ ...f, ownership_type: 'owner' }));
+    } else if (memberSelected && !ownerSelected) {
+      // only member selected, clicking reverts to joint
+      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+    } else {
+      // member not selected, select both → joint
+      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+    }
+  };
+
 
   useEffect(() => {
     if (account) {
@@ -222,28 +251,40 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
               <div className="space-y-1.5 pt-1">
                 <Label className="text-sm font-medium">Ownership</Label>
                 <p className="text-xs text-slate-500">Who owns this account?</p>
-                <div className="grid grid-cols-3 gap-2 pt-1">
-                  {[
-                    { value: 'joint', label: 'Both of Us' },
-                    { value: 'owner', label: ownerDisplayName, hidden: !ownerDisplayName },
-                    { value: 'member', label: householdMemberName, disabled: !householdMemberName, hidden: !householdMemberName }
-                  ].filter(opt => !opt.hidden).map(({ value, label, disabled }) => (
+                <div className="flex items-center gap-3 pt-1">
+                  {owner && (
                     <button
-                      key={value}
                       type="button"
-                      disabled={disabled}
-                      onClick={() => !disabled && setFormData({ ...formData, ownership_type: value })}
-                      className={`px-3 py-2 rounded-md text-sm font-medium border transition-colors ${
-                        formData.ownership_type === value
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : disabled
-                          ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
+                      onClick={handleOwnerClick}
+                      className="flex flex-col items-center gap-1 group"
                     >
-                      {label}
+                      <div className={`rounded-full p-0.5 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                          <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(owner.name)}</AvatarFallback>
+                        </Avatar>
+                      </div>
+                      <span className={`text-xs font-medium transition-colors ${ownerSelected ? 'text-blue-600' : 'text-slate-400'}`}>{owner.name}</span>
                     </button>
-                  ))}
+                  )}
+                  {member && (
+                    <button
+                      type="button"
+                      onClick={handleMemberClick}
+                      className="flex flex-col items-center gap-1 group"
+                    >
+                      <div className={`rounded-full p-0.5 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={member.avatarUrl} alt={member.name} />
+                          <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(member.name)}</AvatarFallback>
+                        </Avatar>
+                      </div>
+                      <span className={`text-xs font-medium transition-colors ${memberSelected ? 'text-blue-600' : 'text-slate-400'}`}>{member.name}</span>
+                    </button>
+                  )}
+                  {!member && owner && (
+                    <p className="text-xs text-slate-400 italic">Add a household member to enable ownership splitting</p>
+                  )}
                 </div>
               </div>
 
