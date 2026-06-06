@@ -19,10 +19,10 @@ export default function TypeDetailSelector({
   const { accountDetails: availableDetails = [], isLoading: detailsLoading } = useAccountDetailsByType(classFilter, accountType);
 
   useEffect(() => {
-    if (accountType && !availableDetails.includes(accountDetail)) {
+    if (accountType && availableDetails.length > 0 && accountDetail && !availableDetails.includes(accountDetail)) {
       onDetailChange?.(null);
     }
-  }, [accountType, classFilter]);
+  }, [accountType, classFilter, availableDetails]);
 
   return (
     <div className="space-y-4">
