@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
+import { supabase } from '@/api/supabaseClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
@@ -128,7 +130,8 @@ export default function AccountDetail() {
   const [editAccountType, setEditAccountType] = useState('');
   const [editAccountDetail, setEditAccountDetail] = useState('');
   const [editIsActive, setEditIsActive] = useState(true);
-  const [editHouseholdVisibility, setEditHouseholdVisibility] = useState('shared');
+  const [editOwnershipType, setEditOwnershipType] = useState('joint');
+  const [editAcquiredBeforeMarriage, setEditAcquiredBeforeMarriage] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
@@ -151,6 +154,40 @@ export default function AccountDetail() {
   // Hooks for fetching account types and details in edit mode
   const { accountTypes = [] } = useAccountTypesByClass(editClass);
   const { accountDetails = [] } = useAccountDetailsByType(editClass, editAccountType);
+
+  const { data: householdNames } = useQuery({
+    queryKey: ['household-names', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .in('role', ['owner', 'member']);
+
+      if (!memberships) return { ownerName: null, memberName: null };
+
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+
+      const fetchName = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase
+          .from('user_settings')
+          .select('display_name, first_name')
+          .eq('id', userId)
+          .maybeSingle();
+        return data?.display_name || data?.first_name || null;
+      };
+
+      const [ownerName, memberName] = await Promise.all([
+        fetchName(ownerEntry?.user_id),
+        fetchName(memberEntry?.user_id)
+      ]);
+
+      return { ownerName, memberName };
+    },
+    enabled: !!activeProfile?.id
+  });
 
   const { data: account, isLoading: accountLoading } = useQuery({
     queryKey: ['account', id],
@@ -483,7 +520,8 @@ export default function AccountDetail() {
     setEditAccountType('');
     setEditAccountDetail('');
     setEditIsActive(true);
-    setEditHouseholdVisibility('shared');
+    setEditOwnershipType('joint');
+    setEditAcquiredBeforeMarriage(false);
   };
 
   const updateMutation = useMutation({
@@ -887,7 +925,8 @@ export default function AccountDetail() {
       account_type: editAccountType,
       account_detail: editAccountDetail || null,
       is_active: editIsActive,
-      household_visibility: editHouseholdVisibility
+      ownership_type: editOwnershipType,
+      acquired_before_marriage: editAcquiredBeforeMarriage
     };
 
     // For bank accounts (asset/liability with bank-related account_detail)
@@ -1219,7 +1258,8 @@ export default function AccountDetail() {
     setEditAccountType(account.account_type || '');
     setEditAccountDetail(account.account_detail || '');
     setEditIsActive(account.is_active !== false);
-    setEditHouseholdVisibility(account.household_visibility || 'shared');
+    setEditOwnershipType(account.ownership_type || 'joint');
+    setEditAcquiredBeforeMarriage(account.acquired_before_marriage || false);
     setIsEditMode(true);
   };
 
@@ -2153,14 +2193,37 @@ export default function AccountDetail() {
                       {editIsActive ? 'Active' : 'Inactive'}
                     </Label>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id="edit-household"
-                      checked={editHouseholdVisibility === 'shared'}
-                      onCheckedChange={(checked) => setEditHouseholdVisibility(checked ? 'shared' : 'private')}
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { value: 'joint', label: 'Both' },
+                      { value: 'owner', label: householdNames?.ownerName || 'Mine' },
+                      { value: 'member', label: householdNames?.memberName || 'Theirs', disabled: !householdNames?.memberName }
+                    ].map(({ value, label, disabled }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => !disabled && setEditOwnershipType(value)}
+                        className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                          editOwnershipType === value
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : disabled
+                            ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Checkbox
+                      id="edit-pre-marriage"
+                      checked={editAcquiredBeforeMarriage}
+                      onCheckedChange={(checked) => setEditAcquiredBeforeMarriage(!!checked)}
                     />
-                    <Label htmlFor="edit-household" className="text-sm text-slate-600 cursor-pointer">
-                      {editHouseholdVisibility === 'shared' ? 'Household' : 'Private'}
+                    <Label htmlFor="edit-pre-marriage" className="text-xs text-slate-600 cursor-pointer whitespace-nowrap">
+                      Pre-marriage
                     </Label>
                   </div>
                   <Button type="submit" className="gap-2 bg-primary hover:bg-primary/90">
