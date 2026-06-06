@@ -21,7 +21,7 @@ import {
 import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import AccountCreationWizard from './AccountCreationWizard';
-import EditAccountDialog from './EditAccountDialog';
+import EditAccountSheet from './EditAccountSheet';
 import AmazonOrderImporter from './AmazonOrderImporter';
 import { getGroupedAccountsForTable } from './accountSortUtils';
 import { getAccountDisplayName } from '../utils/constants';
@@ -37,67 +37,6 @@ const getAccountTypeDisplayName = (type) => {
   return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 };
 
-// Editable inline name component
-function EditableAccountName({ account }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const displayName = getAccountDisplayName(account);
-  const [value, setValue] = useState(displayName);
-  const inputRef = React.useRef(null);
-  const queryClient = useQueryClient();
-
-  const isSystemAccount = account.template_account_number === 3000 || account.template_account_number === 3200;
-  const isEditable = account.is_editable !== false && !isSystemAccount;
-
-  React.useEffect(() => {
-    setValue(getAccountDisplayName(account));
-  }, [account.display_name, account.account_name, account.name]);
-
-  const handleSave = async () => {
-    setIsEditing(false);
-    const trimmed = value.trim();
-    const currentName = getAccountDisplayName(account);
-    if (!trimmed || trimmed === currentName) {
-      setValue(currentName);
-      return;
-    }
-
-    await firstsavvy.entities.ChartAccount.update(account.id, {
-      display_name: trimmed
-    });
-
-    queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-  };
-
-  if (isEditing && isEditable) {
-    return (
-      <input
-        ref={inputRef}
-        type="text"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={handleSave}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') handleSave();
-          if (e.key === 'Escape') {
-            setValue(getAccountDisplayName(account));
-            setIsEditing(false);
-          }
-        }}
-        className="font-medium text-slate-900 text-xs bg-white border border-blue-400 rounded px-1 py-0.5 outline-none w-full"
-        autoFocus
-      />
-    );
-  }
-
-  return (
-    <div
-      onClick={() => isEditable && setIsEditing(true)}
-      className={`font-medium text-slate-900 text-xs rounded px-1 py-0.5 -mx-1 ${isEditable ? 'cursor-text hover:bg-slate-100' : 'cursor-default'}`}
-    >
-      {displayName}
-    </div>
-  );
-}
 
 export default function AccountsTable() {
   const navigate = useNavigate();
@@ -884,8 +823,8 @@ export default function AccountsTable() {
 
 
 
-      {/* Edit Account Dialog */}
-      <EditAccountDialog
+      {/* Edit Account Sheet */}
+      <EditAccountSheet
         open={editSheetOpen}
         onOpenChange={(open) => {
           setEditSheetOpen(open);

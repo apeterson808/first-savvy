@@ -1,17 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { supabase } from '@/api/supabaseClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
   DropdownMenu,
@@ -36,16 +31,14 @@ import {
 } from "@/components/ui/table";
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import {
-  Building2, Hash, DollarSign, Calendar, Edit2, Save, X, Trash2, ArrowLeft,
+  Building2, Hash, DollarSign, Calendar, Edit2, X, Trash2, ArrowLeft,
   TrendingUp, TrendingDown, Link2, Car, CreditCard as CreditCardIcon, Wallet,
   Download, Printer, Search, Filter, ExternalLink, FileText, Minus, Equal, History, Upload,
   Target, Undo, Check, Undo2, MoreHorizontal
 } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
-import { formatCurrency, formatLabel } from '@/components/utils/formatters';
-import IconPicker from '@/components/common/IconPicker';
-import ColorPicker from '@/components/common/ColorPicker';
+import { formatCurrency } from '@/components/utils/formatters';
 import DatePresetDropdown from '@/components/common/DatePresetDropdown';
 import { getAccountWithLinks } from '@/api/vehiclesAndLoans';
 import { getAccountDisplayName } from '@/components/utils/constants';
@@ -56,7 +49,6 @@ import { getAccountJournalLinesPaginated, getMultiAccountJournalLinesPaginated, 
 import { getDateRangeFromPreset, formatDateForDb } from '@/utils/dateRangeUtils';
 import JournalEntryDialog from '@/components/accounting/JournalEntryDialog';
 import AuditHistoryModal from '@/components/accounting/AuditHistoryModal';
-import { useAccountTypesByClass, useAccountDetailsByType } from '@/hooks/useChartOfAccounts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import CsvColumnMapper from '@/components/banking/CsvColumnMapper';
 import { processStatementFile, autoMatchTransfers, mapCsvToTransactions } from '@/components/banking/StatementProcessor';
@@ -69,11 +61,8 @@ import { ChildBudgetSection } from '@/components/budgeting/ChildBudgetSection';
 import CategoryDropdown from '@/components/common/CategoryDropdown';
 import ContactDropdown from '@/components/common/ContactDropdown';
 import { TRANSACTION_TABLE_CONFIG, getRowClassName, getHeaderCellClassName, getBodyCellClassName } from '@/components/common/TransactionTableConfig';
+import EditAccountSheet from '@/components/banking/EditAccountSheet';
 
-function getInitials(name) {
-  if (!name) return '?';
-  return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-}
 
 function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmount) {
   // New specific types — just clean up the name
@@ -96,7 +85,7 @@ function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmou
 export default function AccountDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [isEditMode, setIsEditMode] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [isBudgetEditMode, setIsBudgetEditMode] = useState(false);
   const [datePreset, setDatePreset] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -130,15 +119,6 @@ export default function AccountDetail() {
   const [isImporting, setIsImporting] = useState(false);
   const [budgetMonth, setBudgetMonth] = useState(new Date());
 
-  // Edit form state
-  const [editName, setEditName] = useState('');
-  const [editClass, setEditClass] = useState('');
-  const [editAccountType, setEditAccountType] = useState('');
-  const [editAccountDetail, setEditAccountDetail] = useState('');
-  const [editIsActive, setEditIsActive] = useState(true);
-  const [editOwnershipType, setEditOwnershipType] = useState('joint');
-  const [editAcquiredBeforeMarriage, setEditAcquiredBeforeMarriage] = useState(false);
-
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
 
@@ -156,49 +136,6 @@ export default function AccountDetail() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [editingTransactionId]);
-
-  // Hooks for fetching account types and details in edit mode
-  const { accountTypes = [] } = useAccountTypesByClass(editClass);
-  const { accountDetails = [] } = useAccountDetailsByType(editClass, editAccountType);
-
-  const { data: householdNames } = useQuery({
-    queryKey: ['household-names', activeProfile?.id],
-    queryFn: async () => {
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role')
-        .eq('profile_id', activeProfile.id)
-        .in('role', ['owner', 'member']);
-
-      if (!memberships) return { ownerName: null, memberName: null, ownerAvatar: null, memberAvatar: null };
-
-      const ownerEntry = memberships.find(m => m.role === 'owner');
-      const memberEntry = memberships.find(m => m.role === 'member');
-
-      const fetchPerson = async (userId) => {
-        if (!userId) return null;
-        const { data } = await supabase
-          .from('user_settings')
-          .select('display_name, first_name, avatar_url')
-          .eq('id', userId)
-          .maybeSingle();
-        return data ? { name: data.display_name || data.first_name || null, avatarUrl: data.avatar_url || null } : null;
-      };
-
-      const [ownerPerson, memberPerson] = await Promise.all([
-        fetchPerson(ownerEntry?.user_id),
-        fetchPerson(memberEntry?.user_id)
-      ]);
-
-      return {
-        ownerName: ownerPerson?.name || null,
-        memberName: memberPerson?.name || null,
-        ownerAvatar: ownerPerson?.avatarUrl || null,
-        memberAvatar: memberPerson?.avatarUrl || null
-      };
-    },
-    enabled: !!activeProfile?.id
-  });
 
   const { data: account, isLoading: accountLoading } = useQuery({
     queryKey: ['account', id],
@@ -522,49 +459,6 @@ export default function AccountDetail() {
   const totalAuditPages = Math.ceil(totalAuditLines / PAGE_SIZE);
   const hasNextAuditPage = currentAuditPage < totalAuditPages - 1;
   const hasPreviousAuditPage = currentAuditPage > 0;
-
-  // Helper functions for edit mode
-  const cancelEditMode = () => {
-    setIsEditMode(false);
-    setEditName('');
-    setEditClass('');
-    setEditAccountType('');
-    setEditAccountDetail('');
-    setEditIsActive(true);
-    setEditOwnershipType('joint');
-    setEditAcquiredBeforeMarriage(false);
-  };
-
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }) => {
-      if (!activeProfile) throw new Error('No active profile');
-      const { data: updatedData, error } = await firstsavvy
-        .from('user_chart_of_accounts')
-        .update(data)
-        .eq('id', id)
-        .eq('profile_id', activeProfile.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return updatedData;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['account'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['assets'] });
-      queryClient.invalidateQueries({ queryKey: ['liabilities'] });
-      queryClient.invalidateQueries({ queryKey: ['equity'] });
-      queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
-      cancelEditMode();
-      toast.success('Account updated successfully');
-    },
-    onError: (error) => {
-      toast.error(`Failed to update account: ${error.message}`);
-    }
-  });
 
   const deleteMutation = useMutation({
     mutationFn: async ({ id }) => {
@@ -926,33 +820,6 @@ export default function AccountDetail() {
     });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-
-    const data = {
-      display_name: editName,
-      class: editClass,
-      account_type: editAccountType,
-      account_detail: editAccountDetail || null,
-      is_active: editIsActive,
-      ownership_type: editOwnershipType,
-      acquired_before_marriage: editAcquiredBeforeMarriage
-    };
-
-    // For bank accounts (asset/liability with bank-related account_detail)
-    if (isBankAccount) {
-      data.institution_name = formData.get('institution_name') || undefined;
-      // Note: current_balance is managed by journal entry triggers, not manually edited
-    } else {
-      // For income/expense categories
-      data.icon = formData.get('icon') || undefined;
-      data.color = formData.get('color') || undefined;
-    }
-
-    updateMutation.mutate({ id: account.id, data });
-  };
-
   const handleDelete = () => {
     if (confirm('Are you sure you want to delete this account? This action cannot be undone.')) {
       deleteMutation.mutate({ id: account.id });
@@ -1262,24 +1129,12 @@ export default function AccountDetail() {
     );
   }
 
-  // Initialize edit mode state when entering edit mode
-  const initializeEditMode = () => {
-    setEditName(account.display_name || account.name || '');
-    setEditClass(account.class || '');
-    setEditAccountType(account.account_type || '');
-    setEditAccountDetail(account.account_detail || '');
-    setEditIsActive(account.is_active !== false);
-    setEditOwnershipType(account.ownership_type || 'joint');
-    setEditAcquiredBeforeMarriage(account.acquired_before_marriage || false);
-    setIsEditMode(true);
-  };
-
   return (
     <div className="px-3 md:px-4 pt-1 pb-3 md:pb-4">
       <div className="mx-auto space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {isBudgetableAccount && !isEditMode && isBudgetEditMode && (
+            {isBudgetableAccount && isBudgetEditMode && (
               <div className="flex items-center gap-2 ml-2">
                 <Button
                   variant="ghost"
@@ -1303,7 +1158,7 @@ export default function AccountDetail() {
           </div>
         </div>
 
-        {isBudgetableAccount && !isEditMode && (
+        {isBudgetableAccount && (
           <BudgetOverviewCard
             budget={budget}
             categoryAccount={account}
@@ -1314,7 +1169,7 @@ export default function AccountDetail() {
           />
         )}
 
-        {isBudgetableAccount && !isEditMode ? (
+        {isBudgetableAccount ? (
           <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <BudgetPerformanceCard
@@ -1883,135 +1738,6 @@ export default function AccountDetail() {
         ) : (
           <Card>
             <CardHeader className="pt-2 pb-1 px-4">
-              {isEditMode ? (
-              <div className="flex items-start justify-between">
-                <div className="flex-1 space-y-3">
-                  {/* Line 1: Name, Account Number, Active Badge */}
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <Input
-                      name="name"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      placeholder="Account name"
-                      className="h-9 flex-1 min-w-[200px] max-w-[400px] font-semibold text-base"
-                    />
-                    {account.account_number && (
-                      <span className="text-sm text-slate-500 font-mono">
-                        ({account.account_number})
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Line 2: Class, Account Type, Account Detail */}
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <div className="flex-1 min-w-[150px] max-w-[200px]">
-                      <Select value={editClass} onValueChange={setEditClass}>
-                        <SelectTrigger className="h-9">
-                          <SelectValue placeholder="Class" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="asset">Asset</SelectItem>
-                          <SelectItem value="liability">Liability</SelectItem>
-                          <SelectItem value="equity">Equity</SelectItem>
-                          <SelectItem value="income">Income</SelectItem>
-                          <SelectItem value="expense">Expense</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex-1 min-w-[150px] max-w-[200px]">
-                      <Select
-                        value={editAccountType}
-                        onValueChange={(value) => {
-                          setEditAccountType(value);
-                          setEditAccountDetail('');
-                        }}
-                        disabled={!editClass || accountTypes.length === 0}
-                      >
-                        <SelectTrigger className="h-9">
-                          <SelectValue placeholder="Account Type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {accountTypes.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {formatLabel(type)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {accountDetails.length > 0 && (
-                      <div className="flex-1 min-w-[150px] max-w-[200px]">
-                        <Select
-                          value={editAccountDetail}
-                          onValueChange={setEditAccountDetail}
-                          disabled={!editAccountType}
-                        >
-                          <SelectTrigger className="h-9">
-                            <SelectValue placeholder="Account Detail" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {accountDetails.map((detail) => (
-                              <SelectItem key={detail} value={detail}>
-                                {formatLabel(detail)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="text-right ml-6 flex flex-col items-end gap-2">
-                  <TooltipProvider>
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-end gap-2">
-                        <span className="text-xs text-slate-500">Bank Balance</span>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className={`text-lg font-semibold cursor-help ${
-                              account.entityType === 'Asset' ? 'text-forest-green' :
-                              account.entityType === 'Liability' ? 'text-burgundy' :
-                              'text-slate-900'
-                            }`}>
-                              {account.bank_balance !== null && account.bank_balance !== undefined
-                                ? formatCurrency(account.bank_balance)
-                                : 'Not synced'}
-                            </span>
-                          </TooltipTrigger>
-                          {account.last_synced_at && (
-                            <TooltipContent>
-                              <p className="text-xs">Last synced: {format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <span className="text-xs text-slate-500">Savvy Balance</span>
-                        <span className={`text-lg font-semibold ${
-                          account.entityType === 'Asset' || account.entityType === 'Income' ? 'text-forest-green' :
-                          account.entityType === 'Liability' || account.entityType === 'Expense' ? 'text-burgundy' :
-                          'text-slate-900'
-                        }`}>
-                          {formatCurrency(endingBalance)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-end gap-2 pt-1 border-t">
-                        <span className="text-xs text-slate-500">Difference</span>
-                        <span className={`text-base font-bold ${
-                          account.bank_balance !== null && account.bank_balance !== undefined
-                            ? ((account.bank_balance - endingBalance) >= 0 ? 'text-forest-green' : 'text-burgundy')
-                            : 'text-slate-400'
-                        }`}>
-                          {account.bank_balance !== null && account.bank_balance !== undefined
-                            ? formatCurrency(account.bank_balance - endingBalance)
-                            : '—'}
-                        </span>
-                      </div>
-                    </div>
-                  </TooltipProvider>
-                </div>
-              </div>
-            ) : (
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -2046,7 +1772,7 @@ export default function AccountDetail() {
                             <DropdownMenuSeparator />
                           </>
                         )}
-                        <DropdownMenuItem onClick={initializeEditMode} className="gap-2">
+                        <DropdownMenuItem onClick={() => setEditSheetOpen(true)} className="gap-2">
                           <Edit2 className="w-3.5 h-3.5" />
                           Edit
                         </DropdownMenuItem>
@@ -2162,122 +1888,8 @@ export default function AccountDetail() {
                   </div>
                 )}
               </div>
-            )}
           </CardHeader>
           <CardContent className="pt-2 px-4 pb-4">
-            {isEditMode ? (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {isBankAccount ? (
-                  <Input
-                    id="institution_name"
-                    name="institution_name"
-                    defaultValue={account.institution_name || account.institution}
-                    placeholder="e.g., Chase, Wells Fargo"
-                    className="max-w-[240px]"
-                  />
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <IconPicker name="icon" defaultValue={account.icon} />
-                    <ColorPicker name="color" defaultValue={account.color} />
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={cancelEditMode}
-                    className="gap-1.5 h-8 px-2.5"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Cancel
-                  </Button>
-                  <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id="edit-active"
-                      checked={editIsActive}
-                      onCheckedChange={setEditIsActive}
-                    />
-                    <Label htmlFor="edit-active" className="text-sm text-slate-600 cursor-pointer">
-                      {editIsActive ? 'Active' : 'Inactive'}
-                    </Label>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {householdNames?.ownerName && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const ownerSel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
-                          const memberSel = editOwnershipType === 'joint' || editOwnershipType === 'member';
-                          if (ownerSel && memberSel) setEditOwnershipType('member');
-                          else setEditOwnershipType('joint');
-                        }}
-                        className="flex flex-col items-center gap-1"
-                      >
-                        {(() => {
-                          const sel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
-                          return (
-                            <>
-                              <div className={`rounded-full p-0.5 transition-all ${sel ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
-                                <Avatar className="h-9 w-9">
-                                  <AvatarImage src={householdNames?.ownerAvatar} alt={householdNames?.ownerName} />
-                                  <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(householdNames?.ownerName)}</AvatarFallback>
-                                </Avatar>
-                              </div>
-                              <span className={`text-xs font-medium transition-colors ${sel ? 'text-blue-600' : 'text-slate-400'}`}>{householdNames?.ownerName}</span>
-                            </>
-                          );
-                        })()}
-                      </button>
-                    )}
-                    {householdNames?.memberName && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const ownerSel = editOwnershipType === 'joint' || editOwnershipType === 'owner';
-                          const memberSel = editOwnershipType === 'joint' || editOwnershipType === 'member';
-                          if (ownerSel && memberSel) setEditOwnershipType('owner');
-                          else setEditOwnershipType('joint');
-                        }}
-                        className="flex flex-col items-center gap-1"
-                      >
-                        {(() => {
-                          const sel = editOwnershipType === 'joint' || editOwnershipType === 'member';
-                          return (
-                            <>
-                              <div className={`rounded-full p-0.5 transition-all ${sel ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
-                                <Avatar className="h-9 w-9">
-                                  <AvatarImage src={householdNames?.memberAvatar} alt={householdNames?.memberName} />
-                                  <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(householdNames?.memberName)}</AvatarFallback>
-                                </Avatar>
-                              </div>
-                              <span className={`text-xs font-medium transition-colors ${sel ? 'text-blue-600' : 'text-slate-400'}`}>{householdNames?.memberName}</span>
-                            </>
-                          );
-                        })()}
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Checkbox
-                      id="edit-pre-marriage"
-                      checked={editAcquiredBeforeMarriage}
-                      onCheckedChange={(checked) => setEditAcquiredBeforeMarriage(!!checked)}
-                    />
-                    <Label htmlFor="edit-pre-marriage" className="text-xs text-slate-600 cursor-pointer whitespace-nowrap">
-                      Pre-marriage
-                    </Label>
-                  </div>
-                  <Button type="submit" className="gap-2 bg-primary hover:bg-primary/90">
-                    <Save className="w-4 h-4" />
-                    Save Changes
-                  </Button>
-                  </div>
-                </div>
-              </form>
-            ) : (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {isBankAccount ? (
@@ -2354,7 +1966,6 @@ export default function AccountDetail() {
                   )}
                 </div>
               </div>
-            )}
           </CardContent>
         </Card>
         )}
@@ -3083,6 +2694,13 @@ export default function AccountDetail() {
           </CardContent>
         </Card>
         )}
+
+        <EditAccountSheet
+          open={editSheetOpen}
+          onOpenChange={setEditSheetOpen}
+          account={account}
+          onSuccess={() => queryClient.invalidateQueries({ queryKey: ['account', id] })}
+        />
 
         {selectedJournalEntryId && (
           <JournalEntryDialog
