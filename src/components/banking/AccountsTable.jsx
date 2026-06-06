@@ -735,9 +735,16 @@ export default function AccountsTable() {
                             )}
                             {visibleColumns.name && (
                               <td className="px-4 py-0.5 whitespace-nowrap">
-                                <span className="text-xs text-slate-900 font-medium group-hover:text-blue-700">
-                                  {getAccountDisplayName(account)}
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-xs text-slate-900 font-medium group-hover:text-blue-700">
+                                    {getAccountDisplayName(account)}
+                                  </span>
+                                  {account.ownership_type && account.ownership_type !== 'joint' && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-500 flex-shrink-0">
+                                      {account.ownership_type === 'owner' ? 'Mine' : 'Theirs'}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                             )}
                             {visibleColumns.type && (

@@ -69,8 +69,7 @@ export const getHouseholdChartOfAccounts = async (classFilter = null) => {
   let query = supabase
     .from('user_chart_of_accounts')
     .select('*')
-    .eq('is_active', true)
-    .eq('household_visibility', 'shared');
+    .eq('is_active', true);
 
   if (classFilter) {
     query = query.eq('class', classFilter);

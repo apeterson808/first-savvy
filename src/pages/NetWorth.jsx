@@ -6,6 +6,18 @@ import * as Icons from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getUserChartOfAccounts, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { supabase } from '@/api/supabaseClient';
+
+function OwnershipBadge({ ownershipType, ownerName, memberName }) {
+  if (!ownershipType || ownershipType === 'joint') return null;
+
+  const label = ownershipType === 'owner' ? (ownerName || 'Mine') : (memberName || 'Theirs');
+  return (
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 ml-1.5 flex-shrink-0">
+      {label}
+    </span>
+  );
+}
 
 export default function NetWorth() {
   const { activeProfile } = useProfile();
@@ -19,6 +31,40 @@ export default function NetWorth() {
   const { data: liabilities = [], isLoading: liabilitiesLoading } = useQuery({
     queryKey: ['liabilities', activeProfile?.id],
     queryFn: () => getHouseholdChartOfAccounts('liability'),
+    enabled: !!activeProfile?.id
+  });
+
+  const { data: householdNames } = useQuery({
+    queryKey: ['household-names', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .in('role', ['owner', 'member']);
+
+      if (!memberships) return { ownerName: null, memberName: null };
+
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+
+      const fetchName = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase
+          .from('user_settings')
+          .select('display_name, first_name')
+          .eq('id', userId)
+          .maybeSingle();
+        return data?.display_name || data?.first_name || null;
+      };
+
+      const [ownerName, memberName] = await Promise.all([
+        fetchName(ownerEntry?.user_id),
+        fetchName(memberEntry?.user_id)
+      ]);
+
+      return { ownerName, memberName };
+    },
     enabled: !!activeProfile?.id
   });
 
@@ -86,8 +132,15 @@ export default function NetWorth() {
                     style={{ color: account.color || '#64748b' }}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm text-slate-900 truncate">
-                      {account.display_name}
+                    <div className="flex items-center flex-wrap gap-x-1">
+                      <span className="font-semibold text-sm text-slate-900 truncate">
+                        {account.display_name}
+                      </span>
+                      <OwnershipBadge
+                        ownershipType={account.ownership_type}
+                        ownerName={householdNames?.ownerName}
+                        memberName={householdNames?.memberName}
+                      />
                     </div>
                     <div className="text-xs text-slate-500">
                       {account.account_detail?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Account'}

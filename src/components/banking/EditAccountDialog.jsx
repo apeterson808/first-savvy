@@ -12,10 +12,63 @@ import { toast } from 'sonner';
 import { getAccountDisplayName } from '../utils/constants';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useProfile } from '@/contexts/ProfileContext';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/api/supabaseClient';
 
 export default function EditAccountDialog({ open, onOpenChange, account, onSuccess }) {
   const [formData, setFormData] = useState({});
   const queryClient = useQueryClient();
+  const { activeProfile } = useProfile();
+
+  // Load household member display name for ownership selector labels
+  const { data: householdMemberName } = useQuery({
+    queryKey: ['household-member-name', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .eq('role', 'member');
+
+      if (!memberships || memberships.length === 0) return null;
+
+      const memberUserId = memberships[0].user_id;
+      const { data: settings } = await supabase
+        .from('user_settings')
+        .select('display_name, first_name')
+        .eq('id', memberUserId)
+        .maybeSingle();
+
+      return settings?.display_name || settings?.first_name || null;
+    },
+    enabled: !!activeProfile?.id
+  });
+
+  // Load owner display name
+  const { data: ownerDisplayName } = useQuery({
+    queryKey: ['owner-display-name', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .eq('role', 'owner');
+
+      if (!memberships || memberships.length === 0) return null;
+
+      const ownerUserId = memberships[0].user_id;
+      const { data: settings } = await supabase
+        .from('user_settings')
+        .select('display_name, first_name')
+        .eq('id', ownerUserId)
+        .maybeSingle();
+
+      return settings?.display_name || settings?.first_name || null;
+    },
+    enabled: !!activeProfile?.id
+  });
 
   useEffect(() => {
     if (account) {
@@ -28,7 +81,8 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
         account_detail: account.account_detail || null,
         include_in_net_worth: account.include_in_net_worth !== false,
         include_in_cash_balance: account.include_in_cash_balance || false,
-        household_visibility: account.household_visibility || 'shared'
+        ownership_type: account.ownership_type || 'joint',
+        acquired_before_marriage: account.acquired_before_marriage || false
       });
     }
   }, [account]);
@@ -46,7 +100,8 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
         account_detail: data.account_detail || null,
         include_in_net_worth: data.include_in_net_worth,
         include_in_cash_balance: data.include_in_cash_balance,
-        household_visibility: data.household_visibility || 'shared'
+        ownership_type: data.ownership_type || 'joint',
+        acquired_before_marriage: data.acquired_before_marriage || false
       });
     },
     onSuccess: () => {
@@ -164,16 +219,47 @@ export default function EditAccountDialog({ open, onOpenChange, account, onSucce
                 />
               </div>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="household-visibility" className="text-sm font-medium">Shared with Household</Label>
-                  <p className="text-xs text-slate-500">Household members can see this account</p>
+              <div className="space-y-1.5 pt-1">
+                <Label className="text-sm font-medium">Ownership</Label>
+                <p className="text-xs text-slate-500">Who owns this account?</p>
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  {[
+                    { value: 'joint', label: 'Both of Us' },
+                    { value: 'owner', label: ownerDisplayName || 'Mine' },
+                    { value: 'member', label: householdMemberName || 'Theirs', disabled: !householdMemberName }
+                  ].map(({ value, label, disabled }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => !disabled && setFormData({ ...formData, ownership_type: value })}
+                      className={`px-3 py-2 rounded-md text-sm font-medium border transition-colors ${
+                        formData.ownership_type === value
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : disabled
+                          ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <Switch
-                  id="household-visibility"
-                  checked={formData.household_visibility !== 'private'}
-                  onCheckedChange={(checked) => setFormData({ ...formData, household_visibility: checked ? 'shared' : 'private' })}
+              </div>
+
+              <div className="flex items-start gap-3 pt-1">
+                <Checkbox
+                  id="acquired-before-marriage"
+                  checked={formData.acquired_before_marriage}
+                  onCheckedChange={(checked) => setFormData({ ...formData, acquired_before_marriage: !!checked })}
+                  className="mt-0.5"
                 />
+                <div className="space-y-0.5">
+                  <Label htmlFor="acquired-before-marriage" className="text-sm font-medium cursor-pointer">
+                    Acquired before marriage
+                  </Label>
+                  <p className="text-xs text-slate-500">Marks this as separate property for future tax and legal reports</p>
+                </div>
               </div>
             </div>
           )}

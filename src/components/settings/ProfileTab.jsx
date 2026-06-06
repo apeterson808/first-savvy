@@ -10,6 +10,22 @@ import { getUserProfile, upsertUserProfile, uploadAvatar, deleteAvatar } from '@
 import { toast } from 'sonner';
 import { Camera, Loader2, RefreshCw } from 'lucide-react';
 
+const US_STATES = [
+  ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'],
+  ['CA', 'California'], ['CO', 'Colorado'], ['CT', 'Connecticut'], ['DE', 'Delaware'],
+  ['DC', 'District of Columbia'], ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'],
+  ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'], ['IA', 'Iowa'],
+  ['KS', 'Kansas'], ['KY', 'Kentucky'], ['LA', 'Louisiana'], ['ME', 'Maine'],
+  ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MI', 'Michigan'], ['MN', 'Minnesota'],
+  ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'], ['NE', 'Nebraska'],
+  ['NV', 'Nevada'], ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'],
+  ['NY', 'New York'], ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'],
+  ['OK', 'Oklahoma'], ['OR', 'Oregon'], ['PA', 'Pennsylvania'], ['RI', 'Rhode Island'],
+  ['SC', 'South Carolina'], ['SD', 'South Dakota'], ['TN', 'Tennessee'], ['TX', 'Texas'],
+  ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'], ['WA', 'Washington'],
+  ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming']
+];
+
 export default function ProfileTab() {
   const { user } = useAuth();
   const [formData, setFormData] = useState({
@@ -19,7 +35,8 @@ export default function ProfileTab() {
     phone: '',
     date_of_birth: '',
     bio: '',
-    avatar_url: ''
+    avatar_url: '',
+    state_of_residence: ''
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,7 +81,8 @@ export default function ProfileTab() {
             phone: profile.phone || '',
             date_of_birth: profile.date_of_birth || '',
             bio: profile.bio || '',
-            avatar_url: profile.avatar_url || ''
+            avatar_url: profile.avatar_url || '',
+            state_of_residence: profile.state_of_residence || ''
           });
         }
       } catch (error) {
@@ -345,6 +363,25 @@ export default function ProfileTab() {
             />
             <p className="text-xs text-slate-500">
               Used to calculate age milestones on your net worth projection chart.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="stateOfResidence">State of Residence</Label>
+            <select
+              id="stateOfResidence"
+              value={formData.state_of_residence}
+              onChange={(e) => handleInputChange('state_of_residence', e.target.value)}
+              disabled={isLoading}
+              className="flex h-10 w-full max-w-xs rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="">Select a state</option>
+              {US_STATES.map(([abbr, name]) => (
+                <option key={abbr} value={abbr}>{name}</option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-500">
+              Used to apply community property rules for individual net worth and tax reports.
             </p>
           </div>
 
