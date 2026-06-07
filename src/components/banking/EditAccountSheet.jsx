@@ -17,9 +17,10 @@ import { useProfile } from '@/contexts/ProfileContext';
 import IconPicker from '@/components/common/IconPicker';
 import ColorPicker from '@/components/common/ColorPicker';
 
-function getInitials(name) {
-  if (!name) return '?';
-  return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+function getInitials(firstName, lastName) {
+  const f = firstName?.charAt(0) || '';
+  const l = lastName?.charAt(0) || '';
+  return (f + l).toUpperCase() || '?';
 }
 
 const BANK_DETAILS = ['checking_account', 'savings_account', 'money_market', 'certificate_of_deposit'];
@@ -44,11 +45,16 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         if (!userId) return null;
         const { data } = await supabase
           .from('user_settings')
-          .select('display_name, first_name, avatar_url')
+          .select('display_name, first_name, last_name, avatar_url')
           .eq('id', userId)
           .maybeSingle();
         if (!data) return null;
-        return { name: data.display_name || data.first_name || null, avatarUrl: data.avatar_url || null };
+        return {
+          name: data.display_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || null,
+          firstName: data.first_name || null,
+          lastName: data.last_name || null,
+          avatarUrl: data.avatar_url || null,
+        };
       };
 
       const ownerEntry = memberships.find(m => m.role === 'owner');
@@ -268,7 +274,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                         <div className={`rounded-full p-0.5 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
                           <Avatar className="h-10 w-10">
                             <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                            <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(owner.name)}</AvatarFallback>
+                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
                           </Avatar>
                         </div>
                         <span className={`text-xs font-medium transition-colors ${ownerSelected ? 'text-blue-600' : 'text-slate-400'}`}>{owner.name}</span>
@@ -279,7 +285,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                         <div className={`rounded-full p-0.5 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
                           <Avatar className="h-10 w-10">
                             <AvatarImage src={member.avatarUrl} alt={member.name} />
-                            <AvatarFallback className="text-xs bg-slate-200 text-slate-600">{getInitials(member.name)}</AvatarFallback>
+                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                           </Avatar>
                         </div>
                         <span className={`text-xs font-medium transition-colors ${memberSelected ? 'text-blue-600' : 'text-slate-400'}`}>{member.name}</span>
