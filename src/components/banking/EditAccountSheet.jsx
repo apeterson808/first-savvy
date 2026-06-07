@@ -270,25 +270,19 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                   <p className="text-xs text-slate-500">Who owns this account?</p>
                   <div className="flex items-center gap-3 pt-1">
                     {owner && (
-                      <button type="button" onClick={handleOwnerClick} className="flex flex-col items-center gap-1 group">
-                        <div className={`rounded-full p-0.5 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <Avatar className="h-10 w-10">
-                            <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
-                          </Avatar>
-                        </div>
-                        <span className={`text-xs font-medium transition-colors ${ownerSelected ? 'text-blue-600' : 'text-slate-400'}`}>{owner.name}</span>
+                      <button type="button" onClick={handleOwnerClick} className="group">
+                        <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                          <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
+                        </Avatar>
                       </button>
                     )}
                     {member && (
-                      <button type="button" onClick={handleMemberClick} className="flex flex-col items-center gap-1 group">
-                        <div className={`rounded-full p-0.5 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <Avatar className="h-10 w-10">
-                            <AvatarImage src={member.avatarUrl} alt={member.name} />
-                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
-                          </Avatar>
-                        </div>
-                        <span className={`text-xs font-medium transition-colors ${memberSelected ? 'text-blue-600' : 'text-slate-400'}`}>{member.name}</span>
+                      <button type="button" onClick={handleMemberClick} className="group">
+                        <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                          <AvatarImage src={member.avatarUrl} alt={member.name} />
+                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
+                        </Avatar>
                       </button>
                     )}
                     {!member && owner && (
