@@ -808,8 +808,9 @@ export default function AccountDetail() {
     if (filters.minAmount) count++;
     if (filters.maxAmount) count++;
     if (filters.contact) count++;
+    if (datePreset !== 'all') count++;
     return count;
-  }, [filters]);
+  }, [filters, datePreset]);
 
   const clearFilters = () => {
     setFilters({
@@ -818,6 +819,7 @@ export default function AccountDetail() {
       maxAmount: '',
       contact: ''
     });
+    setDatePreset('all');
   };
 
   const handleDelete = () => {
@@ -1208,13 +1210,6 @@ export default function AccountDetail() {
                     </TabsTrigger>
                   </TabsList>
                   <div className="flex items-center gap-2">
-                    {!isBudgetableAccount && (
-                      <DatePresetDropdown
-                        value={datePreset}
-                        onValueChange={setDatePreset}
-                        triggerClassName="w-28 sm:w-40 h-8 text-sm"
-                      />
-                    )}
                     <div className="relative min-w-0">
                       <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                       <Input
@@ -1244,6 +1239,16 @@ export default function AccountDetail() {
                 {showFilters && (
                   <div className="border-b bg-slate-50 px-4 py-3">
                     <div className="flex items-end gap-3 flex-wrap">
+                      {!isBudgetableAccount && (
+                        <div className="flex-1 min-w-[160px]">
+                          <Label className="text-xs mb-1.5 block">Date Range</Label>
+                          <DatePresetDropdown
+                            value={datePreset}
+                            onValueChange={setDatePreset}
+                            triggerClassName="w-full h-8 text-sm"
+                          />
+                        </div>
+                      )}
                       <div className="flex-1 min-w-[180px]">
                         <Label className="text-xs mb-1.5 block">Transaction Type</Label>
                         <Select
@@ -2029,13 +2034,6 @@ export default function AccountDetail() {
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
-                  {!isOpeningBalanceEquity && (
-                    <DatePresetDropdown
-                      value={datePreset}
-                      onValueChange={setDatePreset}
-                      triggerClassName="w-28 sm:w-40 h-8"
-                    />
-                  )}
                   <div className="relative min-w-0">
                     <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                     <Input
@@ -2065,6 +2063,16 @@ export default function AccountDetail() {
               {showFilters && (
                 <div className="border-b bg-slate-50 px-4 py-3 -mx-6 -mt-3 mb-3">
                   <div className="flex items-end gap-3 flex-wrap">
+                    {!isOpeningBalanceEquity && (
+                      <div className="flex-1 min-w-[160px]">
+                        <Label className="text-xs mb-1.5 block">Date Range</Label>
+                        <DatePresetDropdown
+                          value={datePreset}
+                          onValueChange={setDatePreset}
+                          triggerClassName="w-full h-8 text-sm"
+                        />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-[180px]">
                       <Label className="text-xs mb-1.5 block">Transaction Type</Label>
                       <Select
