@@ -329,11 +329,12 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                               key={child.id}
                               type="button"
                               onClick={() => handleChildSelect(child)}
-                              className="flex flex-col items-center gap-1"
+                              className="group flex flex-col items-center gap-1"
                             >
-                              <div className={`rounded-full transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-50'}`}>
-                                <ChildAvatar child={child} size="sm" className="shadow-none" />
-                              </div>
+                              <ChildAvatar
+                                child={child}
+                                className={`w-10 h-10 text-xs shadow-none transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}
+                              />
                               <span className="text-xs text-slate-600">{childName}</span>
                             </button>
                           );
