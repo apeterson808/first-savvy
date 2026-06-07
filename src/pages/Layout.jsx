@@ -13,12 +13,12 @@ import { supabase } from '@/api/supabaseClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import NetworkStatus from '@/components/common/NetworkStatus';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
-import { getUserProfile } from '@/api/userSettings';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
 import { ProfileSelector } from '@/components/common/ProfileSelector';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import ChildHeader from '@/components/children/ChildHeader';
@@ -27,8 +27,6 @@ import HouseholdJoinRequestDialog from '@/components/common/HouseholdJoinRequest
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [user, setUser] = useState(null);
-  const [userProfile, setUserProfile] = useState(null);
   const [profileSelectorOpen, setProfileSelectorOpen] = useState(false);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childPermissionLevel, setChildPermissionLevel] = useState(1);
@@ -39,6 +37,7 @@ export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, viewingChildProfile } = useProfile();
+  const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
 
@@ -52,15 +51,10 @@ export default function Layout({ children, currentPageName }) {
   }, [currentPageName, location]);
 
   React.useEffect(() => {
-    const loadUserData = async () => {
+    const loadChildStatus = async () => {
       try {
         const authUser = await firstsavvy.auth.me();
-        setUser(authUser);
-
         if (authUser?.id) {
-          const profile = await getUserProfile(authUser.id);
-          setUserProfile(profile);
-
           const { data: childProfile } = await firstsavvy
             .from('child_profiles')
             .select('current_permission_level, display_name, child_name')
@@ -82,17 +76,7 @@ export default function Layout({ children, currentPageName }) {
       }
     };
 
-    loadUserData();
-
-    const handleProfileUpdate = () => {
-      loadUserData();
-    };
-
-    window.addEventListener('profileUpdated', handleProfileUpdate);
-
-    return () => {
-      window.removeEventListener('profileUpdated', handleProfileUpdate);
-    };
+    loadChildStatus();
   }, []);
 
   const loadJoinRequests = useCallback(async () => {
