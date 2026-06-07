@@ -1212,28 +1212,28 @@ export default function AccountDetail() {
                       <DatePresetDropdown
                         value={datePreset}
                         onValueChange={setDatePreset}
-                        triggerClassName="w-40 h-8 text-sm"
+                        triggerClassName="w-28 sm:w-40 h-8 text-sm"
                       />
                     )}
-                    <div className="relative">
+                    <div className="relative min-w-0">
                       <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                       <Input
                         placeholder="Search transactions..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 w-64 h-8 text-sm"
+                        className="pl-8 w-32 sm:w-64 h-8 text-sm"
                       />
                     </div>
                     <Button
                       variant={activeFilterCount > 0 ? "default" : "outline"}
                       size="sm"
                       onClick={() => setShowFilters(!showFilters)}
-                      className="h-8 gap-2"
+                      className="h-8 gap-1 px-2 sm:px-3"
                     >
                       <Filter className="w-3.5 h-3.5" />
-                      Filters
+                      <span className="hidden sm:inline">Filters</span>
                       {activeFilterCount > 0 && (
-                        <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs">
+                        <Badge variant="secondary" className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs">
                           {activeFilterCount}
                         </Badge>
                       )}
@@ -2033,28 +2033,28 @@ export default function AccountDetail() {
                     <DatePresetDropdown
                       value={datePreset}
                       onValueChange={setDatePreset}
-                      triggerClassName="w-40 h-8"
+                      triggerClassName="w-28 sm:w-40 h-8"
                     />
                   )}
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                     <Input
                       placeholder="Search transactions..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-8 w-52 h-8 text-sm"
+                      className="pl-8 w-32 sm:w-52 h-8 text-sm"
                     />
                   </div>
                   <Button
                     variant={activeFilterCount > 0 ? "default" : "outline"}
                     size="sm"
                     onClick={() => setShowFilters(!showFilters)}
-                    className="h-8 gap-2"
+                    className="h-8 gap-1 px-2 sm:px-3"
                   >
                     <Filter className="w-3.5 h-3.5" />
-                    Filters
+                    <span className="hidden sm:inline">Filters</span>
                     {activeFilterCount > 0 && (
-                      <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs">
+                      <Badge variant="secondary" className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs">
                         {activeFilterCount}
                       </Badge>
                     )}
