@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings, LogOut, Moon, Sun, Monitor, RotateCcw, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -24,47 +24,17 @@ import {
   AlertDialogTitle,
 } from '../ui/alert-dialog';
 import { supabase } from '../../api/supabaseClient';
-import { getUserProfile } from '../../api/userSettings';
+import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 
 export function UserAvatarDropdown() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user, userProfile, loading } = useAuth();
   const [showFinancialResetDialog, setShowFinancialResetDialog] = useState(false);
   const [showFullResetDialog, setShowFullResetDialog] = useState(false);
   const [resetting, setResetting] = useState(false);
-
-  useEffect(() => {
-    loadUserData();
-
-    const handleProfileUpdate = () => {
-      loadUserData();
-    };
-
-    window.addEventListener('profileUpdated', handleProfileUpdate);
-
-    return () => {
-      window.removeEventListener('profileUpdated', handleProfileUpdate);
-    };
-  }, []);
-
-  const loadUserData = async () => {
-    try {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        setUser(authUser);
-        const userProfile = await getUserProfile(authUser.id);
-        setProfile(userProfile);
-      }
-    } catch (error) {
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSignOut = async () => {
     try {
@@ -161,7 +131,7 @@ export function UserAvatarDropdown() {
       .slice(0, 2);
   };
 
-  const displayName = profile?.display_name || profile?.full_name || user?.email?.split('@')[0] || 'Demo User';
+  const displayName = userProfile?.display_name || userProfile?.full_name || user?.email?.split('@')[0] || 'Demo User';
   const userEmail = user?.email || 'demo@example.com';
 
   if (loading) {
@@ -178,7 +148,7 @@ export function UserAvatarDropdown() {
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
             <Avatar className="h-8 w-8 cursor-pointer">
-              <AvatarImage src={profile?.avatar_url} alt={displayName} />
+              <AvatarImage src={userProfile?.avatar_url} alt={displayName} />
               <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
             </Avatar>
           </button>

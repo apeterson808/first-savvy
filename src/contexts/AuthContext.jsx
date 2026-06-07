@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
+import { supabase } from '@/api/supabaseClient';
 
 const AuthContext = createContext(null);
 
@@ -13,13 +14,30 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(null);
+
+  const fetchUserProfile = useCallback(async (userId) => {
+    if (!userId) return;
+    const { data } = await supabase
+      .from('user_settings')
+      .select('id, first_name, last_name, display_name, avatar_url, email')
+      .eq('id', userId)
+      .maybeSingle();
+    setUserProfile(data || null);
+  }, []);
+
+  const refreshUserProfile = useCallback((userId) => {
+    fetchUserProfile(userId);
+  }, [fetchUserProfile]);
 
   useEffect(() => {
     firstsavvy.auth.getSession()
       .then((session) => {
-        setUser(session?.user || null);
+        const u = session?.user || null;
+        setUser(u);
+        if (u?.id) fetchUserProfile(u.id);
         setLoading(false);
         setConnectionError(null);
       })
@@ -30,11 +48,10 @@ export const AuthProvider = ({ children }) => {
       });
 
     const subscription = firstsavvy.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        setUser(session.user);
-      } else {
-        setUser(null);
-      }
+      const u = session?.user || null;
+      setUser(u);
+      if (u?.id) fetchUserProfile(u.id);
+      else setUserProfile(null);
     });
 
     return () => {
@@ -42,10 +59,12 @@ export const AuthProvider = ({ children }) => {
         subscription.data.subscription.unsubscribe();
       }
     };
-  }, []);
+  }, [fetchUserProfile]);
 
   const value = {
     user,
+    userProfile,
+    refreshUserProfile,
     loading,
     connectionError,
     signUp: async (email, password, meta) => {
@@ -60,6 +79,7 @@ export const AuthProvider = ({ children }) => {
       sessionStorage.removeItem('viewingChildProfile');
       await firstsavvy.auth.signOut();
       setUser(null);
+      setUserProfile(null);
     }
   };
 

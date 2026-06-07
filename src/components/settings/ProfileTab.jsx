@@ -27,7 +27,7 @@ const US_STATES = [
 ];
 
 export default function ProfileTab() {
-  const { user } = useAuth();
+  const { user, refreshUserProfile } = useAuth();
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
@@ -157,7 +157,7 @@ export default function ProfileTab() {
       }));
 
       toast.success('Profile photo updated');
-      window.dispatchEvent(new CustomEvent('profileUpdated'));
+      refreshUserProfile(user.id);
     } catch (error) {
       toast.error('Failed to upload profile photo');
     } finally {
@@ -193,7 +193,7 @@ export default function ProfileTab() {
       });
 
       toast.success('Profile updated successfully');
-      window.dispatchEvent(new CustomEvent('profileUpdated'));
+      refreshUserProfile(user.id);
     } catch (error) {
       toast.error('Failed to save profile');
     } finally {
