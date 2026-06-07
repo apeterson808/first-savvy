@@ -1198,32 +1198,32 @@ export default function AccountDetail() {
             </CardHeader>
             <CardContent className="pt-2">
               <Tabs value={budgetLedgerTab} onValueChange={setBudgetLedgerTab} className="w-full">
-                <div className="flex items-center justify-between mb-3">
-                  <TabsList>
-                    <TabsTrigger value="register" className="flex items-center gap-1.5">
+                <div className="space-y-2 mb-3">
+                  <TabsList className="w-full">
+                    <TabsTrigger value="register" className="flex-1 flex items-center justify-center gap-1.5">
                       <FileText className="w-3.5 h-3.5" />
                       Register
                     </TabsTrigger>
-                    <TabsTrigger value="audit" className="flex items-center gap-1.5">
+                    <TabsTrigger value="audit" className="flex-1 flex items-center justify-center gap-1.5">
                       <History className="w-3.5 h-3.5" />
                       Audit History
                     </TabsTrigger>
                   </TabsList>
                   <div className="flex items-center gap-2">
-                    <div className="relative min-w-0">
+                    <div className="relative flex-1 min-w-0">
                       <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                       <Input
                         placeholder="Search transactions..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 w-32 sm:w-64 h-8 text-sm"
+                        className="pl-8 w-full h-8 text-sm"
                       />
                     </div>
                     <Button
                       variant={activeFilterCount > 0 ? "default" : "outline"}
                       size="sm"
                       onClick={() => setShowFilters(!showFilters)}
-                      className="h-8 gap-1 px-2 sm:px-3"
+                      className="h-8 gap-1 px-2 sm:px-3 shrink-0"
                     >
                       <Filter className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Filters</span>
@@ -2025,14 +2025,12 @@ export default function AccountDetail() {
         {!isBudgetableAccount && (
           <Card>
             <CardHeader className="pb-2 pt-4">
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">
-                    {isOpeningBalanceEquity
-                      ? 'Opening Balance Entries'
-                      : (isTransactionBasedAccount ? 'Account Register' : 'General Ledger Activity')}
-                  </h2>
-                </div>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h2 className="text-base font-semibold">
+                  {isOpeningBalanceEquity
+                    ? 'Opening Balance Entries'
+                    : (isTransactionBasedAccount ? 'Account Register' : 'General Ledger Activity')}
+                </h2>
                 <div className="flex items-center gap-2">
                   <div className="relative min-w-0">
                     <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -2254,12 +2252,12 @@ export default function AccountDetail() {
               </div>
             ) : (
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="w-full justify-start mb-3">
-                  <TabsTrigger value="register" className="flex items-center gap-1.5">
+                <TabsList className="w-full mb-3">
+                  <TabsTrigger value="register" className="flex-1 flex items-center justify-center gap-1.5">
                     <FileText className="w-3.5 h-3.5" />
                     Register
                   </TabsTrigger>
-                  <TabsTrigger value="audit" className="flex items-center gap-1.5">
+                  <TabsTrigger value="audit" className="flex-1 flex items-center justify-center gap-1.5">
                     <History className="w-3.5 h-3.5" />
                     Audit History
                   </TabsTrigger>
