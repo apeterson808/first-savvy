@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import { firstsavvy } from '@/api/firstsavvyClient';
+import { supabase } from '@/api/supabaseClient';
+import { childProfilesAPI } from '@/api/childProfiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { validateAmount } from '../utils/validation';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatLabel, formatCurrency } from '../utils/formatters';
@@ -28,7 +31,7 @@ import { getIconComponent, suggestIconForName } from '../utils/iconMapper';
 import { useTemplateAccountTypesByClass, useTemplateAccountDetailsByType } from '@/hooks/useChartOfAccounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
-import { useQuery } from '@tanstack/react-query';
+import ChildAvatar from '@/components/children/ChildAvatar';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import {
   Building2,
@@ -432,6 +435,47 @@ export default function AccountCreationWizard({
     gcTime: 5 * 60 * 1000
   });
 
+  const { data: householdPeople } = useQuery({
+    queryKey: ['household-people', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .in('role', ['owner', 'member']);
+      if (!memberships) return { owner: null, member: null };
+      const fetchPerson = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase
+          .from('user_settings')
+          .select('display_name, first_name, last_name, avatar_url')
+          .eq('id', userId)
+          .maybeSingle();
+        if (!data) return null;
+        return {
+          name: data.display_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || null,
+          firstName: data.first_name || null,
+          lastName: data.last_name || null,
+          avatarUrl: data.avatar_url || null,
+        };
+      };
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+      const [owner, member] = await Promise.all([
+        fetchPerson(ownerEntry?.user_id),
+        fetchPerson(memberEntry?.user_id),
+      ]);
+      return { owner, member };
+    },
+    enabled: !!activeProfile?.id && open,
+  });
+
+  const { data: children = [] } = useQuery({
+    queryKey: ['child-profiles', activeProfile?.id],
+    queryFn: () => childProfilesAPI.getChildProfiles(activeProfile.id),
+    enabled: !!activeProfile?.id && open,
+  });
+
   useEffect(() => {
     if (!open) {
       resetWizard();
@@ -505,6 +549,55 @@ export default function AccountCreationWizard({
     setCsvHadBalanceColumn(false);
     setCsvMappingConfig(null);
   };
+
+  const getInitials = (firstName, lastName) => {
+    const f = firstName?.charAt(0) || '';
+    const l = lastName?.charAt(0) || '';
+    return (f + l).toUpperCase() || '?';
+  };
+
+  const getChildName = (child) => child?.display_name || child?.first_name || child?.child_name || 'Child';
+
+  const owner = householdPeople?.owner;
+  const member = householdPeople?.member;
+  const ownerName = owner?.name || null;
+  const memberName = member?.name || null;
+  const ownershipCurrentTag = formData.owner_tag || 'household';
+  const ownerSelected = ownershipCurrentTag === 'household' || ownershipCurrentTag === ownerName;
+  const memberSelected = ownershipCurrentTag === 'household' || ownershipCurrentTag === memberName;
+
+  const handleOwnerClick = () => {
+    if (ownerSelected && memberSelected) {
+      updateFormData('owner_tag', memberName || 'household');
+    } else if (ownerSelected && !memberSelected) {
+      updateFormData('owner_tag', 'household');
+    } else {
+      updateFormData('owner_tag', 'household');
+    }
+  };
+
+  const handleMemberClick = () => {
+    if (ownerSelected && memberSelected) {
+      updateFormData('owner_tag', ownerName || 'household');
+    } else if (memberSelected && !ownerSelected) {
+      updateFormData('owner_tag', 'household');
+    } else {
+      updateFormData('owner_tag', 'household');
+    }
+  };
+
+  const handleCustodialChange = (checked) => {
+    if (checked) {
+      const firstChild = children[0];
+      updateFormData('is_custodial', true);
+      updateFormData('owner_tag', firstChild ? getChildName(firstChild) : 'household');
+    } else {
+      updateFormData('is_custodial', false);
+      updateFormData('owner_tag', 'household');
+    }
+  };
+
+  const handleChildSelect = (child) => updateFormData('owner_tag', getChildName(child));
 
 
   // Scroll to new item in budget category preview
@@ -1012,6 +1105,16 @@ export default function AccountCreationWizard({
           openingBalanceDate: data.as_of_date || new Date().toISOString().split('T')[0]
         });
 
+        // activateTemplateAccount RPC doesn't accept ownership fields — patch them in
+        await firstsavvy
+          .from('user_chart_of_accounts')
+          .update({
+            owner_tag: data.owner_tag || 'household',
+            acquired_before_marriage: data.acquired_before_marriage || false,
+            is_custodial: data.is_custodial || false,
+          })
+          .eq('id', accountId);
+
         const { data: newAccount, error } = await firstsavvy
           .from('user_chart_of_accounts')
           .select()
@@ -1039,7 +1142,10 @@ export default function AccountCreationWizard({
             institution_name: data.institution_name,
             account_number_last4: data.account_number_last4,
             is_active: true,
-            is_user_created: true
+            is_user_created: true,
+            owner_tag: data.owner_tag || 'household',
+            acquired_before_marriage: data.acquired_before_marriage || false,
+            is_custodial: data.is_custodial || false,
           })
           .select()
           .single();
@@ -1301,7 +1407,10 @@ export default function AccountCreationWizard({
           institution_name: formData.institutionName || null,
           account_number_last4: formData.last4 || null,
           as_of_date: formData.beginningBalanceDate || formData.asOfDate || new Date().toISOString().split('T')[0],
-          is_active: true
+          is_active: true,
+          owner_tag: formData.owner_tag || 'household',
+          acquired_before_marriage: formData.acquired_before_marriage || false,
+          is_custodial: formData.is_custodial || false,
         });
       } else if (selectedCard.id === 'vehicle') {
         const balanceValidation = validateAmount(formData.currentValue || '0', {
@@ -1321,6 +1430,9 @@ export default function AccountCreationWizard({
           vehicleType: formData.vehicleType || 'Other',
           vin: formData.vin?.trim() || null,
           estimatedValue: balanceValidation.value,
+          owner_tag: formData.owner_tag || 'household',
+          acquired_before_marriage: formData.acquired_before_marriage || false,
+          is_custodial: formData.is_custodial || false,
         };
 
         const newAsset = await createVehicleAsset(vehicleData, activeProfile.id);
@@ -1385,6 +1497,9 @@ export default function AccountCreationWizard({
           estimatedValue: balanceValidation.value,
           purchasePrice: formData.purchasePrice || null,
           purchaseDate: formData.purchaseDate || null,
+          owner_tag: formData.owner_tag || 'household',
+          acquired_before_marriage: formData.acquired_before_marriage || false,
+          is_custodial: formData.is_custodial || false,
         };
 
         const newAsset = await createPropertyAsset(propertyData, activeProfile.id);
@@ -2229,6 +2344,7 @@ export default function AccountCreationWizard({
               Create without loan details
             </Label>
           </div>
+          {renderOwnershipSection()}
         </div>
       );
     } else if (selectedCard.id === 'property') {
@@ -2394,6 +2510,7 @@ export default function AccountCreationWizard({
               Create without mortgage details
             </Label>
           </div>
+          {renderOwnershipSection()}
         </div>
       );
     } else if (selectedCard.id === 'investments') {
@@ -2797,6 +2914,91 @@ export default function AccountCreationWizard({
     );
   };
 
+  const renderOwnershipSection = () => (
+    <div className="space-y-3 pt-3 border-t">
+      {!formData.is_custodial && (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">Ownership</Label>
+          <p className="text-xs text-slate-500">Who owns this account?</p>
+          <div className="flex items-center gap-3 pt-1">
+            {owner && (
+              <button type="button" onClick={handleOwnerClick} className="group flex flex-col items-center gap-1">
+                <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                  <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                  <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
+                </Avatar>
+                <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
+              </button>
+            )}
+            {member && (
+              <button type="button" onClick={handleMemberClick} className="group flex flex-col items-center gap-1">
+                <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                  <AvatarImage src={member.avatarUrl} alt={member.name} />
+                  <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
+                </Avatar>
+                <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
+              </button>
+            )}
+            {!member && owner && (
+              <p className="text-xs text-slate-400 italic">Add a household member to enable ownership splitting</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {formData.is_custodial && (
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">Owned by</Label>
+          <p className="text-xs text-slate-500">Which child owns this account?</p>
+          {children.length === 0 ? (
+            <p className="text-xs text-slate-400 italic pt-1">No children added yet</p>
+          ) : (
+            <div className="flex items-center gap-3 pt-1 flex-wrap">
+              {children.map((child) => {
+                const childName = getChildName(child);
+                const isSelected = formData.owner_tag === childName;
+                return (
+                  <button key={child.id} type="button" onClick={() => handleChildSelect(child)} className="group flex flex-col items-center gap-1">
+                    <ChildAvatar child={child} className={`w-10 h-10 text-xs shadow-none transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`} />
+                    <span className="text-xs text-slate-600">{childName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!formData.is_custodial && (
+        <div className="flex items-start gap-3 pt-1">
+          <Checkbox
+            id="wiz-acquired-before-marriage"
+            checked={formData.acquired_before_marriage || false}
+            onCheckedChange={(checked) => updateFormData('acquired_before_marriage', !!checked)}
+            className="mt-0.5"
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="wiz-acquired-before-marriage" className="text-sm font-medium cursor-pointer">Acquired before marriage</Label>
+            <p className="text-xs text-slate-500">Marks this as separate property for future tax and legal reports</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-start gap-3 pt-1">
+        <Checkbox
+          id="wiz-is-custodial"
+          checked={formData.is_custodial || false}
+          onCheckedChange={handleCustodialChange}
+          className="mt-0.5"
+        />
+        <div className="space-y-0.5">
+          <Label htmlFor="wiz-is-custodial" className="text-sm font-medium cursor-pointer">Custodial account</Label>
+          <p className="text-xs text-slate-500">Belongs to a child — excluded from all net worth calculations</p>
+        </div>
+      </div>
+    </div>
+  );
+
   const renderBalanceStep = () => (
     <div className="space-y-5 max-w-lg mx-auto">
       <div>
@@ -2827,6 +3029,7 @@ export default function AccountCreationWizard({
           onChange={(e) => updateFormData('startDate', e.target.value)}
         />
       </div>
+      {renderOwnershipSection()}
     </div>
   );
 
