@@ -341,9 +341,8 @@ export default function AccountsTable() {
           break;
         case 'owner': {
           const resolveOwner = (acc) => {
-            if (!acc.ownership_type || acc.ownership_type === 'joint') return 'both';
-            if (acc.ownership_type === 'owner') return (householdNames?.ownerName || '').toLowerCase();
-            return (householdNames?.memberName || '').toLowerCase();
+            if (!acc.owner_tag || acc.owner_tag === 'household') return 'both';
+            return acc.owner_tag.toLowerCase();
           };
           aVal = resolveOwner(a);
           bVal = resolveOwner(b);
@@ -740,11 +739,9 @@ export default function AccountsTable() {
                             {visibleColumns.owner && (
                               <td className="px-4 py-0.5 whitespace-nowrap">
                                 <span className="text-xs text-slate-600">
-                                  {!account.ownership_type || account.ownership_type === 'joint'
+                                  {!account.owner_tag || account.owner_tag === 'household'
                                     ? 'Both'
-                                    : account.ownership_type === 'owner'
-                                    ? householdNames?.ownerName
-                                    : householdNames?.memberName}
+                                    : account.owner_tag}
                                 </span>
                               </td>
                             )}

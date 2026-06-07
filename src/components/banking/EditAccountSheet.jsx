@@ -10,7 +10,6 @@ import TypeDetailSelector from '@/components/common/TypeDetailSelector';
 import { showErrorToast } from '../utils/errorHandler';
 import { toast } from 'sonner';
 import { getAccountDisplayName } from '../utils/constants';
-import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -71,27 +70,30 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
   const owner = householdPeople?.owner;
   const member = householdPeople?.member;
 
-  const ownershipType = formData.ownership_type || 'joint';
-  const ownerSelected = ownershipType === 'joint' || ownershipType === 'owner';
-  const memberSelected = ownershipType === 'joint' || ownershipType === 'member';
+  const ownerName = owner?.name || null;
+  const memberName = member?.name || null;
+
+  const currentTag = formData.owner_tag || 'household';
+  const ownerSelected = currentTag === 'household' || currentTag === ownerName;
+  const memberSelected = currentTag === 'household' || currentTag === memberName;
 
   const handleOwnerClick = () => {
     if (ownerSelected && memberSelected) {
-      setFormData(f => ({ ...f, ownership_type: 'member' }));
+      setFormData(f => ({ ...f, owner_tag: memberName || 'household' }));
     } else if (ownerSelected && !memberSelected) {
-      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+      setFormData(f => ({ ...f, owner_tag: 'household' }));
     } else {
-      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+      setFormData(f => ({ ...f, owner_tag: 'household' }));
     }
   };
 
   const handleMemberClick = () => {
     if (ownerSelected && memberSelected) {
-      setFormData(f => ({ ...f, ownership_type: 'owner' }));
+      setFormData(f => ({ ...f, owner_tag: ownerName || 'household' }));
     } else if (memberSelected && !ownerSelected) {
-      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+      setFormData(f => ({ ...f, owner_tag: 'household' }));
     } else {
-      setFormData(f => ({ ...f, ownership_type: 'joint' }));
+      setFormData(f => ({ ...f, owner_tag: 'household' }));
     }
   };
 
@@ -104,9 +106,9 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         notes: account.notes || '',
         account_type: account.account_type || null,
         account_detail: account.account_detail || null,
-        include_in_net_worth: account.include_in_net_worth !== false,
-        ownership_type: account.ownership_type || 'joint',
+        owner_tag: account.owner_tag || 'household',
         acquired_before_marriage: account.acquired_before_marriage || false,
+        is_custodial: account.is_custodial || false,
         is_active: account.is_active !== false,
         icon: account.icon || null,
         color: account.color || null,
@@ -124,9 +126,9 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         notes: data.notes || null,
         account_type: data.account_type || null,
         account_detail: data.account_detail || null,
-        include_in_net_worth: data.include_in_net_worth,
-        ownership_type: data.ownership_type || 'joint',
+        owner_tag: data.owner_tag || 'household',
         acquired_before_marriage: data.acquired_before_marriage || false,
+        is_custodial: data.is_custodial || false,
         is_active: data.is_active,
         icon: data.icon || null,
         color: data.color || null,
@@ -253,36 +255,26 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
 
             {showBalance && (
               <>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="include-net-worth" className="text-sm font-medium">Include in Net Worth</Label>
-                    <p className="text-xs text-slate-500">Include this account in net worth calculations</p>
-                  </div>
-                  <Switch
-                    id="include-net-worth"
-                    checked={formData.include_in_net_worth}
-                    onCheckedChange={(checked) => setFormData({ ...formData, include_in_net_worth: checked })}
-                  />
-                </div>
-
                 <div className="space-y-1.5 pt-1">
                   <Label className="text-sm font-medium">Ownership</Label>
                   <p className="text-xs text-slate-500">Who owns this account?</p>
                   <div className="flex items-center gap-3 pt-1">
                     {owner && (
-                      <button type="button" onClick={handleOwnerClick} className="group">
+                      <button type="button" onClick={handleOwnerClick} className="group flex flex-col items-center gap-1">
                         <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
                           <AvatarImage src={owner.avatarUrl} alt={owner.name} />
                           <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
                         </Avatar>
+                        <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
                       </button>
                     )}
                     {member && (
-                      <button type="button" onClick={handleMemberClick} className="group">
+                      <button type="button" onClick={handleMemberClick} className="group flex flex-col items-center gap-1">
                         <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
                           <AvatarImage src={member.avatarUrl} alt={member.name} />
                           <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
                         </Avatar>
+                        <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
                       </button>
                     )}
                     {!member && owner && (
@@ -303,6 +295,21 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                       Acquired before marriage
                     </Label>
                     <p className="text-xs text-slate-500">Marks this as separate property for future tax and legal reports</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 pt-1">
+                  <Checkbox
+                    id="is-custodial"
+                    checked={formData.is_custodial}
+                    onCheckedChange={(checked) => setFormData({ ...formData, is_custodial: !!checked })}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <Label htmlFor="is-custodial" className="text-sm font-medium cursor-pointer">
+                      Custodial account
+                    </Label>
+                    <p className="text-xs text-slate-500">Belongs to a child — excluded from all net worth calculations</p>
                   </div>
                 </div>
               </>

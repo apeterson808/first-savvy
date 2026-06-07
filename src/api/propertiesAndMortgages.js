@@ -24,6 +24,9 @@ export async function createPropertyAsset(propertyData, profileId) {
       bedrooms: propertyData.bedrooms,
       bathrooms: propertyData.bathrooms,
     }),
+    owner_tag: propertyData.owner_tag || 'household',
+    acquired_before_marriage: propertyData.acquired_before_marriage || false,
+    is_custodial: propertyData.is_custodial || false,
     is_active: true,
     is_user_created: true,
   };
@@ -75,6 +78,9 @@ export async function createMortgage(mortgageData, profileId) {
     monthly_payment: mortgageData.monthlyPayment || null,
     payment_due_date: mortgageData.paymentDueDate || null,
     institution_name: mortgageData.lenderName || null,
+    owner_tag: mortgageData.owner_tag || 'household',
+    acquired_before_marriage: mortgageData.acquired_before_marriage || false,
+    is_custodial: mortgageData.is_custodial || false,
     is_active: true,
     is_user_created: true,
   };

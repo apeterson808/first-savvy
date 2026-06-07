@@ -19,6 +19,9 @@ export async function createVehicleAsset(vehicleData, profileId) {
       vehicleType: vehicleData.vehicleType,
       vin: vehicleData.vin,
     }),
+    owner_tag: vehicleData.owner_tag || 'household',
+    acquired_before_marriage: vehicleData.acquired_before_marriage || false,
+    is_custodial: vehicleData.is_custodial || false,
     is_active: true,
     is_user_created: true,
   };
@@ -70,6 +73,9 @@ export async function createAutoLoan(loanData, profileId) {
     monthly_payment: loanData.monthlyPayment || null,
     payment_due_date: loanData.paymentDueDate || null,
     institution_name: loanData.lenderName || null,
+    owner_tag: loanData.owner_tag || 'household',
+    acquired_before_marriage: loanData.acquired_before_marriage || false,
+    is_custodial: loanData.is_custodial || false,
     is_active: true,
     is_user_created: true,
   };
