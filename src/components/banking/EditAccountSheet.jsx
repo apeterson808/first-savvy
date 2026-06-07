@@ -344,7 +344,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                   </div>
                 )}
 
-                <div className="flex items-start gap-3 pt-1">
+                {!formData.is_custodial && <div className="flex items-start gap-3 pt-1">
                   <Checkbox
                     id="acquired-before-marriage"
                     checked={formData.acquired_before_marriage}
@@ -357,7 +357,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                     </Label>
                     <p className="text-xs text-slate-500">Marks this as separate property for future tax and legal reports</p>
                   </div>
-                </div>
+                </div>}
 
                 <div className="flex items-start gap-3 pt-1">
                   <Checkbox
