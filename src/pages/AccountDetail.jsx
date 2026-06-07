@@ -2025,27 +2025,27 @@ export default function AccountDetail() {
         {!isBudgetableAccount && (
           <Card>
             <CardHeader className="pb-2 pt-4">
-              <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="space-y-2">
                 <h2 className="text-base font-semibold">
                   {isOpeningBalanceEquity
                     ? 'Opening Balance Entries'
                     : (isTransactionBasedAccount ? 'Account Register' : 'General Ledger Activity')}
                 </h2>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0">
+                  <div className="relative flex-1 min-w-0">
                     <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                     <Input
                       placeholder="Search transactions..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-8 w-32 sm:w-52 h-8 text-sm"
+                      className="pl-8 w-full h-8 text-sm"
                     />
                   </div>
                   <Button
                     variant={activeFilterCount > 0 ? "default" : "outline"}
                     size="sm"
                     onClick={() => setShowFilters(!showFilters)}
-                    className="h-8 gap-1 px-2 sm:px-3"
+                    className="h-8 gap-1 px-2 sm:px-3 shrink-0"
                   >
                     <Filter className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Filters</span>
