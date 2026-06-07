@@ -10,6 +10,7 @@ import TypeDetailSelector from '@/components/common/TypeDetailSelector';
 import { showErrorToast } from '../utils/errorHandler';
 import { toast } from 'sonner';
 import { getAccountDisplayName } from '../utils/constants';
+import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/contexts/ProfileContext';
