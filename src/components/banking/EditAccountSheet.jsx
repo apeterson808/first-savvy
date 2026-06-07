@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
+import { childProfilesAPI } from '@/api/childProfiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/contexts/ProfileContext';
 import IconPicker from '@/components/common/IconPicker';
 import ColorPicker from '@/components/common/ColorPicker';
+import ChildAvatar from '@/components/children/ChildAvatar';
 
 function getInitials(firstName, lastName) {
   const f = firstName?.charAt(0) || '';
@@ -68,8 +70,16 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
     enabled: !!activeProfile?.id
   });
 
+  const { data: children = [] } = useQuery({
+    queryKey: ['child-profiles', activeProfile?.id],
+    queryFn: () => childProfilesAPI.getChildProfiles(activeProfile.id),
+    enabled: !!activeProfile?.id
+  });
+
   const owner = householdPeople?.owner;
   const member = householdPeople?.member;
+
+  const getChildName = (child) => child?.display_name || child?.first_name || child?.child_name || 'Child';
 
   const ownerName = owner?.name || null;
   const memberName = member?.name || null;
@@ -96,6 +106,23 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
     } else {
       setFormData(f => ({ ...f, owner_tag: 'household' }));
     }
+  };
+
+  const handleCustodialChange = (checked) => {
+    if (checked) {
+      const firstChild = children[0];
+      setFormData(f => ({
+        ...f,
+        is_custodial: true,
+        owner_tag: firstChild ? getChildName(firstChild) : 'household',
+      }));
+    } else {
+      setFormData(f => ({ ...f, is_custodial: false, owner_tag: 'household' }));
+    }
+  };
+
+  const handleChildSelect = (child) => {
+    setFormData(f => ({ ...f, owner_tag: getChildName(child) }));
   };
 
   useEffect(() => {
@@ -256,33 +283,65 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
 
             {showBalance && (
               <>
-                <div className="space-y-1.5 pt-1">
-                  <Label className="text-sm font-medium">Ownership</Label>
-                  <p className="text-xs text-slate-500">Who owns this account?</p>
-                  <div className="flex items-center gap-3 pt-1">
-                    {owner && (
-                      <button type="button" onClick={handleOwnerClick} className="group flex flex-col items-center gap-1">
-                        <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
-                      </button>
-                    )}
-                    {member && (
-                      <button type="button" onClick={handleMemberClick} className="group flex flex-col items-center gap-1">
-                        <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <AvatarImage src={member.avatarUrl} alt={member.name} />
-                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
-                      </button>
-                    )}
-                    {!member && owner && (
-                      <p className="text-xs text-slate-400 italic">Add a household member to enable ownership splitting</p>
+                {!formData.is_custodial && (
+                  <div className="space-y-1.5 pt-1">
+                    <Label className="text-sm font-medium">Ownership</Label>
+                    <p className="text-xs text-slate-500">Who owns this account?</p>
+                    <div className="flex items-center gap-3 pt-1">
+                      {owner && (
+                        <button type="button" onClick={handleOwnerClick} className="group flex flex-col items-center gap-1">
+                          <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                            <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
+                        </button>
+                      )}
+                      {member && (
+                        <button type="button" onClick={handleMemberClick} className="group flex flex-col items-center gap-1">
+                          <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500 ring-offset-0' : 'ring-2 ring-transparent opacity-40'}`}>
+                            <AvatarImage src={member.avatarUrl} alt={member.name} />
+                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
+                        </button>
+                      )}
+                      {!member && owner && (
+                        <p className="text-xs text-slate-400 italic">Add a household member to enable ownership splitting</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {formData.is_custodial && (
+                  <div className="space-y-1.5 pt-1">
+                    <Label className="text-sm font-medium">Owned by</Label>
+                    <p className="text-xs text-slate-500">Which child owns this account?</p>
+                    {children.length === 0 ? (
+                      <p className="text-xs text-slate-400 italic pt-1">No children added yet — add a child profile to assign ownership</p>
+                    ) : (
+                      <div className="flex items-center gap-3 pt-1 flex-wrap">
+                        {children.map((child) => {
+                          const childName = getChildName(child);
+                          const isSelected = formData.owner_tag === childName;
+                          return (
+                            <button
+                              key={child.id}
+                              type="button"
+                              onClick={() => handleChildSelect(child)}
+                              className="flex flex-col items-center gap-1"
+                            >
+                              <div className={`rounded-full transition-all ${isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'ring-2 ring-transparent opacity-50'}`}>
+                                <ChildAvatar child={child} size="sm" className="shadow-none" />
+                              </div>
+                              <span className="text-xs text-slate-600">{childName}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
-                </div>
+                )}
 
                 <div className="flex items-start gap-3 pt-1">
                   <Checkbox
@@ -303,7 +362,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                   <Checkbox
                     id="is-custodial"
                     checked={formData.is_custodial}
-                    onCheckedChange={(checked) => setFormData({ ...formData, is_custodial: !!checked })}
+                    onCheckedChange={handleCustodialChange}
                     className="mt-0.5"
                   />
                   <div className="space-y-0.5">
