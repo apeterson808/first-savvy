@@ -4,14 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, CalendarDays,
+  ChevronLeft, ChevronRight, CalendarDays, Plane,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, addMonths, subMonths, isSameDay, isSameMonth,
-  addDays, isToday, startOfDay, isBefore
+  addDays, isToday, startOfDay, isBefore, parseISO
 } from 'date-fns';
 
 function taskAppearsOnDay(task, day) {
@@ -54,6 +54,7 @@ import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
 
 import CalendarCard from '@/components/dashboard/CalendarCard';
+import TripDetailSheet from '@/components/calendar/TripDetailSheet';
 
 function getMealIcon(mealType) {
   return { breakfast: '🌅', lunch: '☀️', dinner: '🍽' }[mealType] || '🍴';
@@ -64,7 +65,8 @@ function getMealIcon(mealType) {
 function MonthGrid({
   currentMonth, selectedDate, onSelectDate,
   mealEntries, tasks, taskCompletions, calendarEvents, transactions,
-  childColors, childProfiles, activeChildFilters, showFinancials
+  childColors, childProfiles, activeChildFilters, showFinancials,
+  trips, onTripClick
 }) {
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -73,6 +75,29 @@ function MonthGrid({
   const allDays = eachDayOfInterval({ start: calStart, end: calEnd });
   const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const DOW_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  // Build trip spans from events that have a trip_id
+  const tripSpans = useMemo(() => {
+    const byTrip = {};
+    calendarEvents.forEach(e => {
+      if (!e.trip_id) return;
+      if (!byTrip[e.trip_id]) {
+        byTrip[e.trip_id] = { trip_id: e.trip_id, title: e.title, color: e.color || '#f59e0b', dates: [] };
+      }
+      byTrip[e.trip_id].dates.push(e.event_date);
+    });
+    return Object.values(byTrip).map(t => {
+      const sorted = [...t.dates].sort();
+      return { ...t, startDate: sorted[0], endDate: sorted[sorted.length - 1] };
+    });
+  }, [calendarEvents]);
+
+  // Split all days into week rows
+  const weeks = useMemo(() => {
+    const w = [];
+    for (let i = 0; i < allDays.length; i += 7) w.push(allDays.slice(i, i + 7));
+    return w;
+  }, [allDays]);
 
   const getDayData = useCallback((day) => {
     const dateStr = format(day, 'yyyy-MM-dd');
@@ -92,13 +117,39 @@ function MonthGrid({
       .reduce((s, t) => s + (t.amount || 0), 0);
     const expense = dayTxns.filter(t => t.type === 'expense' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
-
     const dayCompletions = taskCompletions.filter(c =>
       c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
     );
-
     return { dayMeals, dayTasks, dayEvents, income, expense, dayCompletions };
   }, [mealEntries, tasks, taskCompletions, calendarEvents, transactions, activeChildFilters]);
+
+  const getBannersForWeek = useCallback((weekDays) => {
+    const weekStart = format(weekDays[0], 'yyyy-MM-dd');
+    const weekEnd = format(weekDays[6], 'yyyy-MM-dd');
+    return tripSpans
+      .filter(t => t.startDate <= weekEnd && t.endDate >= weekStart)
+      .map((trip, lane) => {
+        const clampedStart = trip.startDate < weekStart ? weekStart : trip.startDate;
+        const clampedEnd = trip.endDate > weekEnd ? weekEnd : trip.endDate;
+        const startCol = weekDays.findIndex(d => format(d, 'yyyy-MM-dd') === clampedStart);
+        const endCol = weekDays.findIndex(d => format(d, 'yyyy-MM-dd') === clampedEnd);
+        return {
+          ...trip,
+          startCol: startCol === -1 ? 0 : startCol,
+          endCol: endCol === -1 ? 6 : endCol,
+          isStartOfTrip: trip.startDate >= weekStart,
+          isEndOfTrip: trip.endDate <= weekEnd,
+          lane,
+        };
+      });
+  }, [tripSpans]);
+
+  // Set of all trip-event dates so we can exclude them from the per-day items
+  const tripEventDates = useMemo(() => {
+    const s = new Set();
+    calendarEvents.forEach(e => { if (e.trip_id) s.add(e.event_date); });
+    return s;
+  }, [calendarEvents]);
 
   return (
     <div>
@@ -110,87 +161,151 @@ function MonthGrid({
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
-        {allDays.map((day, idx) => {
-          const { dayMeals, dayTasks, dayEvents, dayCompletions } = getDayData(day);
-          const isCurrentMonth = isSameMonth(day, currentMonth);
-          const isSelected = selectedDate && isSameDay(day, selectedDate);
-          const todayDay = isToday(day);
 
-          const items = [
-            ...dayEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
-            ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
-          ].slice(0, 3);
+      {weeks.map((weekDays, weekIdx) => {
+        const banners = getBannersForWeek(weekDays);
+        const bannerLaneCount = banners.length;
 
-          const childCompletionMap = dayCompletions.reduce((acc, c) => {
-            const cid = c.child_profile_id;
-            if (!acc[cid]) acc[cid] = { pending: 0, total: 0 };
-            acc[cid].total++;
-            if (c.status === 'pending') acc[cid].pending++;
-            return acc;
-          }, {});
-          const childCompletionEntries = Object.entries(childCompletionMap);
+        return (
+          <div key={weekIdx} className="relative grid grid-cols-7">
+            {/* Day cells */}
+            {weekDays.map((day, dayIdx) => {
+              const { dayMeals, dayEvents, dayCompletions } = getDayData(day);
+              const isCurrentMonth = isSameMonth(day, currentMonth);
+              const isSelected = selectedDate && isSameDay(day, selectedDate);
+              const todayDay = isToday(day);
+              const dateStr = format(day, 'yyyy-MM-dd');
 
-          return (
-            <div
-              key={day.toISOString()}
-              onClick={() => onSelectDate(day)}
-              className={cn(
-                'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[100px]',
-                isCurrentMonth ? 'bg-background hover:bg-muted/40 active:bg-muted/60' : 'bg-muted/10 hover:bg-muted/20',
-                isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5' : '',
-                idx % 7 === 0 ? 'border-l' : ''
-              )}
-            >
-              <span className={cn(
-                'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full transition-colors shrink-0',
-                todayDay ? 'bg-primary text-primary-foreground' : isCurrentMonth ? 'text-foreground' : 'text-muted-foreground/30'
-              )}>
-                {format(day, 'd')}
-              </span>
-              <div className="flex flex-col gap-0.5 mt-1 w-full overflow-hidden flex-1">
-                {items.map((item, i) => (
-                  <span
-                    key={i}
-                    className="block text-[9px] leading-tight truncate rounded px-0.5 font-medium"
-                    style={{ color: item.color }}
-                  >
-                    {item.label}
+              // Exclude trip events — shown as banners
+              const nonTripEvents = dayEvents.filter(e => !e.trip_id);
+              const items = [
+                ...nonTripEvents.map(e => ({ label: e.title, color: e.color || '#10b981' })),
+                ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
+              ].slice(0, 2);
+
+              const childCompletionMap = dayCompletions.reduce((acc, c) => {
+                const cid = c.child_profile_id;
+                if (!acc[cid]) acc[cid] = { pending: 0, total: 0 };
+                acc[cid].total++;
+                if (c.status === 'pending') acc[cid].pending++;
+                return acc;
+              }, {});
+              const childCompletionEntries = Object.entries(childCompletionMap);
+
+              return (
+                <div
+                  key={day.toISOString()}
+                  onClick={() => onSelectDate(day)}
+                  className={cn(
+                    'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[100px]',
+                    isCurrentMonth ? 'bg-background hover:bg-muted/40 active:bg-muted/60' : 'bg-muted/10 hover:bg-muted/20',
+                    isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5' : '',
+                    dayIdx === 0 ? 'border-l' : ''
+                  )}
+                >
+                  <span className={cn(
+                    'text-[10px] font-semibold leading-none w-4 h-4 flex items-center justify-center rounded-full transition-colors shrink-0',
+                    todayDay ? 'bg-primary text-primary-foreground' : isCurrentMonth ? 'text-foreground' : 'text-muted-foreground/30'
+                  )}>
+                    {format(day, 'd')}
                   </span>
-                ))}
-              </div>
-              {childCompletionEntries.length > 0 && (
-                <div className="flex items-end gap-0.5 mt-auto pt-1 flex-wrap">
-                  {childCompletionEntries.map(([childId, { pending }]) => {
-                    const child = childProfiles.find(c => c.id === childId);
-                    const color = childColors[childId] || '#3b82f6';
-                    const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
-                    return (
-                      <div key={childId} className="relative shrink-0">
-                        <div
-                          className="w-5 h-5 rounded-full flex items-center justify-center text-white overflow-hidden border border-white"
-                          style={{ backgroundColor: color }}
-                        >
-                          {child?.avatar_url ? (
-                            <img src={child.avatar_url} alt={initials} className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="text-[8px] font-bold leading-none">{initials}</span>
-                          )}
-                        </div>
-                        {pending > 0 && (
-                          <span className="absolute -top-1 -right-1 min-w-[12px] h-3 rounded-full bg-red-500 text-white text-[7px] font-bold flex items-center justify-center px-0.5 leading-none border border-white">
-                            {pending}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {/* Spacer to push content below banner lanes */}
+                  {bannerLaneCount > 0 && (
+                    <div style={{ height: `${bannerLaneCount * 20}px` }} className="shrink-0" />
+                  )}
+                  <div className="flex flex-col gap-0.5 mt-0.5 w-full overflow-hidden flex-1">
+                    {items.map((item, i) => (
+                      <span
+                        key={i}
+                        className="block text-[9px] leading-tight truncate rounded px-0.5 font-medium"
+                        style={{ color: item.color }}
+                      >
+                        {item.label}
+                      </span>
+                    ))}
+                  </div>
+                  {childCompletionEntries.length > 0 && (
+                    <div className="flex items-end gap-0.5 mt-auto pt-1 flex-wrap">
+                      {childCompletionEntries.map(([childId, { pending }]) => {
+                        const child = childProfiles.find(c => c.id === childId);
+                        const color = childColors[childId] || '#3b82f6';
+                        const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
+                        return (
+                          <div key={childId} className="relative shrink-0">
+                            <div
+                              className="w-5 h-5 rounded-full flex items-center justify-center text-white overflow-hidden border border-white"
+                              style={{ backgroundColor: color }}
+                            >
+                              {child?.avatar_url ? (
+                                <img src={child.avatar_url} alt={initials} className="w-full h-full object-cover" />
+                              ) : (
+                                <span className="text-[8px] font-bold leading-none">{initials}</span>
+                              )}
+                            </div>
+                            {pending > 0 && (
+                              <span className="absolute -top-1 -right-1 min-w-[12px] h-3 rounded-full bg-red-500 text-white text-[7px] font-bold flex items-center justify-center px-0.5 leading-none border border-white">
+                                {pending}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+
+            {/* Multi-day trip banners overlaid on the row */}
+            {banners.map((banner) => {
+              const colWidth = 100 / 7;
+              const leftPct = banner.startCol * colWidth;
+              const widthPct = (banner.endCol - banner.startCol + 1) * colWidth;
+              const topPx = 20 + banner.lane * 20;
+              const trip = trips.find(t => t.id === banner.trip_id);
+              const color = banner.color;
+
+              // Border radius: rounded on the side where the trip starts/ends, flat otherwise
+              const borderRadius = [
+                banner.isStartOfTrip ? '4px' : '0',
+                banner.isEndOfTrip ? '4px' : '0',
+                banner.isEndOfTrip ? '4px' : '0',
+                banner.isStartOfTrip ? '4px' : '0',
+              ].join(' ');
+
+              return (
+                <button
+                  key={banner.trip_id}
+                  className="absolute flex items-center gap-0.5 overflow-hidden z-10 hover:brightness-110 transition-all"
+                  style={{
+                    left: `calc(${leftPct}% + ${banner.isStartOfTrip ? 2 : 0}px)`,
+                    width: `calc(${widthPct}% - ${(banner.isStartOfTrip ? 2 : 0) + (banner.isEndOfTrip ? 2 : 0)}px)`,
+                    top: `${topPx}px`,
+                    height: '16px',
+                    backgroundColor: color,
+                    borderRadius,
+                    paddingLeft: banner.isStartOfTrip ? '4px' : '2px',
+                    paddingRight: banner.isEndOfTrip ? '4px' : '0',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (trip && onTripClick) onTripClick(trip);
+                  }}
+                >
+                  {banner.isStartOfTrip && (
+                    <Plane className="shrink-0 text-white opacity-90" style={{ width: 9, height: 9 }} />
+                  )}
+                  {banner.isStartOfTrip && (
+                    <span className="text-white text-[9px] font-medium leading-none truncate opacity-95">
+                      {banner.title}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -423,6 +538,8 @@ export default function CalendarPage() {
   });
   const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
+  const [bannerTrip, setBannerTrip] = useState(null);
+  const [tripSheetOpen, setTripSheetOpen] = useState(false);
 
   const profileId = activeProfile?.id;
 
@@ -593,6 +710,8 @@ export default function CalendarPage() {
               childProfiles={childProfiles}
               activeChildFilters={activeChildFilters}
               showFinancials={showFinancials}
+              trips={trips}
+              onTripClick={(trip) => { setBannerTrip(trip); setTripSheetOpen(true); }}
             />
           </div>
 
@@ -619,6 +738,16 @@ export default function CalendarPage() {
           />
         )}
       </MobileBottomSheet>
+
+      {/* Trip detail sheet — opened from multi-day banner clicks */}
+      {bannerTrip && (
+        <TripDetailSheet
+          open={tripSheetOpen}
+          onOpenChange={(o) => { setTripSheetOpen(o); if (!o) setBannerTrip(null); }}
+          trip={bannerTrip}
+          onTripUpdated={() => {}}
+        />
+      )}
     </div>
   );
 }
