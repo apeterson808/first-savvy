@@ -93,7 +93,7 @@ export default function AccountsTable() {
   const hasHouseholdMember = !!householdNames?.memberName;
 
   const [visibleColumns, setVisibleColumns] = useState({
-    accountNumber: true,
+    accountNumber: false,
     name: true,
     type: true,
     accountType: true,
