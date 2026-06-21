@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Info, TrendingUp, TrendingDown } from 'lucide-react';
@@ -340,24 +340,23 @@ export default function NetWorth() {
         </CardContent>
       </Card>
 
-      {/* Account Breakdown — two columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Account Breakdown — combined left card + include settings right */}
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-start">
 
-        {/* Assets */}
+        {/* Combined Assets + Liabilities card */}
         <Card className="shadow-sm border-slate-200">
-          <CardHeader className="py-3 px-4 bg-emerald-50/60 border-b border-emerald-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assets</p>
-                <CardTitle className="text-xl font-bold text-emerald-700 mt-0.5">
-                  ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </CardTitle>
-                <p className="text-[10px] text-slate-400 mt-0.5">{viewAssets.length} account{viewAssets.length !== 1 ? 's' : ''} · as of {format(new Date(), 'MMM d, yyyy')}</p>
-              </div>
-              <TrendingUp className="w-5 h-5 text-emerald-600 opacity-60" />
+          {/* Assets section */}
+          <div className="flex items-center justify-between py-3 px-4 bg-emerald-50/60 border-b border-emerald-100">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assets</p>
+              <p className="text-xl font-bold text-emerald-700 mt-0.5">
+                ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-0.5">{viewAssets.length} account{viewAssets.length !== 1 ? 's' : ''} · as of {format(new Date(), 'MMM d, yyyy')}</p>
             </div>
-          </CardHeader>
-          <CardContent className="p-4">
+            <TrendingUp className="w-5 h-5 text-emerald-600 opacity-60" />
+          </div>
+          <div className="p-4">
             {viewAssets.length > 0 ? (
               <div className="divide-y divide-slate-100">
                 {Object.entries(assetGroups).map(([typeKey, accounts]) =>
@@ -365,29 +364,25 @@ export default function NetWorth() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-8">
+              <div className="text-center py-6">
                 <p className="text-slate-500 text-sm">No assets found</p>
                 <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Liabilities + Include settings */}
-        <Card className="shadow-sm border-slate-200">
-          <CardHeader className="py-3 px-4 bg-orange-50/60 border-b border-orange-100">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Liabilities</p>
-                <CardTitle className="text-xl font-bold text-orange-600 mt-0.5">
-                  ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </CardTitle>
-                <p className="text-[10px] text-slate-400 mt-0.5">{viewLiabilities.length} account{viewLiabilities.length !== 1 ? 's' : ''}</p>
-              </div>
-              <TrendingDown className="w-5 h-5 text-orange-500 opacity-60" />
+          {/* Liabilities section */}
+          <div className="flex items-center justify-between py-3 px-4 bg-orange-50/60 border-t border-b border-orange-100">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Liabilities</p>
+              <p className="text-xl font-bold text-orange-600 mt-0.5">
+                ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-0.5">{viewLiabilities.length} account{viewLiabilities.length !== 1 ? 's' : ''}</p>
             </div>
-          </CardHeader>
-          <CardContent className="p-4">
+            <TrendingDown className="w-5 h-5 text-orange-500 opacity-60" />
+          </div>
+          <div className="p-4">
             {viewLiabilities.length > 0 ? (
               <div className="divide-y divide-slate-100">
                 {Object.entries(liabilityGroups).map(([typeKey, accounts]) =>
@@ -395,42 +390,48 @@ export default function NetWorth() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-8">
+              <div className="text-center py-6">
                 <p className="text-slate-500 text-sm">No liabilities found</p>
                 <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
               </div>
             )}
+          </div>
+        </Card>
 
-            {/* Include settings — inline in card footer */}
-            <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">What to Include</p>
-
+        {/* What to Include — right card */}
+        <Card className="shadow-sm border-slate-200">
+          <div className="py-3 px-4 border-b border-slate-100">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">What to Include</p>
+          </div>
+          <div className="p-4 space-y-4">
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-slate-600">Children's Custodial Accounts</p>
               {custodialChildren.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-500 font-medium">Children's Custodial Accounts</p>
-                  {custodialChildren.map(child => {
-                    const childName = child.display_name || child.first_name || child.child_name;
-                    return (
-                      <div key={child.id} className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-slate-800">{childName}</p>
-                          <p className="text-xs text-slate-400">Included at 100% — legal custodian</p>
-                        </div>
-                        <Switch
-                          checked={includedCustodial[child.id] === true}
-                          onCheckedChange={() => toggleCustodialChild(child.id)}
-                        />
+                custodialChildren.map(child => {
+                  const childName = child.display_name || child.first_name || child.child_name;
+                  return (
+                    <div key={child.id} className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm text-slate-800 truncate">{childName}</p>
+                        <p className="text-xs text-slate-400">100% — legal custodian</p>
                       </div>
-                    );
-                  })}
-                </div>
+                      <Switch
+                        checked={includedCustodial[child.id] === true}
+                        onCheckedChange={() => toggleCustodialChild(child.id)}
+                      />
+                    </div>
+                  );
+                })
               ) : (
                 <p className="text-xs text-slate-400 italic">No custodial accounts. Mark children's accounts as custodial on the Banking page.</p>
               )}
-
-              <p className="text-xs text-slate-400 italic">Business accounts — coming soon</p>
             </div>
-          </CardContent>
+
+            <div className="pt-3 border-t border-slate-100 space-y-1">
+              <p className="text-xs font-medium text-slate-600">Business Accounts</p>
+              <p className="text-xs text-slate-400 italic">Coming soon</p>
+            </div>
+          </div>
         </Card>
 
       </div>
