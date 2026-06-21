@@ -18,6 +18,8 @@ import { useProfile } from '@/contexts/ProfileContext';
 import IconPicker from '@/components/common/IconPicker';
 import ColorPicker from '@/components/common/ColorPicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SEPARATE_PROPERTY_REASONS } from '@/utils/communityPropertyRules';
 
 function getInitials(firstName, lastName) {
   const f = firstName?.charAt(0) || '';
@@ -140,6 +142,9 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         is_active: account.is_active !== false,
         icon: account.icon || null,
         color: account.color || null,
+        separate_property_reason: account.separate_property_reason || null,
+        separate_property_notes: account.separate_property_notes || '',
+        community_property_override_pct: account.community_property_override_pct != null ? String(account.community_property_override_pct) : '',
       });
     }
   }, [account]);
@@ -160,6 +165,11 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
         is_active: data.is_active,
         icon: data.icon || null,
         color: data.color || null,
+        separate_property_reason: data.separate_property_reason || null,
+        separate_property_notes: data.separate_property_notes || null,
+        community_property_override_pct: data.community_property_override_pct !== '' && data.community_property_override_pct != null
+          ? parseFloat(data.community_property_override_pct)
+          : null,
       });
     },
     onSuccess: () => {
@@ -358,6 +368,52 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                     <p className="text-xs text-slate-500">Marks this as separate property for future tax and legal reports</p>
                   </div>
                 </div>}
+
+                {!formData.is_custodial && (
+                  <div className="space-y-2 pt-1">
+                    <Label className="text-sm font-medium">Separate Property Reason</Label>
+                    <p className="text-xs text-slate-500">Override community property rules — e.g. gift, inheritance</p>
+                    <Select
+                      value={formData.separate_property_reason || 'none'}
+                      onValueChange={(val) => setFormData({ ...formData, separate_property_reason: val === 'none' ? null : val })}
+                    >
+                      <SelectTrigger className="w-full text-sm">
+                        <SelectValue placeholder="None (use default rules)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None (use default rules)</SelectItem>
+                        {SEPARATE_PROPERTY_REASONS.map(r => (
+                          <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formData.separate_property_reason && (
+                      <Input
+                        value={formData.separate_property_notes || ''}
+                        onChange={(e) => setFormData({ ...formData, separate_property_notes: e.target.value })}
+                        placeholder="Optional notes (e.g. inherited from grandparent 2018)"
+                        className="text-sm"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {!formData.is_custodial && !formData.separate_property_reason && (
+                  <div className="space-y-1.5 pt-1">
+                    <Label className="text-sm font-medium">Custom Ownership Split (%)</Label>
+                    <p className="text-xs text-slate-500">Override the default split — enter your share (0–100)</p>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={formData.community_property_override_pct}
+                      onChange={(e) => setFormData({ ...formData, community_property_override_pct: e.target.value })}
+                      placeholder="e.g. 75"
+                      className="w-32 text-sm"
+                    />
+                  </div>
+                )}
 
                 <div className="flex items-start gap-3 pt-1">
                   <Checkbox

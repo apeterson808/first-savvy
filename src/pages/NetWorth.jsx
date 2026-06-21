@@ -1,16 +1,54 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowUp, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDown, ChevronRight, Settings2, Info, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
+import { getUserProfile, updateUserProfile } from '@/api/userSettings';
+import { childProfilesAPI } from '@/api/childProfiles';
+import { supabase } from '@/api/supabaseClient';
+import { firstsavvy } from '@/api/firstsavvyClient';
+import NetWorthChart from '@/components/networth/NetWorthChart';
+import { getAccountOwnershipSplit, isCommunityPropertyState } from '@/utils/communityPropertyRules';
+import { format } from 'date-fns';
 
-function OwnershipBadge({ ownerTag }) {
-  if (!ownerTag || ownerTag === 'household') return null;
+const TYPE_LABELS = {
+  bank_account: 'Bank Accounts',
+  cash: 'Cash',
+  investments: 'Investments',
+  fixed_assets: 'Fixed Assets',
+  real_estate: 'Real Estate',
+  vehicles: 'Vehicles',
+  credit_card: 'Credit Cards',
+  loans: 'Loans',
+  mortgage: 'Mortgage',
+  other: 'Other',
+};
 
+function getTypeLabel(typeKey) {
+  return TYPE_LABELS[typeKey] || typeKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
+
+function LegalBasisTag({ basis }) {
+  if (!basis || basis === 'Household total' || basis === 'Joint account' || basis === 'Individual account') return null;
   return (
-    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 ml-1.5 flex-shrink-0">
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-600 ml-1 flex-shrink-0">
+      {basis}
+    </span>
+  );
+}
+
+function OwnerBadge({ ownerTag }) {
+  if (!ownerTag || ownerTag === 'household') return null;
+  return (
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 ml-1 flex-shrink-0">
       {ownerTag}
     </span>
   );
@@ -18,244 +56,439 @@ function OwnershipBadge({ ownerTag }) {
 
 export default function NetWorth() {
   const { activeProfile } = useProfile();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [ownerFilter, setOwnerFilter] = useState('household');
+  const [openGroups, setOpenGroups] = useState({});
+  const [includeOpen, setIncludeOpen] = useState(false);
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
     queryFn: () => getHouseholdChartOfAccounts('asset'),
-    enabled: !!activeProfile?.id
+    enabled: !!activeProfile?.id,
   });
 
   const { data: liabilities = [], isLoading: liabilitiesLoading } = useQuery({
     queryKey: ['liabilities', activeProfile?.id],
     queryFn: () => getHouseholdChartOfAccounts('liability'),
-    enabled: !!activeProfile?.id
+    enabled: !!activeProfile?.id,
   });
 
-  const totalAssets = assets.reduce((sum, asset) => sum + (asset.current_balance || 0), 0);
-  const totalLiabilities = liabilities.reduce((sum, liability) => sum + (liability.current_balance || 0), 0);
-  const netWorth = totalAssets - totalLiabilities;
+  const { data: userSettings } = useQuery({
+    queryKey: ['user-settings', user?.id],
+    queryFn: () => getUserProfile(user.id),
+    enabled: !!user?.id,
+  });
 
-  const calculateNetWorthChange = () => {
-    const change = 2450.75;
-    const percentChange = 3.2;
-    return { change, percentChange, hasData: true };
+  const { data: householdPeople } = useQuery({
+    queryKey: ['household-people', activeProfile?.id],
+    queryFn: async () => {
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', activeProfile.id)
+        .in('role', ['owner', 'member']);
+      if (!memberships) return { owner: null, member: null };
+      const fetchPerson = async (userId) => {
+        if (!userId) return null;
+        const { data } = await supabase.from('user_settings').select('display_name, first_name, last_name').eq('id', userId).maybeSingle();
+        if (!data) return null;
+        return { name: data.display_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || null, firstName: data.first_name || null };
+      };
+      const ownerEntry = memberships.find(m => m.role === 'owner');
+      const memberEntry = memberships.find(m => m.role === 'member');
+      const [owner, member] = await Promise.all([fetchPerson(ownerEntry?.user_id), fetchPerson(memberEntry?.user_id)]);
+      return { owner, member };
+    },
+    enabled: !!activeProfile?.id,
+  });
+
+  const { data: children = [] } = useQuery({
+    queryKey: ['child-profiles', activeProfile?.id],
+    queryFn: () => childProfilesAPI.getChildProfiles(activeProfile.id),
+    enabled: !!activeProfile?.id,
+  });
+
+  const updatePreferencesMutation = useMutation({
+    mutationFn: (prefs) => updateUserProfile(user.id, { networth_preferences: prefs }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['user-settings', user?.id] }),
+  });
+
+  const preferences = userSettings?.networth_preferences || {};
+  const stateCode = userSettings?.state_of_residence || null;
+  const marriageDate = userSettings?.marriage_date || null;
+  const isCP = isCommunityPropertyState(stateCode);
+
+  const ownerName = householdPeople?.owner?.firstName || householdPeople?.owner?.name;
+  const memberName = householdPeople?.member?.firstName || householdPeople?.member?.name;
+
+  // Build owner filter tabs
+  const ownerTabs = [{ value: 'household', label: 'Household' }];
+  if (ownerName) ownerTabs.push({ value: ownerName, label: ownerName });
+  if (memberName) ownerTabs.push({ value: memberName, label: memberName });
+
+  // Determine viewer name for the filter
+  const viewerName = ownerFilter === 'household' ? null : ownerFilter;
+
+  // Filter out custodial unless included in preferences
+  const includedCustodial = preferences.include_custodial || {};
+
+  const getEffectiveAccounts = (accounts) => {
+    return accounts.filter(a => {
+      if (a.is_custodial) {
+        const childName = a.owner_tag;
+        const child = children.find(c => (c.display_name || c.first_name || c.child_name) === childName);
+        if (!child) return false;
+        return includedCustodial[child.id] === true;
+      }
+      return true;
+    });
   };
 
-  const netWorthChange = calculateNetWorthChange();
+  const effectiveAssets = getEffectiveAccounts(assets.filter(a => a.is_active !== false));
+  const effectiveLiabilities = getEffectiveAccounts(liabilities.filter(l => l.is_active !== false));
+
+  // Apply ownership split for the selected viewer
+  const applyOwnerSplit = (accounts) => {
+    return accounts.map(acc => {
+      const { myPct, legalBasis } = getAccountOwnershipSplit(acc, viewerName, stateCode, marriageDate);
+      return { ...acc, _displayBalance: (acc.current_balance || 0) * (myPct / 100), _legalBasis: legalBasis, _myPct: myPct };
+    }).filter(acc => acc._myPct > 0 || viewerName === null);
+  };
+
+  const viewAssets = applyOwnerSplit(effectiveAssets);
+  const viewLiabilities = applyOwnerSplit(effectiveLiabilities);
+
+  const totalAssets = viewAssets.reduce((s, a) => s + a._displayBalance, 0);
+  const totalLiabilities = viewLiabilities.reduce((s, l) => s + l._displayBalance, 0);
+  const netWorth = totalAssets - totalLiabilities;
+
+  // For the chart, pass the filtered assets/liabilities
+  const chartAssets = ownerFilter === 'household' ? null : effectiveAssets.filter(a => {
+    const { myPct } = getAccountOwnershipSplit(a, viewerName, stateCode, marriageDate);
+    return myPct > 0;
+  });
+  const chartLiabilities = ownerFilter === 'household' ? null : effectiveLiabilities.filter(l => {
+    const { myPct } = getAccountOwnershipSplit(l, viewerName, stateCode, marriageDate);
+    return myPct > 0;
+  });
 
   const groupAccountsByType = (accounts) => {
     const groups = {};
-    accounts.forEach(account => {
-      const typeKey = account.account_type || 'other';
-      if (!groups[typeKey]) {
-        groups[typeKey] = [];
-      }
-      groups[typeKey].push(account);
+    accounts.forEach(acc => {
+      const key = acc.account_type || 'other';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(acc);
     });
     return groups;
   };
 
-  const assetGroups = groupAccountsByType(assets);
-  const liabilityGroups = groupAccountsByType(liabilities);
+  const assetGroups = groupAccountsByType(viewAssets);
+  const liabilityGroups = groupAccountsByType(viewLiabilities);
 
-  const getTypeLabel = (typeKey) => {
-    const labels = {
-      'bank_account': 'Bank Accounts',
-      'cash': 'Cash',
-      'investments': 'Investments',
-      'fixed_assets': 'Fixed Assets',
-      'credit_card': 'Credit Cards',
-      'loans': 'Loans',
-      'other': 'Other'
-    };
-    return labels[typeKey] || typeKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-  };
+  const toggleGroup = (key) => setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }));
+  const isGroupOpen = (key) => prev => key in openGroups ? openGroups[key] : true;
 
-  const renderAccountGroup = (accounts, typeKey) => {
-    const IconComponent = Icons.Circle;
+  const renderAccountGroup = (accounts, typeKey, columnClass) => {
+    const subtotal = accounts.reduce((s, a) => s + a._displayBalance, 0);
+    const total = columnClass === 'asset' ? totalAssets : totalLiabilities;
+    const pct = total > 0 ? (subtotal / total) * 100 : 0;
+    const groupOpen = key => (key in openGroups ? openGroups[key] : true);
+    const key = `${columnClass}-${typeKey}`;
+    const open = groupOpen(key);
 
     return (
-      <div key={typeKey} className="mb-6 last:mb-0">
-        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-          {getTypeLabel(typeKey)}
-        </h3>
-        <div className="space-y-2">
-          {accounts.map((account) => {
-            const AccountIcon = account.icon && Icons[account.icon] ? Icons[account.icon] : IconComponent;
-            const balance = account.current_balance || 0;
-
-            return (
-              <div
-                key={account.id}
-                className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <AccountIcon
-                    className="w-6 h-6 flex-shrink-0"
-                    style={{ color: account.color || '#64748b' }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center flex-wrap gap-x-1">
-                      <span className="font-semibold text-sm text-slate-900 truncate">
-                        {account.display_name}
-                      </span>
-                      <OwnershipBadge ownerTag={account.owner_tag} />
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {account.account_detail?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Account'}
-                    </div>
-                  </div>
+      <Collapsible key={key} open={open} onOpenChange={() => setOpenGroups(prev => ({ ...prev, [key]: !open }))}>
+        <CollapsibleTrigger className="w-full">
+          <div className="flex items-center justify-between py-2 hover:bg-slate-50 rounded px-1 transition-colors group">
+            <div className="flex items-center gap-2 min-w-0">
+              {open ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />}
+              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide truncate">{getTypeLabel(typeKey)}</span>
+              <span className="text-xs text-slate-400 flex-shrink-0">({accounts.length})</span>
+            </div>
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {/* Proportion bar */}
+              <div className="hidden sm:flex items-center gap-1">
+                <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full transition-all ${columnClass === 'asset' ? 'bg-emerald-400' : 'bg-orange-400'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
                 </div>
-                <div className="text-right flex-shrink-0 ml-4">
-                  <div className="font-bold text-slate-900">
-                    ${Math.abs(balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
+                <span className="text-[10px] text-slate-400 w-7 text-right">{pct.toFixed(0)}%</span>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <span className="font-semibold text-sm text-slate-700">
+                ${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="space-y-1 pb-2">
+            {accounts.map(account => {
+              const AccountIcon = account.icon && Icons[account.icon] ? Icons[account.icon] : Icons.Circle;
+              const balance = account._displayBalance;
+              const fullBalance = account.current_balance || 0;
+              const isPartial = account._myPct > 0 && account._myPct < 100;
+
+              return (
+                <div key={account.id} className="flex items-center justify-between py-2 px-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors ml-4">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <AccountIcon className="w-5 h-5 flex-shrink-0" style={{ color: account.color || '#64748b' }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center flex-wrap gap-x-1">
+                        <span className="font-medium text-sm text-slate-900 truncate">{account.display_name}</span>
+                        <OwnerBadge ownerTag={account.owner_tag} />
+                        <LegalBasisTag basis={account._legalBasis} />
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {account.account_detail?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Account'}
+                        {account.account_number && <span className="ml-1 text-slate-400">···{account.account_number.toString().slice(-4)}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right flex-shrink-0 ml-3">
+                    <div className="font-semibold text-sm text-slate-900">
+                      ${Math.abs(balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    {isPartial && (
+                      <div className="text-[10px] text-slate-400">
+                        ${Math.abs(fullBalance).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} full
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
     );
   };
 
-  const isLoading = assetsLoading || liabilitiesLoading;
+  const custodialChildren = children.filter(child => {
+    const childName = child.display_name || child.first_name || child.child_name;
+    return assets.some(a => a.is_custodial && a.owner_tag === childName) ||
+           liabilities.some(l => l.is_custodial && l.owner_tag === childName);
+  });
 
-  if (isLoading) {
+  const toggleCustodialChild = (childId) => {
+    const newPrefs = { ...preferences, include_custodial: { ...includedCustodial, [childId]: !includedCustodial[childId] } };
+    updatePreferencesMutation.mutate(newPrefs);
+  };
+
+  if (assetsLoading || liabilitiesLoading) {
     return (
-      <div className="p-4 md:p-6">
-        <div className="mx-auto">
-          <div className="flex items-center justify-center py-12">
-            <div className="text-slate-500">Loading...</div>
-          </div>
-        </div>
+      <div className="p-4 md:p-6 flex items-center justify-center py-12">
+        <div className="text-slate-500 text-sm">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="mx-auto space-y-6">
+    <div className="p-4 md:p-6 space-y-6">
 
-        {/* Header - Net Worth Card */}
-        <Card className="shadow-md border-slate-200 bg-gradient-to-br from-white to-slate-50">
-          <CardHeader className="pb-4 pt-6 px-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Total Net Worth</p>
-                <CardTitle className="text-5xl font-bold text-slate-900 mb-3">
-                  ${netWorth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </CardTitle>
-                {netWorthChange.hasData && (
-                  <div className={`flex items-center text-sm font-medium ${netWorthChange.change >= 0 ? 'text-soft-green' : 'text-burgundy'}`}>
-                    {netWorthChange.change >= 0 ? (
-                      <ArrowUp className="w-4 h-4 mr-1" />
-                    ) : (
-                      <ArrowUp className="w-4 h-4 mr-1 rotate-180" />
-                    )}
-                    <span>
-                      ${Math.abs(netWorthChange.change).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      ({netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%) from last month
-                    </span>
+      {/* Controls Row */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        {/* Owner filter tabs */}
+        <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+          {ownerTabs.map(tab => (
+            <button
+              key={tab.value}
+              onClick={() => setOwnerFilter(tab.value)}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                ownerFilter === tab.value
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Community property indicator */}
+          {isCP && marriageDate && (
+            <div className="flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+              <Info className="w-3 h-3" />
+              <span>Community property — {stateCode}</span>
+            </div>
+          )}
+
+          {/* Include settings */}
+          <Popover open={includeOpen} onOpenChange={setIncludeOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
+                <Settings2 className="w-3.5 h-3.5" />
+                Include
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80">
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900 mb-0.5">What to include in Net Worth</h4>
+                  <p className="text-xs text-slate-500">Preferences apply to all views.</p>
+                </div>
+
+                {custodialChildren.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Children's Custodial Accounts</p>
+                    {custodialChildren.map(child => {
+                      const childName = child.display_name || child.first_name || child.child_name;
+                      return (
+                        <div key={child.id} className="flex items-center justify-between py-1">
+                          <div>
+                            <p className="text-sm text-slate-800">{childName}</p>
+                            <p className="text-xs text-slate-500">Included at 100% — you are the legal custodian</p>
+                          </div>
+                          <Switch
+                            checked={includedCustodial[child.id] === true}
+                            onCheckedChange={() => toggleCustodialChild(child.id)}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
+
+                {custodialChildren.length === 0 && (
+                  <p className="text-xs text-slate-400 italic">No custodial accounts found. Add children and mark their accounts as custodial on the Banking page.</p>
+                )}
+
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Business Accounts</p>
+                  <p className="text-xs text-slate-400 italic">Coming soon — ownership percentage will be applied automatically based on your business profile settings.</p>
+                </div>
               </div>
-              <div className="w-16 h-16 rounded-full bg-sky-blue/10 flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-8 h-8 text-sky-blue" />
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      {/* Chart */}
+      <Card className="shadow-sm border-slate-200">
+        <CardContent className="pt-4 pb-2">
+          <NetWorthChart
+            filteredAssets={chartAssets}
+            filteredLiabilities={chartLiabilities}
+            showViewToggle={false}
+            linkToNetWorth={false}
+            height={260}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Summary Stats */}
+      <div className="grid grid-cols-3 gap-4">
+        <Card className="shadow-sm border-slate-200">
+          <CardContent className="p-4 text-center">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Net Worth</p>
+            <p className={`text-2xl font-bold ${netWorth >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
+              {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] text-slate-400 mt-1">As of {format(new Date(), 'MMM d, yyyy')}</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm border-slate-200 bg-emerald-50/50">
+          <CardContent className="p-4 text-center">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Assets</p>
+            <p className="text-2xl font-bold text-emerald-700">
+              ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] text-slate-400 mt-1">{viewAssets.length} accounts</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm border-slate-200 bg-orange-50/50">
+          <CardContent className="p-4 text-center">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Liabilities</p>
+            <p className="text-2xl font-bold text-orange-600">
+              ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] text-slate-400 mt-1">{viewLiabilities.length} accounts</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Community property disclaimer */}
+      {isCP && marriageDate && ownerFilter !== 'household' && (
+        <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
+          <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+          <span>Showing <strong>{ownerFilter}'s</strong> estimated legal ownership under {stateCode} community property law. Accounts without a separate property designation are split 50/50. This is not legal advice.</span>
+        </div>
+      )}
+
+      {/* Account Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Assets */}
+        <Card className="shadow-sm border-slate-200">
+          <CardHeader className="py-3 px-4 bg-emerald-50/60 border-b border-emerald-100">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assets</p>
+                <CardTitle className="text-xl font-bold text-emerald-700 mt-0.5">
+                  ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </CardTitle>
               </div>
+              <TrendingUp className="w-5 h-5 text-emerald-600 opacity-60" />
             </div>
           </CardHeader>
-          <CardContent className="px-6 pb-6">
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200">
-              <div className="text-center p-4 bg-soft-green/5 rounded-lg">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Assets</p>
-                <p className="text-2xl font-bold text-soft-green">
-                  ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
+          <CardContent className="p-4">
+            {viewAssets.length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {Object.entries(assetGroups).map(([typeKey, accounts]) =>
+                  renderAccountGroup(accounts, typeKey, 'asset')
+                )}
               </div>
-              <div className="text-center p-4 bg-orange/5 rounded-lg">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Liabilities</p>
-                <p className="text-2xl font-bold text-orange">
-                  ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-slate-500 text-sm">No assets found</p>
+                <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
               </div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-slate-200 text-center">
-              <p className="text-xs text-slate-500">
-                Net Worth = Assets - Liabilities
-              </p>
-            </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Assets and Liabilities Side by Side */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          {/* Assets Card */}
-          <Card className="shadow-sm border-slate-200">
-            <CardHeader className="pb-4 pt-4 px-4 bg-soft-green/5 border-b border-soft-green/20">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assets</p>
-                  <CardTitle className="text-2xl font-bold text-soft-green mt-1">
-                    ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </CardTitle>
-                </div>
-                <div className="text-sm text-slate-600">
-                  {assets.length} {assets.length === 1 ? 'account' : 'accounts'}
-                </div>
+        {/* Liabilities */}
+        <Card className="shadow-sm border-slate-200">
+          <CardHeader className="py-3 px-4 bg-orange-50/60 border-b border-orange-100">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Liabilities</p>
+                <CardTitle className="text-xl font-bold text-orange-600 mt-0.5">
+                  ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </CardTitle>
               </div>
-            </CardHeader>
-            <CardContent className="p-4">
-              {assets.length > 0 ? (
-                <div>
-                  {Object.entries(assetGroups).map(([typeKey, accounts]) =>
-                    renderAccountGroup(accounts, typeKey)
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-slate-500 text-sm">No assets found</p>
-                  <p className="text-slate-400 text-xs mt-1">Add accounts to track your assets</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Liabilities Card */}
-          <Card className="shadow-sm border-slate-200">
-            <CardHeader className="pb-4 pt-4 px-4 bg-orange/5 border-b border-orange/20">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Liabilities</p>
-                  <CardTitle className="text-2xl font-bold text-orange mt-1">
-                    ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </CardTitle>
-                </div>
-                <div className="text-sm text-slate-600">
-                  {liabilities.length} {liabilities.length === 1 ? 'account' : 'accounts'}
-                </div>
+              <TrendingDown className="w-5 h-5 text-orange-500 opacity-60" />
+            </div>
+          </CardHeader>
+          <CardContent className="p-4">
+            {viewLiabilities.length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {Object.entries(liabilityGroups).map(([typeKey, accounts]) =>
+                  renderAccountGroup(accounts, typeKey, 'liability')
+                )}
               </div>
-            </CardHeader>
-            <CardContent className="p-4">
-              {liabilities.length > 0 ? (
-                <div>
-                  {Object.entries(liabilityGroups).map(([typeKey, accounts]) =>
-                    renderAccountGroup(accounts, typeKey)
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-slate-500 text-sm">No liabilities found</p>
-                  <p className="text-slate-400 text-xs mt-1">Add accounts to track your debts</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-        </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-slate-500 text-sm">No liabilities found</p>
+                <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
       </div>
+
+      {/* Equation footer */}
+      <div className="text-center py-2">
+        <p className="text-xs text-slate-400">Net Worth = Assets − Liabilities</p>
+        {!stateCode && (
+          <p className="text-xs text-slate-400 mt-1">
+            Set your <span className="text-blue-500">state of residence</span> in Settings to enable community property calculations
+          </p>
+        )}
+      </div>
+
     </div>
   );
 }
