@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronRight, Settings2, Info, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info, TrendingUp, TrendingDown } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -61,7 +58,6 @@ export default function NetWorth() {
 
   const [ownerFilter, setOwnerFilter] = useState('household');
   const [openGroups, setOpenGroups] = useState({});
-  const [includeOpen, setIncludeOpen] = useState(false);
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -188,7 +184,6 @@ export default function NetWorth() {
   const liabilityGroups = groupAccountsByType(viewLiabilities);
 
   const toggleGroup = (key) => setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }));
-  const isGroupOpen = (key) => prev => key in openGroups ? openGroups[key] : true;
 
   const renderAccountGroup = (accounts, typeKey, columnClass) => {
     const subtotal = accounts.reduce((s, a) => s + a._displayBalance, 0);
@@ -284,7 +279,7 @@ export default function NetWorth() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-4">
 
       {/* Controls Row */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -305,7 +300,15 @@ export default function NetWorth() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {/* Net Worth summary in header */}
+          <div className="text-right">
+            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Net Worth</p>
+            <p className={`text-lg font-bold leading-tight ${netWorth >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
+              {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+
           {/* Community property indicator */}
           {isCP && marriageDate && (
             <div className="flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
@@ -313,56 +316,16 @@ export default function NetWorth() {
               <span>Community property — {stateCode}</span>
             </div>
           )}
-
-          {/* Include settings */}
-          <Popover open={includeOpen} onOpenChange={setIncludeOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
-                <Settings2 className="w-3.5 h-3.5" />
-                Include
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
-              <div className="space-y-4">
-                <div>
-                  <h4 className="text-sm font-semibold text-slate-900 mb-0.5">What to include in Net Worth</h4>
-                  <p className="text-xs text-slate-500">Preferences apply to all views.</p>
-                </div>
-
-                {custodialChildren.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Children's Custodial Accounts</p>
-                    {custodialChildren.map(child => {
-                      const childName = child.display_name || child.first_name || child.child_name;
-                      return (
-                        <div key={child.id} className="flex items-center justify-between py-1">
-                          <div>
-                            <p className="text-sm text-slate-800">{childName}</p>
-                            <p className="text-xs text-slate-500">Included at 100% — you are the legal custodian</p>
-                          </div>
-                          <Switch
-                            checked={includedCustodial[child.id] === true}
-                            onCheckedChange={() => toggleCustodialChild(child.id)}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {custodialChildren.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">No custodial accounts found. Add children and mark their accounts as custodial on the Banking page.</p>
-                )}
-
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Business Accounts</p>
-                  <p className="text-xs text-slate-400 italic">Coming soon — ownership percentage will be applied automatically based on your business profile settings.</p>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
         </div>
       </div>
+
+      {/* Community property disclaimer */}
+      {isCP && marriageDate && ownerFilter !== 'household' && (
+        <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
+          <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+          <span>Showing <strong>{ownerFilter}'s</strong> estimated legal ownership under {stateCode} community property law. Accounts without a separate property designation are split 50/50. This is not legal advice.</span>
+        </div>
+      )}
 
       {/* Chart */}
       <Card className="shadow-sm border-slate-200">
@@ -377,47 +340,8 @@ export default function NetWorth() {
         </CardContent>
       </Card>
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="shadow-sm border-slate-200">
-          <CardContent className="p-4 text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Net Worth</p>
-            <p className={`text-2xl font-bold ${netWorth >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
-              {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-[10px] text-slate-400 mt-1">As of {format(new Date(), 'MMM d, yyyy')}</p>
-          </CardContent>
-        </Card>
-        <Card className="shadow-sm border-slate-200 bg-emerald-50/50">
-          <CardContent className="p-4 text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Assets</p>
-            <p className="text-2xl font-bold text-emerald-700">
-              ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-[10px] text-slate-400 mt-1">{viewAssets.length} accounts</p>
-          </CardContent>
-        </Card>
-        <Card className="shadow-sm border-slate-200 bg-orange-50/50">
-          <CardContent className="p-4 text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Total Liabilities</p>
-            <p className="text-2xl font-bold text-orange-600">
-              ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-[10px] text-slate-400 mt-1">{viewLiabilities.length} accounts</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Community property disclaimer */}
-      {isCP && marriageDate && ownerFilter !== 'household' && (
-        <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
-          <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-          <span>Showing <strong>{ownerFilter}'s</strong> estimated legal ownership under {stateCode} community property law. Accounts without a separate property designation are split 50/50. This is not legal advice.</span>
-        </div>
-      )}
-
-      {/* Account Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Account Breakdown — two columns */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
         {/* Assets */}
         <Card className="shadow-sm border-slate-200">
@@ -428,6 +352,7 @@ export default function NetWorth() {
                 <CardTitle className="text-xl font-bold text-emerald-700 mt-0.5">
                   ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </CardTitle>
+                <p className="text-[10px] text-slate-400 mt-0.5">{viewAssets.length} account{viewAssets.length !== 1 ? 's' : ''} · as of {format(new Date(), 'MMM d, yyyy')}</p>
               </div>
               <TrendingUp className="w-5 h-5 text-emerald-600 opacity-60" />
             </div>
@@ -448,7 +373,7 @@ export default function NetWorth() {
           </CardContent>
         </Card>
 
-        {/* Liabilities */}
+        {/* Liabilities + Include settings */}
         <Card className="shadow-sm border-slate-200">
           <CardHeader className="py-3 px-4 bg-orange-50/60 border-b border-orange-100">
             <div className="flex items-center justify-between">
@@ -457,6 +382,7 @@ export default function NetWorth() {
                 <CardTitle className="text-xl font-bold text-orange-600 mt-0.5">
                   ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </CardTitle>
+                <p className="text-[10px] text-slate-400 mt-0.5">{viewLiabilities.length} account{viewLiabilities.length !== 1 ? 's' : ''}</p>
               </div>
               <TrendingDown className="w-5 h-5 text-orange-500 opacity-60" />
             </div>
@@ -474,13 +400,43 @@ export default function NetWorth() {
                 <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
               </div>
             )}
+
+            {/* Include settings — inline in card footer */}
+            <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
+              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">What to Include</p>
+
+              {custodialChildren.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate-500 font-medium">Children's Custodial Accounts</p>
+                  {custodialChildren.map(child => {
+                    const childName = child.display_name || child.first_name || child.child_name;
+                    return (
+                      <div key={child.id} className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-slate-800">{childName}</p>
+                          <p className="text-xs text-slate-400">Included at 100% — legal custodian</p>
+                        </div>
+                        <Switch
+                          checked={includedCustodial[child.id] === true}
+                          onCheckedChange={() => toggleCustodialChild(child.id)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 italic">No custodial accounts. Mark children's accounts as custodial on the Banking page.</p>
+              )}
+
+              <p className="text-xs text-slate-400 italic">Business accounts — coming soon</p>
+            </div>
           </CardContent>
         </Card>
 
       </div>
 
       {/* Equation footer */}
-      <div className="text-center py-2">
+      <div className="text-center py-1">
         <p className="text-xs text-slate-400">Net Worth = Assets − Liabilities</p>
         {!stateCode && (
           <p className="text-xs text-slate-400 mt-1">
