@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronRight, Info, TrendingUp, TrendingDown } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,7 +14,6 @@ import { supabase } from '@/api/supabaseClient';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import NetWorthChart from '@/components/networth/NetWorthChart';
 import { getAccountOwnershipSplit, isCommunityPropertyState } from '@/utils/communityPropertyRules';
-import { format } from 'date-fns';
 
 const TYPE_LABELS = {
   bank_account: 'Bank Accounts',
@@ -301,14 +300,6 @@ export default function NetWorth() {
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Net Worth summary in header */}
-          <div className="text-right">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Net Worth</p>
-            <p className={`text-lg font-bold leading-tight ${netWorth >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
-              {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-
           {/* Community property indicator */}
           {isCP && marriageDate && (
             <div className="flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
@@ -344,19 +335,36 @@ export default function NetWorth() {
       <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-start">
 
         {/* Combined Assets + Liabilities card */}
-        <Card className="shadow-sm border-slate-200">
-          {/* Assets section */}
-          <div className="flex items-center justify-between py-3 px-4 bg-emerald-50/60 border-b border-emerald-100">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Assets</p>
-              <p className="text-xl font-bold text-emerald-700 mt-0.5">
+        <Card className="shadow-sm border-slate-200 overflow-hidden">
+          {/* Summary bar */}
+          <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-200 bg-slate-50/60">
+            <div className="px-4 py-3">
+              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Assets</p>
+              <p className="text-lg font-bold text-emerald-600 mt-0.5 leading-tight">
                 ${totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">{viewAssets.length} account{viewAssets.length !== 1 ? 's' : ''} · as of {format(new Date(), 'MMM d, yyyy')}</p>
             </div>
-            <TrendingUp className="w-5 h-5 text-emerald-600 opacity-60" />
+            <div className="px-4 py-3">
+              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Liabilities</p>
+              <p className="text-lg font-bold text-orange-500 mt-0.5 leading-tight">
+                ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="px-4 py-3">
+              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Net Worth</p>
+              <p className={`text-lg font-bold mt-0.5 leading-tight ${netWorth >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
+                {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
           </div>
-          <div className="p-4">
+
+          {/* Assets section */}
+          <div className="p-4 pb-2">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-1 h-4 rounded-full bg-emerald-400 flex-shrink-0" />
+              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Assets</span>
+              <span className="text-xs text-slate-400">{viewAssets.length} account{viewAssets.length !== 1 ? 's' : ''}</span>
+            </div>
             {viewAssets.length > 0 ? (
               <div className="divide-y divide-slate-100">
                 {Object.entries(assetGroups).map(([typeKey, accounts]) =>
@@ -364,25 +372,22 @@ export default function NetWorth() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-6">
-                <p className="text-slate-500 text-sm">No assets found</p>
-                <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
+              <div className="text-center py-5 text-slate-400 text-sm">
+                No assets — add accounts on the Banking page
               </div>
             )}
           </div>
 
+          {/* Divider */}
+          <div className="mx-4 border-t border-dashed border-slate-200 my-2" />
+
           {/* Liabilities section */}
-          <div className="flex items-center justify-between py-3 px-4 bg-orange-50/60 border-t border-b border-orange-100">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Liabilities</p>
-              <p className="text-xl font-bold text-orange-600 mt-0.5">
-                ${totalLiabilities.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">{viewLiabilities.length} account{viewLiabilities.length !== 1 ? 's' : ''}</p>
+          <div className="p-4 pt-2">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-1 h-4 rounded-full bg-orange-400 flex-shrink-0" />
+              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Liabilities</span>
+              <span className="text-xs text-slate-400">{viewLiabilities.length} account{viewLiabilities.length !== 1 ? 's' : ''}</span>
             </div>
-            <TrendingDown className="w-5 h-5 text-orange-500 opacity-60" />
-          </div>
-          <div className="p-4">
             {viewLiabilities.length > 0 ? (
               <div className="divide-y divide-slate-100">
                 {Object.entries(liabilityGroups).map(([typeKey, accounts]) =>
@@ -390,9 +395,8 @@ export default function NetWorth() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-6">
-                <p className="text-slate-500 text-sm">No liabilities found</p>
-                <p className="text-slate-400 text-xs mt-1">Add accounts on the Banking page</p>
+              <div className="text-center py-5 text-slate-400 text-sm">
+                No liabilities — add accounts on the Banking page
               </div>
             )}
           </div>
