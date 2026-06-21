@@ -600,33 +600,48 @@ export default function NetWorthChart({
           )
         )}
 
-        {!showViewToggle && (
-          <div className="flex items-center justify-end mb-2">
+        {!showViewToggle ? (
+          <div className="flex items-center justify-between mb-2 px-1">
+            <div className="flex items-center gap-2">
+              {chartView === 'networth' && (
+                <>
+                  <span className="font-bold text-xl text-slate-800">
+                    {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  {netWorthChange.hasData && (
+                    <span className={`flex items-center gap-0.5 text-xs ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                      {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
+                      {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
             <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
           </div>
-        )}
-
-        {/* Stat row */}
-        <div className="flex items-center gap-2 text-xs pb-1 h-5 px-1">
-          {chartView === 'networth' && (
-            <>
-              <span className="font-bold text-sm text-slate-800">
-                {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              {netWorthChange.hasData && (
-                <span className={`flex items-center gap-0.5 ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                  {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
-                  {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
+        ) : (
+          /* Stat row — showViewToggle mode (Dashboard) */
+          <div className="flex items-center gap-2 text-xs pb-1 h-5 px-1">
+            {chartView === 'networth' && (
+              <>
+                <span className="font-bold text-sm text-slate-800">
+                  {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-              )}
-              {linkToNetWorth && (
-                <Link to={createPageUrl('NetWorth')} className="ml-auto text-sky-500 hover:text-sky-600 transition-colors whitespace-nowrap text-xs">
-                  {isMobile ? 'Details →' : 'View details →'}
-                </Link>
-              )}
-            </>
-          )}
-        </div>
+                {netWorthChange.hasData && (
+                  <span className={`flex items-center gap-0.5 ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                    {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
+                    {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
+                  </span>
+                )}
+                {linkToNetWorth && (
+                  <Link to={createPageUrl('NetWorth')} className="ml-auto text-sky-500 hover:text-sky-600 transition-colors whitespace-nowrap text-xs">
+                    {isMobile ? 'Details →' : 'View details →'}
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className={isMobile ? 'px-0' : 'px-1'}>
