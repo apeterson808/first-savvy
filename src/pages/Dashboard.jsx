@@ -238,7 +238,11 @@ export default function Dashboard() {
         {/* Left Column - Chart & Transactions */}
         <div className="flex-[2] space-y-3">
           {/* Main Chart Card */}
-          <NetWorthChart showViewToggle linkToNetWorth height={298} />
+          <Card className="shadow-sm border-slate-200">
+            <CardContent className="pt-2 pb-2 px-3">
+              <NetWorthChart showViewToggle linkToNetWorth height={298} />
+            </CardContent>
+          </Card>
 
           {/* Family card — mobile only */}
           <div className="lg:hidden">
