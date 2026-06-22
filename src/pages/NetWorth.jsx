@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
@@ -378,7 +378,10 @@ export default function NetWorth() {
 
       {/* Chart — untouched */}
       <Card className="shadow-sm border-slate-200">
-        <CardContent className="pt-4 pb-2">
+        <CardHeader className="pb-0 pt-4 px-4 sm:px-6">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Net Worth</p>
+        </CardHeader>
+        <CardContent className="pt-2 pb-2">
           <NetWorthChart
             filteredAssets={chartAssets}
             filteredLiabilities={chartLiabilities}
