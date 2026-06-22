@@ -384,7 +384,7 @@ export default function NetWorth() {
             filteredLiabilities={chartLiabilities}
             showViewToggle={false}
             linkToNetWorth={false}
-            height={260}
+            height={400}
           />
         </CardContent>
       </Card>
