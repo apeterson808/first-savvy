@@ -599,21 +599,20 @@ export default function NetWorthChart({
 
         {!showViewToggle ? (
           <div className="flex items-center justify-between mb-2 px-1">
-            <div className="flex items-center gap-2">
-              {chartView === 'networth' && (
-                <>
-                  <span className="font-bold text-xl text-slate-800">
-                    {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Net Worth</p>
+            {chartView === 'networth' && (
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-xl text-slate-800">
+                  {netWorth < 0 ? '-' : ''}${Math.abs(netWorth).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                {netWorthChange.hasData && (
+                  <span className={`flex items-center gap-0.5 text-xs ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                    {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
+                    {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
                   </span>
-                  {netWorthChange.hasData && (
-                    <span className={`flex items-center gap-0.5 text-xs ${netWorthChange.change >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                      {netWorthChange.change >= 0 ? <ArrowUp className="w-3 h-3" /> : <ArrowUp className="w-3 h-3 rotate-180" />}
-                      {netWorthChange.change >= 0 ? '+' : ''}{netWorthChange.percentChange.toFixed(1)}%{!isMobile && ' from last month'}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           /* Stat row — showViewToggle mode (Dashboard) */
