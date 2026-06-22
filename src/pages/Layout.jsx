@@ -383,7 +383,7 @@ export default function Layout({ children, currentPageName }) {
         <main className="flex-1 flex flex-col overflow-hidden bg-slate-100">
 
           {/* Scrollable Content Area */}
-          <div id="main-scroll-area" className="flex-1 overflow-y-auto p-0 md:p-6">
+          <div id="main-scroll-area" className="flex-1 overflow-y-auto p-0 md:px-6 md:pb-6 md:pt-4">
             <ErrorBoundary>
               {children}
             </ErrorBoundary>
