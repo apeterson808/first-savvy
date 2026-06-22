@@ -144,11 +144,7 @@ export default function NetWorth() {
   const ownerName = householdPeople?.owner?.firstName || householdPeople?.owner?.name;
   const memberName = householdPeople?.member?.firstName || householdPeople?.member?.name;
 
-  const ownerTabs = [{ value: 'household', label: 'Household' }];
-  if (ownerName) ownerTabs.push({ value: ownerName, label: ownerName });
-  if (memberName) ownerTabs.push({ value: memberName, label: memberName });
-
-  const viewerName = ownerFilter === 'household' ? null : ownerFilter;
+  const viewerName = ownerFilter === 'household' ? null : (ownerName || memberName);
   const includedCustodial = preferences.include_custodial || {};
 
   const getEffectiveAccounts = (accounts) => {
@@ -343,15 +339,15 @@ export default function NetWorth() {
 
       {/* Controls Row */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
-          {ownerTabs.map(tab => (
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
+          {[{ value: 'household', label: 'Household' }, { value: 'individual', label: 'Individual' }].map(tab => (
             <button
               key={tab.value}
               onClick={() => setOwnerFilter(tab.value)}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
                 ownerFilter === tab.value
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               {tab.label}
@@ -372,7 +368,7 @@ export default function NetWorth() {
       {isCP && marriageDate && ownerFilter !== 'household' && (
         <div className="flex items-start gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
           <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-          <span>Showing <strong>{ownerFilter}'s</strong> estimated legal ownership under {stateCode} community property law. Accounts without a separate property designation are split 50/50. This is not legal advice.</span>
+          <span>Showing <strong>{viewerName || 'your'}</strong> estimated legal ownership under {stateCode} community property law. Accounts without a separate property designation are split 50/50. This is not legal advice.</span>
         </div>
       )}
 
