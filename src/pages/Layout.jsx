@@ -6,7 +6,7 @@ import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
   Menu, X, Bell, Search, LogOut, User, ChevronLeft, CheckCircle,
-  Star, Settings, ArrowLeft, ArrowRight, RefreshCw, TrendingUp, ListTodo
+  Star, Settings, TrendingUp, ListTodo
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
@@ -381,30 +381,6 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Page Content */}
         <main className="flex-1 flex flex-col overflow-hidden bg-slate-100">
-          {/* Navigation Bar - Sticky */}
-          <div className="bg-slate-100 border-b border-slate-300 px-6 py-2 flex items-center gap-3">
-            <button
-              onClick={() => navigate(-1)}
-              className="p-1.5 text-slate-600 hover:bg-slate-200 rounded-md transition-colors"
-              title="Go back"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => navigate(1)}
-              className="p-1.5 text-slate-600 hover:bg-slate-200 rounded-md transition-colors"
-              title="Go forward"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => window.location.reload()}
-              className="p-1.5 text-slate-600 hover:bg-slate-200 rounded-md transition-colors"
-              title="Refresh page"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-          </div>
 
           {/* Scrollable Content Area */}
           <div id="main-scroll-area" className="flex-1 overflow-y-auto p-0 md:p-6">
