@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Customized } from 'recharts';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import TimeRangeDropdown from '@/components/common/TimeRangeDropdown';
 import { ArrowUp } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, subDays, startOfYear, startOfQuarter, subQuarters, subYears, addDays } from 'date-fns';
 import { getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
@@ -583,7 +582,6 @@ export default function NetWorthChart({
                   <TabsTrigger value="balance" className="text-[11px] px-1.5 flex-1">Balance</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} triggerClassName="h-7 text-xs hover:bg-slate-50" />
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3 mb-2">
@@ -595,7 +593,6 @@ export default function NetWorthChart({
                   <TabsTrigger value="balance" className="text-xs px-3">Cash Balance</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
             </div>
           )
         )}
@@ -617,7 +614,6 @@ export default function NetWorthChart({
                 </>
               )}
             </div>
-            <TimeRangeDropdown value={timeRange} onValueChange={setTimeRange} />
           </div>
         ) : (
           /* Stat row — showViewToggle mode (Dashboard) */
@@ -646,6 +642,31 @@ export default function NetWorthChart({
 
       <div className={isMobile ? 'px-0' : 'px-1'}>
         {hasProjection ? renderProjectionChart() : renderSimpleChart()}
+      </div>
+
+      {/* Time range pill bar */}
+      <div className="flex items-center justify-center gap-1 pt-3 pb-1">
+        {[
+          { value: 'mtd', label: 'MTD' },
+          { value: '30d', label: '30D' },
+          { value: '3', label: '3M' },
+          { value: '6', label: '6M' },
+          { value: 'ytd', label: 'YTD' },
+          { value: '12', label: '1Y' },
+          { value: 'all', label: 'All' },
+        ].map(opt => (
+          <button
+            key={opt.value}
+            onClick={() => setTimeRange(opt.value)}
+            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              timeRange === opt.value
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
 
       <RetirementSettingsModal
