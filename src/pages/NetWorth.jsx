@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
@@ -339,21 +340,12 @@ export default function NetWorth() {
 
       {/* Controls Row */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
-          {[{ value: 'household', label: 'Household' }, { value: 'individual', label: 'Individual' }].map(tab => (
-            <button
-              key={tab.value}
-              onClick={() => setOwnerFilter(tab.value)}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${
-                ownerFilter === tab.value
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Tabs value={ownerFilter} onValueChange={setOwnerFilter}>
+          <TabsList className="h-8">
+            <TabsTrigger value="household" className="text-xs px-3">Household</TabsTrigger>
+            <TabsTrigger value="individual" className="text-xs px-3">Individual</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <div className="flex items-center gap-3">
           {isCP && marriageDate && (
             <div className="flex items-center gap-1 text-xs text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
