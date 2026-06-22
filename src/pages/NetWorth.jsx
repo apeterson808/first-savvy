@@ -267,9 +267,7 @@ export default function NetWorth() {
 
   const renderAccountGroup = (accounts, typeKey, columnClass) => {
     const subtotal = accounts.reduce((s, a) => s + a._displayBalance, 0);
-    const total = columnClass === 'asset' ? totalAssets : totalLiabilities;
-    const pct = total > 0 ? (subtotal / total) * 100 : 0;
-    const groupOpen = key => (key in openGroups ? openGroups[key] : true);
+    const groupOpen = key => (key in openGroups ? openGroups[key] : false);
     const key = `${columnClass}-${typeKey}`;
     const open = groupOpen(key);
 
@@ -283,12 +281,6 @@ export default function NetWorth() {
               <span className="text-xs text-slate-400 flex-shrink-0">({accounts.length})</span>
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
-              <div className="hidden sm:flex items-center gap-1">
-                <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full transition-all ${columnClass === 'asset' ? 'bg-emerald-400' : 'bg-orange-400'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
-                </div>
-                <span className="text-[10px] text-slate-400 w-7 text-right">{pct.toFixed(0)}%</span>
-              </div>
               <span className="font-semibold text-sm text-slate-700">
                 ${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
