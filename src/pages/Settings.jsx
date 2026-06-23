@@ -38,7 +38,7 @@ export default function Settings() {
   }, []);
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
 
       <PageTabs tabs={['profile', 'security', 'preferences', 'notifications', 'household', 'protected', 'periods']} defaultTab="profile" />

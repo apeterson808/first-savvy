@@ -99,7 +99,7 @@ export default function Budgeting() {
   }
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       {connectionError && (
         <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />

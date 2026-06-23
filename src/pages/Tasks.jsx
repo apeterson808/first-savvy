@@ -97,7 +97,7 @@ export default function Tasks() {
 
   if (loading) {
     return (
-      <div className="p-6 md:p-8">
+      <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
         <div className="max-w-3xl mx-auto">
           <div className="space-y-3">
             {[1, 2, 3].map(i => (
@@ -110,7 +110,7 @@ export default function Tasks() {
   }
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <div className="max-w-3xl mx-auto space-y-6">
 
         {/* Header */}

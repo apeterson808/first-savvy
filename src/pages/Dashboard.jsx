@@ -233,7 +233,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-2 md:p-3">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <div className="flex flex-col lg:flex-row gap-3">
         {/* Left Column - Chart & Transactions */}
         <div className="flex-[2] space-y-3">

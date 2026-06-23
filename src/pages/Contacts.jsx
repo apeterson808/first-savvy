@@ -361,7 +361,7 @@ export default function Contacts() {
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-3">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="relative w-64">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
