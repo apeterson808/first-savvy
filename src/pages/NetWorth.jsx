@@ -341,7 +341,7 @@ export default function NetWorth() {
       {/* Controls Row */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Tabs value={ownerFilter} onValueChange={setOwnerFilter}>
-          <TabsList className="h-8">
+          <TabsList className="h-8 border border-slate-200">
             <TabsTrigger value="household" className="text-xs px-3">Household</TabsTrigger>
             <TabsTrigger value="individual" className="text-xs px-3">Individual</TabsTrigger>
           </TabsList>
