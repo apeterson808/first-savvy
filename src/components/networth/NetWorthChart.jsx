@@ -6,6 +6,7 @@ import { ArrowUp } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, subDays, startOfYear, startOfQuarter, subQuarters, subYears, addDays } from 'date-fns';
 import { getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { getRetirementSettings } from '@/api/retirementSettings';
+import SpendingChartCard from '@/components/banking/SpendingChartCard';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -41,6 +42,9 @@ export default function NetWorthChart({
   const [retirementModalOpen, setRetirementModalOpen] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(null);
   const [retirementSettings, setRetirementSettings] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState('0');
+  const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
+  const [selectedSpendingAccount, setSelectedSpendingAccount] = useState('all');
 
   const { data: allAssets = [] } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -639,10 +643,25 @@ export default function NetWorthChart({
       </div>
 
       <div className={isMobile ? 'px-0' : 'px-1'}>
-        {hasProjection ? renderProjectionChart() : renderSimpleChart()}
+        {chartView === 'spending' ? (
+          <SpendingChartCard
+            transactions={transactions}
+            accounts={bankAccounts}
+            selectedMonth={selectedMonth}
+            setSelectedMonth={setSelectedMonth}
+            selectedAccount={selectedSpendingAccount}
+            setSelectedAccount={setSelectedSpendingAccount}
+            selectedPastMonth={selectedPastMonth}
+            setSelectedPastMonth={setSelectedPastMonth}
+            naked={true}
+          />
+        ) : (
+          hasProjection ? renderProjectionChart() : renderSimpleChart()
+        )}
       </div>
 
-      {/* Time range pill bar */}
+      {/* Time range pill bar — hidden when showing spending chart */}
+      {chartView !== 'spending' && (
       <div className="flex items-center justify-center gap-1 pt-3 pb-1">
         {[
           { value: 'mtd', label: 'MTD' },
@@ -666,6 +685,7 @@ export default function NetWorthChart({
           </button>
         ))}
       </div>
+      )}
 
       <RetirementSettingsModal
         open={retirementModalOpen}
