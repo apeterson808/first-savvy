@@ -418,8 +418,10 @@ export default function NetWorthChart({
     const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
 
     const projMax = chartYTicks[chartYTicks.length - 1];
-    // Today is always at vertical center (0.5) on both sides
-    const todayFrac = 0.5;
+    // Compute todayFrac from the actual rounded hist domain so both lines meet at exactly the same pixel
+    const todayFrac = (histYDomain[1] - histYDomain[0]) > 0
+      ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
+      : 0.5;
     const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMax - todayValue);
     const yDomain = [projMin, projMax];
     const projYTickCount = Math.max(chartYTicks.length, 4);
