@@ -390,17 +390,24 @@ export default function NetWorthChart({
 
     const histValues = rawHist.map(d => d.networth ?? 0);
     const todayValue = todayPoint?.networth ?? (histValues[histValues.length - 1] ?? 0);
-    const histMin = Math.min(...histValues);
-    const histMax = Math.max(...histValues);
-    const histRange = histMax - histMin;
-    const histPadBottom = Math.max(histRange * 0.02, Math.abs(histMin) * 0.01, 50);
-    const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
-    const histRawMin = histMin - histPadBottom;
-    const histRawMax = histMax + histPadTop;
-    const histTotalRange = histRawMax - histRawMin;
+    const histMin = histValues.length > 0 ? Math.min(...histValues) : todayValue;
+    const histMax = histValues.length > 0 ? Math.max(...histValues) : todayValue;
+    // Build domain anchored to Today at 25% from bottom — keeps Today's screen position
+    // constant while the range tightens to reflect actual data variance
+    const ANCHOR_FRAC = 0.25;
+    const MIN_RANGE = 20000;
+    const belowToday = Math.max(todayValue - histMin, 0);
+    const aboveToday = Math.max(histMax - todayValue, 0);
+    const totalRange = Math.max(
+      belowToday > 0 ? belowToday / ANCHOR_FRAC : MIN_RANGE,
+      aboveToday > 0 ? aboveToday / (1 - ANCHOR_FRAC) : MIN_RANGE,
+      MIN_RANGE
+    );
+    const rawDomainMin = todayValue - ANCHOR_FRAC * totalRange;
+    const rawDomainMax = todayValue + (1 - ANCHOR_FRAC) * totalRange;
     const niceStep = (() => {
       const tickCount = 5;
-      const raw = histTotalRange / (tickCount - 1);
+      const raw = (rawDomainMax - rawDomainMin) / (tickCount - 1);
       const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
       const r = raw / mag;
       if (r <= 1) return mag;
@@ -408,8 +415,8 @@ export default function NetWorthChart({
       if (r <= 5) return 5 * mag;
       return 10 * mag;
     })();
-    const histDomainMin = Math.floor(histRawMin / niceStep) * niceStep;
-    const histDomainMax = Math.ceil(histRawMax / niceStep) * niceStep;
+    const histDomainMin = Math.floor(rawDomainMin / niceStep) * niceStep;
+    const histDomainMax = Math.ceil(rawDomainMax / niceStep) * niceStep;
     const histYTicks = [];
     for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
     const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
