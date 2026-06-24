@@ -329,6 +329,8 @@ export default function NetWorthChart({
     let values;
     if (chartView === 'networth') {
       values = chartData.flatMap(d => [d.networth, d.projected, d.needed]).filter(v => v != null && isFinite(v));
+    } else if (chartView === 'income') {
+      values = chartData.flatMap(d => [d.income, d.spending]).filter(v => v != null && isFinite(v));
     } else {
       const key = chartView === 'spending' ? 'spending' : 'balance';
       values = chartData.map(d => d[key]).filter(v => v != null && isFinite(v));
@@ -372,11 +374,16 @@ export default function NetWorthChart({
     const ticks = [];
     chartData.forEach(d => {
       if (d.isProjection || d.isToday) { ticks.push({ date: d.date, label: d.isToday ? 'Today' : d.date }); return; }
-      if (!d.fullDate) return;
-      const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      ticks.push({ date: d.date, label: format(d.fullDate, 'MMM') });
+      if (d.fullDate) {
+        const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        ticks.push({ date: d.date, label: format(d.fullDate, 'MMM') });
+      } else if (d.date) {
+        if (seen.has(d.date)) return;
+        seen.add(d.date);
+        ticks.push({ date: d.date, label: d.date });
+      }
     });
     return ticks;
   })();
@@ -631,6 +638,76 @@ export default function NetWorthChart({
     </ResponsiveContainer>
   );
 
+  const renderIncomeChart = () => (
+    <ResponsiveContainer width="100%" height={CHART_H}>
+      <AreaChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }}>
+        <defs>
+          <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
+            <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+          </linearGradient>
+          <linearGradient id="spendMonthGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25}/>
+            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={[0, chartYTicks[chartYTicks.length - 1] ?? 'auto']} tickFormatter={v => v >= 1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
+          if (!active || !payload?.length) return null;
+          const d = payload[0]?.payload;
+          if (!d) return null;
+          const fmt = v => v >= 1000 ? `$${(v/1000).toFixed(1)}k` : `$${Math.round(v)}`;
+          return (
+            <div className="bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-slate-200 shadow-lg text-sm">
+              <div className="text-xs text-slate-500 mb-1">{d.date}</div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="flex items-center gap-1.5 text-xs text-slate-500"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"/>In</span>
+                <span className="font-semibold text-emerald-600">{fmt(d.income ?? 0)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 mt-0.5">
+                <span className="flex items-center gap-1.5 text-xs text-slate-500"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block"/>Out</span>
+                <span className="font-semibold text-amber-600">{fmt(d.spending ?? 0)}</span>
+              </div>
+            </div>
+          );
+        }} />
+        <Area type="monotone" dataKey="income" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#incomeGrad)" dot={false} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
+        <Area type="monotone" dataKey="spending" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#spendMonthGrad)" dot={false} activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+
+  const renderBalanceChart = () => (
+    <ResponsiveContainer width="100%" height={CHART_H}>
+      <AreaChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }}>
+        <defs>
+          <linearGradient id="balanceGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.25}/>
+            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#3b82f6', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
+          if (!active || !payload?.length) return null;
+          const d = payload[0]?.payload;
+          if (!d) return null;
+          const bal = d.balance ?? 0;
+          return (
+            <div className="bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-slate-200 shadow-lg text-sm">
+              <div className="text-xs text-slate-500 mb-1">{d.fullDate ? format(d.fullDate, 'MMM d, yyyy') : d.date}</div>
+              <div className={`text-lg font-semibold ${bal >= 0 ? 'text-blue-600' : 'text-red-500'}`}>{bal < 0 ? '-' : ''}${Math.abs(bal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+            </div>
+          );
+        }} />
+        <Area type="monotone" dataKey="balance" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#balanceGrad)" dot={false} activeDot={{ r: 4, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+
   const renderSimpleSpendingChart = () => (
     <ResponsiveContainer width="100%" height={CHART_H}>
       <AreaChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }}>
@@ -752,6 +829,10 @@ export default function NetWorthChart({
       <div className={isMobile ? 'px-0' : 'px-1'}>
         {chartView === 'spending'
           ? renderSimpleSpendingChart()
+          : chartView === 'income'
+          ? renderIncomeChart()
+          : chartView === 'balance'
+          ? renderBalanceChart()
           : hasProjection ? renderProjectionChart() : renderSimpleChart()
         }
       </div>
