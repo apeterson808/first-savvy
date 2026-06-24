@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AreaChart, Area, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Customized } from 'recharts';
+import { AreaChart, Area, BarChart, Bar, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Customized } from 'recharts';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowUp } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, subDays, startOfYear, startOfQuarter, subQuarters, subYears, addDays } from 'date-fns';
@@ -640,21 +640,11 @@ export default function NetWorthChart({
 
   const renderIncomeChart = () => (
     <ResponsiveContainer width="100%" height={CHART_H}>
-      <AreaChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }}>
-        <defs>
-          <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
-            <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-          </linearGradient>
-          <linearGradient id="spendMonthGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25}/>
-            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
-          </linearGradient>
-        </defs>
+      <BarChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }} barCategoryGap="20%" barGap={2}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
         <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
         <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={[0, chartYTicks[chartYTicks.length - 1] ?? 'auto']} tickFormatter={v => v >= 1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
-        <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
+        <Tooltip cursor={{ fill: 'rgba(148,163,184,0.08)' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const d = payload[0]?.payload;
           if (!d) return null;
@@ -673,9 +663,9 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Area type="monotone" dataKey="income" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#incomeGrad)" dot={false} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
-        <Area type="monotone" dataKey="spending" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#spendMonthGrad)" dot={false} activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }} />
-      </AreaChart>
+        <Bar dataKey="income" fill="#10b981" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
+        <Bar dataKey="spending" fill="#f59e0b" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
+      </BarChart>
     </ResponsiveContainer>
   );
 
