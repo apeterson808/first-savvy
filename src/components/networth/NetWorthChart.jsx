@@ -503,7 +503,32 @@ export default function NetWorthChart({
               <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+          <Customized component={({ xAxisMap, yAxisMap, offset: chartOffset }) => {
+            const xAxis = xAxisMap && Object.values(xAxisMap)[0];
+            const histAxis = yAxisMap && Object.values(yAxisMap).find(a => a.orientation === 'left');
+            const projAxis = yAxisMap && Object.values(yAxisMap).find(a => a.orientation === 'right');
+            if (!xAxis?.scale || !histAxis?.scale || !projAxis?.scale) return null;
+            const left = chartOffset?.left ?? 0;
+            const right = (chartOffset?.left ?? 0) + (chartOffset?.width ?? 0);
+            const todayX = xAxis.scale(TODAY_XI);
+            if (todayX == null) return null;
+            const top = chartOffset?.top ?? 0;
+            const bottom = top + (chartOffset?.height ?? 0);
+            return (
+              <g>
+                {histYTicks.map(tick => {
+                  const y = histAxis.scale(tick);
+                  if (y == null || y < top - 1 || y > bottom + 1) return null;
+                  return <line key={`hg-${tick}`} x1={left} y1={y} x2={todayX} y2={y} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />;
+                })}
+                {projYTicks.map(tick => {
+                  const y = projAxis.scale(tick);
+                  if (y == null || y < top - 1 || y > bottom + 1) return null;
+                  return <line key={`pg-${tick}`} x1={todayX} y1={y} x2={right} y2={y} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />;
+                })}
+              </g>
+            );
+          }} />
           <XAxis dataKey="_xi" type="number" domain={[0, SLOTS * 2]} axisLine={false} tickLine={false} ticks={allTicks} interval={0} tick={<UnifiedAxisTick />} height={isMobile ? 28 : 34} />
           <YAxis yAxisId="hist" orientation="left" width={HIST_LEFT} ticks={histYTicks} domain={histYDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
           <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={projYTicks} domain={yDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
