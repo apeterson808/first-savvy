@@ -393,10 +393,13 @@ export default function NetWorthChart({
     const todayValue = todayPoint?.networth ?? (histValues[histValues.length - 1] ?? 0);
     const histMin = Math.min(...histValues);
     const histMax = Math.max(...histValues);
-    const histRange = histMax - histMin;
-    const histPad = histRange > 0 ? histRange * 0.12 : Math.abs(histMax) * 0.1 || 1000;
-    const histRawMin = histMin - histPad;
-    const histRawMax = histMax + histPad;
+    // Center todayValue vertically: span symmetrically above and below it
+    const downward = todayValue - histMin;
+    const upward = Math.max(histMax - todayValue, 0);
+    const histSpan = Math.max(downward, upward, Math.abs(todayValue) * 0.05, 1000);
+    const histPad = histSpan * 0.08;
+    const histRawMin = todayValue - histSpan - histPad;
+    const histRawMax = todayValue + histSpan + histPad;
     const histTotalRange = histRawMax - histRawMin;
     const niceStep = (() => {
       const tickCount = 5;
@@ -415,9 +418,8 @@ export default function NetWorthChart({
     const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
 
     const projMax = chartYTicks[chartYTicks.length - 1];
-    const todayFrac = (histYDomain[1] - histYDomain[0]) > 0
-      ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
-      : 0.15;
+    // Today is always at vertical center (0.5) on both sides
+    const todayFrac = 0.5;
     const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMax - todayValue);
     const yDomain = [projMin, projMax];
     const projYTickCount = Math.max(chartYTicks.length, 4);
