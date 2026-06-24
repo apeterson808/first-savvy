@@ -340,6 +340,37 @@ export default function NetWorthChart({
     return makeYTicks(values);
   })();
 
+  // Anchor-based ticks for the simple net worth chart — keeps Today at 25% from bottom
+  // while tightening the range to the actual data spread instead of starting at $0
+  const simpleNwTicks = (() => {
+    if (chartView !== 'networth') return null;
+    const nwValues = chartData.map(d => d.networth).filter(v => v != null && isFinite(v));
+    if (nwValues.length === 0) return null;
+    const todayVal = nwValues[nwValues.length - 1];
+    const dataMin = Math.min(...nwValues);
+    const dataMax = Math.max(...nwValues);
+    const ANCHOR_FRAC = 0.25;
+    const MIN_RANGE = 20000;
+    const belowToday = Math.max(todayVal - dataMin, 0);
+    const aboveToday = Math.max(dataMax - todayVal, 0);
+    const totalRange = Math.max(
+      belowToday > 0 ? belowToday / ANCHOR_FRAC : MIN_RANGE,
+      aboveToday > 0 ? aboveToday / (1 - ANCHOR_FRAC) : MIN_RANGE,
+      MIN_RANGE
+    );
+    const rawMin = todayVal - ANCHOR_FRAC * totalRange;
+    const rawMax = todayVal + (1 - ANCHOR_FRAC) * totalRange;
+    const roughStep = (rawMax - rawMin) / 4;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(Math.max(roughStep, 1))));
+    const niceSteps = [1, 2, 2.5, 5, 10];
+    const step = niceSteps.map(s => s * magnitude).find(s => s >= roughStep) || roughStep;
+    const ticks = [];
+    for (let v = Math.floor(rawMin / step) * step; ticks.length < 8 && v <= rawMax + step * 0.01; v += step) {
+      ticks.push(Math.round(v));
+    }
+    return ticks;
+  })();
+
   const chartXTicks = (() => {
     const seen = new Set();
     const ticks = [];
@@ -586,7 +617,7 @@ export default function NetWorthChart({
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
         <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
-        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} tickFormatter={v => v >= 1000 || v <= -1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={simpleNwTicks ?? chartYTicks} domain={simpleNwTicks ? [simpleNwTicks[0], simpleNwTicks[simpleNwTicks.length - 1]] : ['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
         <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const d = payload[0]?.payload;
