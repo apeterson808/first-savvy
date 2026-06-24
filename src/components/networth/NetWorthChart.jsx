@@ -393,10 +393,9 @@ export default function NetWorthChart({
     const histMin = Math.min(...histValues);
     const histMax = Math.max(...histValues);
     const histRange = histMax - histMin;
-    const histPadBottom = Math.max(histRange * 0.02, Math.abs(histMin) * 0.01, 50);
-    const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
-    const histRawMin = histMin - histPadBottom;
-    const histRawMax = histMax + histPadTop;
+    const histPad = histRange > 0 ? histRange * 0.12 : Math.abs(histMax) * 0.1 || 1000;
+    const histRawMin = histMin - histPad;
+    const histRawMax = histMax + histPad;
     const histTotalRange = histRawMax - histRawMin;
     const niceStep = (() => {
       const tickCount = 5;
