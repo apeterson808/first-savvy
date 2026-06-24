@@ -218,8 +218,8 @@ export default function NetWorthChart({
       const allAccounts = [...assets, ...liabilities].filter(a => a.is_active);
       const allAccountIds = allAccounts.map(a => a.id);
       const nwTx = transactions.filter(t => t.date && !isNaN(new Date(t.date).getTime()) && allAccountIds.includes(t.bank_account_id));
-      const { startDate } = getTimeRangeConfig(timeRange);
-      const finalStartDate = timeRange === 'all'
+      const { startDate } = getTimeRangeConfig(hasProjection ? 'all' : timeRange);
+      const finalStartDate = (hasProjection || timeRange === 'all')
         ? (nwTx.length > 0 ? new Date(Math.min(...nwTx.map(t => new Date(t.date).getTime()))) : subMonths(today, 12))
         : startDate;
       eachDayOfInterval({ start: finalStartDate, end: today }).forEach(currentDayDate => {
@@ -684,8 +684,8 @@ export default function NetWorthChart({
         )}
       </div>
 
-      {/* Time range pill bar — hidden when showing spending chart */}
-      {chartView !== 'spending' && (
+      {/* Time range pill bar — hidden for spending chart and when projection chart shows full history */}
+      {chartView !== 'spending' && !(hasProjection && chartView === 'networth') && (
       <div className="flex items-center justify-center gap-1 pt-3 pb-1">
         {[
           { value: 'mtd', label: 'MTD' },
