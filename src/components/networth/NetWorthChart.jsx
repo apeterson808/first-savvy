@@ -6,7 +6,6 @@ import { ArrowUp } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, subDays, startOfYear, startOfQuarter, subQuarters, subYears, addDays } from 'date-fns';
 import { getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { getRetirementSettings } from '@/api/retirementSettings';
-import SpendingChartCard from '@/components/banking/SpendingChartCard';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -42,9 +41,6 @@ export default function NetWorthChart({
   const [retirementModalOpen, setRetirementModalOpen] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(null);
   const [retirementSettings, setRetirementSettings] = useState(null);
-  const [selectedMonth, setSelectedMonth] = useState('0');
-  const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
-  const [selectedSpendingAccount, setSelectedSpendingAccount] = useState('all');
 
   const { data: allAssets = [] } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -635,6 +631,41 @@ export default function NetWorthChart({
     </ResponsiveContainer>
   );
 
+  const renderSimpleSpendingChart = () => (
+    <ResponsiveContainer width="100%" height={CHART_H}>
+      <AreaChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }}>
+        <defs>
+          <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
+            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={[0, chartYTicks[chartYTicks.length - 1] ?? 'auto']} tickFormatter={v => v >= 1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#f59e0b', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
+          if (!active || !payload?.length) return null;
+          const d = payload[0]?.payload;
+          if (!d) return null;
+          return (
+            <div className="bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-slate-200 shadow-lg text-sm">
+              <div className="text-xs text-slate-500 mb-1">{d.fullDate ? format(d.fullDate, 'MMM d, yyyy') : d.date}</div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs text-slate-500">Today</span>
+                <span className="font-medium text-amber-600">${(d.dailySpending || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 mt-0.5">
+                <span className="text-xs text-slate-500">Cumulative</span>
+                <span className="font-semibold text-amber-700">${(d.spending || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+          );
+        }} />
+        <Area type="monotone" dataKey="spending" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#spendGrad)" dot={false} activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+
   return (
     <>
       <div className="pb-1 pt-1 px-1">
@@ -701,30 +732,30 @@ export default function NetWorthChart({
                 )}
               </>
             )}
+            {chartView === 'spending' && (
+              <>
+                <span className="font-bold text-sm text-amber-700">
+                  ${(chartData[chartData.length - 1]?.spending ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-slate-400">spent</span>
+                {showViewToggle && (
+                  <Link to={createPageUrl('Banking')} className="ml-auto text-sky-500 hover:text-sky-600 transition-colors whitespace-nowrap text-xs">
+                    {isMobile ? 'Details →' : 'View details →'}
+                  </Link>
+                )}
+              </>
+            )}
           </div>
         )}
       </div>
 
       <div className={isMobile ? 'px-0' : 'px-1'}>
-        {chartView === 'spending' ? (
-          <SpendingChartCard
-            transactions={transactions}
-            accounts={bankAccounts}
-            selectedMonth={selectedMonth}
-            setSelectedMonth={setSelectedMonth}
-            selectedAccount={selectedSpendingAccount}
-            setSelectedAccount={setSelectedSpendingAccount}
-            selectedPastMonth={selectedPastMonth}
-            setSelectedPastMonth={setSelectedPastMonth}
-            naked={true}
-          />
-        ) : (
-          hasProjection ? renderProjectionChart() : renderSimpleChart()
-        )}
+        {chartView === 'spending'
+          ? renderSimpleSpendingChart()
+          : hasProjection ? renderProjectionChart() : renderSimpleChart()
+        }
       </div>
 
-      {/* Time range pill bar — hidden when showing spending chart */}
-      {chartView !== 'spending' && (
       <div className="flex items-center justify-center gap-1 pt-3 pb-1">
         {[
           { value: 'mtd', label: 'MTD' },
@@ -748,7 +779,6 @@ export default function NetWorthChart({
           </button>
         ))}
       </div>
-      )}
 
       <RetirementSettingsModal
         open={retirementModalOpen}
