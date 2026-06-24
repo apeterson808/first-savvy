@@ -218,9 +218,8 @@ export default function NetWorthChart({
       const allAccounts = [...assets, ...liabilities].filter(a => a.is_active);
       const allAccountIds = allAccounts.map(a => a.id);
       const nwTx = transactions.filter(t => t.date && !isNaN(new Date(t.date).getTime()) && allAccountIds.includes(t.bank_account_id));
-      const willProjection = dateOfBirth != null && retirementSettings != null;
-      const { startDate } = getTimeRangeConfig(willProjection ? 'all' : timeRange);
-      const finalStartDate = (willProjection || timeRange === 'all')
+      const { startDate } = getTimeRangeConfig(timeRange);
+      const finalStartDate = timeRange === 'all'
         ? (nwTx.length > 0 ? new Date(Math.min(...nwTx.map(t => new Date(t.date).getTime()))) : subMonths(today, 12))
         : startDate;
       eachDayOfInterval({ start: finalStartDate, end: today }).forEach(currentDayDate => {
@@ -393,13 +392,11 @@ export default function NetWorthChart({
     const todayValue = todayPoint?.networth ?? (histValues[histValues.length - 1] ?? 0);
     const histMin = Math.min(...histValues);
     const histMax = Math.max(...histValues);
-    // Center todayValue vertically: span symmetrically above and below it
-    const downward = todayValue - histMin;
-    const upward = Math.max(histMax - todayValue, 0);
-    const histSpan = Math.max(downward, upward, Math.abs(todayValue) * 0.05, 1000);
-    const histPad = histSpan * 0.08;
-    const histRawMin = todayValue - histSpan - histPad;
-    const histRawMax = todayValue + histSpan + histPad;
+    const histRange = histMax - histMin;
+    const histPadBottom = Math.max(histRange * 0.02, Math.abs(histMin) * 0.01, 50);
+    const histPadTop = Math.max(histRange * 1.5, Math.abs(histMax) * 1.2, 5000);
+    const histRawMin = histMin - histPadBottom;
+    const histRawMax = histMax + histPadTop;
     const histTotalRange = histRawMax - histRawMin;
     const niceStep = (() => {
       const tickCount = 5;
@@ -418,10 +415,9 @@ export default function NetWorthChart({
     const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
 
     const projMax = chartYTicks[chartYTicks.length - 1];
-    // Compute todayFrac from the actual rounded hist domain so both lines meet at exactly the same pixel
     const todayFrac = (histYDomain[1] - histYDomain[0]) > 0
       ? Math.min(0.95, Math.max(0.05, (todayValue - histYDomain[0]) / (histYDomain[1] - histYDomain[0])))
-      : 0.5;
+      : 0.15;
     const projMin = todayValue - (todayFrac / (1 - todayFrac)) * (projMax - todayValue);
     const yDomain = [projMin, projMax];
     const projYTickCount = Math.max(chartYTicks.length, 4);
@@ -689,8 +685,8 @@ export default function NetWorthChart({
         )}
       </div>
 
-      {/* Time range pill bar — hidden for spending chart and when projection chart shows full history */}
-      {chartView !== 'spending' && !(hasProjection && chartView === 'networth') && (
+      {/* Time range pill bar — hidden when showing spending chart */}
+      {chartView !== 'spending' && (
       <div className="flex items-center justify-center gap-1 pt-3 pb-1">
         {[
           { value: 'mtd', label: 'MTD' },
