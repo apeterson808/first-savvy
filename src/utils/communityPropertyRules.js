@@ -24,8 +24,9 @@ export function getAccountOwnershipSplit(account, viewerName, stateCode, marriag
   const ownerTag = account.owner_tag || 'household';
   const isCustodial = account.is_custodial === true;
 
-  // Custodial accounts belong to the child — not the viewer
+  // Custodial accounts belong to the child — not the individual viewer, but shown in household view
   if (isCustodial) {
+    if (!viewerName) return { myPct: 100, legalBasis: 'Custodial — child\'s account' };
     return { myPct: 0, legalBasis: 'Custodial — child\'s account' };
   }
 
