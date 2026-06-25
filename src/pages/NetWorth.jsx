@@ -75,7 +75,6 @@ export default function NetWorth() {
 
   const [ownerFilter, setOwnerFilter] = useState('household');
   const [openGroups, setOpenGroups] = useState({});
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -565,48 +564,39 @@ export default function NetWorth() {
             </div>
           </Card>
 
-          {/* Included in Net Worth — collapsible settings */}
+          {/* Included in Net Worth */}
           <Card className="shadow-sm border-slate-200">
-            <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-              <CollapsibleTrigger className="w-full">
-                <div className="flex items-center justify-between py-3 px-4 hover:bg-slate-50 rounded-xl transition-colors">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Included in Net Worth</p>
-                  {settingsOpen
-                    ? <ChevronDown className="w-4 h-4 text-slate-400" />
-                    : <ChevronRight className="w-4 h-4 text-slate-400" />}
-                </div>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="px-4 pb-4 space-y-4">
-                  <div className="space-y-3">
-                    <p className="text-xs font-medium text-slate-600">Children's Custodial Accounts</p>
-                    {custodialChildren.length > 0 ? (
-                      custodialChildren.map(child => {
-                        const childName = child.display_name || child.first_name || child.child_name;
-                        return (
-                          <div key={child.id} className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-sm text-slate-800 truncate">{childName}</p>
-                              <p className="text-xs text-slate-400">100% — legal custodian</p>
-                            </div>
-                            <Switch
-                              checked={includedCustodial[child.id] === true}
-                              onCheckedChange={() => toggleCustodialChild(child.id)}
-                            />
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-xs text-slate-400 italic">No custodial accounts. Mark children's accounts as custodial on the Banking page.</p>
-                    )}
-                  </div>
-                  <div className="pt-3 border-t border-slate-100 space-y-1">
-                    <p className="text-xs font-medium text-slate-600">Business Accounts</p>
-                    <p className="text-xs text-slate-400 italic">Coming soon</p>
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
+            <div className="py-3 px-4 border-b border-slate-100">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Included in Net Worth</p>
+            </div>
+            <div className="px-4 py-4 space-y-4">
+              <div className="space-y-3">
+                <p className="text-xs font-medium text-slate-600">Business Accounts</p>
+                <p className="text-xs text-slate-400 italic">Coming soon</p>
+              </div>
+              <div className="pt-3 border-t border-slate-100 space-y-3">
+                <p className="text-xs font-medium text-slate-600">Children's Custodial Accounts</p>
+                {custodialChildren.length > 0 ? (
+                  custodialChildren.map(child => {
+                    const childName = child.display_name || child.first_name || child.child_name;
+                    return (
+                      <div key={child.id} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm text-slate-800 truncate">{childName}</p>
+                          <p className="text-xs text-slate-400">100% — legal custodian</p>
+                        </div>
+                        <Switch
+                          checked={includedCustodial[child.id] === true}
+                          onCheckedChange={() => toggleCustodialChild(child.id)}
+                        />
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-xs text-slate-400 italic">No custodial accounts. Mark children's accounts as custodial on the Banking page.</p>
+                )}
+              </div>
+            </div>
           </Card>
 
         </div>
