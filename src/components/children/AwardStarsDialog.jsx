@@ -96,11 +96,11 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
                 <Input
                   type="number"
                   min={1}
-                  max={50}
+                  max={500}
                   value={stars}
                   onChange={(e) => {
                     const val = parseInt(e.target.value, 10);
-                    if (!isNaN(val)) setStars(Math.min(50, Math.max(1, val)));
+                    if (!isNaN(val)) setStars(Math.min(500, Math.max(1, val)));
                   }}
                   onFocus={(e) => e.target.select()}
                   className="w-16 text-center text-xl font-bold text-slate-800 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -111,8 +111,8 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
                 variant="outline"
                 size="icon"
                 className="h-9 w-9"
-                onClick={() => setStars(Math.min(50, stars + 1))}
-                disabled={stars >= 50}
+                onClick={() => setStars(Math.min(500, stars + 1))}
+                disabled={stars >= 500}
               >
                 <Plus className="w-4 h-4" />
               </Button>
