@@ -812,6 +812,18 @@ export default function NetWorthChart({
                 )}
               </>
             )}
+            {chartView === 'income' && (
+              <div className="flex items-center gap-4 ml-auto">
+                <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
+                  Money In
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block" />
+                  Money Out
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
