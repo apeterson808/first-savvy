@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   ChefHat, CheckSquare, CalendarDays, DollarSign, Plus,
   Star, ChevronRight, Pencil, Trash2,
-  ArrowUpRight, ArrowDownRight, ChevronDown, Check, X, Plane
+  ArrowUpRight, ArrowDownRight, ChevronDown, Check, X, Plane, CheckCircle2
 } from 'lucide-react';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
@@ -16,6 +16,8 @@ import { createPageUrl } from '@/pages/utils';
 import MealPickerPanel from './MealPickerPanel';
 import TripDetailSheet from './TripDetailSheet';
 import { AwardStarsDialog } from '@/components/children/AwardStarsDialog';
+import { tripsAPI } from '@/api/trips';
+import { toast } from 'sonner';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const MEAL_TYPE_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
@@ -326,11 +328,13 @@ export default function DayDetailPanel({
   const [awardingContext, setAwardingContext] = useState(null); // { task, child }
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState(null);
+  const [completingTripId, setCompletingTripId] = useState(null);
 
   if (!selectedDate) return null;
 
   const isPastDay = isBefore(startOfDay(selectedDate), startOfDay(new Date()));
   const isFutureDay = isAfter(startOfDay(selectedDate), startOfDay(new Date()));
+  const isTodaySelected = !isPastDay && !isFutureDay;
   const dateStr = format(selectedDate, 'yyyy-MM-dd');
 
   const dayMeals = mealEntries.filter(e => {
@@ -341,6 +345,24 @@ export default function DayDetailPanel({
   const dayTasks = tasks; // already filtered by caller to match this day
 
   const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
+
+  // Active trips whose end date has passed — show on today until marked complete
+  const overdueTrips = isTodaySelected
+    ? trips.filter(t => t.status === 'active' && t.end_date < dateStr)
+    : [];
+
+  const handleCompleteTrip = async (trip) => {
+    setCompletingTripId(trip.id);
+    try {
+      await tripsAPI.completeTrip(trip.id);
+      toast.success(`"${trip.name}" marked as complete! Kids can now claim their stars.`);
+      onTripUpdated?.();
+    } catch {
+      toast.error('Failed to complete trip');
+    } finally {
+      setCompletingTripId(null);
+    }
+  };
 
   const dayTransactions = transactions.filter(t => t.date === dateStr || t.date?.startsWith(dateStr));
 
@@ -478,10 +500,40 @@ export default function DayDetailPanel({
                   </Button>
                 </div>
               )}
-              {dayEvents.length === 0 ? (
+              {dayEvents.length === 0 && overdueTrips.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic py-1">No events</p>
               ) : (
                 <div className="space-y-1.5">
+                  {overdueTrips.map(trip => (
+                    <div
+                      key={`overdue-${trip.id}`}
+                      className="flex items-center gap-2.5 p-2.5 rounded-lg border-2 border-amber-300 bg-amber-50 text-left"
+                    >
+                      <div
+                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: trip.color || '#f59e0b' }}
+                      >
+                        <Plane className="w-3.5 h-3.5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium truncate">{trip.name}</p>
+                          <Badge variant="outline" className="text-xs h-4 px-1 border-amber-300 text-amber-700 bg-amber-50 shrink-0">Trip</Badge>
+                        </div>
+                        <p className="text-xs text-amber-600 font-medium">
+                          Ended {format(parseISO(trip.end_date), 'MMM d')} · Needs completion
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleCompleteTrip(trip)}
+                        disabled={completingTripId === trip.id}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition-colors disabled:opacity-60 shrink-0"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {completingTripId === trip.id ? 'Saving…' : 'Complete'}
+                      </button>
+                    </div>
+                  ))}
                   {dayEvents.map(event => {
                     const isTrip = !!event.trip_id;
                     const tripData = isTrip ? trips.find(t => t.id === event.trip_id) : null;
