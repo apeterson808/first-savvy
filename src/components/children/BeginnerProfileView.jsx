@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays } from 'lucide-react';
+import { Star, Sparkles, Trophy, Gift, Activity, Clock, Plane, MapPin, CalendarDays, CheckCircle2 } from 'lucide-react';
 import { TripStarsCelebration } from './TripStarsCelebration';
 import { Card, CardContent } from '@/components/ui/card';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
@@ -89,6 +89,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
   const [tripStars, setTripStars] = useState(0);
   const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
   const [cashInOpen, setCashInOpen] = useState(false);
+  const [completingTrip, setCompletingTrip] = useState(false);
   const claimedTripIds = useRef(new Set());
   const { viewingChildProfile } = useProfile();
   const displayBalance = useAnimatedCounter(starBalance);
@@ -175,6 +176,22 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       toast.error('Failed to load data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCompleteTrip = async () => {
+    if (!activeTrip) return;
+    setCompletingTrip(true);
+    try {
+      await tripsAPI.completeTrip(activeTrip.id);
+      toast.success(`"${activeTrip.name}" marked as complete! Kids can now claim their stars.`);
+      setActiveTrip(null);
+      setTripStars(0);
+      await loadData();
+    } catch {
+      toast.error('Failed to complete trip');
+    } finally {
+      setCompletingTrip(false);
     }
   };
 
@@ -320,6 +337,18 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                 <span className="text-2xl font-black text-amber-600">{tripStars}</span>
               </div>
             </div>
+            {isParentView && (
+              <div className="px-4 pb-3">
+                <button
+                  onClick={handleCompleteTrip}
+                  disabled={completingTrip}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition-colors disabled:opacity-60"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {completingTrip ? 'Completing…' : 'Trip is over — Mark Complete'}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
