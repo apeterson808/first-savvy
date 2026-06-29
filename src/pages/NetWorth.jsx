@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import * as Icons from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip as ChartTooltip } from 'recharts';
+import { PieChart, Pie, Cell, Tooltip as ChartTooltip, ResponsiveContainer, Sector } from 'recharts';
 import { startOfMonth, format } from 'date-fns';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -75,6 +75,7 @@ export default function NetWorth() {
 
   const [ownerFilter, setOwnerFilter] = useState('household');
   const [openGroups, setOpenGroups] = useState({});
+  const [assetActiveIndex, setAssetActiveIndex] = useState(null);
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -505,60 +506,94 @@ export default function NetWorth() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Asset Composition</p>
             </div>
             <div className="p-4">
-              {assetComposition.length > 0 ? (
-                <>
-                  <div className="flex justify-center mb-4">
-                    <PieChart width={150} height={150}>
-                      <Pie
-                        data={assetComposition}
-                        cx={70}
-                        cy={70}
-                        innerRadius={48}
-                        outerRadius={68}
-                        paddingAngle={2}
-                        dataKey="value"
-                        strokeWidth={0}
-                      >
-                        {assetComposition.map((entry) => (
-                          <Cell key={entry.typeKey} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip
-                        content={({ active, payload }) => {
-                          if (!active || !payload?.length) return null;
-                          const d = payload[0]?.payload;
-                          return (
-                            <div className="bg-white border border-slate-200 rounded-lg shadow-lg px-3 py-2 text-xs pointer-events-none">
-                              <p className="font-semibold text-slate-800">{d.name}</p>
-                              <p className="text-slate-500">
-                                {fmtCompact(d.value)} · {totalAssets > 0 ? ((d.value / totalAssets) * 100).toFixed(0) : 0}%
-                              </p>
-                            </div>
-                          );
-                        }}
-                      />
-                    </PieChart>
-                  </div>
-                  <div className="space-y-2">
-                    {assetComposition.map(item => (
-                      <div key={item.typeKey} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                          <span className="text-xs text-slate-600 truncate">{item.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <span className="text-[10px] text-slate-400 tabular-nums">
-                            {totalAssets > 0 ? ((item.value / totalAssets) * 100).toFixed(0) : 0}%
-                          </span>
-                          <span className="text-xs font-semibold text-slate-700 tabular-nums w-12 text-right">
-                            {fmtCompact(item.value)}
-                          </span>
+              {assetComposition.length > 0 ? (() => {
+                const activeItem = assetActiveIndex !== null ? assetComposition[assetActiveIndex] : null;
+                const activePercentage = activeItem && totalAssets > 0
+                  ? ((activeItem.value / totalAssets) * 100).toFixed(1)
+                  : null;
+                const renderActiveShape = (props) => {
+                  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+                  return (
+                    <g>
+                      <Sector cx={cx} cy={cy} innerRadius={innerRadius - 2} outerRadius={outerRadius + 6} startAngle={startAngle} endAngle={endAngle} fill={fill} />
+                    </g>
+                  );
+                };
+                return (
+                  <>
+                    <div className="h-[240px] relative" onMouseLeave={() => setAssetActiveIndex(null)}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={assetComposition}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={78}
+                            outerRadius={95}
+                            startAngle={90}
+                            endAngle={-270}
+                            paddingAngle={2}
+                            cornerRadius={5}
+                            dataKey="value"
+                            strokeWidth={0}
+                            activeIndex={assetActiveIndex}
+                            activeShape={renderActiveShape}
+                            onMouseEnter={(_, index) => setAssetActiveIndex(index)}
+                            onMouseLeave={() => setAssetActiveIndex(null)}
+                          >
+                            {assetComposition.map((entry, index) => (
+                              <Cell
+                                key={entry.typeKey}
+                                fill={entry.color}
+                                opacity={assetActiveIndex === null || assetActiveIndex === index ? 1 : 0.4}
+                                style={{ transition: 'opacity 0.2s' }}
+                              />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="text-center">
+                          {activeItem ? (
+                            <>
+                              <p className="text-lg font-semibold text-slate-900">{fmtCompact(activeItem.value)}</p>
+                              <p className="text-xs font-medium capitalize" style={{ color: activeItem.color }}>{activeItem.name}</p>
+                              <p className="text-[10px] text-slate-500">{activePercentage}%</p>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-lg font-bold text-slate-900">{fmtCompact(totalAssets)}</p>
+                              <p className="text-xs text-slate-500">Total Assets</p>
+                            </>
+                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
+                    </div>
+                    <div className="space-y-2 mt-1">
+                      {assetComposition.map((item, index) => (
+                        <div
+                          key={item.typeKey}
+                          className="flex items-center justify-between"
+                          style={{ opacity: assetActiveIndex === null || assetActiveIndex === index ? 1 : 0.4, transition: 'opacity 0.2s' }}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+                            <span className="text-xs text-slate-600 truncate">{item.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className="text-[10px] text-slate-400 tabular-nums">
+                              {totalAssets > 0 ? ((item.value / totalAssets) * 100).toFixed(0) : 0}%
+                            </span>
+                            <span className="text-xs font-semibold text-slate-700 tabular-nums w-12 text-right">
+                              {fmtCompact(item.value)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })() : (
                 <div className="text-center py-6 text-slate-400 text-sm">No assets to display</div>
               )}
             </div>
