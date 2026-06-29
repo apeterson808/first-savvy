@@ -63,6 +63,16 @@ const ASSET_TYPE_COLORS = {
   other: '#94a3b8',
 };
 
+const LIABILITY_TYPE_COLORS = {
+  credit_card: '#ef4444',
+  mortgage: '#f97316',
+  auto_loan: '#f59e0b',
+  student_loan: '#8b5cf6',
+  personal_loan: '#ec4899',
+  line_of_credit: '#06b6d4',
+  other: '#94a3b8',
+};
+
 const LIQUID_DETAILS = new Set([
   'checking_account', 'savings_account', 'high_yield_savings', 'money_market',
   'cash_on_hand', 'physical_cash', 'emergency_cash', 'petty_cash', 'digital_wallet_cash',
@@ -76,6 +86,7 @@ export default function NetWorth() {
   const [ownerFilter, setOwnerFilter] = useState('household');
   const [openGroups, setOpenGroups] = useState({});
   const [assetActiveIndex, setAssetActiveIndex] = useState(null);
+  const [compositionView, setCompositionView] = useState('assets');
 
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -238,6 +249,16 @@ export default function NetWorth() {
       name: getTypeLabel(typeKey),
       value: accounts.reduce((s, a) => s + a._displayBalance, 0),
       color: ASSET_TYPE_COLORS[typeKey] || '#94a3b8',
+      typeKey,
+    }))
+    .filter(d => d.value > 0)
+    .sort((a, b) => b.value - a.value);
+
+  const liabilityComposition = Object.entries(liabilityGroups)
+    .map(([typeKey, accounts]) => ({
+      name: getTypeLabel(typeKey),
+      value: accounts.reduce((s, a) => s + a._displayBalance, 0),
+      color: LIABILITY_TYPE_COLORS[typeKey] || '#94a3b8',
       typeKey,
     }))
     .filter(d => d.value > 0)
@@ -502,100 +523,87 @@ export default function NetWorth() {
 
           {/* Asset Composition Donut */}
           <Card className="shadow-sm border-slate-200">
-            <div className="py-3 px-4 border-b border-slate-100">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Asset Composition</p>
+            <div className="py-3 px-4 border-b border-slate-100 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Composition</p>
+              <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                <button
+                  onClick={() => { setCompositionView('assets'); setAssetActiveIndex(null); }}
+                  className={`text-xs font-medium px-2.5 py-1 rounded-md transition-all ${compositionView === 'assets' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Assets
+                </button>
+                <button
+                  onClick={() => { setCompositionView('liabilities'); setAssetActiveIndex(null); }}
+                  className={`text-xs font-medium px-2.5 py-1 rounded-md transition-all ${compositionView === 'liabilities' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Liabilities
+                </button>
+              </div>
             </div>
             <div className="p-4">
-              {assetComposition.length > 0 ? (() => {
-                const activeItem = assetActiveIndex !== null ? assetComposition[assetActiveIndex] : null;
-                const activePercentage = activeItem && totalAssets > 0
-                  ? ((activeItem.value / totalAssets) * 100).toFixed(1)
-                  : null;
+              {(() => {
+                const chartData = compositionView === 'assets' ? assetComposition : liabilityComposition;
+                const total = compositionView === 'assets' ? totalAssets : totalLiabilities;
+                const centerLabel = compositionView === 'assets' ? 'Total Assets' : 'Total Liabilities';
+                const emptyLabel = compositionView === 'assets' ? 'No assets to display' : 'No liabilities to display';
+                if (chartData.length === 0) return <div className="text-center py-6 text-slate-400 text-sm">{emptyLabel}</div>;
+                const activeItem = assetActiveIndex !== null ? chartData[assetActiveIndex] : null;
+                const activePercentage = activeItem && total > 0 ? ((activeItem.value / total) * 100).toFixed(1) : null;
                 const renderActiveShape = (props) => {
                   const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
-                  return (
-                    <g>
-                      <Sector cx={cx} cy={cy} innerRadius={innerRadius - 2} outerRadius={outerRadius + 6} startAngle={startAngle} endAngle={endAngle} fill={fill} />
-                    </g>
-                  );
+                  return <g><Sector cx={cx} cy={cy} innerRadius={innerRadius - 2} outerRadius={outerRadius + 6} startAngle={startAngle} endAngle={endAngle} fill={fill} /></g>;
                 };
                 return (
-                  <>
-                    <div className="h-[240px] relative" onMouseLeave={() => setAssetActiveIndex(null)}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={assetComposition}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={78}
-                            outerRadius={95}
-                            startAngle={90}
-                            endAngle={-270}
-                            paddingAngle={2}
-                            cornerRadius={5}
-                            dataKey="value"
-                            strokeWidth={0}
-                            activeIndex={assetActiveIndex}
-                            activeShape={renderActiveShape}
-                            onMouseEnter={(_, index) => setAssetActiveIndex(index)}
-                            onMouseLeave={() => setAssetActiveIndex(null)}
-                          >
-                            {assetComposition.map((entry, index) => (
-                              <Cell
-                                key={entry.typeKey}
-                                fill={entry.color}
-                                opacity={assetActiveIndex === null || assetActiveIndex === index ? 1 : 0.4}
-                                style={{ transition: 'opacity 0.2s' }}
-                              />
-                            ))}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="text-center">
-                          {activeItem ? (
-                            <>
-                              <p className="text-lg font-semibold text-slate-900">{fmtCompact(activeItem.value)}</p>
-                              <p className="text-xs font-medium capitalize" style={{ color: activeItem.color }}>{activeItem.name}</p>
-                              <p className="text-[10px] text-slate-500">{activePercentage}%</p>
-                            </>
-                          ) : (
-                            <>
-                              <p className="text-lg font-bold text-slate-900">{fmtCompact(totalAssets)}</p>
-                              <p className="text-xs text-slate-500">Total Assets</p>
-                            </>
-                          )}
-                        </div>
+                  <div className="h-[240px] relative" onMouseLeave={() => setAssetActiveIndex(null)}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={78}
+                          outerRadius={95}
+                          startAngle={90}
+                          endAngle={-270}
+                          paddingAngle={2}
+                          cornerRadius={5}
+                          dataKey="value"
+                          strokeWidth={0}
+                          activeIndex={assetActiveIndex}
+                          activeShape={renderActiveShape}
+                          onMouseEnter={(_, index) => setAssetActiveIndex(index)}
+                          onMouseLeave={() => setAssetActiveIndex(null)}
+                        >
+                          {chartData.map((entry, index) => (
+                            <Cell
+                              key={entry.typeKey}
+                              fill={entry.color}
+                              opacity={assetActiveIndex === null || assetActiveIndex === index ? 1 : 0.4}
+                              style={{ transition: 'opacity 0.2s' }}
+                            />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="text-center">
+                        {activeItem ? (
+                          <>
+                            <p className="text-lg font-semibold text-slate-900">{fmtCompact(activeItem.value)}</p>
+                            <p className="text-xs font-medium capitalize" style={{ color: activeItem.color }}>{activeItem.name}</p>
+                            <p className="text-[10px] text-slate-500">{activePercentage}%</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-lg font-bold text-slate-900">{fmtCompact(total)}</p>
+                            <p className="text-xs text-slate-500">{centerLabel}</p>
+                          </>
+                        )}
                       </div>
                     </div>
-                    <div className="space-y-2 mt-1">
-                      {assetComposition.map((item, index) => (
-                        <div
-                          key={item.typeKey}
-                          className="flex items-center justify-between"
-                          style={{ opacity: assetActiveIndex === null || assetActiveIndex === index ? 1 : 0.4, transition: 'opacity 0.2s' }}
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                            <span className="text-xs text-slate-600 truncate">{item.name}</span>
-                          </div>
-                          <div className="flex items-center gap-2 flex-shrink-0">
-                            <span className="text-[10px] text-slate-400 tabular-nums">
-                              {totalAssets > 0 ? ((item.value / totalAssets) * 100).toFixed(0) : 0}%
-                            </span>
-                            <span className="text-xs font-semibold text-slate-700 tabular-nums w-12 text-right">
-                              {fmtCompact(item.value)}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
+                  </div>
                 );
-              })() : (
-                <div className="text-center py-6 text-slate-400 text-sm">No assets to display</div>
-              )}
+              })()}
             </div>
           </Card>
 
