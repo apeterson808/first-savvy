@@ -348,21 +348,29 @@ export const tripsAPI = {
     if (childError) throw childError;
 
     const newBalance = (child?.stars_balance || 0) + totalStars;
-    const { error: updateError } = await supabase
+    const { data: updatedChild, error: updateError } = await supabase
       .from('child_profiles')
       .update({ stars_balance: newBalance })
-      .eq('id', childProfileId);
+      .eq('id', childProfileId)
+      .select('id');
 
     if (updateError) throw updateError;
+    if (!updatedChild || updatedChild.length === 0) {
+      throw new Error('Permission denied: unable to update star balance. Make sure a parent is logged in.');
+    }
 
     // Stamp all banked awards with banked_at
     const awardIds = awards.map(a => a.id);
-    const { error: stampError } = await supabase
+    const { data: stampedAwards, error: stampError } = await supabase
       .from('trip_star_awards')
       .update({ banked_at: now })
-      .in('id', awardIds);
+      .in('id', awardIds)
+      .select('id');
 
     if (stampError) throw stampError;
+    if (!stampedAwards || stampedAwards.length === 0) {
+      throw new Error('Permission denied: unable to bank trip stars. Make sure a parent is logged in.');
+    }
 
     // Write audit log entry
     if (profileId && actorUserId) {
