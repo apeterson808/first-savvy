@@ -44,10 +44,10 @@ export default function ChildLogin({ onBackToParentLogin }) {
 
       const childEmail = `child_${childProfile.id}@firstsavvy.internal`;
 
-      const { data: authData, error: authError } = await firstsavvy.auth.signInWithPassword({
-        email: childEmail,
-        password: pin
-      });
+      const { data: authData, error: authError } = await firstsavvy.auth.signIn(
+        childEmail,
+        pin
+      );
 
       if (authError) {
         throw new Error('Invalid username or PIN');
