@@ -81,10 +81,10 @@ export default function ChildLogin({ onBackToParentLogin }) {
             </div>
           </div>
           <CardTitle className="text-2xl text-center">
-            Welcome back
+            Kid Sign In
           </CardTitle>
           <CardDescription className="text-center">
-            Sign in to your account to continue
+            Enter your username and PIN to continue
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -97,11 +97,11 @@ export default function ChildLogin({ onBackToParentLogin }) {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Email or Username</Label>
+              <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 type="text"
-                placeholder="you@example.com or username"
+                placeholder="your username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -111,11 +111,11 @@ export default function ChildLogin({ onBackToParentLogin }) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pin">Password or PIN</Label>
+              <Label htmlFor="pin">PIN</Label>
               <Input
                 id="pin"
                 type="password"
-                placeholder="••••••"
+                placeholder="Enter your PIN"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 required

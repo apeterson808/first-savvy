@@ -11,9 +11,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, Loader2, Eye, EyeOff, Users, Search, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
+import ChildLogin from '@/components/children/ChildLogin';
 
 export default function Login() {
   const [isLogin, setIsLogin] = useState(true);
+  const [showChildLogin, setShowChildLogin] = useState(false);
   const [signUpSuccess, setSignUpSuccess] = useState(false);
   // 'form' | 'household' | 'household-search' | 'household-sent'
   const [postSignupStep, setPostSignupStep] = useState(null);
@@ -142,6 +144,10 @@ export default function Login() {
     setShowPassword(false);
     setShowConfirmPassword(false);
   };
+
+  if (showChildLogin) {
+    return <ChildLogin onBackToParentLogin={() => setShowChildLogin(false)} />;
+  }
 
   if (postSignupStep === 'household' || postSignupStep === 'household-search' || postSignupStep === 'household-sent') {
     return (
@@ -391,12 +397,12 @@ export default function Login() {
 
             <div className="space-y-2">
               <Label htmlFor="email">
-                {isLogin ? 'Email or Username' : 'Email'}{!isLogin && <span className="text-red-500"> *</span>}
+                {isLogin ? 'Email' : 'Email'}{!isLogin && <span className="text-red-500"> *</span>}
               </Label>
               <Input
                 id="email"
                 type={isLogin ? 'text' : 'email'}
-                placeholder={isLogin ? 'you@example.com or username' : 'you@example.com'}
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -407,13 +413,13 @@ export default function Login() {
 
             <div className="space-y-2">
               <Label htmlFor="password">
-                {isLogin ? 'Password or PIN' : 'Password'}{!isLogin && <span className="text-red-500"> *</span>}
+                {isLogin ? 'Password' : 'Password'}{!isLogin && <span className="text-red-500"> *</span>}
               </Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={isLogin ? '•••••••• or PIN' : '••••••••'}
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -489,6 +495,19 @@ export default function Login() {
                 : 'Already have an account? Sign in'}
             </button>
           </div>
+
+          {isLogin && (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setShowChildLogin(true)}
+                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                disabled={loading}
+              >
+                Signing in as a kid? Use kid login
+              </button>
+            </div>
+          )}
           </>
           )}
         </CardContent>
