@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Loader2, X } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { ProfileSelector } from './ProfileSelector';
+import { useNavigate } from 'react-router-dom';
 
 export function ProfileTabBar({ onAddProfileClick }) {
   const { profiles, activeProfile, switchProfile, loading, availableChildProfiles } = useProfile();
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
+  const navigate = useNavigate();
 
   const allAvailableProfiles = [...profiles, ...availableChildProfiles];
 
@@ -64,13 +66,15 @@ export function ProfileTabBar({ onAddProfileClick }) {
   const closeTab = (e, profile) => {
     e.stopPropagation();
     const profileKey = getProfileKey(profile);
-    setOpenTabs(prev => prev.filter(t => getProfileKey(t) !== profileKey));
+    const remainingTabs = openTabs.filter(t => getProfileKey(t) !== profileKey);
+    setOpenTabs(remainingTabs);
 
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
-    if (activeKey === profileKey && openTabs.length > 1) {
-      const remainingTabs = openTabs.filter(t => getProfileKey(t) !== profileKey);
+    if (activeKey === profileKey) {
       if (remainingTabs.length > 0) {
         switchProfile(remainingTabs[remainingTabs.length - 1]);
+      } else {
+        navigate('/profiles');
       }
     }
   };

@@ -1,0 +1,471 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/api/supabaseClient';
+import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { differenceInYears } from 'date-fns';
+import {
+  User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
+  Briefcase, ArrowLeft, Loader2
+} from 'lucide-react';
+import ChildAvatar from '@/components/children/ChildAvatar';
+import AddContactSheet from '@/components/contacts/AddContactSheet';
+import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
+import { toast } from 'sonner';
+
+function ProfileCard({ children, onClick, className = '' }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`group relative flex flex-col items-center gap-3 p-5 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 hover:shadow-md cursor-pointer transition-all text-center ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-4">{children}</p>
+  );
+}
+
+export default function Profiles() {
+  const navigate = useNavigate();
+  const { activeProfile, refreshProfiles, switchProfile, profiles, availableChildProfiles } = useProfile();
+  const { user } = useAuth();
+
+  const [childProfiles, setChildProfiles] = useState([]);
+  const [householdMembers, setHouseholdMembers] = useState([]);
+  const [householdName, setHouseholdName] = useState('');
+  const [businessProfiles, setBusinessProfiles] = useState([]);
+  const [pendingCounts, setPendingCounts] = useState({});
+  const [starsBalances, setStarsBalances] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [addContactOpen, setAddContactOpen] = useState(false);
+  const [addContactType, setAddContactType] = useState('family');
+  const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    loadData();
+    window.addEventListener('householdNameChanged', loadData);
+    return () => window.removeEventListener('householdNameChanged', loadData);
+  }, [activeProfile?.id]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) return;
+
+      const { data: ownerProfile } = await supabase
+        .from('profiles')
+        .select('id, household_name')
+        .eq('user_id', currentUser.id)
+        .eq('profile_type', 'personal')
+        .eq('is_deleted', false)
+        .maybeSingle();
+
+      if (!ownerProfile) return;
+
+      setHouseholdName(ownerProfile.household_name || '');
+
+      const activeId = activeProfile?.is_child_profile
+        ? activeProfile.parent_profile_id
+        : (activeProfile?.id || ownerProfile.id);
+
+      const { data: linkedContacts } = await supabase
+        .from('contacts')
+        .select('*')
+        .eq('profile_id', activeId)
+        .not('linked_user_id', 'is', null)
+        .order('name', { ascending: true });
+
+      const filteredMembers = (linkedContacts || []).filter(
+        m => m.linked_user_id !== currentUser.id
+      );
+      setHouseholdMembers(filteredMembers);
+
+      const linkedUserIds = filteredMembers.map(c => c.linked_user_id).filter(Boolean);
+      let linkedProfileIds = [];
+      if (linkedUserIds.length > 0) {
+        const { data: lp } = await supabase
+          .from('profiles')
+          .select('id')
+          .in('user_id', linkedUserIds)
+          .eq('profile_type', 'personal')
+          .eq('is_deleted', false);
+        linkedProfileIds = (lp || []).map(p => p.id);
+      }
+      const allParentProfileIds = [...new Set([ownerProfile.id, ...linkedProfileIds])];
+
+      const { data: children } = await supabase
+        .from('child_profiles')
+        .select('*')
+        .in('parent_profile_id', allParentProfileIds)
+        .eq('is_active', true)
+        .order('child_name', { ascending: true });
+
+      setChildProfiles(children || []);
+
+      if (children && children.length > 0) {
+        const childIds = children.map(c => c.id);
+        const { data: pendingRows } = await supabase
+          .from('task_completions')
+          .select('child_profile_id')
+          .in('child_profile_id', childIds)
+          .eq('status', 'pending');
+
+        const counts = {};
+        (pendingRows || []).forEach(row => {
+          counts[row.child_profile_id] = (counts[row.child_profile_id] || 0) + 1;
+        });
+        setPendingCounts(counts);
+
+        const stars = {};
+        children.forEach(c => { stars[c.id] = c.stars_balance || 0; });
+        setStarsBalances(stars);
+      }
+
+      const { data: businesses } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .eq('profile_type', 'business')
+        .eq('is_deleted', false)
+        .order('display_name', { ascending: true });
+
+      setBusinessProfiles(businesses || []);
+    } catch (err) {
+      toast.error('Failed to load profiles');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getInitials = (name) =>
+    (name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+
+  const getAge = (dob) => {
+    if (!dob) return null;
+    return differenceInYears(new Date(), new Date(dob));
+  };
+
+  const getTierLabel = (level) => {
+    const tiers = { 1: 'Basic Access', 2: 'Goals', 3: 'Money' };
+    return tiers[level] || 'Basic Access';
+  };
+
+  const handleOpenProfile = (profile) => {
+    switchProfile(profile);
+    navigate('/Dashboard');
+  };
+
+  const handleOpenChild = (child) => {
+    navigate(`/Contacts/family/${child.id}`);
+  };
+
+  const ownerProfiles = profiles.filter(p => !p.is_child_profile);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+      {/* Header */}
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col leading-none">
+              <span className="text-[9px] font-light text-slate-400 tracking-wider">FIRST</span>
+              <span className="text-[20px] font-bold text-slate-900 tracking-tight leading-none">SAVVY</span>
+            </div>
+            <div className="w-px h-6 bg-slate-200" />
+            <h1 className="text-base font-semibold text-slate-800">Profiles</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setHouseholdSettingsOpen(true)}
+              className="gap-2 text-slate-600"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              Household Settings
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate(-1)}
+              className="gap-2 text-slate-500"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-6 py-10 space-y-12">
+        {loading ? (
+          <div className="flex items-center justify-center py-24">
+            <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+          </div>
+        ) : (
+          <>
+            {/* My Profiles */}
+            {ownerProfiles.length > 0 && (
+              <section>
+                <SectionLabel>My Profile</SectionLabel>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {ownerProfiles.map((profile) => {
+                    const isActive = activeProfile?.id === profile.id && !activeProfile?.is_child_profile;
+                    return (
+                      <ProfileCard key={profile.id} onClick={() => handleOpenProfile(profile)}>
+                        <div className="relative">
+                          <Avatar className="w-16 h-16">
+                            <AvatarImage src={profile.avatar_url} alt={profile.display_name} />
+                            <AvatarFallback className="bg-slate-700 text-white text-lg font-semibold">
+                              {getInitials(profile.display_name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center">
+                            <User className="w-3 h-3 text-white" />
+                          </div>
+                        </div>
+                        <div className="space-y-1 w-full">
+                          <p className="font-semibold text-sm text-slate-900 truncate">{profile.display_name}</p>
+                          <p className="text-xs text-slate-400 capitalize">{profile.profile_type}</p>
+                          {isActive && (
+                            <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 px-2 py-0">
+                              Active
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ChevronRight className="w-4 h-4 text-slate-400" />
+                        </div>
+                      </ProfileCard>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Household */}
+            <section>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Home className="w-4 h-4 text-blue-600" />
+                  <SectionLabel>{householdName || 'Household'}</SectionLabel>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+                  className="text-xs text-slate-500 gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Member
+                </Button>
+              </div>
+
+              {householdMembers.length === 0 && childProfiles.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                  <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center mb-3">
+                    <Home className="w-7 h-7 text-blue-400" />
+                  </div>
+                  <p className="text-sm font-medium text-slate-600 mb-1">No household members yet</p>
+                  <p className="text-xs text-slate-400 mb-4">Add your spouse, partner, children, or other family members</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+                    className="gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Family Member
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {householdMembers.length > 0 && (
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-3">Adults</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {householdMembers.map((member) => (
+                          <ProfileCard
+                            key={member.id}
+                            onClick={() => navigate(`/Contacts/${member.id}`)}
+                          >
+                            <div className="relative">
+                              <div className="w-16 h-16 rounded-full bg-teal-600 flex items-center justify-center">
+                                <span className="text-white font-semibold text-lg">
+                                  {getInitials(member.name)}
+                                </span>
+                              </div>
+                              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-teal-500 border-2 border-white flex items-center justify-center">
+                                <Users className="w-3 h-3 text-white" />
+                              </div>
+                            </div>
+                            <div className="space-y-1 w-full">
+                              <p className="font-semibold text-sm text-slate-900 truncate">{member.name}</p>
+                              <span className="inline-block px-2 py-0.5 text-[10px] rounded-full bg-teal-50 text-teal-700 font-medium">
+                                Connected
+                              </span>
+                            </div>
+                            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <ChevronRight className="w-4 h-4 text-slate-400" />
+                            </div>
+                          </ProfileCard>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {childProfiles.length > 0 && (
+                    <div>
+                      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-3">Children</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {[...childProfiles]
+                          .sort((a, b) => (pendingCounts[b.id] || 0) - (pendingCounts[a.id] || 0))
+                          .map((child) => {
+                            const displayName = child.display_name || child.child_name;
+                            const pending = pendingCounts[child.id] || 0;
+                            const stars = starsBalances[child.id] || 0;
+                            const age = getAge(child.date_of_birth);
+                            const tierLevel = child.current_permission_level || 1;
+
+                            const childAsProfile = availableChildProfiles.find(
+                              p => p.child_profile_id === child.id
+                            );
+
+                            return (
+                              <ProfileCard
+                                key={child.id}
+                                onClick={() => handleOpenChild(child)}
+                              >
+                                {pending > 0 && (
+                                  <span className="absolute top-3 left-3 w-5 h-5 bg-red-500 rounded-full text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                                    {pending > 9 ? '9+' : pending}
+                                  </span>
+                                )}
+                                <div className="relative">
+                                  <ChildAvatar child={child} size="lg" />
+                                </div>
+                                <div className="space-y-1 w-full">
+                                  <p className="font-semibold text-sm text-slate-900 truncate">{displayName}</p>
+                                  {age !== null && (
+                                    <p className="text-xs text-slate-400">Age {age}</p>
+                                  )}
+                                  <span className="inline-block px-2 py-0.5 text-[10px] rounded-full bg-blue-50 text-blue-700 font-medium">
+                                    {getTierLabel(tierLevel)}
+                                  </span>
+                                </div>
+                                {stars > 0 && (
+                                  <div className="flex items-center gap-1 text-amber-500">
+                                    <Star className="w-3 h-3 fill-amber-400 stroke-amber-500" />
+                                    <span className="text-xs font-semibold">{stars}</span>
+                                  </div>
+                                )}
+                                {pending > 0 && (
+                                  <div className="flex items-center gap-1 text-slate-500">
+                                    <CheckSquare className="w-3 h-3" />
+                                    <span className="text-xs">{pending} pending</span>
+                                  </div>
+                                )}
+                                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                                </div>
+                              </ProfileCard>
+                            );
+                          })}
+
+                        {/* Add child button */}
+                        <button
+                          onClick={() => { setAddContactType('child'); setAddContactOpen(true); }}
+                          className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/50 transition-all"
+                        >
+                          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
+                            <Plus className="w-5 h-5" />
+                          </div>
+                          <span className="text-xs font-medium">Add Child</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {childProfiles.length === 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                      <button
+                        onClick={() => { setAddContactType('child'); setAddContactOpen(true); }}
+                        className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/50 transition-all"
+                      >
+                        <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
+                          <Plus className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-medium">Add Child</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Business Profiles */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <Briefcase className="w-4 h-4 text-orange-500" />
+                <SectionLabel>Business</SectionLabel>
+              </div>
+              {businessProfiles.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                  <div className="w-12 h-12 bg-orange-50 rounded-full flex items-center justify-center mb-3">
+                    <Briefcase className="w-6 h-6 text-orange-400" />
+                  </div>
+                  <p className="text-sm font-medium text-slate-500 mb-1">No business profiles yet</p>
+                  <p className="text-xs text-slate-400">Business profile support coming soon</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {businessProfiles.map((biz) => (
+                    <ProfileCard key={biz.id} onClick={() => {}}>
+                      <Avatar className="w-16 h-16">
+                        <AvatarFallback className="bg-orange-100 text-orange-600 text-lg font-semibold">
+                          {getInitials(biz.display_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="space-y-1 w-full">
+                        <p className="font-semibold text-sm text-slate-900 truncate">{biz.display_name}</p>
+                        <span className="inline-block px-2 py-0.5 text-[10px] rounded-full bg-orange-50 text-orange-700 font-medium">
+                          Business
+                        </span>
+                      </div>
+                    </ProfileCard>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+
+      <AddContactSheet
+        open={addContactOpen}
+        onOpenChange={(open) => {
+          setAddContactOpen(open);
+          if (!open) loadData();
+        }}
+        initialType={addContactType}
+        onChildCreated={async () => {
+          await loadData();
+          await refreshProfiles();
+        }}
+      />
+
+      <HouseholdSettingsSheet
+        open={householdSettingsOpen}
+        onOpenChange={setHouseholdSettingsOpen}
+      />
+    </div>
+  );
+}

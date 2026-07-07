@@ -21,6 +21,7 @@ import Affiliate from "./Affiliate";
 import EstatePlanning from "./EstatePlanning";
 import ConnectionDetail from "./ConnectionDetail";
 import ClaimProfile from "./ClaimProfile";
+import Profiles from "./Profiles";
 import ChildProfileSelector from "@/components/children/ChildProfileSelector";
 import PendingHouseholdScreen from "./PendingHouseholdScreen";
 import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
@@ -86,7 +87,8 @@ export default function Pages() {
     const isAuthRoute = location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname.startsWith('/invite/') ||
-                        location.pathname === '/select-child-profile';
+                        location.pathname === '/select-child-profile' ||
+                        location.pathname === '/profiles';
 
     if (isAuthRoute) {
         return (
@@ -95,6 +97,7 @@ export default function Pages() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/invite/:token" element={<ClaimProfile />} />
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />
+                <Route path="/profiles" element={<ProtectedRoute><Profiles /></ProtectedRoute>} />
             </Routes>
         );
     }

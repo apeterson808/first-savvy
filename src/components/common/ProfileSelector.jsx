@@ -38,7 +38,7 @@ export function ProfileSelector({ open, onOpenChange, onOpenChildTab }) {
 
   const handleManageProfiles = () => {
     onOpenChange(false);
-    navigate('/Contacts');
+    navigate('/profiles');
   };
 
   const getInitials = (name) => {
@@ -103,7 +103,7 @@ export function ProfileSelector({ open, onOpenChange, onOpenChildTab }) {
         <DialogHeader>
           <DialogTitle>Open Profile</DialogTitle>
           <DialogDescription>
-            Select a profile to open. Create or manage profiles from the Contacts page.
+            Select a profile to open. Manage profiles from the Profiles page.
           </DialogDescription>
         </DialogHeader>
 

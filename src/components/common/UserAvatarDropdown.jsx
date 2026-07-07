@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, LogOut, Moon, Sun, Monitor, RotateCcw, Trash2 } from 'lucide-react';
+import { Settings, LogOut, Moon, Sun, Monitor, RotateCcw, Trash2, Users } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   DropdownMenu,
@@ -163,6 +163,10 @@ export function UserAvatarDropdown() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => navigate('/profiles')}>
+            <Users className="mr-2 h-4 w-4" />
+            <span>Manage Profiles</span>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/Settings')}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
