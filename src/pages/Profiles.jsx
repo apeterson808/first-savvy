@@ -73,7 +73,7 @@ export default function Profiles() {
 
       const { data: ownerProfile } = await supabase
         .from('profiles')
-        .select('id, household_name')
+        .select('id, household_name, display_name, avatar_url, profile_type')
         .eq('user_id', currentUser.id)
         .eq('profile_type', 'personal')
         .eq('is_deleted', false)
@@ -543,8 +543,17 @@ export default function Profiles() {
             effectiveMap={effectiveMap}
             activeProfileId={activeProfile?.id}
             onPersonClick={(data) => {
-              if (data.childProfile) {
-                navigate(`/Contacts/family/${data.childProfile.id}`);
+              if (data.isSelf) {
+                const selfOwnerProfile = ownerProfiles.find(p => p.id === selfProfileData?.id);
+                if (selfOwnerProfile) handleOpenProfile(selfOwnerProfile);
+              } else if (data.childProfile) {
+                const childAvail = availableChildProfiles.find(p => p.child_profile_id === data.childProfile.id);
+                if (childAvail) {
+                  switchProfile(childAvail);
+                  navigate('/Dashboard');
+                } else {
+                  navigate(`/Contacts/family/${data.childProfile.id}`);
+                }
               } else if (data.person?.id) {
                 navigate(`/Contacts/${data.person.id}`);
               }
