@@ -73,7 +73,7 @@ export default function Profiles() {
 
       const { data: ownerProfile } = await supabase
         .from('profiles')
-        .select('id, household_name, display_name, avatar_url, profile_type')
+        .select('id, household_name, display_name, profile_type')
         .eq('user_id', currentUser.id)
         .eq('profile_type', 'personal')
         .eq('is_deleted', false)
