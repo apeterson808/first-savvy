@@ -547,13 +547,7 @@ export default function Profiles() {
                 const selfOwnerProfile = ownerProfiles.find(p => p.id === selfProfileData?.id);
                 if (selfOwnerProfile) handleOpenProfile(selfOwnerProfile);
               } else if (data.childProfile) {
-                const childAvail = availableChildProfiles.find(p => p.child_profile_id === data.childProfile.id);
-                if (childAvail) {
-                  selectChildAsParent(childAvail);
-                  navigate('/Dashboard');
-                } else {
-                  navigate(`/Contacts/family/${data.childProfile.id}`);
-                }
+                navigate(`/Contacts/family/${data.childProfile.id}`);
               } else if (data.person?.id) {
                 navigate(`/Contacts/${data.person.id}`);
               }
