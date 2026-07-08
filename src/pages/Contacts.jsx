@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link, Clock } from 'lucide-react';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import { useProfile } from '@/contexts/ProfileContext';
 import { toast } from "sonner";
@@ -66,7 +66,21 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                   onClick={() => onContactClick(contact.id)}
                 >
                   <TableCell className="font-medium py-1 w-[300px]">
-                    {contact.name}
+                    <span className="flex items-center gap-2">
+                      {contact.name}
+                      {contact.linked_user_id && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                          <Link className="w-2.5 h-2.5" />
+                          Connected
+                        </span>
+                      )}
+                      {!contact.linked_user_id && contact.merge_status === 'invite_sent' && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                          <Clock className="w-2.5 h-2.5" />
+                          Invited
+                        </span>
+                      )}
+                    </span>
                   </TableCell>
                   <TableCell className="py-1 w-[250px]">{contact.email || '-'}</TableCell>
                   <TableCell className="py-1 w-[200px]">{contact.phone || '-'}</TableCell>
@@ -156,7 +170,6 @@ export default function Contacts() {
     const groups = { ungrouped: [] };
 
     contacts.forEach(contact => {
-      if (contact.linked_user_id) return;
       const matchesSearch = searchTerm === '' || contact.name.toLowerCase().includes(searchTerm.toLowerCase());
       if (!matchesSearch) return;
 

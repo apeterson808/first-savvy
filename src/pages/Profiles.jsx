@@ -9,11 +9,15 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, ArrowLeft, Loader2
+  Briefcase, ArrowLeft, Loader2, LayoutGrid, Network
 } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
+import BusinessProfileSheet from '@/components/profiles/BusinessProfileSheet';
+import FamilyWebCanvas from '@/components/profiles/FamilyWebCanvas';
+import { businessOwnershipsAPI } from '@/api/businessOwnerships';
+import { businessEntitiesAPI } from '@/api/businessEntities';
 import { toast } from 'sonner';
 
 function ProfileCard({ children, onClick, className = '' }) {
@@ -38,16 +42,22 @@ export default function Profiles() {
   const { activeProfile, refreshProfiles, switchProfile, profiles, availableChildProfiles } = useProfile();
   const { user } = useAuth();
 
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'web'
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
+  const [householdContacts, setHouseholdContacts] = useState([]); // all contacts with family_role for canvas
   const [householdName, setHouseholdName] = useState('');
   const [businessProfiles, setBusinessProfiles] = useState([]);
+  const [ownerships, setOwnerships] = useState([]);
+  const [effectiveMap, setEffectiveMap] = useState({});
+  const [selfProfileData, setSelfProfileData] = useState(null);
   const [pendingCounts, setPendingCounts] = useState({});
   const [starsBalances, setStarsBalances] = useState({});
   const [loading, setLoading] = useState(true);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [addContactType, setAddContactType] = useState('family');
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
+  const [businessSheetOpen, setBusinessSheetOpen] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -72,6 +82,7 @@ export default function Profiles() {
       if (!ownerProfile) return;
 
       setHouseholdName(ownerProfile.household_name || '');
+      setSelfProfileData({ ...ownerProfile, user_id: currentUser.id });
 
       const activeId = activeProfile?.is_child_profile
         ? activeProfile.parent_profile_id
@@ -88,6 +99,14 @@ export default function Profiles() {
         m => m.linked_user_id !== currentUser.id
       );
       setHouseholdMembers(filteredMembers);
+
+      // Load all contacts with family_role for canvas
+      const { data: allContacts } = await supabase
+        .from('contacts')
+        .select('*')
+        .eq('profile_id', ownerProfile.id)
+        .not('family_role', 'is', null);
+      setHouseholdContacts(allContacts || []);
 
       const linkedUserIds = filteredMembers.map(c => c.linked_user_id).filter(Boolean);
       let linkedProfileIds = [];
@@ -139,6 +158,18 @@ export default function Profiles() {
         .order('display_name', { ascending: true });
 
       setBusinessProfiles(businesses || []);
+
+      // Load ownerships for canvas
+      if (businesses && businesses.length > 0) {
+        try {
+          const allOwnerships = await businessOwnershipsAPI.listWhereOwner(ownerProfile.id);
+          setOwnerships(allOwnerships);
+          const emap = businessOwnershipsAPI.computeEffectiveOwnership(allOwnerships, ownerProfile.id);
+          setEffectiveMap(emap);
+        } catch {
+          // non-fatal
+        }
+      }
     } catch (err) {
       toast.error('Failed to load profiles');
     } finally {
@@ -171,9 +202,9 @@ export default function Profiles() {
   const ownerProfiles = profiles.filter(p => !p.is_child_profile);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+    <div className={`${viewMode === 'web' ? 'h-screen flex flex-col' : 'min-h-screen'} bg-gradient-to-br from-slate-50 via-white to-slate-100`}>
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200">
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200 shrink-0">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex flex-col leading-none">
@@ -184,6 +215,23 @@ export default function Profiles() {
             <h1 className="text-base font-semibold text-slate-800">Profiles</h1>
           </div>
           <div className="flex items-center gap-2">
+            {/* View toggle */}
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                Grid
+              </button>
+              <button
+                onClick={() => setViewMode('web')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'web' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                <Network className="w-3.5 h-3.5" />
+                Family Web
+              </button>
+            </div>
             <Button
               variant="outline"
               size="sm"
@@ -211,7 +259,7 @@ export default function Profiles() {
           <div className="flex items-center justify-center py-24">
             <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
           </div>
-        ) : (
+        ) : viewMode === 'web' ? null : (
           <>
             {/* My Profiles */}
             {ownerProfiles.length > 0 && (
@@ -413,9 +461,20 @@ export default function Profiles() {
 
             {/* Business Profiles */}
             <section>
-              <div className="flex items-center gap-2 mb-4">
-                <Briefcase className="w-4 h-4 text-orange-500" />
-                <SectionLabel>Business</SectionLabel>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Briefcase className="w-4 h-4 text-orange-500" />
+                  <SectionLabel>Business</SectionLabel>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBusinessSheetOpen(true)}
+                  className="text-xs text-slate-500 gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Business
+                </Button>
               </div>
               {businessProfiles.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
@@ -423,12 +482,21 @@ export default function Profiles() {
                     <Briefcase className="w-6 h-6 text-orange-400" />
                   </div>
                   <p className="text-sm font-medium text-slate-500 mb-1">No business profiles yet</p>
-                  <p className="text-xs text-slate-400">Business profile support coming soon</p>
+                  <p className="text-xs text-slate-400 mb-4">Add your LLC, S-Corp, or other business entity</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setBusinessSheetOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Business
+                  </Button>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {businessProfiles.map((biz) => (
-                    <ProfileCard key={biz.id} onClick={() => {}}>
+                    <ProfileCard key={biz.id} onClick={() => setBusinessSheetOpen(true)}>
                       <Avatar className="w-16 h-16">
                         <AvatarFallback className="bg-orange-100 text-orange-600 text-lg font-semibold">
                           {getInitials(biz.display_name)}
@@ -442,12 +510,46 @@ export default function Profiles() {
                       </div>
                     </ProfileCard>
                   ))}
+                  <button
+                    onClick={() => setBusinessSheetOpen(true)}
+                    className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-orange-300 hover:text-orange-500 hover:bg-orange-50/50 transition-all"
+                  >
+                    <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">
+                      <Plus className="w-5 h-5" />
+                    </div>
+                    <span className="text-xs font-medium">Add Business</span>
+                  </button>
                 </div>
               )}
             </section>
           </>
         )}
       </div>
+
+      {/* Family Web Canvas view */}
+      {!loading && viewMode === 'web' && (
+        <div className="flex-1 overflow-hidden">
+          <FamilyWebCanvas
+            selfProfile={selfProfileData}
+            householdMembers={householdContacts.filter(c => c.family_role !== 'child')}
+            childProfiles={childProfiles}
+            businessProfiles={businessProfiles}
+            ownerships={ownerships}
+            effectiveMap={effectiveMap}
+            activeProfileId={activeProfile?.id}
+            onPersonClick={(data) => {
+              if (data.childProfile) {
+                navigate(`/Contacts/family/${data.childProfile.id}`);
+              } else if (data.person?.id) {
+                navigate(`/Contacts/${data.person.id}`);
+              }
+            }}
+            onBusinessClick={() => setBusinessSheetOpen(true)}
+            onAddPerson={() => { setAddContactType('family'); setAddContactOpen(true); }}
+            onAddBusiness={() => setBusinessSheetOpen(true)}
+          />
+        </div>
+      )}
 
       <AddContactSheet
         open={addContactOpen}
@@ -465,6 +567,14 @@ export default function Profiles() {
       <HouseholdSettingsSheet
         open={householdSettingsOpen}
         onOpenChange={setHouseholdSettingsOpen}
+      />
+
+      <BusinessProfileSheet
+        open={businessSheetOpen}
+        onOpenChange={(open) => {
+          setBusinessSheetOpen(open);
+          if (!open) loadData();
+        }}
       />
     </div>
   );

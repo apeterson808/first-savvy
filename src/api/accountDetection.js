@@ -102,7 +102,21 @@ export const accountDetectionService = {
     } catch (err) {
       return { exists: false, relationship: null, error: err };
     }
-  }
+  },
+
+  async autoLinkContactByEmail(contactId, email) {
+    if (!contactId || !email) return { linked: false };
+    const result = await this.checkEmailForAccount(email);
+    if (!result.found) return { linked: false };
+
+    const { error } = await supabase
+      .from('contacts')
+      .update({ linked_user_id: result.user.id, merge_status: 'linked' })
+      .eq('id', contactId);
+
+    if (error) return { linked: false, error };
+    return { linked: true, user: result.user };
+  },
 };
 
 export const debounce = (func, wait) => {
