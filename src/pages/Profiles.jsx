@@ -254,12 +254,13 @@ export default function Profiles() {
         </div>
       </div>
 
+      {viewMode !== 'web' && (
       <div className="max-w-5xl mx-auto px-6 py-10 space-y-12">
         {loading ? (
           <div className="flex items-center justify-center py-24">
             <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
           </div>
-        ) : viewMode === 'web' ? null : (
+        ) : (
           <>
             {/* My Profiles */}
             {ownerProfiles.length > 0 && (
@@ -525,8 +526,12 @@ export default function Profiles() {
           </>
         )}
       </div>
-
-      {/* Family Web Canvas view */}
+      )}
+      {loading && viewMode === 'web' && (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+        </div>
+      )}
       {!loading && viewMode === 'web' && (
         <div className="flex-1 overflow-hidden">
           <FamilyWebCanvas
