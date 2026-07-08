@@ -162,28 +162,6 @@ export default function Layout({ children, currentPageName }) {
     );
   }
 
-  if (isParentViewingChild) {
-    return (
-      <div className="h-screen overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100">
-        <ErrorBoundary>
-          {children}
-        </ErrorBoundary>
-        <NetworkStatus />
-        <ProtectedChangeWarningDialog
-          isOpen={isOpen}
-          onClose={() => setIsOpen(false)}
-          onConfirm={handleConfirm}
-          onCancel={handleCancel}
-          dialogData={dialogData}
-        />
-        <ProfileSelector
-          open={profileSelectorOpen}
-          onOpenChange={setProfileSelectorOpen}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
       {/* Sidebar */}
@@ -346,38 +324,6 @@ export default function Layout({ children, currentPageName }) {
         </header>
 
         {/* Child View Mode Banner */}
-        {isParentViewingChild && (
-          <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 flex items-center justify-between shadow-md">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-                  <User className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">
-                    Viewing as {viewingChildProfile.display_name || viewingChildProfile.childName}
-                  </p>
-                  <p className="text-xs text-blue-100">
-                    Child Profile View
-                  </p>
-                </div>
-              </div>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                exitChildView();
-                refreshProfiles();
-                navigate('/Dashboard');
-              }}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/40"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Exit to Parent View
-            </Button>
-          </div>
-        )}
 
         {/* Page Content */}
         <main className="flex-1 flex flex-col overflow-hidden bg-slate-100">
