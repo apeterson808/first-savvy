@@ -518,6 +518,17 @@ export const ProfileProvider = ({ children }) => {
     setViewingChildProfile(null);
   }, []);
 
+  const selectChildAsParent = useCallback((childProfile) => {
+    setViewingChildProfile({
+      childProfileId: childProfile.child_profile_id,
+      profileId: childProfile.parent_profile_id || childProfile.owned_by_profile_id,
+      childName: childProfile.child_name || childProfile.display_name,
+      display_name: childProfile.display_name || childProfile.child_name,
+      loginType: 'parent-selected',
+    });
+    setActiveProfile(childProfile);
+  }, []);
+
   const value = React.useMemo(() => ({
     profiles,
     activeProfile,
@@ -527,10 +538,11 @@ export const ProfileProvider = ({ children }) => {
     refreshProfiles,
     viewingChildProfile,
     exitChildView,
+    selectChildAsParent,
     availableChildProfiles,
     householdPending,
     refreshHouseholdStatus: loadProfiles,
-  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, availableChildProfiles, householdPending, loadProfiles]);
+  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, householdPending, loadProfiles]);
 
   return (
     <ProfileContext.Provider value={value}>

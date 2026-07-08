@@ -39,7 +39,7 @@ function SectionLabel({ children }) {
 
 export default function Profiles() {
   const navigate = useNavigate();
-  const { activeProfile, refreshProfiles, switchProfile, profiles, availableChildProfiles } = useProfile();
+  const { activeProfile, refreshProfiles, switchProfile, profiles, availableChildProfiles, selectChildAsParent } = useProfile();
   const { user } = useAuth();
 
   const [viewMode, setViewMode] = useState('web'); // 'grid' | 'web'
@@ -549,7 +549,7 @@ export default function Profiles() {
               } else if (data.childProfile) {
                 const childAvail = availableChildProfiles.find(p => p.child_profile_id === data.childProfile.id);
                 if (childAvail) {
-                  switchProfile(childAvail);
+                  selectChildAsParent(childAvail);
                   navigate('/Dashboard');
                 } else {
                   navigate(`/Contacts/family/${data.childProfile.id}`);
