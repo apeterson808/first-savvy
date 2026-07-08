@@ -42,7 +42,7 @@ export default function Profiles() {
   const { activeProfile, refreshProfiles, switchProfile, profiles, availableChildProfiles } = useProfile();
   const { user } = useAuth();
 
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'web'
+  const [viewMode, setViewMode] = useState('web'); // 'grid' | 'web'
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
   const [householdContacts, setHouseholdContacts] = useState([]); // all contacts with family_role for canvas
@@ -218,18 +218,18 @@ export default function Profiles() {
             {/* View toggle */}
             <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
               <button
+                onClick={() => setViewMode('web')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'web' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                <Network className="w-3.5 h-3.5" />
+                Web
+              </button>
+              <button
                 onClick={() => setViewMode('grid')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
                 Grid
-              </button>
-              <button
-                onClick={() => setViewMode('web')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'web' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                <Network className="w-3.5 h-3.5" />
-                Family Web
               </button>
             </div>
             <Button
