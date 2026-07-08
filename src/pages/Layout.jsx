@@ -36,7 +36,7 @@ export default function Layout({ children, currentPageName }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile, viewingChildProfile } = useProfile();
+  const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles } = useProfile();
   const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
@@ -367,9 +367,9 @@ export default function Layout({ children, currentPageName }) {
               variant="secondary"
               size="sm"
               onClick={() => {
-                sessionStorage.removeItem('viewingChildProfile');
+                exitChildView();
+                refreshProfiles();
                 navigate('/Dashboard');
-                window.location.reload();
               }}
               className="bg-white/20 hover:bg-white/30 text-white border-white/40"
             >
