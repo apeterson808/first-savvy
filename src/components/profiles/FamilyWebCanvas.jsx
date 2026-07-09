@@ -4,18 +4,18 @@ import PersonNode from './nodes/PersonNode';
 import BusinessNode from './nodes/BusinessNode';
 import AddNode from './nodes/AddNode';
 
-// Layout constants
-const NODE_W_PERSON = 112; // w-28
-const NODE_W_BUSINESS = 160; // w-40
+const NODE_W_PERSON = 112;
+const NODE_W_BUSINESS = 160;
 const NODE_H = 110;
 const H_GAP = 32;
 const V_GAP = 80;
+
+const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
 function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap }) {
   const nodes = [];
   const edges = [];
 
-  // Row 0: self + spouse at center
   const selfNode = {
     id: `person-${selfProfile.id}`,
     type: 'person',
@@ -27,11 +27,17 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   };
   nodes.push(selfNode);
 
-  const spouse = householdMembers.find(m => m.family_role === 'spouse_partner');
-  let spouseX = null;
+  // Find spouse by role; fallback: if exactly one non-child adult member, treat as companion
+  let spouse = householdMembers.find(m => SPOUSE_ROLES.includes(m.family_role));
+  if (!spouse) {
+    const adultMembers = householdMembers.filter(m => m.family_role !== 'child');
+    if (adultMembers.length === 1) spouse = adultMembers[0];
+  }
+
+  let spouseNode = null;
   if (spouse) {
-    spouseX = NODE_W_PERSON + H_GAP * 2;
-    nodes.push({
+    const spouseX = NODE_W_PERSON + H_GAP * 2;
+    spouseNode = {
       id: `person-${spouse.id}`,
       type: 'person',
       data: { person: spouse },
@@ -39,19 +45,18 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       y: 0,
       w: NODE_W_PERSON,
       h: NODE_H,
-    });
-    edges.push({ id: `marriage-${selfProfile.id}-${spouse.id}`, type: 'marriage', from: selfNode.id, to: `person-${spouse.id}` });
+    };
+    nodes.push(spouseNode);
   }
 
-  // Add person node for other household members (parents, siblings, etc.)
-  const otherMembers = householdMembers.filter(m => m.family_role !== 'spouse_partner');
+  // Other household members (non-spouse) placed to the left
+  const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
   otherMembers.forEach((member, i) => {
-    const x = -(NODE_W_PERSON + H_GAP) * (i + 1);
     nodes.push({
       id: `person-${member.id}`,
       type: 'person',
       data: { person: member },
-      x,
+      x: -(NODE_W_PERSON + H_GAP) * (i + 1),
       y: 0,
       w: NODE_W_PERSON,
       h: NODE_H,
@@ -59,15 +64,21 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     edges.push({ id: `rel-${selfProfile.id}-${member.id}`, type: 'relationship', from: selfNode.id, to: `person-${member.id}` });
   });
 
-  // Row 1: children centered below self+spouse
-  const parentMidX = spouseX != null ? (spouseX + NODE_W_PERSON) / 2 : NODE_W_PERSON / 2;
+  // Couple midpoint — children will be centered below this
+  const coupleRightEdge = spouseNode ? spouseNode.x + NODE_W_PERSON : NODE_W_PERSON;
+  const parentMidX = coupleRightEdge / 2;
+  const junctionY = NODE_H + V_GAP / 2;
+
+  // Children row
+  const childNodeIds = [];
   if (childProfiles.length > 0) {
     const totalChildWidth = childProfiles.length * NODE_W_PERSON + (childProfiles.length - 1) * H_GAP;
     const childStartX = parentMidX - totalChildWidth / 2;
     childProfiles.forEach((child, i) => {
       const cx = childStartX + i * (NODE_W_PERSON + H_GAP);
+      const nodeId = `child-${child.id}`;
       nodes.push({
-        id: `child-${child.id}`,
+        id: nodeId,
         type: 'person',
         data: { childProfile: child },
         x: cx,
@@ -75,9 +86,8 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
         w: NODE_W_PERSON,
         h: NODE_H,
       });
-      edges.push({ id: `child-edge-${child.id}`, type: 'family', from: selfNode.id, to: `child-${child.id}` });
+      childNodeIds.push(nodeId);
     });
-    // Add child button
     nodes.push({
       id: 'add-child',
       type: 'add',
@@ -99,8 +109,8 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     });
   }
 
-  // Row 2: businesses, positioned to the right
-  const bizStartX = (spouseX != null ? spouseX + NODE_W_PERSON : NODE_W_PERSON) + H_GAP * 4;
+  // Businesses to the right of the couple
+  const bizStartX = coupleRightEdge + H_GAP * 4;
   businessProfiles.forEach((biz, i) => {
     const bizOwnerships = ownerships.filter(o => o.business_profile_id === biz.id);
     const effectivePct = effectiveMap?.[biz.id] ?? null;
@@ -113,7 +123,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       w: NODE_W_BUSINESS,
       h: NODE_H,
     });
-    // Ownership edge from self to business
     const selfOwns = bizOwnerships.find(o => o.owner_type === 'profile' && o.household_profile_id === selfProfile.id);
     if (selfOwns) {
       edges.push({
@@ -125,7 +134,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       });
     }
   });
-  // Add business button
   nodes.push({
     id: 'add-business',
     type: 'add',
@@ -136,7 +144,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     h: NODE_H,
   });
 
-  // Compute bounding box for fit-to-screen
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   nodes.forEach(n => {
     minX = Math.min(minX, n.x);
@@ -145,18 +152,25 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     maxY = Math.max(maxY, n.y + n.h);
   });
 
-  return { nodes, edges, bbox: { minX, minY, maxX, maxY } };
+  const treeData = {
+    selfId: selfNode.id,
+    spouseId: spouseNode?.id ?? null,
+    childIds: childNodeIds,
+    junctionY,
+  };
+
+  return { nodes, edges, bbox: { minX, minY, maxX, maxY }, treeData };
 }
 
 function getNodeCenter(node) {
   return { x: node.x + node.w / 2, y: node.y + node.h / 2 };
 }
 
+// Used only for ownership (dashed) and relationship edges
 function CurvedEdge({ fromNode, toNode, type, label }) {
   if (!fromNode || !toNode) return null;
   const from = getNodeCenter(fromNode);
   const to = getNodeCenter(toNode);
-
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const cx1 = from.x + dx * 0.5;
@@ -164,20 +178,14 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
   const cx2 = from.x + dx * 0.5;
   const cy2 = to.y;
 
-  let strokeColor = '#cbd5e1'; // slate-300
+  let strokeColor = '#cbd5e1';
   let strokeWidth = 1.5;
   let strokeDash = '';
 
-  if (type === 'marriage') {
-    strokeColor = '#14b8a6'; // teal-500
-    strokeWidth = 2;
-  } else if (type === 'ownership') {
-    strokeColor = '#f97316'; // orange-500
+  if (type === 'ownership') {
+    strokeColor = '#f97316';
     strokeWidth = 1.5;
     strokeDash = '5,3';
-  } else if (type === 'family') {
-    strokeColor = '#3b82f6'; // blue-500
-    strokeWidth = 1.5;
   }
 
   const midX = (from.x + to.x) / 2;
@@ -203,6 +211,94 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
   );
 }
 
+// Proper family tree connectors: marriage bar + right-angle drops to children
+function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
+  if (!selfNode) return null;
+
+  const blue = '#3b82f6';
+  const teal = '#14b8a6';
+  const sw = 1.5;
+
+  const selfCenterX = selfNode.x + selfNode.w / 2;
+  const spouseCenterX = spouseNode ? spouseNode.x + spouseNode.w / 2 : selfCenterX;
+  const parentMidX = (selfCenterX + spouseCenterX) / 2;
+  const parentBottomY = selfNode.y + NODE_H;
+  const coupleBarY = selfNode.y + NODE_H / 2;
+
+  const lines = [];
+
+  // Horizontal marriage bar between the two parents
+  if (spouseNode) {
+    lines.push(
+      <line
+        key="marriage-bar"
+        x1={selfNode.x + selfNode.w}
+        y1={coupleBarY}
+        x2={spouseNode.x}
+        y2={coupleBarY}
+        stroke={teal}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    );
+  }
+
+  if (childNodes.length === 0) return <g>{lines}</g>;
+
+  // Vertical drop from couple mid-bottom to junction
+  lines.push(
+    <line
+      key="v-drop"
+      x1={parentMidX}
+      y1={parentBottomY}
+      x2={parentMidX}
+      y2={junctionY}
+      stroke={blue}
+      strokeWidth={sw}
+      strokeLinecap="round"
+    />
+  );
+
+  const childCenters = childNodes.map(c => c.x + c.w / 2);
+  const leftmostX = Math.min(parentMidX, ...childCenters);
+  const rightmostX = Math.max(parentMidX, ...childCenters);
+
+  // Horizontal bar at junction spanning from parent drop to outermost child
+  if (leftmostX < rightmostX) {
+    lines.push(
+      <line
+        key="h-bar"
+        x1={leftmostX}
+        y1={junctionY}
+        x2={rightmostX}
+        y2={junctionY}
+        stroke={blue}
+        strokeWidth={sw}
+        strokeLinecap="round"
+      />
+    );
+  }
+
+  // Vertical drops from junction down to each child's top edge
+  childNodes.forEach((child, i) => {
+    const cx = child.x + child.w / 2;
+    lines.push(
+      <line
+        key={`cd-${i}`}
+        x1={cx}
+        y1={junctionY}
+        x2={cx}
+        y2={child.y}
+        stroke={blue}
+        strokeWidth={sw}
+        strokeLinecap="round"
+      />
+    );
+  });
+
+  return <g>{lines}</g>;
+}
+
 export default function FamilyWebCanvas({
   selfProfile,
   householdMembers = [],
@@ -224,8 +320,8 @@ export default function FamilyWebCanvas({
 
   useEffect(() => { lastTransform.current = transform; }, [transform]);
 
-  const { nodes, edges, bbox } = useMemo(() => {
-    if (!selfProfile) return { nodes: [], edges: [], bbox: { minX: 0, minY: 0, maxX: 400, maxY: 300 } };
+  const { nodes, edges, bbox, treeData } = useMemo(() => {
+    if (!selfProfile) return { nodes: [], edges: [], bbox: { minX: 0, minY: 0, maxX: 400, maxY: 300 }, treeData: null };
     return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap });
   }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap]);
 
@@ -247,7 +343,6 @@ export default function FamilyWebCanvas({
     setTransform({ x, y, scale });
   }, [bbox]);
 
-  // Fit on mount and when data changes
   useEffect(() => {
     const timer = setTimeout(fitToScreen, 100);
     return () => clearTimeout(timer);
@@ -295,7 +390,6 @@ export default function FamilyWebCanvas({
     panStart.current = null;
   }, []);
 
-  // Touch support
   const touchRef = useRef(null);
   const handleTouchStart = useCallback((e) => {
     if (e.touches.length === 1) {
@@ -340,6 +434,17 @@ export default function FamilyWebCanvas({
 
   const { x: tx, y: ty, scale } = transform;
 
+  // Resolve tree nodes for FamilyTreeConnector
+  const treeConnectorProps = useMemo(() => {
+    if (!treeData) return null;
+    return {
+      selfNode: nodeById[treeData.selfId] ?? null,
+      spouseNode: treeData.spouseId ? (nodeById[treeData.spouseId] ?? null) : null,
+      childNodes: treeData.childIds.map(id => nodeById[id]).filter(Boolean),
+      junctionY: treeData.junctionY,
+    };
+  }, [treeData, nodeById]);
+
   return (
     <div
       ref={containerRef}
@@ -352,7 +457,7 @@ export default function FamilyWebCanvas({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Subtle dot grid background */}
+      {/* Dot grid background */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="dot-grid" x={tx % (20 * scale)} y={ty % (20 * scale)} width={20 * scale} height={20 * scale} patternUnits="userSpaceOnUse">
@@ -362,7 +467,7 @@ export default function FamilyWebCanvas({
         <rect width="100%" height="100%" fill="url(#dot-grid)" />
       </svg>
 
-      {/* Main canvas transform group */}
+      {/* Main canvas */}
       <div
         style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: '0 0', position: 'absolute', top: 0, left: 0 }}
       >
@@ -380,7 +485,12 @@ export default function FamilyWebCanvas({
             }}
           >
             <g transform={`translate(${-(bbox.minX - 40)}, ${-(bbox.minY - 40)})`}>
-              {edges.map(edge => (
+              {/* Family tree connectors (marriage bar + right-angle drops) */}
+              {treeConnectorProps && (
+                <FamilyTreeConnector {...treeConnectorProps} />
+              )}
+              {/* Curved edges: ownership and relationship only */}
+              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship').map(edge => (
                 <CurvedEdge
                   key={edge.id}
                   fromNode={nodeById[edge.from]}

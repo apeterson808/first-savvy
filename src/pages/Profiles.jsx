@@ -541,7 +541,11 @@ export default function Profiles() {
         <div className="flex-1 overflow-hidden">
           <FamilyWebCanvas
             selfProfile={selfProfileData}
-            householdMembers={householdContacts.filter(c => c.family_role !== 'child')}
+            householdMembers={(() => {
+              const withRole = householdContacts.filter(c => c.family_role !== 'child');
+              const seenIds = new Set(withRole.map(c => c.id));
+              return [...withRole, ...householdMembers.filter(m => !seenIds.has(m.id))];
+            })()}
             childProfiles={childProfiles}
             businessProfiles={businessProfiles}
             ownerships={ownerships}
