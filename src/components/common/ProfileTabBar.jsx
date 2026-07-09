@@ -8,9 +8,9 @@ export function ProfileTabBar({ onAddProfileClick }) {
   const { profiles, activeProfile, switchProfile, loading, availableChildProfiles, selectChildAsParent } = useProfile();
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
+  const [draggingKey, setDraggingKey] = useState(null);
   const navigate = useNavigate();
-  const dragIndex = useRef(null);
-  const dragOverIndex = useRef(null);
+  const dragKeyRef = useRef(null);
 
   const allAvailableProfiles = [...profiles, ...availableChildProfiles];
 
@@ -83,35 +83,35 @@ export function ProfileTabBar({ onAddProfileClick }) {
     }
   };
 
-  const handleDragStart = (e, index) => {
-    dragIndex.current = index;
+  const handleDragStart = (e, profileKey) => {
+    dragKeyRef.current = profileKey;
+    setDraggingKey(profileKey);
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', index);
   };
 
-  const handleDragOver = (e, index) => {
+  const handleDragEnter = (e, targetKey) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    dragOverIndex.current = index;
-  };
-
-  const handleDrop = (e, index) => {
-    e.preventDefault();
-    const from = dragIndex.current;
-    if (from === null || from === index) return;
+    const fromKey = dragKeyRef.current;
+    if (!fromKey || fromKey === targetKey) return;
     setOpenTabs(prev => {
+      const fromIndex = prev.findIndex(t => getProfileKey(t) === fromKey);
+      const toIndex = prev.findIndex(t => getProfileKey(t) === targetKey);
+      if (fromIndex === -1 || toIndex === -1) return prev;
       const updated = [...prev];
-      const [moved] = updated.splice(from, 1);
-      updated.splice(index, 0, moved);
+      const [moved] = updated.splice(fromIndex, 1);
+      updated.splice(toIndex, 0, moved);
       return updated;
     });
-    dragIndex.current = null;
-    dragOverIndex.current = null;
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
   };
 
   const handleDragEnd = () => {
-    dragIndex.current = null;
-    dragOverIndex.current = null;
+    dragKeyRef.current = null;
+    setDraggingKey(null);
   };
 
   return (
@@ -123,26 +123,27 @@ export function ProfileTabBar({ onAddProfileClick }) {
         </div>
       ) : profiles && profiles.length > 0 ? (
         <>
-          {openTabs.map((profile, index) => {
+          {openTabs.map((profile) => {
             const profileKey = getProfileKey(profile);
             const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
             const isActive = profileKey === activeKey;
             const isChildProfile = profile.is_child_profile;
+            const isDragging = draggingKey === profileKey;
 
             return (
               <div
                 key={profileKey}
                 draggable
-                onDragStart={(e) => handleDragStart(e, index)}
-                onDragOver={(e) => handleDragOver(e, index)}
-                onDrop={(e) => handleDrop(e, index)}
+                onDragStart={(e) => handleDragStart(e, profileKey)}
+                onDragEnter={(e) => handleDragEnter(e, profileKey)}
+                onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
                 onClick={() => handleTabClick(profile)}
                 className={`group flex items-center gap-1.5 px-3 py-1 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
                   isActive
                     ? 'bg-slate-100 text-slate-900 z-10'
                     : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                } ${isDragging ? 'opacity-50' : 'opacity-100'}`}
                 style={{
                   borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
                   borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
@@ -152,6 +153,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
                   borderTopRightRadius: '12px',
                   marginBottom: isActive ? '-2px' : '0',
                   paddingBottom: isActive ? 'calc(0.25rem + 2px)' : '0.25rem',
+                  transition: 'opacity 0.15s',
                 }}
               >
                 <span className="text-sm font-medium truncate flex-1 pointer-events-none">
