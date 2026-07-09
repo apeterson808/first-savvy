@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Customized, ComposedChart } from 'recharts';
@@ -225,6 +225,7 @@ export default function Dashboard() {
       <DashKeepAlive visible={showChildDash}><ChildDashboard /></DashKeepAlive>
       <DashKeepAlive visible={showParentViewOfChild}><ParentViewOfChildDashboard /></DashKeepAlive>
       <DashKeepAlive visible={showMainDash}>
+        {(visibilityCount) => (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <div className="flex flex-col lg:flex-row gap-3">
         {/* Left Column - Chart & Transactions */}
@@ -232,7 +233,7 @@ export default function Dashboard() {
           {/* Main Chart Card */}
           <Card className="shadow-sm border-slate-200">
             <CardContent className="pt-2 pb-2 px-3">
-              <NetWorthChart showViewToggle linkToNetWorth height={298} />
+              <NetWorthChart key={visibilityCount} showViewToggle linkToNetWorth height={298} />
             </CardContent>
           </Card>
 
@@ -330,6 +331,7 @@ export default function Dashboard() {
         avgMonthlySavings={avgMonthlySavings}
       />
     </div>
+        )}
       </DashKeepAlive>
     </>
   );
@@ -337,9 +339,17 @@ export default function Dashboard() {
 
 function DashKeepAlive({ visible, children }) {
   const [mounted, setMounted] = useState(false);
+  const [visibilityCount, setVisibilityCount] = useState(0);
+  const prevVisible = useRef(false);
   useEffect(() => {
     if (visible && !mounted) setMounted(true);
+    if (visible && !prevVisible.current) setVisibilityCount(c => c + 1);
+    prevVisible.current = visible;
   }, [visible]);
   if (!mounted) return null;
-  return <div style={{ display: visible ? undefined : 'none' }}>{children}</div>;
+  return (
+    <div style={{ display: visible ? undefined : 'none' }}>
+      {typeof children === 'function' ? children(visibilityCount) : children}
+    </div>
+  );
 }
