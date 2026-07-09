@@ -215,9 +215,9 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
 function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   if (!selfNode) return null;
 
-  const blue = '#3b82f6';
-  const teal = '#14b8a6';
-  const sw = 1.5;
+  const blue = '#93c5fd';
+  const teal = '#5eead4';
+  const sw = 2;
 
   const selfCenterX = selfNode.x + selfNode.w / 2;
   const spouseCenterX = spouseNode ? spouseNode.x + spouseNode.w / 2 : selfCenterX;
@@ -237,8 +237,18 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         x2={spouseNode.x}
         y2={coupleBarY}
         stroke={teal}
-        strokeWidth={2}
+        strokeWidth={sw}
         strokeLinecap="round"
+      />
+    );
+    // Small heart/dot at midpoint of marriage bar
+    lines.push(
+      <circle
+        key="marriage-dot"
+        cx={parentMidX}
+        cy={coupleBarY}
+        r={3.5}
+        fill={teal}
       />
     );
   }
@@ -292,6 +302,16 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         stroke={blue}
         strokeWidth={sw}
         strokeLinecap="round"
+      />
+    );
+    // Dot at top of each child drop
+    lines.push(
+      <circle
+        key={`cdot-${i}`}
+        cx={cx}
+        cy={junctionY}
+        r={2.5}
+        fill={blue}
       />
     );
   });
@@ -448,7 +468,8 @@ export default function FamilyWebCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full overflow-hidden bg-slate-50 select-none"
+      className="relative w-full h-full overflow-hidden select-none"
+      style={{ background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' }}
       style={{ cursor: isPanning ? 'grabbing' : 'grab' }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -460,8 +481,8 @@ export default function FamilyWebCanvas({
       {/* Dot grid background */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <pattern id="dot-grid" x={tx % (20 * scale)} y={ty % (20 * scale)} width={20 * scale} height={20 * scale} patternUnits="userSpaceOnUse">
-            <circle cx={scale} cy={scale} r="0.8" fill="#e2e8f0" />
+          <pattern id="dot-grid" x={tx % (24 * scale)} y={ty % (24 * scale)} width={24 * scale} height={24 * scale} patternUnits="userSpaceOnUse">
+            <circle cx={scale} cy={scale} r="1" fill="#cbd5e1" opacity="0.6" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#dot-grid)" />
@@ -535,27 +556,29 @@ export default function FamilyWebCanvas({
       </div>
 
       {/* Zoom controls */}
-      <div className="absolute bottom-4 right-4 flex flex-col gap-1.5 z-10">
-        <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 1.2) }))}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 0.8) }))}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <button
-          onClick={fitToScreen}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-        </button>
-        <div className="w-8 h-6 flex items-center justify-center">
-          <span className="text-[10px] text-slate-400 font-medium">{Math.round(scale * 100)}%</span>
+      <div className="absolute bottom-4 right-4 flex flex-col gap-1 z-10">
+        <div className="flex flex-col rounded-xl overflow-hidden border border-slate-200 shadow-md bg-white">
+          <button
+            onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 1.2) }))}
+            className="w-9 h-9 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors border-b border-slate-100"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 0.8) }))}
+            className="w-9 h-9 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors border-b border-slate-100"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+          <button
+            onClick={fitToScreen}
+            className="w-9 h-9 flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="w-9 h-5 flex items-center justify-center">
+          <span className="text-[10px] text-slate-400 font-medium tabular-nums">{Math.round(scale * 100)}%</span>
         </div>
       </div>
     </div>
