@@ -4,11 +4,11 @@ import PersonNode from './nodes/PersonNode';
 import BusinessNode from './nodes/BusinessNode';
 import AddNode from './nodes/AddNode';
 
-const NODE_W_PERSON = 112;
-const NODE_W_BUSINESS = 160;
-const NODE_H = 110;
-const H_GAP = 32;
-const V_GAP = 80;
+const NODE_W_PERSON = 128;
+const NODE_W_BUSINESS = 176;
+const NODE_H = 126;
+const H_GAP = 40;
+const V_GAP = 96;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
@@ -215,9 +215,9 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
 function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   if (!selfNode) return null;
 
-  const blue = '#93c5fd';
-  const teal = '#5eead4';
-  const sw = 2;
+  const lineColor = '#bfdbfe';
+  const marriageColor = '#5eead4';
+  const sw = 2.5;
 
   const selfCenterX = selfNode.x + selfNode.w / 2;
   const spouseCenterX = spouseNode ? spouseNode.x + spouseNode.w / 2 : selfCenterX;
@@ -236,19 +236,30 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         y1={coupleBarY}
         x2={spouseNode.x}
         y2={coupleBarY}
-        stroke={teal}
+        stroke={marriageColor}
         strokeWidth={sw}
         strokeLinecap="round"
       />
     );
-    // Small heart/dot at midpoint of marriage bar
+    // Ring icon at midpoint
     lines.push(
       <circle
-        key="marriage-dot"
+        key="marriage-ring-outer"
         cx={parentMidX}
         cy={coupleBarY}
-        r={3.5}
-        fill={teal}
+        r={6}
+        fill="white"
+        stroke={marriageColor}
+        strokeWidth={2}
+      />
+    );
+    lines.push(
+      <circle
+        key="marriage-ring-inner"
+        cx={parentMidX}
+        cy={coupleBarY}
+        r={2.5}
+        fill={marriageColor}
       />
     );
   }
@@ -263,7 +274,7 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
       y1={parentBottomY}
       x2={parentMidX}
       y2={junctionY}
-      stroke={blue}
+      stroke={lineColor}
       strokeWidth={sw}
       strokeLinecap="round"
     />
@@ -273,7 +284,7 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   const leftmostX = Math.min(parentMidX, ...childCenters);
   const rightmostX = Math.max(parentMidX, ...childCenters);
 
-  // Horizontal bar at junction spanning from parent drop to outermost child
+  // Horizontal bar at junction
   if (leftmostX < rightmostX) {
     lines.push(
       <line
@@ -282,7 +293,7 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         y1={junctionY}
         x2={rightmostX}
         y2={junctionY}
-        stroke={blue}
+        stroke={lineColor}
         strokeWidth={sw}
         strokeLinecap="round"
       />
@@ -299,19 +310,18 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         y1={junctionY}
         x2={cx}
         y2={child.y}
-        stroke={blue}
+        stroke={lineColor}
         strokeWidth={sw}
         strokeLinecap="round"
       />
     );
-    // Dot at top of each child drop
     lines.push(
       <circle
         key={`cdot-${i}`}
         cx={cx}
         cy={junctionY}
-        r={2.5}
-        fill={blue}
+        r={3}
+        fill={lineColor}
       />
     );
   });
