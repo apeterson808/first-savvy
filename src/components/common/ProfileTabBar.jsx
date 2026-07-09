@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Loader2, X } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { ProfileSelector } from './ProfileSelector';
@@ -9,6 +9,8 @@ export function ProfileTabBar({ onAddProfileClick }) {
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
   const navigate = useNavigate();
+  const dragIndex = useRef(null);
+  const dragOverIndex = useRef(null);
 
   const allAvailableProfiles = [...profiles, ...availableChildProfiles];
 
@@ -81,6 +83,37 @@ export function ProfileTabBar({ onAddProfileClick }) {
     }
   };
 
+  const handleDragStart = (e, index) => {
+    dragIndex.current = index;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index);
+  };
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    dragOverIndex.current = index;
+  };
+
+  const handleDrop = (e, index) => {
+    e.preventDefault();
+    const from = dragIndex.current;
+    if (from === null || from === index) return;
+    setOpenTabs(prev => {
+      const updated = [...prev];
+      const [moved] = updated.splice(from, 1);
+      updated.splice(index, 0, moved);
+      return updated;
+    });
+    dragIndex.current = null;
+    dragOverIndex.current = null;
+  };
+
+  const handleDragEnd = () => {
+    dragIndex.current = null;
+    dragOverIndex.current = null;
+  };
+
   return (
     <div className="flex items-center gap-1 overflow-x-auto overflow-y-hidden min-h-[36px] scrollbar-thin">
       {loading ? (
@@ -90,7 +123,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
         </div>
       ) : profiles && profiles.length > 0 ? (
         <>
-          {openTabs.map((profile) => {
+          {openTabs.map((profile, index) => {
             const profileKey = getProfileKey(profile);
             const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
             const isActive = profileKey === activeKey;
@@ -99,8 +132,13 @@ export function ProfileTabBar({ onAddProfileClick }) {
             return (
               <div
                 key={profileKey}
+                draggable
+                onDragStart={(e) => handleDragStart(e, index)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDrop={(e) => handleDrop(e, index)}
+                onDragEnd={handleDragEnd}
                 onClick={() => handleTabClick(profile)}
-                className={`group flex items-center gap-1.5 px-3 py-1 cursor-pointer transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
+                className={`group flex items-center gap-1.5 px-3 py-1 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
                   isActive
                     ? 'bg-slate-100 text-slate-900 z-10'
                     : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -116,7 +154,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
                   paddingBottom: isActive ? 'calc(0.25rem + 2px)' : '0.25rem',
                 }}
               >
-                <span className="text-sm font-medium truncate flex-1">
+                <span className="text-sm font-medium truncate flex-1 pointer-events-none">
                   {profile.display_name}
                 </span>
                 <button
