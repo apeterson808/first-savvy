@@ -45,7 +45,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
     const profileKey = getProfileKey(profile);
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
     if (profileKey !== activeKey) {
-      activateProfile(profile);
+      activateProfile(profile, '/Dashboard');
     }
   };
 
@@ -66,7 +66,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
     if (activeKey === profileKey) {
       if (remainingTabs.length > 0) {
-        activateProfile(remainingTabs[remainingTabs.length - 1]);
+        activateProfile(remainingTabs[remainingTabs.length - 1], '/Dashboard');
       } else {
         navigate('/profiles');
       }
