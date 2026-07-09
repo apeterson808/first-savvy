@@ -137,14 +137,6 @@ export default function Dashboard() {
     checkProfileSetup();
   }, [user, activeProfile]);
 
-  useEffect(() => {
-    const handleProfileSwitch = () => {
-      queryClient.invalidateQueries();
-    };
-
-    window.addEventListener('profileSwitched', handleProfileSwitch);
-    return () => window.removeEventListener('profileSwitched', handleProfileSwitch);
-  }, [queryClient]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -224,15 +216,15 @@ export default function Dashboard() {
     return <ChildDashboard />;
   }
 
-  if (viewingChildProfile && viewingChildProfile.loginType === 'parent-selected') {
-    return <ChildDashboard />;
-  }
-
-  if (!isLoggedInAsChild && activeProfile?.is_child_profile && !viewingChildProfile) {
-    return <ParentViewOfChildDashboard />;
-  }
+  const showChildDash = !!(viewingChildProfile && viewingChildProfile.loginType === 'parent-selected');
+  const showParentViewOfChild = !viewingChildProfile && !!activeProfile?.is_child_profile;
+  const showMainDash = !showChildDash && !showParentViewOfChild;
 
   return (
+    <>
+      <DashKeepAlive visible={showChildDash}><ChildDashboard /></DashKeepAlive>
+      <DashKeepAlive visible={showParentViewOfChild}><ParentViewOfChildDashboard /></DashKeepAlive>
+      <DashKeepAlive visible={showMainDash}>
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <div className="flex flex-col lg:flex-row gap-3">
         {/* Left Column - Chart & Transactions */}
@@ -338,5 +330,16 @@ export default function Dashboard() {
         avgMonthlySavings={avgMonthlySavings}
       />
     </div>
+      </DashKeepAlive>
+    </>
   );
+}
+
+function DashKeepAlive({ visible, children }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (visible && !mounted) setMounted(true);
+  }, [visible]);
+  if (!mounted) return null;
+  return <div style={{ display: visible ? undefined : 'none' }}>{children}</div>;
 }
