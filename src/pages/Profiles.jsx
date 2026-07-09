@@ -191,8 +191,7 @@ export default function Profiles() {
   };
 
   const handleOpenProfile = (profile) => {
-    switchProfile(profile);
-    navigate('/Dashboard');
+    switchProfile(profile, '/Dashboard');
   };
 
   const handleOpenChild = (child) => {
@@ -553,13 +552,7 @@ export default function Profiles() {
                 const selfOwnerProfile = ownerProfiles.find(p => p.id === selfProfileData?.id);
                 if (selfOwnerProfile) handleOpenProfile(selfOwnerProfile);
               } else if (data.childProfile) {
-                const childAvail = availableChildProfiles.find(p => p.child_profile_id === data.childProfile.id);
-                if (childAvail) {
-                  selectChildAsParent(childAvail);
-                  navigate('/Dashboard');
-                } else {
-                  navigate(`/Contacts/family/${data.childProfile.id}`);
-                }
+                handleOpenChild(data.childProfile);
               } else if (data.person?.id) {
                 navigate(`/Contacts/${data.person.id}`);
               }
