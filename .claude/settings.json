@@ -16,17 +16,6 @@
     ]
   },
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "printf 'registry=http://localhost:9091/proxy/npm-registry\\nhttps-proxy=http://localhost:9991\\nstrict-ssl=false\\nprefer-offline=true\\n' > /tmp/cc-agent/61486229/project/.npmrc"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [

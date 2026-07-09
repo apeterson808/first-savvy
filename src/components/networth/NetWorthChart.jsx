@@ -663,8 +663,8 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Bar dataKey="income" fill="#10b981" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
-        <Bar dataKey="spending" fill="#f59e0b" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+        <Bar dataKey="income" fill="#10b981" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
+        <Bar dataKey="spending" fill="#f59e0b" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
       </BarChart>
     </ResponsiveContainer>
   );
