@@ -5,42 +5,23 @@ import { ProfileSelector } from './ProfileSelector';
 import { useNavigate } from 'react-router-dom';
 
 export function ProfileTabBar({ onAddProfileClick }) {
-  const { profiles, activeProfile, switchProfile, loading, availableChildProfiles, viewingChildProfile } = useProfile();
+  const { profiles, activeProfile, switchProfile, loading, availableChildProfiles, selectChildAsParent } = useProfile();
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
   const navigate = useNavigate();
 
   const allAvailableProfiles = [...profiles, ...availableChildProfiles];
 
-  const displayedTabs = viewingChildProfile
-    ? openTabs.filter(t => t.is_child_profile)
-    : openTabs;
-
   const getProfileKey = (profile) => {
     return profile.is_child_profile ? profile.child_profile_id : profile.id;
   };
 
-  useEffect(() => {
-    if (profiles && profiles.length > 0) {
-      setOpenTabs(prev => {
-        const prevKeys = new Set(prev.map(getProfileKey));
-        const toAdd = profiles.filter(p => !p.is_child_profile && !prevKeys.has(getProfileKey(p)));
-        // Update display_name for existing tabs in case it was renamed (e.g. spouse sharing)
-        const updated = prev.map(tab => {
-          const match = profiles.find(p => getProfileKey(p) === getProfileKey(tab));
-          return match ? { ...tab, display_name: match.display_name } : tab;
-        });
-        return toAdd.length > 0 ? [...updated, ...toAdd] : updated;
-      });
-    }
-  }, [profiles]);
-
+  // Add activeProfile to tabs when it changes (handles initial load + Profiles page navigation)
   useEffect(() => {
     if (activeProfile) {
       setOpenTabs(prev => {
         const activeKey = getProfileKey(activeProfile);
         if (prev.length === 0) return [activeProfile];
-        // Only add to tabs if it's already in the profiles list (prevents owner profile leaking in for household members)
         const isInProfiles = allAvailableProfiles.some(p => getProfileKey(p) === activeKey);
         if (!isInProfiles) return prev;
         if (!prev.find(t => getProfileKey(t) === activeKey)) {
@@ -51,11 +32,20 @@ export function ProfileTabBar({ onAddProfileClick }) {
     }
   }, [activeProfile]);
 
+  const activateProfile = (profile) => {
+    if (profile.is_child_profile) {
+      selectChildAsParent(profile);
+      navigate('/Dashboard');
+    } else {
+      switchProfile(profile);
+    }
+  };
+
   const handleTabClick = (profile) => {
     const profileKey = getProfileKey(profile);
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
     if (profileKey !== activeKey) {
-      switchProfile(profile);
+      activateProfile(profile);
     }
   };
 
@@ -64,7 +54,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
     if (!openTabs.find(t => getProfileKey(t) === profileKey)) {
       setOpenTabs(prev => [...prev, profile]);
     }
-    switchProfile(profile);
+    activateProfile(profile);
   };
 
   const closeTab = (e, profile) => {
@@ -76,7 +66,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
     const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
     if (activeKey === profileKey) {
       if (remainingTabs.length > 0) {
-        switchProfile(remainingTabs[remainingTabs.length - 1]);
+        activateProfile(remainingTabs[remainingTabs.length - 1]);
       } else {
         navigate('/profiles');
       }
@@ -100,7 +90,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
         </div>
       ) : profiles && profiles.length > 0 ? (
         <>
-          {displayedTabs.map((profile) => {
+          {openTabs.map((profile) => {
             const profileKey = getProfileKey(profile);
             const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
             const isActive = profileKey === activeKey;
@@ -116,18 +106,10 @@ export function ProfileTabBar({ onAddProfileClick }) {
                     : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
                 style={{
-                  borderTop: isActive
-                    ? '2px solid #cbd5e1'
-                    : '2px solid transparent',
-                  borderLeft: isActive
-                    ? '2px solid #cbd5e1'
-                    : '2px solid transparent',
-                  borderRight: isActive
-                    ? '2px solid #cbd5e1'
-                    : '2px solid transparent',
-                  borderBottom: isActive
-                    ? '2px solid #f1f5f9'
-                    : 'none',
+                  borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderBottom: isActive ? '2px solid #f1f5f9' : 'none',
                   borderTopLeftRadius: '12px',
                   borderTopRightRadius: '12px',
                   marginBottom: isActive ? '-2px' : '0',
@@ -140,9 +122,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
                 <button
                   onClick={(e) => closeTab(e, profile)}
                   className={`flex-shrink-0 rounded p-0.5 transition-colors ${
-                    isChildProfile
-                      ? 'hover:bg-blue-200'
-                      : 'hover:bg-slate-200'
+                    isChildProfile ? 'hover:bg-blue-200' : 'hover:bg-slate-200'
                   }`}
                 >
                   <X className="w-3 h-3" />
@@ -154,7 +134,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
           <button
             onClick={handleProfileSelectorClick}
             className="flex items-center justify-center px-2.5 py-1.5 flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors"
-            title="Switch or add profile"
+            title="Open profile"
           >
             <Plus className="w-4 h-4" />
           </button>

@@ -196,7 +196,13 @@ export default function Profiles() {
   };
 
   const handleOpenChild = (child) => {
-    navigate(`/Contacts/family/${child.id}`);
+    const childAvail = availableChildProfiles.find(p => p.child_profile_id === child.id);
+    if (childAvail) {
+      selectChildAsParent(childAvail);
+      navigate('/Dashboard');
+    } else {
+      navigate(`/Contacts/family/${child.id}`);
+    }
   };
 
   const ownerProfiles = profiles.filter(p => !p.is_child_profile);
