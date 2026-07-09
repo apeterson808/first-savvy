@@ -16,7 +16,6 @@ import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
-import { ProfileSelector } from '@/components/common/ProfileSelector';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -27,7 +26,6 @@ import HouseholdJoinRequestDialog from '@/components/common/HouseholdJoinRequest
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [profileSelectorOpen, setProfileSelectorOpen] = useState(false);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childPermissionLevel, setChildPermissionLevel] = useState(1);
   const [childDisplayName, setChildDisplayName] = useState('');
@@ -317,7 +315,7 @@ export default function Layout({ children, currentPageName }) {
             </div>
 
             {/* Profile Tabs */}
-            <ProfileTabBar onAddProfileClick={() => setProfileSelectorOpen(true)} />
+            <ProfileTabBar />
           </div>
           {/* Prominent horizontal border line - spans full width */}
           <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-300 z-0"></div>
@@ -357,12 +355,6 @@ export default function Layout({ children, currentPageName }) {
         onCancel={handleCancel}
       />
 
-      <ProfileSelector
-        open={profileSelectorOpen}
-        onOpenChange={setProfileSelectorOpen}
-      />
-
-      {/* CSS to fix toaster blocking clicks */}
       <style>{`
         [data-sonner-toaster], .toaster, [class*="Toaster"] {
           pointer-events: none !important;
