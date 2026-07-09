@@ -5,12 +5,16 @@ import { ProfileSelector } from './ProfileSelector';
 import { useNavigate } from 'react-router-dom';
 
 export function ProfileTabBar({ onAddProfileClick }) {
-  const { profiles, activeProfile, switchProfile, loading, availableChildProfiles } = useProfile();
+  const { profiles, activeProfile, switchProfile, loading, availableChildProfiles, viewingChildProfile } = useProfile();
   const [openTabs, setOpenTabs] = useState([]);
   const [showProfileSelector, setShowProfileSelector] = useState(false);
   const navigate = useNavigate();
 
   const allAvailableProfiles = [...profiles, ...availableChildProfiles];
+
+  const displayedTabs = viewingChildProfile
+    ? openTabs.filter(t => t.is_child_profile)
+    : openTabs;
 
   const getProfileKey = (profile) => {
     return profile.is_child_profile ? profile.child_profile_id : profile.id;
@@ -96,7 +100,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
         </div>
       ) : profiles && profiles.length > 0 ? (
         <>
-          {openTabs.map((profile) => {
+          {displayedTabs.map((profile) => {
             const profileKey = getProfileKey(profile);
             const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
             const isActive = profileKey === activeKey;
