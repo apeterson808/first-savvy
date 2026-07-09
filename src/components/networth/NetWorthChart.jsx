@@ -44,11 +44,19 @@ export default function NetWorthChart({
   const [retirementSettings, setRetirementSettings] = useState(null);
   const [chartRenderKey, setChartRenderKey] = useState(0);
   const isFirstRender = useRef(true);
+  const prevVisibilityCount = useRef(visibilityCount);
 
   useEffect(() => {
     if (isFirstRender.current) { isFirstRender.current = false; return; }
     setChartRenderKey(k => k + 1);
-  }, [chartView, timeRange, visibilityCount]);
+  }, [chartView, timeRange]);
+
+  useEffect(() => {
+    if (prevVisibilityCount.current === visibilityCount) return;
+    prevVisibilityCount.current = visibilityCount;
+    const id = requestAnimationFrame(() => setChartRenderKey(k => k + 1));
+    return () => cancelAnimationFrame(id);
+  }, [visibilityCount]);
 
   const { data: allAssets = [] } = useQuery({
     queryKey: ['assets', activeProfile?.id],
