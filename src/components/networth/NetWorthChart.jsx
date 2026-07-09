@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, BarChart, Bar, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Customized } from 'recharts';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -31,6 +31,7 @@ export default function NetWorthChart({
   showViewToggle = true,
   linkToNetWorth = false,
   height = 298,
+  visibilityCount = 0,
 }) {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
@@ -41,6 +42,13 @@ export default function NetWorthChart({
   const [retirementModalOpen, setRetirementModalOpen] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(null);
   const [retirementSettings, setRetirementSettings] = useState(null);
+  const [chartRenderKey, setChartRenderKey] = useState(0);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    setChartRenderKey(k => k + 1);
+  }, [chartView, timeRange, visibilityCount]);
 
   const { data: allAssets = [] } = useQuery({
     queryKey: ['assets', activeProfile?.id],
@@ -828,7 +836,7 @@ export default function NetWorthChart({
         )}
       </div>
 
-      <div className={isMobile ? 'px-0' : 'px-1'}>
+      <div key={chartRenderKey} className={isMobile ? 'px-0' : 'px-1'}>
         {chartView === 'spending'
           ? renderSimpleSpendingChart()
           : chartView === 'income'

@@ -233,7 +233,7 @@ export default function Dashboard() {
           {/* Main Chart Card */}
           <Card className="shadow-sm border-slate-200">
             <CardContent className="pt-2 pb-2 px-3">
-              <NetWorthChart key={visibilityCount} showViewToggle linkToNetWorth height={298} />
+              <NetWorthChart visibilityCount={visibilityCount} showViewToggle linkToNetWorth height={298} />
             </CardContent>
           </Card>
 
