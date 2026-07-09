@@ -215,20 +215,21 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
 function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   if (!selfNode) return null;
 
-  const blue = '#3b82f6';
-  const teal = '#14b8a6';
-  const sw = 1.5;
+  const lineColor = '#94a3b8';
+  const sw = 2;
 
   const selfCenterX = selfNode.x + selfNode.w / 2;
   const spouseCenterX = spouseNode ? spouseNode.x + spouseNode.w / 2 : selfCenterX;
   const parentMidX = (selfCenterX + spouseCenterX) / 2;
   const parentBottomY = selfNode.y + NODE_H;
+
+  // The marriage bar sits at the midpoint of the parent cards vertically
   const coupleBarY = selfNode.y + NODE_H / 2;
 
   const lines = [];
 
-  // Horizontal marriage bar between the two parents
   if (spouseNode) {
+    // Horizontal marriage bar between the two parents (right edge of self to left edge of spouse)
     lines.push(
       <line
         key="marriage-bar"
@@ -236,8 +237,38 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         y1={coupleBarY}
         x2={spouseNode.x}
         y2={coupleBarY}
-        stroke={teal}
-        strokeWidth={2}
+        stroke={lineColor}
+        strokeWidth={sw}
+        strokeLinecap="round"
+      />
+    );
+
+    if (childNodes.length > 0) {
+      // Vertical stem drops from the marriage bar midpoint down to the junction
+      lines.push(
+        <line
+          key="v-stem"
+          x1={parentMidX}
+          y1={coupleBarY}
+          x2={parentMidX}
+          y2={junctionY}
+          stroke={lineColor}
+          strokeWidth={sw}
+          strokeLinecap="round"
+        />
+      );
+    }
+  } else if (childNodes.length > 0) {
+    // Single parent — drop from bottom center of self node
+    lines.push(
+      <line
+        key="v-drop-single"
+        x1={selfCenterX}
+        y1={parentBottomY}
+        x2={selfCenterX}
+        y2={junctionY}
+        stroke={lineColor}
+        strokeWidth={sw}
         strokeLinecap="round"
       />
     );
@@ -245,39 +276,24 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
 
   if (childNodes.length === 0) return <g>{lines}</g>;
 
-  // Vertical drop from couple mid-bottom to junction
+  const childCenters = childNodes.map(c => c.x + c.w / 2);
+  const stemX = spouseNode ? parentMidX : selfCenterX;
+  const leftmostX = Math.min(stemX, ...childCenters);
+  const rightmostX = Math.max(stemX, ...childCenters);
+
+  // Horizontal junction bar spanning all children
   lines.push(
     <line
-      key="v-drop"
-      x1={parentMidX}
-      y1={parentBottomY}
-      x2={parentMidX}
+      key="h-bar"
+      x1={leftmostX}
+      y1={junctionY}
+      x2={rightmostX}
       y2={junctionY}
-      stroke={blue}
+      stroke={lineColor}
       strokeWidth={sw}
       strokeLinecap="round"
     />
   );
-
-  const childCenters = childNodes.map(c => c.x + c.w / 2);
-  const leftmostX = Math.min(parentMidX, ...childCenters);
-  const rightmostX = Math.max(parentMidX, ...childCenters);
-
-  // Horizontal bar at junction spanning from parent drop to outermost child
-  if (leftmostX < rightmostX) {
-    lines.push(
-      <line
-        key="h-bar"
-        x1={leftmostX}
-        y1={junctionY}
-        x2={rightmostX}
-        y2={junctionY}
-        stroke={blue}
-        strokeWidth={sw}
-        strokeLinecap="round"
-      />
-    );
-  }
 
   // Vertical drops from junction down to each child's top edge
   childNodes.forEach((child, i) => {
@@ -289,7 +305,7 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
         y1={junctionY}
         x2={cx}
         y2={child.y}
-        stroke={blue}
+        stroke={lineColor}
         strokeWidth={sw}
         strokeLinecap="round"
       />
