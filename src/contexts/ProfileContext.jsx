@@ -458,7 +458,7 @@ export const ProfileProvider = ({ children }) => {
     }
   }, [activeProfile?.id, location.pathname]);
 
-  const switchProfile = useCallback(async (profile) => {
+  const switchProfile = useCallback(async (profile, navigateTo = null) => {
     if (!user || !profile) return;
 
     try {
@@ -490,13 +490,16 @@ export const ProfileProvider = ({ children }) => {
       });
       localStorage.setItem('activeProfileId', profile.id);
 
-      const savedPath = getProfileNavigation(profile.id);
-      let targetPath = savedPath;
+      let targetPath = navigateTo;
+      if (!targetPath) {
+        const savedPath = getProfileNavigation(profile.id);
+        targetPath = savedPath;
 
-      if (savedPath && !isPageAllowedForProfile(savedPath, profile)) {
-        targetPath = getDefaultPageForProfile(profile);
-      } else if (!savedPath) {
-        targetPath = getDefaultPageForProfile(profile);
+        if (savedPath && !isPageAllowedForProfile(savedPath, profile)) {
+          targetPath = getDefaultPageForProfile(profile);
+        } else if (!savedPath) {
+          targetPath = getDefaultPageForProfile(profile);
+        }
       }
 
       if (targetPath && targetPath !== location.pathname) {

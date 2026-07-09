@@ -32,12 +32,12 @@ export function ProfileTabBar({ onAddProfileClick }) {
     }
   }, [activeProfile]);
 
-  const activateProfile = (profile) => {
+  const activateProfile = (profile, navigateTo = null) => {
     if (profile.is_child_profile) {
       selectChildAsParent(profile);
       navigate('/Dashboard');
     } else {
-      switchProfile(profile);
+      switchProfile(profile, navigateTo);
     }
   };
 
@@ -54,7 +54,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
     if (!openTabs.find(t => getProfileKey(t) === profileKey)) {
       setOpenTabs(prev => [...prev, profile]);
     }
-    activateProfile(profile);
+    activateProfile(profile, '/Dashboard');
   };
 
   const closeTab = (e, profile) => {
