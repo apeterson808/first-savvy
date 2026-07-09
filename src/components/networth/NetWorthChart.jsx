@@ -575,9 +575,9 @@ export default function NetWorthChart({
           <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={projYTicks} domain={yDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
           <Tooltip position={{ y: 0 }} offset={16} cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={<UnifiedTooltip />} />
           <ReferenceLine yAxisId="hist" x={TODAY_XI} stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 3" />
-          <Area yAxisId="hist" type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwHistGrad)" connectNulls={false} dot={false} baseValue={0} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
-          <Area yAxisId="proj" type="monotone" dataKey="projected" stroke="#10b981" strokeWidth={2.5} strokeDasharray="8 4" fillOpacity={1} fill="url(#nwProjGrad)" connectNulls={true} dot={false} activeDot={{ r: 5, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
-          <Area yAxisId="proj" type="monotone" dataKey="needed" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="5 4" fill="none" fillOpacity={0} connectNulls={true} dot={false} activeDot={{ r: 4, fill: '#94a3b8', stroke: '#fff', strokeWidth: 2 }} />
+          <Area yAxisId="hist" type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwHistGrad)" connectNulls={false} dot={false} baseValue={0} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+          <Area yAxisId="proj" type="monotone" dataKey="projected" stroke="#10b981" strokeWidth={2.5} strokeDasharray="8 4" fillOpacity={1} fill="url(#nwProjGrad)" connectNulls={true} dot={false} activeDot={{ r: 5, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
+          <Area yAxisId="proj" type="monotone" dataKey="needed" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="5 4" fill="none" fillOpacity={0} connectNulls={true} dot={false} activeDot={{ r: 4, fill: '#94a3b8', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
           <Customized component={({ xAxisMap, yAxisMap }) => {
             const xAxis = xAxisMap && Object.values(xAxisMap)[0];
             const yAxis = yAxisMap && Object.values(yAxisMap).find(a => a.orientation === 'right');
@@ -633,7 +633,7 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Area type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwSimpleGrad)" dot={false} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
+        <Area type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwSimpleGrad)" dot={false} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -663,8 +663,8 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Bar dataKey="income" fill="#10b981" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
-        <Bar dataKey="spending" fill="#f59e0b" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} />
+        <Bar dataKey="income" fill="#10b981" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+        <Bar dataKey="spending" fill="#f59e0b" fillOpacity={0.85} radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -693,7 +693,7 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Area type="monotone" dataKey="balance" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#balanceGrad)" dot={false} activeDot={{ r: 4, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }} />
+        <Area type="monotone" dataKey="balance" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#balanceGrad)" dot={false} activeDot={{ r: 4, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -728,7 +728,7 @@ export default function NetWorthChart({
             </div>
           );
         }} />
-        <Area type="monotone" dataKey="spending" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#spendGrad)" dot={false} activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }} />
+        <Area type="monotone" dataKey="spending" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#spendGrad)" dot={false} activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
