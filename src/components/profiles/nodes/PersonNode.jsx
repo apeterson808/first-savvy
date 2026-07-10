@@ -1,4 +1,4 @@
-import { User, Users, Star, CheckSquare, Link } from 'lucide-react';
+import { User, Users, Star, CheckSquare, Link, Lock } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
 
 function getInitials(name) {
@@ -31,7 +31,7 @@ const ROLE_LABELS = {
   other: 'Other',
 };
 
-export default function PersonNode({ node, isActive, onClick, isSelf }) {
+export default function PersonNode({ node, isActive, onClick, isSelf, isLocked }) {
   const { person, childProfile } = node;
   const name = person?.name || person?.display_name || childProfile?.display_name || childProfile?.child_name || 'Unknown';
   const role = person?.family_role || childProfile?.family_role || (isSelf ? 'self' : 'other');
@@ -40,6 +40,27 @@ export default function PersonNode({ node, isActive, onClick, isSelf }) {
   const isLinked = !!person?.linked_user_id;
   const pendingTasks = childProfile?.pending_count || 0;
   const stars = childProfile?.stars_balance || 0;
+
+  if (isLocked) {
+    return (
+      <div className="relative flex flex-col items-center gap-2 w-28 p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-center opacity-60 select-none">
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full bg-slate-300 flex items-center justify-center">
+            <span className="text-slate-500 font-semibold text-sm">{getInitials(name)}</span>
+          </div>
+          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-slate-400 border-2 border-white flex items-center justify-center">
+            <Lock className="w-2.5 h-2.5 text-white" />
+          </div>
+        </div>
+        <div className="space-y-0.5 w-full min-w-0">
+          <p className="font-semibold text-xs text-slate-500 truncate leading-tight">{name}</p>
+          <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium bg-slate-300 text-slate-600">
+            {roleLabel}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <button

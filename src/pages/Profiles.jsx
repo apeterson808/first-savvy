@@ -50,6 +50,7 @@ export default function Profiles() {
   const [businessProfiles, setBusinessProfiles] = useState([]);
   const [ownerships, setOwnerships] = useState([]);
   const [effectiveMap, setEffectiveMap] = useState({});
+  const [memberAccessMap, setMemberAccessMap] = useState({}); // user_id -> can_view_household_data
   const [selfProfileData, setSelfProfileData] = useState(null);
   const [pendingCounts, setPendingCounts] = useState({});
   const [starsBalances, setStarsBalances] = useState({});
@@ -107,6 +108,17 @@ export default function Profiles() {
         .eq('profile_id', ownerProfile.id)
         .not('family_role', 'is', null);
       setHouseholdContacts(allContacts || []);
+
+      // Load membership access flags so canvas knows who can see data
+      const { data: memberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, can_view_household_data')
+        .eq('profile_id', ownerProfile.id)
+        .neq('role', 'owner');
+
+      const accessMap = {};
+      (memberships || []).forEach(m => { accessMap[m.user_id] = m.can_view_household_data; });
+      setMemberAccessMap(accessMap);
 
       const linkedUserIds = filteredMembers.map(c => c.linked_user_id).filter(Boolean);
       let linkedProfileIds = [];
@@ -552,6 +564,7 @@ export default function Profiles() {
             ownerships={ownerships}
             effectiveMap={effectiveMap}
             activeProfileId={activeProfile?.id}
+            memberAccessMap={memberAccessMap}
             onPersonClick={(data) => {
               if (data.isSelf) {
                 const selfOwnerProfile = ownerProfiles.find(p => p.id === selfProfileData?.id);

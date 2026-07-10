@@ -295,6 +295,7 @@ export default function FamilyWebCanvas({
   ownerships = [],
   effectiveMap = {},
   activeProfileId,
+  memberAccessMap = {},
   onPersonClick,
   onBusinessClick,
 }) {
@@ -508,6 +509,9 @@ export default function FamilyWebCanvas({
                 node={node.data}
                 isActive={activeProfileId === (node.data.person?.id || node.data.childProfile?.id)}
                 isSelf={node.data.isSelf}
+                isLocked={!node.data.isSelf && !node.data.childProfile && node.data.person?.linked_user_id
+                  ? memberAccessMap[node.data.person.linked_user_id] === false
+                  : false}
                 onClick={() => onPersonClick?.(node.data)}
               />
             )}

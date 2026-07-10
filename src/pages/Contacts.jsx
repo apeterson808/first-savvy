@@ -19,9 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link, Clock } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link, Clock, Bell, UserPlus } from 'lucide-react';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/api/supabaseClient';
 import { toast } from "sonner";
 
 const ROWS_PER_PAGE = 10;
@@ -149,6 +151,48 @@ export default function Contacts() {
   const [editingValue, setEditingValue] = useState('');
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
+  const { user } = useAuth();
+  const [matchNotifications, setMatchNotifications] = useState([]);
+
+  React.useEffect(() => {
+    if (activeProfile?.id) loadMatchNotifications();
+  }, [activeProfile?.id]);
+
+  const loadMatchNotifications = async () => {
+    const { data } = await supabase
+      .from('profile_match_notifications')
+      .select('*')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+    setMatchNotifications(data || []);
+  };
+
+  const handleDismissMatch = async (id) => {
+    setMatchNotifications(prev => prev.filter(n => n.id !== id));
+    await supabase
+      .from('profile_match_notifications')
+      .update({ status: 'dismissed', acted_at: new Date().toISOString() })
+      .eq('id', id);
+  };
+
+  const handleLinkMatch = async (notification) => {
+    try {
+      const { error } = await supabase
+        .from('contacts')
+        .update({ linked_user_id: notification.matched_user_id, connection_status: 'connected' })
+        .eq('id', notification.contact_id);
+      if (error) throw error;
+      await supabase
+        .from('profile_match_notifications')
+        .update({ status: 'linked', acted_at: new Date().toISOString() })
+        .eq('id', notification.id);
+      setMatchNotifications(prev => prev.filter(n => n.id !== notification.id));
+      toast.success(`Contact linked to ${notification.matched_display_name || notification.matched_email}`);
+      queryClient.invalidateQueries(['contacts']);
+    } catch {
+      toast.error('Failed to link contact');
+    }
+  };
 
   React.useEffect(() => {
     const handleProfileSwitch = () => {
@@ -248,6 +292,42 @@ export default function Contacts() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 space-y-3">
+      {/* Profile match notifications */}
+      {matchNotifications.length > 0 && (
+        <div className="space-y-2">
+          {matchNotifications.map(n => (
+            <div key={n.id} className="flex items-center gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                <Bell className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-slate-800">
+                  <span className="font-semibold">{n.matched_display_name || n.matched_email}</span> just joined FirstSavvy — they match a contact you already have.
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">{n.matched_email}</p>
+              </div>
+              <div className="flex gap-1.5 shrink-0">
+                <Button
+                  size="sm"
+                  className="h-7 text-xs gap-1 bg-blue-600 hover:bg-blue-700"
+                  onClick={() => handleLinkMatch(n)}
+                >
+                  <UserPlus className="w-3 h-3" />
+                  Link
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 w-7 p-0 text-slate-400 hover:text-slate-600"
+                  onClick={() => handleDismissMatch(n.id)}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3">
         <div className="relative w-64">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />

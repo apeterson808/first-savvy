@@ -16,12 +16,22 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/api/supabaseClient';
 import { updateHouseholdName } from '@/api/chartOfAccounts';
 import HouseholdJoinRequestDialog from './HouseholdJoinRequestDialog';
 import { toast } from 'sonner';
 import { useProfile } from '@/contexts/ProfileContext';
+
+const RELATIONSHIP_LABELS = {
+  spouse_partner: 'Spouse / Partner',
+  sibling: 'Sibling',
+  child_of_member: 'Adult Child',
+  parent_of_member: 'Parent',
+  caregiver_managed: 'Managed / Care',
+  other: 'Household Member',
+};
 
 export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const { activeProfile, refreshProfiles } = useProfile();
@@ -60,7 +70,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
       // Load adult members (profile_memberships, non-owner)
       const { data: memberships } = await supabase
         .from('profile_memberships')
-        .select('user_id, role, created_at')
+        .select('user_id, role, relationship_type, can_view_household_data, created_at')
         .eq('profile_id', profileId)
         .neq('role', 'owner');
 
@@ -164,11 +174,24 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     }
   };
 
-  const getRoleBadge = (role) => {
-    if (role === 'member') return <Badge className="text-xs bg-blue-100 text-blue-700 hover:bg-blue-100">Full Access</Badge>;
-    if (role === 'viewer') return <Badge className="text-xs bg-slate-100 text-slate-600 hover:bg-slate-100">View Only</Badge>;
-    return null;
+  const handleToggleDataAccess = async (userId, currentValue) => {
+    const newValue = !currentValue;
+    setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, can_view_household_data: newValue } : m));
+    try {
+      const { error } = await supabase
+        .from('profile_memberships')
+        .update({ can_view_household_data: newValue })
+        .eq('profile_id', activeProfile.id)
+        .eq('user_id', userId);
+      if (error) throw error;
+      toast.success(newValue ? 'Data access granted' : 'Data access restricted');
+    } catch (err) {
+      setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, can_view_household_data: currentValue } : m));
+      toast.error('Failed to update access');
+    }
   };
+
+  const getRelationshipLabel = (type) => RELATIONSHIP_LABELS[type] || 'Household Member';
 
   const getChildDisplayName = (child) => {
     return child.display_name || child.child_name || `${child.first_name || ''} ${child.last_name || ''}`.trim() || 'Unknown';
@@ -236,40 +259,61 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                     <div className="space-y-2">
                       <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Adults</p>
                       {members.map((m) => (
-                        <div key={m.user_id} className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
-                          <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
-                            {(m.displayName || '?').slice(0, 2).toUpperCase()}
+                        <div key={m.user_id} className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                              {(m.displayName || '?').slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-slate-800 truncate">{m.displayName}</p>
+                              {m.email && <p className="text-xs text-slate-500 truncate">{m.email}</p>}
+                            </div>
+                            <Badge className="text-xs bg-slate-100 text-slate-600 hover:bg-slate-100 shrink-0">
+                              {getRelationshipLabel(m.relationship_type)}
+                            </Badge>
+                            {isOwner && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0">
+                                    <X className="w-3.5 h-3.5" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Remove {m.displayName}?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      They will lose access to your household and be restored as an independent user.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-red-600 hover:bg-red-700"
+                                      onClick={() => handleRemoveMember(m.user_id)}
+                                    >
+                                      Remove
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-slate-800 truncate">{m.displayName}</p>
-                            {m.email && <p className="text-xs text-slate-500 truncate">{m.email}</p>}
-                          </div>
-                          {getRoleBadge(m.role)}
                           {isOwner && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0">
-                                  <X className="w-3.5 h-3.5" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Remove {m.displayName}?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    They will lose access to your household and be restored as an independent user.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    className="bg-red-600 hover:bg-red-700"
-                                    onClick={() => handleRemoveMember(m.user_id)}
-                                  >
-                                    Remove
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                            <div className="flex items-center justify-between pl-11 pr-1">
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                {m.can_view_household_data ? (
+                                  <Eye className="w-3.5 h-3.5 text-teal-500" />
+                                ) : (
+                                  <EyeOff className="w-3.5 h-3.5 text-slate-400" />
+                                )}
+                                <span>{m.can_view_household_data ? 'Can view your data' : 'Cannot view your data'}</span>
+                              </div>
+                              <Switch
+                                checked={!!m.can_view_household_data}
+                                onCheckedChange={() => handleToggleDataAccess(m.user_id, m.can_view_household_data)}
+                                className="scale-75"
+                              />
+                            </div>
                           )}
                         </div>
                       ))}

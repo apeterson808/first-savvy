@@ -3,23 +3,59 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/api/supabaseClient';
 import { toast } from 'sonner';
-import { UserCheck, Eye, X } from 'lucide-react';
+import { UserCheck, Eye, Heart, Users, Baby, ShieldCheck, HelpCircle, X } from 'lucide-react';
 
-const ROLES = [
+const RELATIONSHIP_TYPES = [
   {
-    value: 'spouse_full',
-    label: 'Spouse / Partner — Full Access',
-    description: 'Shares your profile completely. Can view and edit everything: banking, budgets, contacts, tasks.',
-    icon: UserCheck,
-    color: 'border-blue-300 bg-blue-50 hover:bg-blue-100',
+    value: 'spouse_partner',
+    label: 'Spouse / Partner',
+    description: 'Full bidirectional access — both of you can see and manage the shared household data.',
+    icon: Heart,
+    color: 'border-rose-200 bg-rose-50 hover:bg-rose-100',
+    activeColor: 'border-rose-500 bg-rose-100 ring-2 ring-rose-400',
+    iconColor: 'text-rose-600',
+  },
+  {
+    value: 'sibling',
+    label: 'Sibling',
+    description: 'Full bidirectional access — shared household view for family collaboration.',
+    icon: Users,
+    color: 'border-blue-200 bg-blue-50 hover:bg-blue-100',
     activeColor: 'border-blue-500 bg-blue-100 ring-2 ring-blue-400',
     iconColor: 'text-blue-600',
   },
   {
-    value: 'spouse_view',
-    label: 'Spouse / Partner — View Only',
-    description: 'Can see all your data but cannot add, edit, or delete anything.',
+    value: 'child_of_member',
+    label: 'Adult Child',
+    description: 'Full bidirectional access — adult child joining the family household.',
+    icon: Baby,
+    color: 'border-teal-200 bg-teal-50 hover:bg-teal-100',
+    activeColor: 'border-teal-500 bg-teal-100 ring-2 ring-teal-400',
+    iconColor: 'text-teal-600',
+  },
+  {
+    value: 'parent_of_member',
+    label: 'Parent (you manage their accounts)',
+    description: 'You can see and manage their finances. They are part of the household but cannot view your financial data.',
+    icon: ShieldCheck,
+    color: 'border-amber-200 bg-amber-50 hover:bg-amber-100',
+    activeColor: 'border-amber-500 bg-amber-100 ring-2 ring-amber-400',
+    iconColor: 'text-amber-600',
+  },
+  {
+    value: 'caregiver_managed',
+    label: 'Person I Manage / Care For',
+    description: 'You manage their accounts and finances. They appear in your household but cannot see any of your data.',
     icon: Eye,
+    color: 'border-orange-200 bg-orange-50 hover:bg-orange-100',
+    activeColor: 'border-orange-500 bg-orange-100 ring-2 ring-orange-400',
+    iconColor: 'text-orange-600',
+  },
+  {
+    value: 'other',
+    label: 'Other / Household Member',
+    description: 'General household member with view-only access to shared data.',
+    icon: HelpCircle,
     color: 'border-slate-200 bg-slate-50 hover:bg-slate-100',
     activeColor: 'border-slate-400 bg-slate-100 ring-2 ring-slate-400',
     iconColor: 'text-slate-600',
@@ -27,7 +63,7 @@ const ROLES = [
 ];
 
 export default function HouseholdJoinRequestDialog({ request, open, onOpenChange, onResolved }) {
-  const [selectedRole, setSelectedRole] = useState('spouse_full');
+  const [selectedType, setSelectedType] = useState('spouse_partner');
   const [approving, setApproving] = useState(false);
   const [declining, setDeclining] = useState(false);
 
@@ -36,10 +72,11 @@ export default function HouseholdJoinRequestDialog({ request, open, onOpenChange
     try {
       const { data, error } = await supabase.rpc('approve_household_request', {
         p_request_id: request.id,
-        p_role: selectedRole,
+        p_relationship_type: selectedType,
       });
       if (error) throw error;
-      toast.success(`${request.requester_display_name} has been added to your household`);
+      const selected = RELATIONSHIP_TYPES.find(r => r.value === selectedType);
+      toast.success(`${request.requester_display_name} has been added to your household as ${selected?.label || 'a member'}`);
       onResolved('approved');
     } catch (err) {
       toast.error('Failed to approve request');
@@ -71,11 +108,11 @@ export default function HouseholdJoinRequestDialog({ request, open, onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Household Join Request</DialogTitle>
           <DialogDescription>
-            Someone wants to join your household. Choose their access level.
+            Choose how this person is related to you — this sets their default permissions.
           </DialogDescription>
         </DialogHeader>
 
@@ -93,24 +130,24 @@ export default function HouseholdJoinRequestDialog({ request, open, onOpenChange
           </div>
         </div>
 
-        {/* Role picker */}
+        {/* Relationship type picker */}
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-700">Select their role</p>
-          {ROLES.map((role) => {
-            const Icon = role.icon;
-            const isSelected = selectedRole === role.value;
+          <p className="text-sm font-medium text-slate-700">How are they related to you?</p>
+          {RELATIONSHIP_TYPES.map((rel) => {
+            const Icon = rel.icon;
+            const isSelected = selectedType === rel.value;
             return (
               <button
-                key={role.value}
-                onClick={() => setSelectedRole(role.value)}
+                key={rel.value}
+                onClick={() => setSelectedType(rel.value)}
                 className={`w-full text-left p-3 rounded-lg border transition-all flex items-start gap-3 ${
-                  isSelected ? role.activeColor : role.color
+                  isSelected ? rel.activeColor : rel.color
                 }`}
               >
-                <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${role.iconColor}`} />
+                <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${rel.iconColor}`} />
                 <div>
-                  <p className="font-medium text-slate-900 text-sm">{role.label}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{role.description}</p>
+                  <p className="font-medium text-slate-900 text-sm">{rel.label}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{rel.description}</p>
                 </div>
               </button>
             );
