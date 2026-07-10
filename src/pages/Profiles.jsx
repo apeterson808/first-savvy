@@ -210,50 +210,50 @@ export default function Profiles() {
     <div className={`${viewMode === 'web' ? 'h-screen flex flex-col' : 'min-h-screen'} bg-gradient-to-br from-slate-50 via-white to-slate-100`}>
       {/* Header */}
       <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200 shrink-0">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col leading-none">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex flex-col leading-none shrink-0">
               <span className="text-[9px] font-light text-slate-400 tracking-wider">FIRST</span>
               <span className="text-[20px] font-bold text-slate-900 tracking-tight leading-none">SAVVY</span>
             </div>
-            <div className="w-px h-6 bg-slate-200" />
-            <h1 className="text-base font-semibold text-slate-800">Profiles</h1>
+            <div className="w-px h-6 bg-slate-200 shrink-0" />
+            <h1 className="text-base font-semibold text-slate-800 truncate">Profiles</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* View toggle */}
             <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
               <button
                 onClick={() => setViewMode('web')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'web' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'web' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
               >
                 <Network className="w-3.5 h-3.5" />
-                Web
+                <span className="hidden sm:inline">Web</span>
               </button>
               <button
                 onClick={() => setViewMode('grid')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                Grid
+                <span className="hidden sm:inline">Grid</span>
               </button>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setHouseholdSettingsOpen(true)}
-              className="gap-2 text-slate-600"
+              className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <Settings className="w-3.5 h-3.5" />
-              Household Settings
+              <span className="hidden sm:inline">Household Settings</span>
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate(-1)}
-              className="gap-2 text-slate-500"
+              className="gap-1.5 text-slate-500 px-2 sm:px-3"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back
+              <span className="hidden sm:inline">Back</span>
             </Button>
           </div>
         </div>
