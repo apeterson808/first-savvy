@@ -110,7 +110,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   }
 
   // Businesses to the right of the couple
-  const bizStartX = coupleRightEdge + H_GAP * 4;
+  const bizStartX = coupleRightEdge + H_GAP * 2;
   businessProfiles.forEach((biz, i) => {
     const bizOwnerships = ownerships.filter(o => o.business_profile_id === biz.id);
     const effectivePct = effectiveMap?.[biz.id] ?? null;
@@ -139,7 +139,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     type: 'add',
     data: { label: 'Add Business', shape: 'rect' },
     x: bizStartX + businessProfiles.length * (NODE_W_BUSINESS + H_GAP),
-    y: 0,
+    y: NODE_H + V_GAP,
     w: NODE_W_BUSINESS,
     h: NODE_H,
   });
