@@ -8,7 +8,7 @@ const NODE_W_PERSON = 112;
 const NODE_W_BUSINESS = 160;
 const NODE_H = 110;
 const H_GAP = 32;
-const V_GAP = 80;
+const V_GAP = 100;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
@@ -223,13 +223,13 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   const parentMidX = (selfCenterX + spouseCenterX) / 2;
   const parentBottomY = selfNode.y + NODE_H;
 
-  // The marriage bar sits at the midpoint of the parent cards vertically
-  const coupleBarY = selfNode.y + NODE_H / 2;
+  // Marriage bar connects at the bottom edge of the parent cards
+  const coupleBarY = parentBottomY;
 
   const lines = [];
 
   if (spouseNode) {
-    // Horizontal marriage bar between the two parents (right edge of self to left edge of spouse)
+    // Horizontal marriage bar along the bottom of both parent cards
     lines.push(
       <line
         key="marriage-bar"
