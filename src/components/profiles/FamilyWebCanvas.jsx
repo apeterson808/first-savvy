@@ -331,6 +331,14 @@ export default function FamilyWebCanvas({
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+  const safeSetTransform = useCallback((updater) => {
+    setTransform(prev => {
+      const safe = prev ?? { x: 0, y: 0, scale: 1 };
+      const next = typeof updater === 'function' ? updater(safe) : updater;
+      if (!next || typeof next.x !== 'number' || isNaN(next.x) || isNaN(next.y) || isNaN(next.scale)) return safe;
+      return next;
+    });
+  }, []);
   const [isPanning, setIsPanning] = useState(false);
   const panStart = useRef(null);
   const lastTransform = useRef(transform);
@@ -357,8 +365,8 @@ export default function FamilyWebCanvas({
     const scale = Math.min(width / contentW, height / contentH, 1.5);
     const x = (width - contentW * scale) / 2 - bbox.minX * scale + 40 * scale;
     const y = (height - contentH * scale) / 2 - bbox.minY * scale + 40 * scale;
-    setTransform({ x, y, scale });
-  }, [bbox]);
+    safeSetTransform({ x, y, scale });
+  }, [bbox, safeSetTransform]);
 
   useEffect(() => {
     const timer = setTimeout(fitToScreen, 100);
@@ -375,7 +383,7 @@ export default function FamilyWebCanvas({
     const rect = container.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
-    setTransform(prev => {
+    safeSetTransform(prev => {
       const newScale = clampScale(prev.scale * delta);
       const ratio = newScale / prev.scale;
       return {
@@ -384,7 +392,7 @@ export default function FamilyWebCanvas({
         y: mouseY - ratio * (mouseY - prev.y),
       };
     });
-  }, []);
+  }, [safeSetTransform]);
 
   const handleMouseDown = useCallback((e) => {
     if (e.button !== 0) return;
@@ -395,12 +403,12 @@ export default function FamilyWebCanvas({
 
   const handleMouseMove = useCallback((e) => {
     if (!isPanning || !panStart.current) return;
-    setTransform(prev => ({
+    safeSetTransform(prev => ({
       ...prev,
       x: e.clientX - panStart.current.x,
       y: e.clientY - panStart.current.y,
     }));
-  }, [isPanning]);
+  }, [isPanning, safeSetTransform]);
 
   const handleMouseUp = useCallback(() => {
     setIsPanning(false);
@@ -422,7 +430,7 @@ export default function FamilyWebCanvas({
     e.preventDefault();
     if (!touchRef.current) return;
     if (touchRef.current.type === 'pan' && e.touches.length === 1) {
-      setTransform(prev => ({
+      safeSetTransform(prev => ({
         ...prev,
         x: e.touches[0].clientX - touchRef.current.x,
         y: e.touches[0].clientY - touchRef.current.y,
@@ -432,9 +440,9 @@ export default function FamilyWebCanvas({
       const dy = e.touches[1].clientY - e.touches[0].clientY;
       const dist = Math.hypot(dx, dy);
       const newScale = clampScale(touchRef.current.scale * (dist / touchRef.current.dist));
-      setTransform(prev => ({ ...prev, scale: newScale }));
+      safeSetTransform(prev => ({ ...prev, scale: newScale }));
     }
-  }, []);
+  }, [safeSetTransform]);
 
   const handleTouchEnd = useCallback(() => { touchRef.current = null; }, []);
 
@@ -449,7 +457,7 @@ export default function FamilyWebCanvas({
     };
   }, [handleWheel, handleTouchMove]);
 
-  const { x: tx, y: ty, scale } = transform;
+  const { x: tx, y: ty, scale } = transform ?? { x: 0, y: 0, scale: 1 };
 
   // Resolve tree nodes for FamilyTreeConnector
   const treeConnectorProps = useMemo(() => {
@@ -554,13 +562,13 @@ export default function FamilyWebCanvas({
       {/* Zoom controls */}
       <div className="absolute bottom-4 right-4 flex flex-col gap-1.5 z-10">
         <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 1.2) }))}
+          onClick={() => safeSetTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 1.2) }))}
           className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
         >
           <ZoomIn className="w-4 h-4" />
         </button>
         <button
-          onClick={() => setTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 0.8) }))}
+          onClick={() => safeSetTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 0.8) }))}
           className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
         >
           <ZoomOut className="w-4 h-4" />
