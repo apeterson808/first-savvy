@@ -126,6 +126,7 @@ export default function AddContactSheet({
   onContactCreated = null,
   onChildCreated = null,
   initialType = 'general',
+  onAddBusiness = null,
 }) {
   const initialGroup = initialType === 'family' ? '__family__' : initialType === 'business' ? '__business__' : '__general__';
   const [groupValue, setGroupValue] = useState(initialGroup);
@@ -449,6 +450,12 @@ export default function AddContactSheet({
     if (value === '__new__') {
       setIsCreatingNewGroup(true);
       updateGeneral('group_name', '');
+      return;
+    }
+    if (value === '__business__' && onAddBusiness) {
+      resetForm();
+      onOpenChange(false);
+      onAddBusiness();
       return;
     }
     setIsCreatingNewGroup(false);

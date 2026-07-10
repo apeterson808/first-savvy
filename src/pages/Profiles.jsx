@@ -595,6 +595,7 @@ export default function Profiles() {
           await loadData();
           await refreshProfiles();
         }}
+        onAddBusiness={() => setBusinessSheetOpen(true)}
       />
 
       <HouseholdSettingsSheet
