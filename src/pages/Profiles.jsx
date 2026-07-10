@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, ArrowLeft, Loader2, LayoutGrid, Network
+  Briefcase, Loader2, LayoutGrid, Network
 } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
@@ -255,15 +255,7 @@ export default function Profiles() {
               <Settings className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Household Settings</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="gap-1.5 text-slate-500 px-2 sm:px-3"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Back</span>
-            </Button>
+
           </div>
         </div>
       </div>
