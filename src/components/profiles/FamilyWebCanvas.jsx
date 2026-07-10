@@ -2,7 +2,6 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import PersonNode from './nodes/PersonNode';
 import BusinessNode from './nodes/BusinessNode';
-import AddNode from './nodes/AddNode';
 
 const NODE_W_PERSON = 112;
 const NODE_W_BUSINESS = 160;
@@ -88,25 +87,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       });
       childNodeIds.push(nodeId);
     });
-    nodes.push({
-      id: 'add-child',
-      type: 'add',
-      data: { label: 'Add Child', shape: 'circle' },
-      x: childStartX + childProfiles.length * (NODE_W_PERSON + H_GAP),
-      y: NODE_H + V_GAP,
-      w: NODE_W_PERSON,
-      h: NODE_H,
-    });
-  } else {
-    nodes.push({
-      id: 'add-child',
-      type: 'add',
-      data: { label: 'Add Child', shape: 'circle' },
-      x: parentMidX - NODE_W_PERSON / 2,
-      y: NODE_H + V_GAP,
-      w: NODE_W_PERSON,
-      h: NODE_H,
-    });
   }
 
   // Businesses above the parents row
@@ -134,15 +114,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
         label: `${parseFloat(selfOwns.ownership_percentage).toFixed(0)}%`,
       });
     }
-  });
-  nodes.push({
-    id: 'add-business',
-    type: 'add',
-    data: { label: 'Add Business', shape: 'rect' },
-    x: bizStartX + businessProfiles.length * (NODE_W_BUSINESS + H_GAP),
-    y: bizRowY,
-    w: NODE_W_BUSINESS,
-    h: NODE_H,
   });
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -326,8 +297,6 @@ export default function FamilyWebCanvas({
   activeProfileId,
   onPersonClick,
   onBusinessClick,
-  onAddPerson,
-  onAddBusiness,
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
@@ -546,13 +515,6 @@ export default function FamilyWebCanvas({
               <BusinessNode
                 node={node.data}
                 onClick={() => onBusinessClick?.(node.data)}
-              />
-            )}
-            {node.type === 'add' && (
-              <AddNode
-                label={node.data.label}
-                shape={node.data.shape}
-                onClick={() => node.data.shape === 'rect' ? onAddBusiness?.() : onAddPerson?.()}
               />
             )}
           </div>

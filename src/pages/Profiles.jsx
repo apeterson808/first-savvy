@@ -240,6 +240,24 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+              className="gap-1.5 text-slate-600 px-2 sm:px-3"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Add Child</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBusinessSheetOpen(true)}
+              className="gap-1.5 text-slate-600 px-2 sm:px-3"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Add Business</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setHouseholdSettingsOpen(true)}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
@@ -562,8 +580,6 @@ export default function Profiles() {
               }
             }}
             onBusinessClick={() => setBusinessSheetOpen(true)}
-            onAddPerson={() => { setAddContactType('family'); setAddContactOpen(true); }}
-            onAddBusiness={() => setBusinessSheetOpen(true)}
           />
         </div>
       )}
