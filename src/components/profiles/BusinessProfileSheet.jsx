@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -375,16 +375,16 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
   const isStateSelected = (state) => jurisdictions.some(j => j.state === state);
 
   return (
-    <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent className="sm:max-w-[560px] overflow-y-auto flex flex-col" onOpenAutoFocus={e => e.preventDefault()}>
-        <SheetHeader className="shrink-0">
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto flex flex-col" onOpenAutoFocus={e => e.preventDefault()}>
+        <DialogHeader className="shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
               <Building2 className="w-4 h-4 text-orange-600" />
             </div>
-            <SheetTitle>New Business Profile</SheetTitle>
+            <DialogTitle>New Business Profile</DialogTitle>
           </div>
-        </SheetHeader>
+        </DialogHeader>
 
         <div className="flex-1 mt-6">
           <StepIndicator current={step} total={STEPS.length} />
@@ -667,7 +667,7 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
             </Button>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
