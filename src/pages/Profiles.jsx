@@ -252,20 +252,11 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+              onClick={() => setAddContactOpen(true)}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Member</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setBusinessSheetOpen(true)}
-              className="gap-1.5 text-slate-600 px-2 sm:px-3"
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Business</span>
+              <span className="hidden sm:inline">Add Profile</span>
             </Button>
             <Button
               variant="outline"

@@ -32,7 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AccountDetectionField from './AccountDetectionField';
 import { toast } from 'sonner';
-import { X, Plus, Info, Briefcase, Check, Loader2 as LoaderIcon, Pencil } from 'lucide-react';
+import { X, Plus, Info, Briefcase, Check, Loader2 as LoaderIcon, Pencil, Users } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { differenceInYears } from 'date-fns';
 
@@ -135,6 +135,8 @@ export default function AddContactSheet({
   const initialGroup = initialType === 'family' ? '__family__' : initialType === 'business' ? '__business__' : '__general__';
   const [groupValue, setGroupValue] = useState(initialGroup);
   const contactType = typeFromGroup(groupValue);
+  // In profilesContext, start at the type-picker step ('pick') then advance to 'family' or 'business'
+  const [profilePickStep, setProfilePickStep] = useState(profilesContext ? 'pick' : null);
   const [generalForm, setGeneralForm] = useState(BLANK_GENERAL);
   const [familyForm, setFamilyForm] = useState(BLANK_FAMILY);
   const [tagInput, setTagInput] = useState('');
@@ -231,6 +233,7 @@ export default function AddContactSheet({
 
   const resetForm = () => {
     setGroupValue('__general__');
+    setProfilePickStep(profilesContext ? 'pick' : null);
     setGeneralForm(BLANK_GENERAL);
     setFamilyForm(BLANK_FAMILY);
     setTagInput('');
@@ -484,7 +487,9 @@ export default function AddContactSheet({
         <SheetHeader>
           <SheetTitle>
             {profilesContext
-              ? contactType === 'family' && isAdultRole
+              ? profilePickStep === 'pick'
+                ? 'Add Profile'
+                : contactType === 'family' && isAdultRole
                 ? 'Link Household Member'
                 : contactType === 'family'
                 ? 'Add Family Member'
@@ -493,6 +498,51 @@ export default function AddContactSheet({
           </SheetTitle>
         </SheetHeader>
 
+        {/* Profile type picker — shown only in profilesContext before a type is chosen */}
+        {profilesContext && profilePickStep === 'pick' && (
+          <div className="mt-6 space-y-4">
+            <p className="text-sm text-slate-500">What kind of profile would you like to add?</p>
+            <div className="grid grid-cols-2 gap-4">
+              <button
+                onClick={() => {
+                  setProfilePickStep('chosen');
+                  setGroupValue('__family__');
+                }}
+                className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all text-center group"
+              >
+                <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center group-hover:bg-blue-200 transition-colors">
+                  <Users className="w-6 h-6 text-blue-600" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm text-slate-900">Family Member</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Child, spouse, parent, or other household member</p>
+                </div>
+              </button>
+              <button
+                onClick={() => {
+                  resetForm();
+                  onOpenChange(false);
+                  if (onAddBusiness) onAddBusiness();
+                }}
+                className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-slate-200 hover:border-orange-400 hover:bg-orange-50/50 transition-all text-center group"
+              >
+                <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center group-hover:bg-orange-200 transition-colors">
+                  <Briefcase className="w-6 h-6 text-orange-500" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm text-slate-900">Business</p>
+                  <p className="text-xs text-slate-500 mt-0.5">LLC, S-Corp, sole proprietorship, or other entity</p>
+                </div>
+              </button>
+            </div>
+            <div className="pt-2">
+              <Button variant="outline" className="w-full" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+
+        {/* Main form — shown when not in pick step */}
+        {(!profilesContext || profilePickStep === 'chosen') && (
         <div className="mt-4 space-y-4">
           {!profilesContext && (
           <div>
@@ -1033,6 +1083,7 @@ export default function AddContactSheet({
             </div>
           )}
         </div>
+        )}
       </SheetContent>
     </Sheet>
   );
