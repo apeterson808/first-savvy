@@ -127,6 +127,10 @@ export default function AddContactSheet({
   onChildCreated = null,
   initialType = 'general',
   onAddBusiness = null,
+  // When true, hides the general/business group options and only shows family member creation.
+  // Use this when opening from the Profiles page where you're adding a profile you control,
+  // not an external contact.
+  profilesContext = false,
 }) {
   const initialGroup = initialType === 'family' ? '__family__' : initialType === 'business' ? '__business__' : '__general__';
   const [groupValue, setGroupValue] = useState(initialGroup);
@@ -478,10 +482,19 @@ export default function AddContactSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="sm:max-w-[540px] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <SheetHeader>
-          <SheetTitle>Add Contact</SheetTitle>
+          <SheetTitle>
+            {profilesContext
+              ? contactType === 'family' && isAdultRole
+                ? 'Link Household Member'
+                : contactType === 'family'
+                ? 'Add Family Member'
+                : 'Add Contact'
+              : 'Add Contact'}
+          </SheetTitle>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
+          {!profilesContext && (
           <div>
             <Label className="mb-1.5 block">Group</Label>
             <div className="flex gap-2">
@@ -544,6 +557,22 @@ export default function AddContactSheet({
               )}
             </div>
           </div>
+          )}
+
+          {profilesContext && contactType === 'family' && (
+            <div className="flex gap-2">
+              <Select value={familyRole} onValueChange={(v) => setFamilyRole(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FAMILY_ROLES.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <Separator />
 

@@ -19,7 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link, Clock, Bell, UserPlus } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link2, Clock, Bell, UserPlus } from 'lucide-react';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -72,8 +79,8 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                       {contact.name}
                       {contact.linked_user_id && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
-                          <Link className="w-2.5 h-2.5" />
-                          Connected
+                          <Link2 className="w-2.5 h-2.5" />
+                          On platform
                         </span>
                       )}
                       {!contact.linked_user_id && contact.merge_status === 'invite_sent' && (
@@ -145,6 +152,7 @@ export default function Contacts() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogInitialType, setDialogInitialType] = useState('general');
   const [searchTerm, setSearchTerm] = useState('');
+  const [connectionFilter, setConnectionFilter] = useState('all');
   const [currentPages, setCurrentPages] = useState({});
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [editingGroup, setEditingGroup] = useState(null);
@@ -217,6 +225,13 @@ export default function Contacts() {
       const matchesSearch = searchTerm === '' || contact.name.toLowerCase().includes(searchTerm.toLowerCase());
       if (!matchesSearch) return;
 
+      const matchesConnection =
+        connectionFilter === 'all' ||
+        (connectionFilter === 'connected' && contact.linked_user_id) ||
+        (connectionFilter === 'invited' && !contact.linked_user_id && contact.merge_status === 'invite_sent') ||
+        (connectionFilter === 'not_connected' && !contact.linked_user_id && contact.merge_status !== 'invite_sent');
+      if (!matchesConnection) return;
+
       if (contact.group_name) {
         if (!groups[contact.group_name]) {
           groups[contact.group_name] = [];
@@ -228,7 +243,7 @@ export default function Contacts() {
     });
 
     return groups;
-  }, [contacts, searchTerm]);
+  }, [contacts, searchTerm, connectionFilter]);
 
   const groupNames = useMemo(() => {
     return Object.keys(groupedContacts)
@@ -238,7 +253,7 @@ export default function Contacts() {
 
   useEffect(() => {
     setCurrentPages({});
-  }, [searchTerm]);
+  }, [searchTerm, connectionFilter]);
 
   const setPageForGroup = (groupName, page) => {
     setCurrentPages(prev => ({ ...prev, [groupName]: page }));
@@ -302,9 +317,9 @@ export default function Contacts() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-slate-800">
-                  <span className="font-semibold">{n.matched_display_name || n.matched_email}</span> just joined FirstSavvy — they match a contact you already have.
+                  <span className="font-semibold">{n.matched_display_name || n.matched_email}</span> just joined — they match a contact you already have.
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">{n.matched_email}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{n.matched_email} &middot; They own their own profile; linking just confirms they are the same person as your contact.</p>
               </div>
               <div className="flex gap-1.5 shrink-0">
                 <Button
@@ -329,14 +344,27 @@ export default function Contacts() {
         </div>
       )}
       <div className="flex items-center justify-between gap-3">
-        <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
-            placeholder="Search contacts..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 h-9"
-          />
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input
+              placeholder="Search contacts..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 h-9"
+            />
+          </div>
+          <Select value={connectionFilter} onValueChange={setConnectionFilter}>
+            <SelectTrigger className="w-44 h-9 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All contacts</SelectItem>
+              <SelectItem value="connected">On platform</SelectItem>
+              <SelectItem value="invited">Invited</SelectItem>
+              <SelectItem value="not_connected">Not connected</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex gap-2">
           <Button

@@ -827,48 +827,58 @@ export default function ContactDetail() {
 
             <Card className="shadow-sm">
               <CardHeader className="border-b py-3 px-4">
-                <CardTitle className="text-sm font-semibold">Connection</CardTitle>
+                <CardTitle className="text-sm font-semibold">Platform Connection</CardTitle>
               </CardHeader>
               <CardContent className="p-4">
                 <div className="space-y-3">
-                  {contact.connection_status === 'connected' ? (
-                    <Badge className="bg-light-blue/20 text-sky-blue font-normal">
-                      Connected
-                    </Badge>
-                  ) : contact.connection_status === 'invited' ? (
-                    <Badge className="bg-yellow-100 text-yellow-800 font-normal">
-                      Invited
-                    </Badge>
-                  ) : contact.connection_status === 'platform_user' ? (
-                    <Badge className="bg-lavender/20 text-burgundy font-normal">
-                      On Platform
-                    </Badge>
+                  {contact.linked_user_id ? (
+                    <div className="space-y-2">
+                      <Badge className="bg-teal-50 text-teal-700 border border-teal-200 font-normal">
+                        On platform
+                      </Badge>
+                      <p className="text-xs text-slate-500">
+                        This contact has their own account. They manage their own profile and data independently.
+                      </p>
+                    </div>
+                  ) : contact.connection_status === 'invited' || contact.merge_status === 'invite_sent' ? (
+                    <div className="space-y-2">
+                      <Badge className="bg-amber-50 text-amber-700 border border-amber-200 font-normal">
+                        Invite pending
+                      </Badge>
+                      <p className="text-xs text-slate-500">
+                        An invitation was sent. Once they sign up, they will appear as a platform user.
+                      </p>
+                    </div>
                   ) : (
-                    <Badge variant="outline" className="font-normal">
-                      Not Connected
-                    </Badge>
+                    <div className="space-y-2">
+                      <Badge variant="outline" className="font-normal text-slate-500">
+                        Not on platform
+                      </Badge>
+                      <p className="text-xs text-slate-500">
+                        This contact is not a platform user yet. You can invite them to join.
+                      </p>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled
+                                className="w-full gap-2 opacity-50 cursor-not-allowed text-xs py-1.5"
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                Send invitation
+                              </Button>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Coming soon</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
                   )}
-
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled
-                            className="w-full gap-2 opacity-50 cursor-not-allowed text-xs py-1.5"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            Invite to platform
-                          </Button>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Coming soon</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
                 </div>
               </CardContent>
             </Card>

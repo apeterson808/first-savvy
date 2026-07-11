@@ -256,7 +256,7 @@ export default function Profiles() {
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Child</span>
+              <span className="hidden sm:inline">Add Member</span>
             </Button>
             <Button
               variant="outline"
@@ -587,6 +587,7 @@ export default function Profiles() {
           if (!open) loadData();
         }}
         initialType={addContactType}
+        profilesContext={true}
         onChildCreated={async () => {
           await loadData();
           await refreshProfiles();
