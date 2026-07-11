@@ -520,9 +520,8 @@ export default function AddContactSheet({
               </button>
               <button
                 onClick={() => {
-                  resetForm();
-                  onOpenChange(false);
-                  if (onAddBusiness) onAddBusiness();
+                  handleOpenChange(false);
+                  if (onAddBusiness) setTimeout(onAddBusiness, 350);
                 }}
                 className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-slate-200 hover:border-orange-400 hover:bg-orange-50/50 transition-all text-center group"
               >
