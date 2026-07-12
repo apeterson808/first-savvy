@@ -127,6 +127,7 @@ export default function AddContactSheet({
   onChildCreated = null,
   initialType = 'general',
   onAddBusiness = null,
+  onBusinessCreated = null,
   // When true, hides the general/business group options and only shows family member creation.
   // Use this when opening from the Profiles page where you're adding a profile you control,
   // not an external contact.
@@ -150,9 +151,12 @@ export default function AddContactSheet({
   const [usernameAvailable, setUsernameAvailable] = useState(null);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [linkEmail, setLinkEmail] = useState('');
-  const [linkSearchResult, setLinkSearchResult] = useState(null); // null | 'not_found' | { user_id, email, display_name }
+  const [linkSearchResult, setLinkSearchResult] = useState(null);
   const [linkSearching, setLinkSearching] = useState(false);
   const [familyRole, setFamilyRole] = useState('child');
+  const [businessName, setBusinessName] = useState('');
+  const [businessEntityType, setBusinessEntityType] = useState('LLC');
+  const [businessCreating, setBusinessCreating] = useState(false);
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
 
@@ -244,6 +248,46 @@ export default function AddContactSheet({
     setLinkEmail('');
     setLinkSearchResult(null);
     setFamilyRole('child');
+    setBusinessName('');
+    setBusinessEntityType('LLC');
+  };
+
+  const handleCreateBusiness = async () => {
+    if (!businessName.trim()) {
+      toast.error('Please enter a business name');
+      return;
+    }
+    setBusinessCreating(true);
+    try {
+      const { data: { user } } = await firstsavvy.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: profile, error: profileError } = await firstsavvy
+        .from('profiles')
+        .insert({ user_id: user.id, profile_type: 'business', display_name: businessName.trim(), is_deleted: false })
+        .select()
+        .single();
+      if (profileError) throw profileError;
+
+      const { error: memberError } = await firstsavvy
+        .from('profile_memberships')
+        .insert({ profile_id: profile.id, user_id: user.id, role: 'owner' });
+      if (memberError) throw memberError;
+
+      const { error: entityError } = await firstsavvy
+        .from('business_entities')
+        .insert({ profile_id: profile.id, entity_type: businessEntityType });
+      if (entityError) throw entityError;
+
+      toast.success(`${businessName.trim()} created successfully`);
+      resetForm();
+      onOpenChange(false);
+      if (onBusinessCreated) onBusinessCreated();
+    } catch (error) {
+      toast.error(error.message || 'Failed to create business profile');
+    } finally {
+      setBusinessCreating(false);
+    }
   };
 
   const updateGeneral = (field, value) => {
@@ -489,6 +533,8 @@ export default function AddContactSheet({
             {profilesContext
               ? profilePickStep === 'pick'
                 ? 'Add Profile'
+                : profilePickStep === 'business'
+                ? 'New Business Profile'
                 : contactType === 'family' && isAdultRole
                 ? 'Link Household Member'
                 : contactType === 'family'
@@ -519,10 +565,7 @@ export default function AddContactSheet({
                 </div>
               </button>
               <button
-                onClick={() => {
-                  if (onAddBusiness) onAddBusiness();
-                  handleOpenChange(false);
-                }}
+                onClick={() => setProfilePickStep('business')}
                 className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-slate-200 hover:border-orange-400 hover:bg-orange-50/50 transition-all text-center group"
               >
                 <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center group-hover:bg-orange-200 transition-colors">
@@ -536,6 +579,51 @@ export default function AddContactSheet({
             </div>
             <div className="pt-2">
               <Button variant="outline" className="w-full" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+
+        {/* Business creation form — shown inline within the same sheet */}
+        {profilesContext && profilePickStep === 'business' && (
+          <div className="mt-6 space-y-5">
+            <p className="text-sm text-slate-500">Enter the basic details for your business profile. You can configure ownership and tax details from the profile later.</p>
+            <div className="space-y-2">
+              <Label htmlFor="biz-name">Business Name</Label>
+              <input
+                id="biz-name"
+                type="text"
+                value={businessName}
+                onChange={e => setBusinessName(e.target.value)}
+                placeholder="e.g., Acme LLC, Peterson Consulting"
+                disabled={businessCreating}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                onKeyDown={e => { if (e.key === 'Enter') handleCreateBusiness(); }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Entity Type</Label>
+              <Select value={businessEntityType} onValueChange={setBusinessEntityType} disabled={businessCreating}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {['LLC', 'S-Corp', 'C-Corp', 'Sole Proprietor', 'Partnership', 'Non-profit'].map(t => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button variant="outline" className="flex-1" onClick={() => setProfilePickStep('pick')} disabled={businessCreating}>
+                Back
+              </Button>
+              <Button
+                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+                onClick={handleCreateBusiness}
+                disabled={businessCreating || !businessName.trim()}
+              >
+                {businessCreating ? 'Creating...' : 'Create Business'}
+              </Button>
             </div>
           </div>
         )}
