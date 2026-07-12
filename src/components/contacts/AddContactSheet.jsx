@@ -16,12 +16,6 @@ import {
   SheetFooter,
 } from "@/components/ui/sheet";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -487,23 +481,28 @@ export default function AddContactSheet({
     : groupValue === '__business__' ? 'My Business'
     : generalForm.group_name || 'General Contact';
 
-  const titleText = profilesContext
-    ? profilePickStep === 'pick'
-      ? 'Add Profile'
-      : contactType === 'family' && isAdultRole
-      ? 'Link Household Member'
-      : contactType === 'family'
-      ? 'Add Family Member'
-      : 'Add Contact'
-    : 'Add Contact';
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetContent className="sm:max-w-[540px] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetHeader>
+          <SheetTitle>
+            {profilesContext
+              ? profilePickStep === 'pick'
+                ? 'Add Profile'
+                : contactType === 'family' && isAdultRole
+                ? 'Link Household Member'
+                : contactType === 'family'
+                ? 'Add Family Member'
+                : 'Add Contact'
+              : 'Add Contact'}
+          </SheetTitle>
+        </SheetHeader>
 
-  const formBody = (
-    <>
-      {/* Profile type picker — shown only in profilesContext before a type is chosen */}
-      {profilesContext && profilePickStep === 'pick' && (
-        <div className="mt-6 space-y-4">
-          <p className="text-sm text-slate-500">What kind of profile would you like to add?</p>
-          <div className="grid grid-cols-2 gap-4">
+        {/* Profile type picker — shown only in profilesContext before a type is chosen */}
+        {profilesContext && profilePickStep === 'pick' && (
+          <div className="mt-6 space-y-4">
+            <p className="text-sm text-slate-500">What kind of profile would you like to add?</p>
+            <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => {
                   setProfilePickStep('chosen');
@@ -1084,31 +1083,6 @@ export default function AddContactSheet({
           )}
         </div>
         )}
-      </div>
-      )}
-    </>
-  );
-
-  if (profilesContext) {
-    return (
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="sm:max-w-[540px] max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle>{titleText}</DialogTitle>
-          </DialogHeader>
-          {formBody}
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
-  return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="sm:max-w-[540px] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
-        <SheetHeader>
-          <SheetTitle>{titleText}</SheetTitle>
-        </SheetHeader>
-        {formBody}
       </SheetContent>
     </Sheet>
   );
