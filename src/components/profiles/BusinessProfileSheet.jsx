@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -376,7 +376,7 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent className="sm:max-w-[560px] overflow-y-auto flex flex-col" onOpenAutoFocus={e => e.preventDefault()}>
+      <SheetContent className="sm:max-w-[560px] overflow-y-auto flex flex-col" onOpenAutoFocus={e => e.preventDefault()} onCloseAutoFocus={e => e.preventDefault()}>
         <SheetHeader className="shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
@@ -384,6 +384,7 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
             </div>
             <SheetTitle>New Business Profile</SheetTitle>
           </div>
+          <SheetDescription className="sr-only">Create a new business profile</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 mt-6">
