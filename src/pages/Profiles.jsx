@@ -12,9 +12,8 @@ import {
   Briefcase, Loader2, LayoutGrid, Network
 } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
-import AddContactSheet from '@/components/contacts/AddContactSheet';
+import AddProfileSheet from '@/components/profiles/AddProfileSheet';
 import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
-import BusinessProfileSheet from '@/components/profiles/BusinessProfileSheet';
 import FamilyWebCanvas from '@/components/profiles/FamilyWebCanvas';
 import { businessOwnershipsAPI } from '@/api/businessOwnerships';
 import { businessEntitiesAPI } from '@/api/businessEntities';
@@ -55,10 +54,8 @@ export default function Profiles() {
   const [pendingCounts, setPendingCounts] = useState({});
   const [starsBalances, setStarsBalances] = useState({});
   const [loading, setLoading] = useState(true);
-  const [addContactOpen, setAddContactOpen] = useState(false);
-  const [addContactType, setAddContactType] = useState('family');
+  const [addProfileOpen, setAddProfileOpen] = useState(false);
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
-  const [businessSheetOpen, setBusinessSheetOpen] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -252,7 +249,7 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setAddContactOpen(true)}
+              onClick={() => setAddProfileOpen(true)}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -329,7 +326,7 @@ export default function Profiles() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+                  onClick={() => setAddProfileOpen(true)}
                   className="text-xs text-slate-500 gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -347,7 +344,7 @@ export default function Profiles() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => { setAddContactType('family'); setAddContactOpen(true); }}
+                    onClick={() => setAddProfileOpen(true)}
                     className="gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -450,7 +447,7 @@ export default function Profiles() {
 
                         {/* Add child button */}
                         <button
-                          onClick={() => { setAddContactType('child'); setAddContactOpen(true); }}
+                          onClick={() => setAddProfileOpen(true)}
                           className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/50 transition-all"
                         >
                           <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
@@ -488,7 +485,7 @@ export default function Profiles() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setBusinessSheetOpen(true)}
+                  onClick={() => setAddProfileOpen(true)}
                   className="text-xs text-slate-500 gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -505,7 +502,7 @@ export default function Profiles() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => setBusinessSheetOpen(true)}
+                    onClick={() => setAddProfileOpen(true)}
                     className="gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -530,7 +527,7 @@ export default function Profiles() {
                     </ProfileCard>
                   ))}
                   <button
-                    onClick={() => setBusinessSheetOpen(true)}
+                    onClick={() => setAddProfileOpen(true)}
                     className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-orange-300 hover:text-orange-500 hover:bg-orange-50/50 transition-all"
                   >
                     <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">
@@ -575,25 +572,15 @@ export default function Profiles() {
                 navigate(`/Contacts/${data.person.id}`);
               }
             }}
-            onBusinessClick={() => setBusinessSheetOpen(true)}
+            onBusinessClick={() => setAddProfileOpen(true)}
           />
         </div>
       )}
 
-      <AddContactSheet
-        open={addContactOpen}
-        onOpenChange={setAddContactOpen}
-        initialType={addContactType}
-        profilesContext={true}
-        onContactCreated={async () => {
-          await loadData();
-          await refreshProfiles();
-        }}
-        onChildCreated={async () => {
-          await loadData();
-          await refreshProfiles();
-        }}
-        onBusinessCreated={async () => {
+      <AddProfileSheet
+        open={addProfileOpen}
+        onOpenChange={setAddProfileOpen}
+        onCreated={async () => {
           await loadData();
           await refreshProfiles();
         }}
@@ -602,14 +589,6 @@ export default function Profiles() {
       <HouseholdSettingsSheet
         open={householdSettingsOpen}
         onOpenChange={setHouseholdSettingsOpen}
-      />
-
-      <BusinessProfileSheet
-        open={businessSheetOpen}
-        onOpenChange={(open) => {
-          setBusinessSheetOpen(open);
-          if (!open) loadData();
-        }}
       />
     </div>
   );
