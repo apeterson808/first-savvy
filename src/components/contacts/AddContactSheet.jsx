@@ -589,14 +589,12 @@ export default function AddContactSheet({
             <p className="text-sm text-slate-500">Enter the basic details for your business profile. You can configure ownership and tax details from the profile later.</p>
             <div className="space-y-2">
               <Label htmlFor="biz-name">Business Name</Label>
-              <input
+              <Input
                 id="biz-name"
-                type="text"
                 value={businessName}
                 onChange={e => setBusinessName(e.target.value)}
                 placeholder="e.g., Acme LLC, Peterson Consulting"
                 disabled={businessCreating}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 onKeyDown={e => { if (e.key === 'Enter') handleCreateBusiness(); }}
               />
             </div>
