@@ -582,12 +582,13 @@ export default function Profiles() {
 
       <AddContactSheet
         open={addContactOpen}
-        onOpenChange={(open) => {
-          setAddContactOpen(open);
-          if (!open) loadData();
-        }}
+        onOpenChange={setAddContactOpen}
         initialType={addContactType}
         profilesContext={true}
+        onContactCreated={async () => {
+          await loadData();
+          await refreshProfiles();
+        }}
         onChildCreated={async () => {
           await loadData();
           await refreshProfiles();
