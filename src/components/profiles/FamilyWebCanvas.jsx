@@ -300,7 +300,7 @@ export default function FamilyWebCanvas({
   onBusinessClick,
 }) {
   const containerRef = useRef(null);
-  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+  const [transform, setTransform] = useState(null);
   const safeSetTransform = useCallback((updater) => {
     setTransform(prev => {
       const safe = prev ?? { x: 0, y: 0, scale: 1 };
@@ -464,7 +464,7 @@ export default function FamilyWebCanvas({
 
       {/* Main canvas */}
       <div
-        style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: '0 0', position: 'absolute', top: 0, left: 0 }}
+        style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: '0 0', position: 'absolute', top: 0, left: 0, visibility: transform ? 'visible' : 'hidden' }}
       >
         {/* SVG edges layer */}
         {nodes.length > 0 && (
