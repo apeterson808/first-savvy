@@ -443,7 +443,7 @@ export default function Contacts() {
               placeholder="Search contacts..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-9 w-full"
+              className="pl-9 h-9 w-full bg-background shadow-sm"
             />
           </div>
           {!isMobile && (
@@ -472,7 +472,7 @@ export default function Contacts() {
           {isMobile && (
             <>
               <Select value={connectionFilter} onValueChange={setConnectionFilter}>
-                <SelectTrigger className="h-9 w-9 p-0 shrink-0 justify-center [&>span]:hidden [&>svg:last-child]:hidden">
+                <SelectTrigger className="h-9 w-9 p-0 shrink-0 justify-center bg-background shadow-sm [&>span]:hidden [&>svg:last-child]:hidden">
                   <SlidersHorizontal className={`w-4 h-4 ${connectionFilter !== 'all' ? 'text-primary' : 'text-slate-500'}`} />
                 </SelectTrigger>
                 <SelectContent>
