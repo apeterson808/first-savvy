@@ -56,6 +56,8 @@ export default function Profiles() {
   const [loading, setLoading] = useState(true);
   const [addProfileOpen, setAddProfileOpen] = useState(false);
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
+  const [editBizProfileId, setEditBizProfileId] = useState(null);
+  const [editBizName, setEditBizName] = useState('');
 
   useEffect(() => {
     loadData();
@@ -201,6 +203,31 @@ export default function Profiles() {
 
   const handleOpenProfile = (profile) => {
     switchProfile(profile, '/Dashboard');
+  };
+
+  const handleDeleteBusiness = async (data) => {
+    const profileId = data?.profile?.id;
+    if (!profileId) return;
+    try {
+      const { error } = await supabase.from('profiles').update({ is_deleted: true }).eq('id', profileId);
+      if (error) throw error;
+      toast.success('Business profile deleted');
+      loadData();
+    } catch {
+      toast.error('Failed to delete business profile');
+    }
+  };
+
+  const handleBusinessNodeClick = (data) => {
+    const isIncomplete = !data?.entity?.entity_type || !data?.entity?.ein;
+    if (isIncomplete && data?.profile?.id) {
+      setEditBizProfileId(data.profile.id);
+      setEditBizName(data.profile.display_name || '');
+    } else {
+      setEditBizProfileId(null);
+      setEditBizName('');
+    }
+    setAddProfileOpen(true);
   };
 
   const handleOpenChild = (child) => {
@@ -572,14 +599,20 @@ export default function Profiles() {
                 navigate(`/Contacts/${data.person.id}`);
               }
             }}
-            onBusinessClick={() => setAddProfileOpen(true)}
+            onBusinessClick={handleBusinessNodeClick}
+            onBusinessDelete={handleDeleteBusiness}
           />
         </div>
       )}
 
       <AddProfileSheet
         open={addProfileOpen}
-        onOpenChange={setAddProfileOpen}
+        onOpenChange={(v) => {
+          setAddProfileOpen(v);
+          if (!v) { setEditBizProfileId(null); setEditBizName(''); }
+        }}
+        editBizProfileId={editBizProfileId}
+        editBizName={editBizName}
         onCreated={async () => {
           await loadData();
           await refreshProfiles();

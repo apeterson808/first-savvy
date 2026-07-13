@@ -192,7 +192,7 @@ function OwnerRow({ owner, index, profiles, onUpdate, onRemove }) {
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function AddProfileSheet({ open, onOpenChange, onCreated }) {
+export default function AddProfileSheet({ open, onOpenChange, onCreated, editBizProfileId = null, editBizName = '' }) {
   const { activeProfile } = useProfile();
   const isMobile = useIsMobile();
   const [profileType, setProfileType] = useState(null);
@@ -417,11 +417,29 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated }) {
   const [allProfiles, setAllProfiles] = useState([]);
   const [jurisdictions, setJurisdictions] = useState([]);
 
+  // Resume editing an existing incomplete business profile
+  useEffect(() => {
+    if (open && editBizProfileId) {
+      setProfileType('business');
+      setBizProfileId(editBizProfileId);
+      setIdentity(p => ({ ...p, display_name: editBizName || p.display_name }));
+      setBizStep(1);
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (!user) return;
+        supabase.from('profiles').select('id, display_name, profile_type')
+          .eq('user_id', user.id).eq('is_deleted', false).neq('id', editBizProfileId)
+          .then(({ data }) => setAllProfiles(data || []));
+      });
+    }
+  }, [open, editBizProfileId, editBizName]);
+
   const totalPct = owners.reduce((sum, o) => sum + (parseFloat(o.ownership_percentage) || 0), 0);
 
   const handleBizNext = async () => {
     if (bizStep === 0) {
       if (!identity.display_name.trim()) { toast.error('Business name is required'); return; }
+      // If we already have a profile (resuming), skip creation and advance
+      if (bizProfileId) { setBizStep(1); return; }
       setSaving(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();

@@ -1,4 +1,5 @@
-import { Building2, AlertCircle, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, ChevronRight, X, Trash2 } from 'lucide-react';
 
 const ENTITY_LABELS = {
   llc: 'LLC',
@@ -15,11 +16,12 @@ function getInitials(name) {
   return (name || '?').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
-export default function BusinessNode({ node, onClick }) {
+export default function BusinessNode({ node, onClick, onDelete }) {
   const { profile, entity, ownerships, effectivePct } = node;
   const entityLabel = entity?.entity_type ? ENTITY_LABELS[entity.entity_type] : 'Business';
   const isIncomplete = !entity?.entity_type || !entity?.ein;
   const name = profile?.display_name || 'Business';
+  const [confirming, setConfirming] = useState(false);
 
   const ownerSummary = ownerships && ownerships.length > 0
     ? ownerships.slice(0, 2).map(o => {
@@ -31,13 +33,51 @@ export default function BusinessNode({ node, onClick }) {
 
   return (
     <button
-      onClick={onClick}
+      onClick={confirming ? undefined : onClick}
       className="group relative flex flex-col items-start gap-2 w-40 p-3 rounded-xl border-2 border-slate-200 bg-white text-left transition-all hover:border-orange-300 hover:shadow-md focus:outline-none"
     >
-      {isIncomplete && (
+      {/* Amber warning badge (top-right) */}
+      {isIncomplete && !confirming && (
         <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center shadow-sm">
           <AlertCircle className="w-3 h-3 text-white" />
         </span>
+      )}
+
+      {/* Delete X button (top-left), only on incomplete nodes */}
+      {isIncomplete && !confirming && (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={e => { e.stopPropagation(); setConfirming(true); }}
+          onKeyDown={e => e.key === 'Enter' && (e.stopPropagation(), setConfirming(true))}
+          className="absolute -top-1.5 -left-1.5 w-5 h-5 bg-slate-400 hover:bg-red-500 rounded-full flex items-center justify-center shadow-sm transition-colors cursor-pointer z-10"
+        >
+          <X className="w-3 h-3 text-white" />
+        </span>
+      )}
+
+      {/* Inline delete confirmation overlay */}
+      {confirming && (
+        <div
+          className="absolute inset-0 z-20 rounded-xl bg-white/97 flex flex-col items-center justify-center gap-2 p-2 border-2 border-red-200"
+          onClick={e => e.stopPropagation()}
+        >
+          <p className="text-[10px] font-semibold text-slate-700 text-center leading-tight">Delete this profile?</p>
+          <div className="flex gap-1.5">
+            <button
+              onClick={e => { e.stopPropagation(); onDelete?.(); }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white text-[10px] font-semibold transition-colors"
+            >
+              <Trash2 className="w-2.5 h-2.5" /> Delete
+            </button>
+            <button
+              onClick={e => { e.stopPropagation(); setConfirming(false); }}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-[10px] font-medium transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="flex items-center gap-2 w-full">

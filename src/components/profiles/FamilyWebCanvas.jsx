@@ -298,6 +298,7 @@ export default function FamilyWebCanvas({
   memberAccessMap = {},
   onPersonClick,
   onBusinessClick,
+  onBusinessDelete,
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState(null);
@@ -519,6 +520,9 @@ export default function FamilyWebCanvas({
               <BusinessNode
                 node={node.data}
                 onClick={() => onBusinessClick?.(node.data)}
+                onDelete={(!node.data.entity?.entity_type || !node.data.entity?.ein)
+                  ? () => onBusinessDelete?.(node.data)
+                  : undefined}
               />
             )}
           </div>
