@@ -16,12 +16,15 @@ import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 
 export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, childName = '' }) {
   const [stars, setStars] = useState(task?.star_reward || 1);
+  const [starsInput, setStarsInput] = useState(String(task?.star_reward || 1));
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setStars(task?.star_reward || 1);
+      const val = task?.star_reward || 1;
+      setStars(val);
+      setStarsInput(String(val));
       setNote('');
     }
   }, [open, task?.star_reward]);
@@ -86,7 +89,7 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
                 variant="outline"
                 size="icon"
                 className="h-9 w-9"
-                onClick={() => setStars(Math.max(1, stars - 1))}
+                onClick={() => { const v = Math.max(1, stars - 1); setStars(v); setStarsInput(String(v)); }}
                 disabled={stars <= 1}
               >
                 <Minus className="w-4 h-4" />
@@ -97,10 +100,16 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
                   type="number"
                   min={1}
                   max={500}
-                  value={stars}
+                  value={starsInput}
                   onChange={(e) => {
+                    setStarsInput(e.target.value);
                     const val = parseInt(e.target.value, 10);
                     if (!isNaN(val)) setStars(Math.min(500, Math.max(1, val)));
+                  }}
+                  onBlur={() => {
+                    const clamped = Math.min(500, Math.max(1, stars));
+                    setStars(clamped);
+                    setStarsInput(String(clamped));
                   }}
                   onFocus={(e) => e.target.select()}
                   className="w-16 text-center text-xl font-bold text-slate-800 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -111,7 +120,7 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
                 variant="outline"
                 size="icon"
                 className="h-9 w-9"
-                onClick={() => setStars(Math.min(500, stars + 1))}
+                onClick={() => { const v = Math.min(500, stars + 1); setStars(v); setStarsInput(String(v)); }}
                 disabled={stars >= 500}
               >
                 <Plus className="w-4 h-4" />
