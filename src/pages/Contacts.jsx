@@ -32,15 +32,102 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/api/supabaseClient';
 import { toast } from "sonner";
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const ROWS_PER_PAGE = 10;
 
-function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName }) {
-  const filteredContacts = contacts;
-  const totalPages = Math.ceil(filteredContacts.length / ROWS_PER_PAGE);
+function ContactRow({ contact, onContactClick }) {
+  const initials = contact.name
+    .split(' ')
+    .map(w => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  return (
+    <div
+      className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer active:bg-slate-50 hover:bg-slate-50 transition-colors"
+      onClick={() => onContactClick(contact.id)}
+    >
+      <div className="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+        <span className="text-xs font-semibold text-slate-600">{initials}</span>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-slate-900 truncate">{contact.name}</p>
+        {(contact.email || contact.phone) && (
+          <p className="text-xs text-slate-500 truncate">{contact.email || contact.phone}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {contact.linked_user_id && (
+          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
+            <Link2 className="w-2.5 h-2.5" />
+            Platform
+          </span>
+        )}
+        {!contact.linked_user_id && contact.merge_status === 'invite_sent' && (
+          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+            <Clock className="w-2.5 h-2.5" />
+            Invited
+          </span>
+        )}
+        <ChevronRight className="w-4 h-4 text-slate-300" />
+      </div>
+    </div>
+  );
+}
+
+function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName, isMobile }) {
+  const totalPages = Math.ceil(contacts.length / ROWS_PER_PAGE);
   const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
   const endIndex = startIndex + ROWS_PER_PAGE;
-  const paginatedContacts = filteredContacts.slice(startIndex, endIndex);
+  const paginatedContacts = contacts.slice(startIndex, endIndex);
+
+  if (isMobile) {
+    return (
+      <>
+        <div className="-mx-4 -mb-4">
+          {isLoading ? (
+            <p className="px-4 py-6 text-center text-sm text-slate-500">Loading...</p>
+          ) : contacts.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-slate-500">
+              {groupName ? `No contacts in ${groupName}` : 'No contacts found'}
+            </p>
+          ) : (
+            paginatedContacts.map(contact => (
+              <ContactRow key={contact.id} contact={contact} onContactClick={onContactClick} />
+            ))
+          )}
+        </div>
+
+        {!isLoading && contacts.length > 0 && totalPages > 1 && (
+          <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 -mx-4 px-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="h-9 px-3"
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" />
+              Prev
+            </Button>
+            <span className="text-xs text-slate-500">{currentPage} / {totalPages}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="h-9 px-3"
+            >
+              Next
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -61,7 +148,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                   Loading...
                 </TableCell>
               </TableRow>
-            ) : filteredContacts.length === 0 ? (
+            ) : contacts.length === 0 ? (
               <TableRow className="h-8">
                 <TableCell colSpan={4} className="text-center text-slate-500 h-8 py-1">
                   {groupName ? `No contacts in ${groupName}` : 'No contacts found'}
@@ -113,10 +200,10 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
         </Table>
       </div>
 
-      {!isLoading && filteredContacts.length > 0 && totalPages > 1 && (
+      {!isLoading && contacts.length > 0 && totalPages > 1 && (
         <div className="flex items-center justify-between mt-4">
           <div className="text-sm text-slate-600">
-            Showing {startIndex + 1}-{Math.min(endIndex, filteredContacts.length)} of {filteredContacts.length}
+            Showing {startIndex + 1}-{Math.min(endIndex, contacts.length)} of {contacts.length}
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -161,6 +248,7 @@ export default function Contacts() {
   const { activeProfile } = useProfile();
   const { user } = useAuth();
   const [matchNotifications, setMatchNotifications] = useState([]);
+  const isMobile = useIsMobile();
 
   React.useEffect(() => {
     if (activeProfile?.id) loadMatchNotifications();
@@ -306,76 +394,87 @@ export default function Contacts() {
   };
 
   return (
-    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 space-y-3">
+    <div className="px-4 md:px-6 pt-2 pb-24 md:pb-6 space-y-3">
       {/* Profile match notifications */}
       {matchNotifications.length > 0 && (
         <div className="space-y-2">
           {matchNotifications.map(n => (
-            <div key={n.id} className="flex items-center gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                <Bell className="w-4 h-4 text-blue-600" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-slate-800">
-                  <span className="font-semibold">{n.matched_display_name || n.matched_email}</span> just joined — they match a contact you already have.
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">{n.matched_email} &middot; They own their own profile; linking just confirms they are the same person as your contact.</p>
-              </div>
-              <div className="flex gap-1.5 shrink-0">
-                <Button
-                  size="sm"
-                  className="h-7 text-xs gap-1 bg-blue-600 hover:bg-blue-700"
-                  onClick={() => handleLinkMatch(n)}
-                >
-                  <UserPlus className="w-3 h-3" />
-                  Link
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 w-7 p-0 text-slate-400 hover:text-slate-600"
-                  onClick={() => handleDismissMatch(n.id)}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </Button>
+            <div key={n.id} className="p-3 rounded-lg border border-blue-200 bg-blue-50">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mt-0.5">
+                  <Bell className="w-4 h-4 text-blue-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-slate-800">
+                    <span className="font-semibold">{n.matched_display_name || n.matched_email}</span> just joined — they match a contact you already have.
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">{n.matched_email} &middot; They own their own profile; linking just confirms they are the same person as your contact.</p>
+                  <div className="flex gap-2 mt-2">
+                    <Button
+                      size="sm"
+                      className="h-8 text-xs gap-1 bg-blue-600 hover:bg-blue-700"
+                      onClick={() => handleLinkMatch(n)}
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      Link contact
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 text-xs text-slate-500 hover:text-slate-700"
+                      onClick={() => handleDismissMatch(n.id)}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input
-              placeholder="Search contacts..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-9"
-            />
-          </div>
-          <Select value={connectionFilter} onValueChange={setConnectionFilter}>
-            <SelectTrigger className="w-44 h-9 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All contacts</SelectItem>
-              <SelectItem value="connected">On platform</SelectItem>
-              <SelectItem value="invited">Invited</SelectItem>
-              <SelectItem value="not_connected">Not connected</SelectItem>
-            </SelectContent>
-          </Select>
+
+      {/* Toolbar */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Input
+            placeholder="Search contacts..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 h-9 w-full"
+          />
         </div>
-        <div className="flex gap-2">
+        <Select value={connectionFilter} onValueChange={setConnectionFilter}>
+          <SelectTrigger className={`h-9 text-sm shrink-0 ${isMobile ? 'w-9 px-0 justify-center [&>svg]:hidden' : 'w-44'}`}>
+            {isMobile ? (
+              <span className="sr-only">Filter</span>
+            ) : (
+              <SelectValue />
+            )}
+            {isMobile && (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-slate-600">
+                <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/>
+              </svg>
+            )}
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All contacts</SelectItem>
+            <SelectItem value="connected">On platform</SelectItem>
+            <SelectItem value="invited">Invited</SelectItem>
+            <SelectItem value="not_connected">Not connected</SelectItem>
+          </SelectContent>
+        </Select>
+        {!isMobile && (
           <Button
             size="sm"
             onClick={() => { setDialogInitialType('general'); setDialogOpen(true); }}
-            className="bg-primary hover:bg-primary/90 h-9"
+            className="bg-primary hover:bg-primary/90 h-9 shrink-0"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Contact
           </Button>
-        </div>
+        )}
       </div>
 
       <Collapsible open={!collapsedGroups['ungrouped']} onOpenChange={() => toggleGroupCollapse('ungrouped')}>
@@ -404,6 +503,7 @@ export default function Contacts() {
                 currentPage={currentPages['ungrouped'] || 1}
                 setCurrentPage={(page) => setPageForGroup('ungrouped', page)}
                 groupName={null}
+                isMobile={isMobile}
               />
             </CardContent>
           </CollapsibleContent>
@@ -492,6 +592,7 @@ export default function Contacts() {
                     currentPage={currentPages[groupName] || 1}
                     setCurrentPage={(page) => setPageForGroup(groupName, page)}
                     groupName={groupName}
+                    isMobile={isMobile}
                   />
                 </CardContent>
               </CollapsibleContent>
@@ -499,6 +600,17 @@ export default function Contacts() {
           </Collapsible>
         );
       })}
+
+      {/* Mobile FAB */}
+      {isMobile && (
+        <button
+          onClick={() => { setDialogInitialType('general'); setDialogOpen(true); }}
+          className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-slate-900 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform z-40"
+          aria-label="Add contact"
+        >
+          <Plus className="w-6 h-6" />
+        </button>
+      )}
 
       <AddContactSheet
         open={dialogOpen}
