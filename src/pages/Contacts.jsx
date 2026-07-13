@@ -472,8 +472,8 @@ export default function Contacts() {
           {isMobile && (
             <>
               <Select value={connectionFilter} onValueChange={setConnectionFilter}>
-                <SelectTrigger className="h-9 w-9 p-0 shrink-0 justify-center [&>span]:hidden [&>[data-radix-select-icon]]:hidden">
-                  <SlidersHorizontal className={`w-4 h-4 ${connectionFilter !== 'all' ? 'text-primary' : 'text-slate-600'}`} />
+                <SelectTrigger className="h-9 w-9 p-0 shrink-0 justify-center [&>span]:hidden [&>svg:last-child]:hidden">
+                  <SlidersHorizontal className={`w-4 h-4 ${connectionFilter !== 'all' ? 'text-primary' : 'text-slate-500'}`} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All contacts</SelectItem>
