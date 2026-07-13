@@ -10,7 +10,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetFooter,
+  SheetDescription,
 } from "@/components/ui/sheet";
 import {
   Tooltip,
@@ -29,6 +29,7 @@ import AccountDetectionField from './AccountDetectionField';
 import { toast } from 'sonner';
 import { X, Plus, Info } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 function formatPhoneNumber(value) {
   if (!value) return value;
@@ -75,6 +76,7 @@ export default function AddContactSheet({
   const [isCreatingNewGroup, setIsCreatingNewGroup] = useState(false);
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
+  const isMobile = useIsMobile();
 
   const { data: allContacts = [] } = useQuery({
     queryKey: ['contacts', activeProfile?.id],
@@ -215,19 +217,40 @@ export default function AddContactSheet({
     : groupValue === '__business__' ? 'My Business'
     : form.group_name || 'General Contact';
 
+  const sheetSide = isMobile ? 'bottom' : 'right';
+  const contentClass = isMobile
+    ? 'rounded-t-2xl max-h-[92dvh] flex flex-col p-0'
+    : 'sm:max-w-[540px] flex flex-col p-0';
+
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="sm:max-w-[540px] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()}>
-        <SheetHeader>
-          <SheetTitle>Add Contact</SheetTitle>
+      <SheetContent
+        side={sheetSide}
+        className={contentClass}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        {/* Drag handle — mobile only */}
+        {isMobile && (
+          <div className="flex justify-center pt-3 pb-1 shrink-0">
+            <div className="w-10 h-1 rounded-full bg-slate-300" />
+          </div>
+        )}
+
+        {/* Sticky header */}
+        <SheetHeader className="shrink-0 px-5 pt-4 pb-3 border-b border-slate-100">
+          <SheetTitle className="text-base font-semibold text-slate-900">Add Contact</SheetTitle>
+          <SheetDescription className="sr-only">Create a new contact</SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4" onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') e.preventDefault(); }}>
-          <div>
-            <Label className="mb-1.5 block">Group</Label>
+        {/* Scrollable form body */}
+        <form id="add-contact-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {/* Group */}
+          <div className="space-y-1.5">
+            <Label>Group</Label>
             {!isCreatingNewGroup ? (
               <Select value={groupValue} onValueChange={handleGroupChange}>
-                <SelectTrigger>
+                <SelectTrigger className="h-11">
                   <SelectValue>{displayGroupLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -255,11 +278,13 @@ export default function AddContactSheet({
                   onChange={(e) => update('group_name', e.target.value)}
                   placeholder="Enter new group name..."
                   autoFocus
+                  className="h-11 flex-1"
                 />
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
                   variant="ghost"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => {
                     setIsCreatingNewGroup(false);
                     setGroupValue('__general__');
@@ -272,19 +297,22 @@ export default function AddContactSheet({
             )}
           </div>
 
-          <div>
-            <Label htmlFor="name">Name *</Label>
+          {/* Name */}
+          <div className="space-y-1.5">
+            <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
             <Input
               id="name"
               value={form.name}
               onChange={(e) => update('name', e.target.value)}
               placeholder="e.g., Starbucks, Employer XYZ"
+              className="h-11"
               required
             />
           </div>
 
-          <div>
-            <div className="flex items-center gap-1 mb-2">
+          {/* Email */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
               <Label htmlFor="email">Email</Label>
               <TooltipProvider>
                 <Tooltip>
@@ -301,6 +329,7 @@ export default function AddContactSheet({
               value={form.email}
               onChange={(e) => update('email', e.target.value)}
               placeholder="contact@example.com"
+              className="h-11"
             />
             <AccountDetectionField
               type="email"
@@ -310,8 +339,9 @@ export default function AddContactSheet({
             />
           </div>
 
-          <div>
-            <div className="flex items-center gap-1 mb-2">
+          {/* Phone */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
               <Label htmlFor="phone">Phone</Label>
               <TooltipProvider>
                 <Tooltip>
@@ -328,6 +358,7 @@ export default function AddContactSheet({
               value={form.phone}
               onChange={handlePhoneChange}
               placeholder="(555) 123-4567"
+              className="h-11"
             />
             <AccountDetectionField
               type="phone"
@@ -337,30 +368,33 @@ export default function AddContactSheet({
             />
           </div>
 
-          <div>
+          {/* Address */}
+          <div className="space-y-1.5">
             <Label htmlFor="street">Street Address</Label>
             <Input
               id="street"
               value={form.street}
               onChange={(e) => update('street', e.target.value)}
               placeholder="123 Main St"
+              className="h-11"
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="col-span-2 space-y-1.5">
               <Label htmlFor="city">City</Label>
               <Input
                 id="city"
                 value={form.city}
                 onChange={(e) => update('city', e.target.value)}
                 placeholder="City"
+                className="h-11"
               />
             </div>
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor="state">State</Label>
               <Select value={form.state} onValueChange={(v) => update('state', v)}>
-                <SelectTrigger><SelectValue placeholder="State" /></SelectTrigger>
+                <SelectTrigger className="h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
                   {['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'].map(s => (
                     <SelectItem key={s} value={s}>{s}</SelectItem>
@@ -370,7 +404,7 @@ export default function AddContactSheet({
             </div>
           </div>
 
-          <div>
+          <div className="space-y-1.5">
             <Label htmlFor="zip">ZIP Code</Label>
             <Input
               id="zip"
@@ -378,10 +412,12 @@ export default function AddContactSheet({
               onChange={(e) => update('zip', e.target.value)}
               placeholder="12345"
               maxLength={10}
+              className="h-11"
             />
           </div>
 
-          <div>
+          {/* Tags */}
+          <div className="space-y-1.5">
             <Label htmlFor="tags">Tags</Label>
             <div className="space-y-2">
               <div className="flex gap-2">
@@ -398,12 +434,14 @@ export default function AddContactSheet({
                       }
                     }
                   }}
-                  placeholder="Add tags (press Enter)"
+                  placeholder="Add tag then press Enter"
+                  className="h-11 flex-1"
                 />
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
                   variant="outline"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => {
                     if (tagInput.trim() && !form.tags.includes(tagInput.trim())) {
                       setForm(prev => ({ ...prev, tags: [...prev.tags, tagInput.trim()] }));
@@ -415,14 +453,14 @@ export default function AddContactSheet({
                 </Button>
               </div>
               {form.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {form.tags.map((tag, idx) => (
-                    <Badge key={idx} variant="secondary" className="pl-2 pr-1">
+                    <Badge key={idx} variant="secondary" className="pl-2.5 pr-1.5 py-1 text-xs">
                       {tag}
                       <button
                         type="button"
                         onClick={() => setForm(prev => ({ ...prev, tags: prev.tags.filter((_, i) => i !== idx) }))}
-                        className="ml-1 hover:bg-slate-300 rounded-full p-0.5"
+                        className="ml-1.5 hover:text-red-500 transition-colors"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -432,14 +470,27 @@ export default function AddContactSheet({
               )}
             </div>
           </div>
-
-          <SheetFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Creating...' : 'Create'}
-            </Button>
-          </SheetFooter>
         </form>
+
+        {/* Sticky footer */}
+        <div className="shrink-0 px-5 py-4 border-t border-slate-100 bg-white flex gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 h-12 rounded-xl"
+            onClick={() => handleOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="add-contact-form"
+            className="flex-1 h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium"
+            disabled={createMutation.isPending}
+          >
+            {createMutation.isPending ? 'Creating...' : 'Create Contact'}
+          </Button>
+        </div>
       </SheetContent>
     </Sheet>
   );
