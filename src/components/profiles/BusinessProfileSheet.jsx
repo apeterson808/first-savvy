@@ -216,18 +216,25 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Not authenticated');
 
-        const { data: profile, error } = await supabase
+        const profileId = crypto.randomUUID();
+
+        const { error: profileError } = await supabase
           .from('profiles')
           .insert({
+            id: profileId,
             user_id: user.id,
             profile_type: 'business',
             display_name: identity.display_name.trim(),
             is_deleted: false,
-          })
-          .select()
-          .single();
-        if (error) throw error;
-        setCreatedProfileId(profile.id);
+          });
+        if (profileError) throw profileError;
+
+        const { error: membershipError } = await supabase
+          .from('profile_memberships')
+          .insert({ profile_id: profileId, user_id: user.id, role: 'owner' });
+        if (membershipError) throw membershipError;
+
+        setCreatedProfileId(profileId);
 
         // Load all profiles for ownership step
         const { data: myProfiles } = await supabase
@@ -235,7 +242,7 @@ export default function BusinessProfileSheet({ open, onOpenChange, onCreated }) 
           .select('id, display_name, profile_type')
           .eq('user_id', user.id)
           .eq('is_deleted', false)
-          .neq('id', profile.id);
+          .neq('id', profileId);
         setAllProfiles(myProfiles || []);
 
         // Pre-fill owner with current profile
