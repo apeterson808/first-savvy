@@ -426,16 +426,17 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated }) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Not authenticated');
-        const { data: profile, error } = await supabase
+        const bizProfileId = crypto.randomUUID();
+        const { error: profileError } = await supabase
           .from('profiles')
-          .insert({ user_id: user.id, profile_type: 'business', display_name: identity.display_name.trim(), is_deleted: false })
-          .select().single();
-        if (error) throw error;
-        setBizProfileId(profile.id);
-        await supabase.from('profile_memberships').insert({ profile_id: profile.id, user_id: user.id, role: 'owner' });
+          .insert({ id: bizProfileId, user_id: user.id, profile_type: 'business', display_name: identity.display_name.trim(), is_deleted: false });
+        if (profileError) throw profileError;
+        setBizProfileId(bizProfileId);
+        const { error: membershipError } = await supabase.from('profile_memberships').insert({ profile_id: bizProfileId, user_id: user.id, role: 'owner' });
+        if (membershipError) throw membershipError;
         const { data: myProfiles } = await supabase
           .from('profiles').select('id, display_name, profile_type')
-          .eq('user_id', user.id).eq('is_deleted', false).neq('id', profile.id);
+          .eq('user_id', user.id).eq('is_deleted', false).neq('id', bizProfileId);
         setAllProfiles(myProfiles || []);
         setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
         setBizStep(1);

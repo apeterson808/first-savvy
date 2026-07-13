@@ -34,18 +34,25 @@ export function CreateProfileDialog({ open, onOpenChange, onProfileCreated }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const { data, error } = await supabase
+      const profileId = crypto.randomUUID();
+      const { error } = await supabase
         .from('profiles')
         .insert({
+          id: profileId,
           user_id: user.id,
           profile_type: selectedType,
           display_name: profileName,
           is_deleted: false,
-        })
-        .select()
-        .single();
+        });
 
       if (error) throw error;
+
+      const { error: membershipError } = await supabase
+        .from('profile_memberships')
+        .insert({ profile_id: profileId, user_id: user.id, role: 'owner' });
+      if (membershipError) throw membershipError;
+
+      const data = { id: profileId, user_id: user.id, profile_type: selectedType, display_name: profileName, is_deleted: false };
 
       toast.success(`${selectedType === 'family' ? 'Family' : 'Business'} profile created`);
       setProfileName('');
