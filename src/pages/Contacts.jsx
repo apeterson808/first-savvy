@@ -394,7 +394,7 @@ export default function Contacts() {
   };
 
   return (
-    <div className="px-4 md:px-6 pt-2 pb-24 md:pb-6 space-y-3">
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 space-y-3">
       {/* Profile match notifications */}
       {matchNotifications.length > 0 && (
         <div className="space-y-2">
@@ -470,18 +470,27 @@ export default function Contacts() {
             </>
           )}
           {isMobile && (
-            <Select value={connectionFilter} onValueChange={setConnectionFilter}>
-              <SelectTrigger className="h-9 text-sm shrink-0 w-36 gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All contacts</SelectItem>
-                <SelectItem value="connected">On platform</SelectItem>
-                <SelectItem value="invited">Invited</SelectItem>
-                <SelectItem value="not_connected">Not connected</SelectItem>
-              </SelectContent>
-            </Select>
+            <>
+              <Select value={connectionFilter} onValueChange={setConnectionFilter}>
+                <SelectTrigger className="h-9 w-9 p-0 shrink-0 justify-center [&>span]:hidden [&>[data-radix-select-icon]]:hidden">
+                  <SlidersHorizontal className={`w-4 h-4 ${connectionFilter !== 'all' ? 'text-primary' : 'text-slate-600'}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All contacts</SelectItem>
+                  <SelectItem value="connected">On platform</SelectItem>
+                  <SelectItem value="invited">Invited</SelectItem>
+                  <SelectItem value="not_connected">Not connected</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                size="icon"
+                variant="outline"
+                className="h-9 w-9 shrink-0"
+                onClick={() => { setDialogInitialType('general'); setDialogOpen(true); }}
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -610,16 +619,6 @@ export default function Contacts() {
         );
       })}
 
-      {/* Mobile FAB */}
-      {isMobile && (
-        <button
-          onClick={() => { setDialogInitialType('general'); setDialogOpen(true); }}
-          className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-slate-900 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform z-40"
-          aria-label="Add contact"
-        >
-          <Plus className="w-6 h-6" />
-        </button>
-      )}
 
       <AddContactSheet
         open={dialogOpen}
