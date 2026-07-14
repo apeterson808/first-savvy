@@ -35,13 +35,10 @@ export default function PasswordVault() {
   const loadVaultData = async () => {
     try {
       setLoading(true);
-      console.log('Loading vault data for profile:', activeProfile.id);
       const [itemsData, foldersData] = await Promise.all([
         vaultService.getAllItems(activeProfile.id),
         vaultService.getFolders(activeProfile.id),
       ]);
-      console.log('Loaded vault items:', itemsData);
-      console.log('Loaded folders:', foldersData);
       setItems(itemsData);
       setFolders(foldersData);
     } catch (error) {
