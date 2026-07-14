@@ -19,42 +19,13 @@ const getProfileNavigation = (profileId) => {
 };
 
 const getDefaultPageForProfile = (profile) => {
-  if (!profile) return '/dashboard';
-
-  if (profile.is_child_profile) {
-    const permissionLevel = profile.current_permission_level || 1;
-    return '/dashboard';
-  }
-
   return '/dashboard';
 };
 
 const isPageAllowedForProfile = (pathname, profile) => {
   if (!profile) return false;
-
-  if (!profile.is_child_profile) {
-    return true;
-  }
-
-  const permissionLevel = profile.current_permission_level || 1;
-
-  const allowedPages = {
-    '/dashboard': 1,
-  };
-
-  if (permissionLevel >= 2) {
-    allowedPages['/goals'] = 2;
-  }
-
-  if (permissionLevel >= 3) {
-    allowedPages['/banking'] = 3;
-    allowedPages['/budgeting'] = 3;
-    allowedPages['/calendar'] = 3;
-    allowedPages['/net-worth'] = 3;
-    allowedPages['/contacts'] = 3;
-  }
-
-  return allowedPages.hasOwnProperty(pathname);
+  if (!profile.is_child_profile) return true;
+  return pathname === '/dashboard';
 };
 
 export const useProfile = () => {

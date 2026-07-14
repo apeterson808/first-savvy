@@ -27,7 +27,6 @@ export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
-  const [childPermissionLevel, setChildPermissionLevel] = useState(1);
   const [childDisplayName, setChildDisplayName] = useState('');
   const [joinRequests, setJoinRequests] = useState([]);
   const [activeRequest, setActiveRequest] = useState(null);
@@ -55,18 +54,16 @@ export default function Layout({ children, currentPageName }) {
         if (authUser?.id) {
           const { data: childProfile } = await firstsavvy
             .from('child_profiles')
-            .select('current_permission_level, display_name, child_name')
+            .select('display_name, child_name')
             .eq('user_id', authUser.id)
             .eq('is_active', true)
             .maybeSingle();
 
           if (childProfile) {
             setIsLoggedInAsChild(true);
-            setChildPermissionLevel(childProfile.current_permission_level || 1);
             setChildDisplayName(childProfile.display_name || childProfile.child_name || 'Child');
           } else {
             setIsLoggedInAsChild(false);
-            setChildPermissionLevel(1);
             setChildDisplayName('');
           }
         }
@@ -119,27 +116,10 @@ export default function Layout({ children, currentPageName }) {
       ];
     }
 
-    // If the logged-in user IS a child, show restricted navigation based on their permission level
-    const childNav = [
+    // Child nav — dashboard only
+    return [
       { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard', minLevel: 1 },
     ];
-
-    if (childPermissionLevel >= 2) {
-      childNav.push({ name: 'My Goals', icon: Star, page: 'Goals', minLevel: 2 });
-    }
-
-    if (childPermissionLevel >= 3) {
-      childNav.push(
-        { name: 'My Money', icon: CircleDollarSign, page: 'Banking', minLevel: 3 },
-        { name: 'My Budget', icon: ClipboardList, page: 'Budgeting', minLevel: 3 },
-        { name: 'Calendar', icon: Calendar, page: 'Calendar', minLevel: 3 },
-        { name: 'Goals & Savings', icon: PiggyBank, page: 'Goals', minLevel: 3 },
-        { name: 'Net Worth', icon: Banknote, page: 'NetWorth', minLevel: 3 },
-        { name: 'Contacts', icon: Users, page: 'Contacts', minLevel: 3 }
-      );
-    }
-
-    return childNav;
   };
 
   const navigation = getNavigation();

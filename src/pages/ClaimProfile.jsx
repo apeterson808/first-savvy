@@ -12,14 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertCircle, Mail, Lock, User, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 
-const LEVEL_NAMES = {
-  1: 'Supervised',
-  2: 'Monitored',
-  3: 'Semi-Independent',
-  4: 'Independent',
-  5: 'Full Control',
-};
-
 export default function ClaimProfile() {
   const { token } = useParams();
   const navigate = useNavigate();
@@ -220,14 +212,14 @@ export default function ClaimProfile() {
                 )}
               </div>
               <Badge variant="outline">
-                Level {childProfile?.current_permission_level}
+                Supervised
               </Badge>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mt-4">
               <div className="bg-white rounded p-3">
                 <p className="text-xs text-slate-600 mb-1">Permission Level</p>
-                <p className="font-medium">{LEVEL_NAMES[childProfile?.current_permission_level]}</p>
+                <p className="font-medium">Supervised</p>
               </div>
               <div className="bg-white rounded p-3">
                 <p className="text-xs text-slate-600 mb-1">Starting Balance</p>

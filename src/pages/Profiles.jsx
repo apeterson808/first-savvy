@@ -196,11 +196,6 @@ export default function Profiles() {
     return differenceInYears(new Date(), new Date(dob));
   };
 
-  const getTierLabel = (level) => {
-    const tiers = { 1: 'Basic Access', 2: 'Goals', 3: 'Money' };
-    return tiers[level] || 'Basic Access';
-  };
-
   const handleOpenProfile = (profile) => {
     switchProfile(profile, '/Dashboard');
   };
@@ -425,7 +420,6 @@ export default function Profiles() {
                             const pending = pendingCounts[child.id] || 0;
                             const stars = starsBalances[child.id] || 0;
                             const age = getAge(child.date_of_birth);
-                            const tierLevel = child.current_permission_level || 1;
 
                             const childAsProfile = availableChildProfiles.find(
                               p => p.child_profile_id === child.id
@@ -449,9 +443,6 @@ export default function Profiles() {
                                   {age !== null && (
                                     <p className="text-xs text-slate-400">Age {age}</p>
                                   )}
-                                  <span className="inline-block px-2 py-0.5 text-[10px] rounded-full bg-blue-50 text-blue-700 font-medium">
-                                    {getTierLabel(tierLevel)}
-                                  </span>
                                 </div>
                                 {stars > 0 && (
                                   <div className="flex items-center gap-1 text-amber-500">
