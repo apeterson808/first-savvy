@@ -338,9 +338,9 @@ export default function Dashboard() {
 }
 
 function DashKeepAlive({ visible, children }) {
-  const [mounted, setMounted] = useState(false);
-  const [visibilityCount, setVisibilityCount] = useState(0);
-  const prevVisible = useRef(false);
+  const [mounted, setMounted] = useState(visible);
+  const [visibilityCount, setVisibilityCount] = useState(visible ? 1 : 0);
+  const prevVisible = useRef(visible);
   useEffect(() => {
     if (visible && !mounted) setMounted(true);
     if (visible && !prevVisible.current) setVisibilityCount(c => c + 1);
