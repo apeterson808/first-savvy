@@ -20,7 +20,6 @@ import CalendarCard from '../components/dashboard/CalendarCard';
 import AccountCreationWizard from '../components/banking/AccountCreationWizard';
 import ProfileSetupDialog from '../components/onboarding/ProfileSetupDialog';
 import ChildDashboard from '../components/dashboard/ChildDashboard';
-import ParentViewOfChildDashboard from '../components/dashboard/ParentViewOfChildDashboard';
 import RetirementSettingsModal from '../components/dashboard/RetirementSettingsModal';
 import NetWorthChart from '../components/networth/NetWorthChart';
 import { useAuth } from '@/contexts/AuthContext';
@@ -217,13 +216,11 @@ export default function Dashboard() {
   }
 
   const showChildDash = !!(viewingChildProfile && viewingChildProfile.loginType === 'parent-selected');
-  const showParentViewOfChild = !viewingChildProfile && !!activeProfile?.is_child_profile;
-  const showMainDash = !showChildDash && !showParentViewOfChild;
+  const showMainDash = !showChildDash;
 
   return (
     <>
       <DashKeepAlive visible={showChildDash}><ChildDashboard /></DashKeepAlive>
-      <DashKeepAlive visible={showParentViewOfChild}><ParentViewOfChildDashboard /></DashKeepAlive>
       <DashKeepAlive visible={showMainDash}>
         {(visibilityCount) => (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
@@ -345,7 +342,7 @@ function DashKeepAlive({ visible, children }) {
     if (visible && !mounted) setMounted(true);
     if (visible && !prevVisible.current) setVisibilityCount(c => c + 1);
     prevVisible.current = visible;
-  }, [visible]);
+  }, [visible, mounted]);
   if (!mounted) return null;
   return (
     <div style={{ display: visible ? undefined : 'none' }}>
