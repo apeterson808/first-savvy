@@ -131,7 +131,9 @@ export default function ChildDashboard() {
     enabled: !!childProfileId,
   });
 
-  if (childProfile && childProfile.current_permission_level === 1) {
+  if (!childProfile) return null;
+
+  if (childProfile.current_permission_level === 1) {
     return <BeginnerProfileView childProfile={childProfile} />;
   }
 
