@@ -78,7 +78,7 @@ export function UserAvatarDropdown() {
             <Users className="mr-2 h-4 w-4" />
             <span>Manage Profiles</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate('/Settings')}>
+          <DropdownMenuItem onClick={() => navigate('/UserSettings')}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
           </DropdownMenuItem>

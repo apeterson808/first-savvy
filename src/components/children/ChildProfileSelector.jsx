@@ -118,7 +118,7 @@ export default function ChildProfileSelector() {
               <p className="text-sm text-slate-500">
                 Create child profiles and enable login from your Settings page.
               </p>
-              <Button onClick={() => navigate('/Settings')}>
+              <Button onClick={() => navigate('/UserSettings')}>
                 Go to Settings
               </Button>
             </CardContent>

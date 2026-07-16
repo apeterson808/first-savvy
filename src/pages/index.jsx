@@ -13,6 +13,7 @@ import ContactDetail from "./ContactDetail";
 import AccountDetail from "./AccountDetail";
 import ExpenseCategoryDetail from "./ExpenseCategoryDetail";
 import Settings from "./Settings";
+import UserSettings from "./UserSettings";
 import Goals from "./Goals";
 import Calendar from "./Calendar";
 import PasswordVault from "./PasswordVault";
@@ -59,6 +60,7 @@ const PAGES = {
     EstatePlanning: EstatePlanning,
 
     Settings: Settings,
+    UserSettings: UserSettings,
 
 }
 
@@ -137,6 +139,7 @@ export default function Pages() {
                     <Route path="/EstatePlanning" element={<EstatePlanning />} />
                     <Route path="/Rules" element={<Navigate to="/Banking?tab=rules" replace />} />
                     <Route path="/Settings" element={<Settings />} />
+                    <Route path="/UserSettings" element={<UserSettings />} />
                 </Routes>
             </Layout>
         </ProtectedRoute>

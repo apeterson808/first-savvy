@@ -313,7 +313,7 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/Settings')}
+              onClick={() => navigate('/UserSettings')}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <UserCog className="w-3.5 h-3.5" />

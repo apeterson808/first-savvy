@@ -120,7 +120,7 @@ export default function RetirementSettingsModal({ open, onClose, dateOfBirth, cu
               <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>
-                  For more accurate projections, <button onClick={() => { onClose(); navigate('/Settings'); }} className="underline font-medium">add your date of birth</button> in Profile Settings. Using age 35 as a default.
+                  For more accurate projections, <button onClick={() => { onClose(); navigate('/UserSettings'); }} className="underline font-medium">add your date of birth</button> in User Settings. Using age 35 as a default.
                 </span>
               </div>
             )}

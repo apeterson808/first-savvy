@@ -5,7 +5,7 @@ import { createPageUrl } from './utils';
 import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
-  Menu, X, Bell, Search, ChevronLeft, TrendingUp
+  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
@@ -111,7 +111,8 @@ export default function Layout({ children, currentPageName }) {
         { name: 'Estate Planning', icon: ScrollText, page: 'EstatePlanning', availableForChildProfile: false },
         { name: 'Integrations', icon: Cable, page: 'Integrations', availableForChildProfile: false },
         { name: 'Password Vault', icon: Lock, page: 'PasswordVault', availableForChildProfile: false },
-        { name: 'Affiliate', icon: Users, page: 'Affiliate', availableForChildProfile: false }
+        { name: 'Affiliate', icon: Users, page: 'Affiliate', availableForChildProfile: false },
+        { name: 'Profile Settings', icon: SlidersHorizontal, page: 'Settings', availableForChildProfile: false }
       ];
     }
 

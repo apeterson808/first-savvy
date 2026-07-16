@@ -2,11 +2,6 @@ import React, { useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/contexts/AuthContext';
-import ProfileTab from '../components/settings/ProfileTab';
-import SecurityTab from '../components/settings/SecurityTab';
-import PreferencesTab from '../components/settings/PreferencesTab';
-import NotificationsTab from '../components/settings/NotificationsTab';
 import ProtectedConfigurationsTab from '../components/settings/ProtectedConfigurationsTab';
 import HouseholdActivityFeed from '../components/dashboard/HouseholdActivityFeed';
 import AccountingPeriodsTab from '../components/settings/AccountingPeriodsTab';
@@ -14,17 +9,16 @@ import HouseholdSettingsSheet from '../components/common/HouseholdSettingsSheet'
 import { Settings2 } from 'lucide-react';
 
 export default function Settings() {
-  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('tab') || 'profile';
+    return urlParams.get('tab') || 'periods';
   });
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
 
   React.useEffect(() => {
     const handleUrlChange = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const tab = urlParams.get('tab') || 'profile';
+      const tab = urlParams.get('tab') || 'periods';
       setActiveTab(tab);
     };
 
@@ -39,25 +33,13 @@ export default function Settings() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
-      <h1 className="text-3xl font-bold mb-6">Settings</h1>
+      <h1 className="text-3xl font-bold mb-6">Profile Settings</h1>
 
-      <PageTabs tabs={['profile', 'security', 'preferences', 'notifications', 'household', 'protected', 'periods']} defaultTab="profile" />
+      <PageTabs tabs={['periods', 'household', 'protected']} defaultTab="periods" />
 
       <Tabs value={activeTab} className="w-full">
-        <TabsContent value="profile" className="mt-4">
-          <ProfileTab />
-        </TabsContent>
-
-        <TabsContent value="security" className="mt-4">
-          <SecurityTab />
-        </TabsContent>
-
-        <TabsContent value="preferences" className="mt-4">
-          <PreferencesTab />
-        </TabsContent>
-
-        <TabsContent value="notifications" className="mt-4">
-          <NotificationsTab />
+        <TabsContent value="periods" className="mt-4">
+          <AccountingPeriodsTab />
         </TabsContent>
 
         <TabsContent value="household" className="mt-4">
@@ -86,10 +68,6 @@ export default function Settings() {
 
         <TabsContent value="protected" className="mt-4">
           <ProtectedConfigurationsTab />
-        </TabsContent>
-
-        <TabsContent value="periods" className="mt-4">
-          <AccountingPeriodsTab />
         </TabsContent>
       </Tabs>
 
