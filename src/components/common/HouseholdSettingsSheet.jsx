@@ -16,13 +16,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby, Eye, EyeOff } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
 import { updateHouseholdName } from '@/api/chartOfAccounts';
 import HouseholdJoinRequestDialog from './HouseholdJoinRequestDialog';
 import { toast } from 'sonner';
 import { useProfile } from '@/contexts/ProfileContext';
+import { US_STATES } from '@/utils/communityPropertyRules';
+
+const FILING_STATUS_LABELS = {
+  married_filing_jointly: 'Married Filing Jointly',
+  married_filing_separately: 'Married Filing Separately',
+  head_of_household: 'Head of Household',
+  qualifying_surviving_spouse: 'Qualifying Surviving Spouse',
+};
+
+const FILING_STATUS_OPTIONS = [
+  { value: 'married_filing_jointly', label: 'Married Filing Jointly' },
+  { value: 'married_filing_separately', label: 'Married Filing Separately' },
+  { value: 'head_of_household', label: 'Head of Household' },
+  { value: 'qualifying_surviving_spouse', label: 'Qualifying Surviving Spouse' },
+];
 
 const RELATIONSHIP_LABELS = {
   spouse_partner: 'Spouse / Partner',
@@ -44,6 +60,10 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [requestDialogOpen, setRequestDialogOpen] = useState(false);
   const [leavingHousehold, setLeavingHousehold] = useState(false);
+  const [spouseTaxDetails, setSpouseTaxDetails] = useState(null);
+  const [editingTax, setEditingTax] = useState(false);
+  const [taxDraft, setTaxDraft] = useState({ marriage_date: '', filing_status: '', spouse_state_of_residence: '' });
+  const [savingTax, setSavingTax] = useState(false);
 
   const isOwner = activeProfile?.role === 'owner';
   const isMember = activeProfile?.role === 'member' || activeProfile?.role === 'viewer';
@@ -104,6 +124,22 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
         .order('created_at');
 
       setChildProfiles(children || []);
+
+      // Load spouse tax details from contact_invitations
+      const spouseMember = (memberships || []).find(m => m.relationship_type === 'spouse_partner');
+      if (spouseMember) {
+        const { data: invitation } = await supabase
+          .from('contact_invitations')
+          .select('marriage_date, filing_status, spouse_state_of_residence')
+          .eq('invited_by_user_id', profileId)
+          .eq('intended_relationship_type', 'spouse_partner')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        setSpouseTaxDetails(invitation || null);
+      } else {
+        setSpouseTaxDetails(null);
+      }
 
       // Load pending join requests (only for owners)
       if (isOwner) {
@@ -189,6 +225,50 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
       setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, can_view_household_data: currentValue } : m));
       toast.error('Failed to update access');
     }
+  };
+
+  const handleSaveTaxDetails = async () => {
+    setSavingTax(true);
+    try {
+      const { error } = await supabase
+        .from('contact_invitations')
+        .update({
+          marriage_date: taxDraft.marriage_date || null,
+          filing_status: taxDraft.filing_status || null,
+          spouse_state_of_residence: taxDraft.spouse_state_of_residence || null,
+        })
+        .eq('invited_by_user_id', activeProfile.id)
+        .eq('intended_relationship_type', 'spouse_partner');
+      if (error) throw error;
+
+      // Also update user_settings.marriage_date if it changed
+      if (taxDraft.marriage_date) {
+        await supabase.from('user_settings')
+          .update({ marriage_date: taxDraft.marriage_date })
+          .eq('id', activeProfile.user_id || activeProfile.id);
+      }
+
+      setSpouseTaxDetails({
+        marriage_date: taxDraft.marriage_date || null,
+        filing_status: taxDraft.filing_status || null,
+        spouse_state_of_residence: taxDraft.spouse_state_of_residence || null,
+      });
+      setEditingTax(false);
+      toast.success('Tax details updated');
+    } catch (err) {
+      toast.error('Failed to save tax details');
+    } finally {
+      setSavingTax(false);
+    }
+  };
+
+  const startEditTax = () => {
+    setTaxDraft({
+      marriage_date: spouseTaxDetails?.marriage_date || '',
+      filing_status: spouseTaxDetails?.filing_status || '',
+      spouse_state_of_residence: spouseTaxDetails?.spouse_state_of_residence || '',
+    });
+    setEditingTax(true);
   };
 
   const getRelationshipLabel = (type) => RELATIONSHIP_LABELS[type] || 'Household Member';
@@ -345,6 +425,104 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                     <p className="text-sm text-slate-500 py-2">No other members in your household yet.</p>
                   )}
                 </div>
+              )}
+
+              {/* Spouse Tax Details */}
+              {isOwner && spouseTaxDetails && (
+                <>
+                  <Separator />
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Heart className="w-4 h-4 text-teal-600" />
+                        <h3 className="text-sm font-semibold text-slate-800">Marriage & Tax Details</h3>
+                      </div>
+                      {!editingTax && (
+                        <Button variant="ghost" size="sm" onClick={startEditTax} className="text-xs">
+                          Edit
+                        </Button>
+                      )}
+                    </div>
+
+                    {!editingTax ? (
+                      <div className="space-y-2 rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+                        <div className="flex items-center gap-2 text-sm">
+                          <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span className="text-slate-500">Marriage Date:</span>
+                          <span className="font-medium text-slate-900">
+                            {spouseTaxDetails.marriage_date
+                              ? new Date(spouseTaxDetails.marriage_date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                              : 'Not set'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span className="text-slate-500">Filing Status:</span>
+                          <span className="font-medium text-slate-900">
+                            {spouseTaxDetails.filing_status ? FILING_STATUS_LABELS[spouseTaxDetails.filing_status] || spouseTaxDetails.filing_status : 'Not set'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span className="text-slate-500">Spouse's State:</span>
+                          <span className="font-medium text-slate-900">
+                            {spouseTaxDetails.spouse_state_of_residence
+                              ? US_STATES.find(s => s.value === spouseTaxDetails.spouse_state_of_residence)?.label || spouseTaxDetails.spouse_state_of_residence
+                              : 'Same as mine'}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 rounded-xl border border-teal-200 p-4 bg-teal-50/30">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-slate-600">Marriage Date</Label>
+                          <Input
+                            type="date"
+                            value={taxDraft.marriage_date}
+                            onChange={e => setTaxDraft(d => ({ ...d, marriage_date: e.target.value }))}
+                            className="h-10 w-48"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-slate-600">Filing Status</Label>
+                          <Select
+                            value={taxDraft.filing_status || 'none'}
+                            onValueChange={val => setTaxDraft(d => ({ ...d, filing_status: val === 'none' ? '' : val }))}
+                          >
+                            <SelectTrigger className="h-10 w-64"><SelectValue placeholder="Select..." /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">— Not set —</SelectItem>
+                              {FILING_STATUS_OPTIONS.map(fs => (
+                                <SelectItem key={fs.value} value={fs.value}>{fs.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-slate-600">Spouse's State of Residence</Label>
+                          <Select
+                            value={taxDraft.spouse_state_of_residence || 'none'}
+                            onValueChange={val => setTaxDraft(d => ({ ...d, spouse_state_of_residence: val === 'none' ? '' : val }))}
+                          >
+                            <SelectTrigger className="h-10 w-64"><SelectValue placeholder="Same as mine" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">— Same as mine —</SelectItem>
+                              {US_STATES.map(s => (
+                                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <Button size="sm" onClick={handleSaveTaxDetails} disabled={savingTax} className="bg-teal-600 hover:bg-teal-700">
+                            {savingTax ? <><Loader2 className="w-4 h-4 animate-spin mr-1" />Saving...</> : <><Save className="w-4 h-4 mr-1" />Save</>}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditingTax(false)}>Cancel</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
             </div>
 

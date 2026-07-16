@@ -30,6 +30,30 @@ export default function PreferencesTab() {
     },
   });
 
+  const { data: spouseContact } = useQuery({
+    queryKey: ['spouse-contact'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+      const { data: settings } = await supabase
+        .from('user_settings')
+        .select('active_profile_id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (!settings?.active_profile_id) return null;
+      const { data } = await supabase
+        .from('contacts')
+        .select('id, name')
+        .eq('profile_id', settings.active_profile_id)
+        .eq('family_role', 'spouse_partner')
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  const hasSpouse = !!spouseContact;
+
   useEffect(() => {
     if (profile) {
       setStateOfResidence(profile.state_of_residence || '');
@@ -103,8 +127,14 @@ export default function PreferencesTab() {
               value={marriageDate}
               onChange={(e) => { setMarriageDate(e.target.value); setDirty(true); }}
               className="w-48"
+              disabled={hasSpouse}
             />
-            <p className="text-xs text-slate-500">Used to identify pre-marital separate property assets</p>
+            {hasSpouse && (
+              <p className="text-xs text-slate-400 italic">Set when you added your spouse — edit from Household Settings</p>
+            )}
+            {!hasSpouse && (
+              <p className="text-xs text-slate-500">Used to identify pre-marital separate property assets</p>
+            )}
           </div>
 
           {dirty && (

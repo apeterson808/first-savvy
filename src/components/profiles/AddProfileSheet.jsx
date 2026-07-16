@@ -77,6 +77,13 @@ const NAICS_COMMON = [
 ];
 const BIZ_STEPS = ['Identity', 'Legal', 'Tax', 'Ownership', 'States'];
 
+const FILING_STATUSES = [
+  { value: 'married_filing_jointly', label: 'Married Filing Jointly', desc: 'You and your spouse file one return together' },
+  { value: 'married_filing_separately', label: 'Married Filing Separately', desc: 'You and your spouse each file your own return' },
+  { value: 'head_of_household', label: 'Head of Household', desc: 'You pay more than half the cost of keeping up a home' },
+  { value: 'qualifying_surviving_spouse', label: 'Qualifying Surviving Spouse', desc: 'Your spouse passed away and you have a dependent child' },
+];
+
 const PROFILE_TYPES = [
   {
     key: 'child',
@@ -309,12 +316,26 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [adultSearchResult, setAdultSearchResult] = useState(null);
   const [adultSearching, setAdultSearching] = useState(false);
   const [adultName, setAdultName] = useState('');
+  const [marriageDate, setMarriageDate] = useState('');
+  const [filingStatus, setFilingStatus] = useState('');
+  const [spouseStateOfResidence, setSpouseStateOfResidence] = useState('');
+
+  const isSpouseFlow = relationship?.value === 'spouse_partner';
+  const taxStepValid = isSpouseFlow ? (!!marriageDate && !!filingStatus) : true;
 
   const handleSelectRelationship = (rel) => {
     setRelationship(rel);
     setICanViewTheirData(rel.defaultViewTheirs);
     setTheyCanViewMyData(rel.defaultViewMine);
     setAdultStep('lookup');
+  };
+
+  const handleAdultNextFromLookup = () => {
+    if (isSpouseFlow) {
+      setAdultStep('tax');
+    } else {
+      setAdultStep('permissions');
+    }
   };
 
   const handleSearchAdult = async (e) => {
@@ -369,7 +390,17 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         intended_relationship_type: relationship?.value || 'other',
         intended_can_view_my_data: theyCanViewMyData,
         intended_i_can_view_their_data: iCanViewTheirData,
+        marriage_date: isSpouseFlow ? (marriageDate || null) : null,
+        filing_status: isSpouseFlow ? (filingStatus || null) : null,
+        spouse_state_of_residence: isSpouseFlow ? (spouseStateOfResidence || null) : null,
       });
+
+      if (isSpouseFlow && marriageDate) {
+        await supabase.from('user_settings')
+          .update({ marriage_date: marriageDate })
+          .eq('id', user.id)
+          .is('marriage_date', null);
+      }
 
       toast.success(`Invitation sent to ${adultEmail}`);
       handleClose(true);
@@ -397,6 +428,13 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         connection_status: 'connected',
         merge_status: 'linked',
       });
+
+      if (isSpouseFlow && marriageDate) {
+        await supabase.from('user_settings')
+          .update({ marriage_date: marriageDate })
+          .eq('id', user.id)
+          .is('marriage_date', null);
+      }
 
       toast.success(`${adultSearchResult.display_name || adultSearchResult.email} added to your profiles`);
       handleClose(true);
@@ -556,6 +594,10 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const handleBack = () => {
     if (profileType === 'adult' && adultStep === 'lookup') {
       setAdultStep('relationship');
+    } else if (profileType === 'adult' && adultStep === 'tax') {
+      setAdultStep('lookup');
+    } else if (profileType === 'adult' && adultStep === 'permissions') {
+      setAdultStep(isSpouseFlow ? 'tax' : 'lookup');
     } else if (profileType === 'business' && bizStep > 0) {
       setBizStep(s => s - 1);
     } else {
@@ -568,6 +610,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     : profileType === 'child' ? 'Child Profile'
     : profileType === 'adult' ? (
         adultStep === 'relationship' ? 'Add Family Member'
+        : adultStep === 'tax' ? 'Marriage & Tax'
+        : adultStep === 'permissions' ? 'Access Permissions'
         : relationship?.label ? relationship.label : 'Add Family Member'
       )
     : `Business — ${BIZ_STEPS[bizStep]}`;
@@ -863,9 +907,77 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     </div>
                   )}
 
-                  <Separator />
+                </div>
+              )}
 
-                  {/* Permissions */}
+              {adultStep === 'tax' && isSpouseFlow && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 px-3 py-2.5 bg-teal-50 rounded-xl border border-teal-200">
+                    <UserCheck className="w-4 h-4 text-teal-600 shrink-0" />
+                    <p className="text-sm text-teal-800 font-medium">{relationship?.label}</p>
+                  </div>
+
+                  <p className="text-sm text-slate-600">
+                    This information drives community-property splits and joint-vs-separate reporting for your taxes.
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="marriage-date">Marriage Date <span className="text-red-500">*</span></Label>
+                    <Input
+                      id="marriage-date"
+                      type="date"
+                      value={marriageDate}
+                      onChange={e => setMarriageDate(e.target.value)}
+                      className="h-11 w-48"
+                    />
+                    <p className="text-xs text-slate-500">Used to identify pre-marital separate property assets</p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Tax Filing Status <span className="text-red-500">*</span></Label>
+                    <div className="space-y-2">
+                      {FILING_STATUSES.map(fs => (
+                        <button
+                          key={fs.value}
+                          type="button"
+                          onClick={() => setFilingStatus(fs.value)}
+                          className={`w-full p-3.5 rounded-xl border-2 text-left transition-all active:scale-[0.98] ${filingStatus === fs.value ? 'border-teal-400 bg-teal-50' : 'border-slate-200 hover:border-slate-300'}`}
+                        >
+                          <div className="font-semibold text-sm text-slate-900">{fs.label}</div>
+                          <div className="text-xs text-slate-500 mt-0.5">{fs.desc}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="spouse-state">Spouse's State of Residence</Label>
+                    <Select
+                      value={spouseStateOfResidence || 'none'}
+                      onValueChange={val => setSpouseStateOfResidence(val === 'none' ? '' : val)}
+                    >
+                      <SelectTrigger id="spouse-state" className="w-64 h-11">
+                        <SelectValue placeholder="Same as mine" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">— Same as mine —</SelectItem>
+                        {US_STATES.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-slate-500">Only if different from your state of residence</p>
+                  </div>
+                </div>
+              )}
+
+              {adultStep === 'permissions' && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 px-3 py-2.5 bg-teal-50 rounded-xl border border-teal-200">
+                    <UserCheck className="w-4 h-4 text-teal-600 shrink-0" />
+                    <p className="text-sm text-teal-800 font-medium">{relationship?.label}</p>
+                  </div>
+
                   <div className="space-y-3">
                     <h3 className="text-sm font-semibold text-slate-700">Access Permissions</h3>
                     <div className="space-y-0 rounded-xl border border-slate-200 overflow-hidden">
@@ -1080,22 +1192,53 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 {adultSearchResult && adultSearchResult !== 'not_found' ? (
                   <Button
                     className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
+                    onClick={handleAdultNextFromLookup}
+                  >
+                    Continue <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                ) : adultSearchResult === 'not_found' ? (
+                  <Button
+                    className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
+                    onClick={handleAdultNextFromLookup}
+                    disabled={!adultEmail.trim()}
+                  >
+                    Continue <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                ) : (
+                  <Button className="w-full h-12 rounded-xl" disabled variant="outline">
+                    Search for their account first
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {profileType === 'adult' && adultStep === 'tax' && (
+              <Button
+                className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
+                onClick={() => setAdultStep('permissions')}
+                disabled={!taxStepValid}
+              >
+                Continue <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            )}
+
+            {profileType === 'adult' && adultStep === 'permissions' && (
+              <div className="space-y-2">
+                {adultSearchResult && adultSearchResult !== 'not_found' ? (
+                  <Button
+                    className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
                     onClick={handleLinkExistingAdult}
                     disabled={saving}
                   >
                     {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Adding...</> : `Add ${adultSearchResult.display_name || 'Member'}`}
                   </Button>
-                ) : adultSearchResult === 'not_found' ? (
+                ) : (
                   <Button
                     className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
                     onClick={handleSendAdultInvite}
-                    disabled={saving || !adultEmail.trim()}
+                    disabled={saving}
                   >
                     {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : 'Send Invitation'}
-                  </Button>
-                ) : (
-                  <Button className="w-full h-12 rounded-xl" disabled variant="outline">
-                    Search for their account first
                   </Button>
                 )}
               </div>
