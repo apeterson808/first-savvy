@@ -60,13 +60,13 @@ export default function UserSettings() {
     if (isDirty) {
       setShowDiscardDialog(true);
     } else {
-      navigate('/Dashboard');
+      navigate(-1);
     }
   }, [isDirty, navigate]);
 
   const handleDiscardAndClose = useCallback(() => {
     setShowDiscardDialog(false);
-    navigate('/Dashboard');
+    navigate(-1);
   }, [navigate]);
 
   return (
