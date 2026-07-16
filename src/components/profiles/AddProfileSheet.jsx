@@ -313,6 +313,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [iCanViewTheirData, setICanViewTheirData] = useState(true);
   const [theyCanViewMyData, setTheyCanViewMyData] = useState(false);
   const [adultEmail, setAdultEmail] = useState('');
+  const [adultPhone, setAdultPhone] = useState('');
   const [adultSearchResult, setAdultSearchResult] = useState(null);
   const [adultSearching, setAdultSearching] = useState(false);
   const [adultName, setAdultName] = useState('');
@@ -321,7 +322,12 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [spouseStateOfResidence, setSpouseStateOfResidence] = useState('');
 
   const isSpouseFlow = relationship?.value === 'spouse_partner';
+  const isCloseFamily = relationship?.value !== 'other';
   const taxStepValid = isSpouseFlow ? (!!marriageDate && !!filingStatus) : true;
+  const phoneRequired = isCloseFamily;
+  const phoneValid = !phoneRequired || (adultPhone.trim().length >= 10);
+  const emailValid = !adultEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adultEmail.trim());
+  const canSearch = (adultEmail.trim() || adultPhone.trim()) && emailValid && phoneValid;
 
   const handleSelectRelationship = (rel) => {
     setRelationship(rel);
@@ -374,7 +380,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         .insert({
           profile_id: activeProfile?.id,
           name: adultName.trim() || adultEmail.trim(),
-          email: adultEmail.trim().toLowerCase(),
+          email: adultEmail.trim().toLowerCase() || null,
+          phone: adultPhone.trim() || null,
           type: 'person',
           family_role: relationship?.value || 'other',
           merge_status: 'invite_sent',
@@ -385,7 +392,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       await supabase.from('contact_invitations').insert({
         contact_id: contact.id,
         invited_by_user_id: user.id,
-        invited_email: adultEmail.trim().toLowerCase(),
+        invited_email: adultEmail.trim().toLowerCase() || null,
+        invited_phone: adultPhone.trim() || null,
         status: 'pending',
         intended_relationship_type: relationship?.value || 'other',
         intended_can_view_my_data: theyCanViewMyData,
@@ -421,7 +429,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       await supabase.from('contacts').insert({
         profile_id: activeProfile?.id,
         name: adultSearchResult.display_name || adultSearchResult.email,
-        email: adultSearchResult.email,
+        email: adultSearchResult.email || null,
+        phone: adultPhone.trim() || adultSearchResult.phone || null,
         type: 'person',
         family_role: relationship?.value || 'other',
         linked_user_id: adultSearchResult.user_id,
@@ -561,6 +570,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     setAdultStep('relationship');
     setRelationship(null);
     setAdultEmail('');
+    setAdultPhone('');
     setAdultSearchResult(null);
     setAdultName('');
     setBizStep(0);
@@ -862,7 +872,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </div>
 
                   <p className="text-sm text-slate-600">
-                    Enter their email. If they have an account we'll connect you — otherwise we'll send an invitation.
+                    Enter their email and{phoneRequired ? ' phone number.' : ' optionally phone.'} If they have an account we'll connect you — otherwise we'll send an invitation.
                   </p>
 
                   <form onSubmit={handleSearchAdult} className="space-y-3">
@@ -871,20 +881,34 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                       <Input id="adult-name" value={adultName} onChange={e => setAdultName(e.target.value)} placeholder="Full name" className="h-11" />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="adult-email">Email Address <span className="text-red-500">*</span></Label>
+                      <Label htmlFor="adult-email">Email Address {isCloseFamily ? <span className="text-red-500">*</span> : null}</Label>
+                      <Input
+                        id="adult-email" type="email"
+                        value={adultEmail}
+                        onChange={e => { setAdultEmail(e.target.value); setAdultSearchResult(null); }}
+                        placeholder="their@email.com"
+                        disabled={adultSearching || saving}
+                        className="h-11"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="adult-phone">Phone Number {phoneRequired ? <span className="text-red-500">*</span> : <span className="text-slate-400 text-xs font-normal">(optional)</span>}</Label>
                       <div className="flex gap-2">
                         <Input
-                          id="adult-email" type="email"
-                          value={adultEmail}
-                          onChange={e => { setAdultEmail(e.target.value); setAdultSearchResult(null); }}
-                          placeholder="their@email.com"
+                          id="adult-phone" type="tel"
+                          value={adultPhone}
+                          onChange={e => { setAdultPhone(e.target.value); setAdultSearchResult(null); }}
+                          placeholder="(555) 123-4567"
                           disabled={adultSearching || saving}
                           className="h-11 flex-1"
                         />
-                        <Button type="submit" variant="outline" className="h-11 px-4 shrink-0" disabled={adultSearching || !adultEmail.trim() || saving}>
+                        <Button type="submit" variant="outline" className="h-11 px-4 shrink-0" disabled={adultSearching || !canSearch || saving}>
                           {adultSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
                         </Button>
                       </div>
+                      {phoneRequired && !phoneValid && adultPhone.trim().length > 0 && (
+                        <p className="text-xs text-red-600">Enter a valid phone number (at least 10 digits)</p>
+                      )}
                     </div>
                   </form>
 
@@ -1206,7 +1230,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </Button>
                 ) : (
                   <Button className="w-full h-12 rounded-xl" disabled variant="outline">
-                    Search for their account first
+                    {phoneRequired ? 'Enter email & phone to search' : 'Enter email or phone to search'}
                   </Button>
                 )}
               </div>
