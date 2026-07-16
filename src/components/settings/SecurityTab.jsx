@@ -19,7 +19,7 @@ import { supabase } from '@/api/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 
-export default function SecurityTab() {
+export default function SecurityTab({ onDirtyChange, onSavingChange, registerSaveHandler }) {
   const { signOut } = useAuth();
   const { activeProfile } = useProfile();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -38,6 +38,30 @@ export default function SecurityTab() {
   const [showFullResetDialog, setShowFullResetDialog] = useState(false);
   const [fullResetConfirmText, setFullResetConfirmText] = useState('');
   const [isResettingFull, setIsResettingFull] = useState(false);
+
+  const isDirty =
+    currentPassword !== '' || newPassword !== '' || confirmPassword !== '';
+
+  React.useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+
+  React.useEffect(() => {
+    registerSaveHandler?.(async () => {
+      if (newPassword && confirmPassword) {
+        onSavingChange?.(true);
+        try {
+          await updatePassword(newPassword);
+          toast.success('Password updated successfully');
+          setCurrentPassword('');
+          setNewPassword('');
+          setConfirmPassword('');
+        } catch (error) {
+          toast.error(error.message || 'Failed to update password');
+        } finally {
+          onSavingChange?.(false);
+        }
+      }
+    });
+  }, [registerSaveHandler]);
 
   const handlePasswordUpdate = async (e) => {
     e.preventDefault();
