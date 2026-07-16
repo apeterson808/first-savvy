@@ -2,9 +2,11 @@ import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import PersonNode from './nodes/PersonNode';
 import BusinessNode from './nodes/BusinessNode';
+import CoupleNode from './nodes/CoupleNode';
 
 const NODE_W_PERSON = 112;
 const NODE_W_BUSINESS = 160;
+const NODE_W_COUPLE = 248;
 const NODE_H = 110;
 const H_GAP = 32;
 const V_GAP = 100;
@@ -15,17 +17,6 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   const nodes = [];
   const edges = [];
 
-  const selfNode = {
-    id: `person-${selfProfile.id}`,
-    type: 'person',
-    data: { person: selfProfile, isSelf: true },
-    x: 0,
-    y: 0,
-    w: NODE_W_PERSON,
-    h: NODE_H,
-  };
-  nodes.push(selfNode);
-
   // Find spouse by role; fallback: if exactly one non-child adult member, treat as companion
   let spouse = householdMembers.find(m => SPOUSE_ROLES.includes(m.family_role));
   if (!spouse) {
@@ -33,25 +24,40 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     if (adultMembers.length === 1) spouse = adultMembers[0];
   }
 
+  let selfNode = null;
   let spouseNode = null;
+
   if (spouse) {
-    const spouseX = NODE_W_PERSON + H_GAP * 2;
-    spouseNode = {
-      id: `person-${spouse.id}`,
+    // Single couple node containing both self and spouse
+    selfNode = {
+      id: `couple-${selfProfile.id}-${spouse.id}`,
+      type: 'couple',
+      data: { self: selfProfile, spouse },
+      x: 0,
+      y: 0,
+      w: NODE_W_COUPLE,
+      h: NODE_H,
+    };
+    nodes.push(selfNode);
+    // spouseNode is conceptually part of the couple node; set for layout calculations
+    spouseNode = null;
+  } else {
+    selfNode = {
+      id: `person-${selfProfile.id}`,
       type: 'person',
-      data: { person: spouse },
-      x: spouseX,
+      data: { person: selfProfile, isSelf: true },
+      x: 0,
       y: 0,
       w: NODE_W_PERSON,
       h: NODE_H,
     };
-    nodes.push(spouseNode);
+    nodes.push(selfNode);
   }
 
   // Separated co-parent node (grayed out, positioned to the right)
   let separatedNode = null;
   if (separatedCoParent) {
-    const sepX = spouseNode ? spouseNode.x + NODE_W_PERSON + H_GAP * 2 : NODE_W_PERSON + H_GAP * 2;
+    const sepX = NODE_W_COUPLE + H_GAP * 2;
     separatedNode = {
       id: `person-${separatedCoParent.id}`,
       type: 'person',
@@ -67,6 +73,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
 
   // Other household members (non-spouse) placed to the left
   const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
+  const selfNodeWidth = spouse ? NODE_W_COUPLE : NODE_W_PERSON;
   otherMembers.forEach((member, i) => {
     nodes.push({
       id: `person-${member.id}`,
@@ -81,13 +88,13 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   });
 
   // Couple midpoint — children will be centered below this
-  const coupleRightEdge = spouseNode ? spouseNode.x + NODE_W_PERSON : NODE_W_PERSON;
-  const parentMidX = coupleRightEdge / 2;
+  const parentMidX = selfNodeWidth / 2;
 
   // For separated co-parents, center children between self and separated node
   const childrenMidX = separatedNode
     ? (selfNode.x + separatedNode.x + NODE_W_PERSON) / 2
     : parentMidX;
+  const _ = childrenMidX; // keep reference for separated case
 
   const junctionY = NODE_H + V_GAP / 2;
 
@@ -157,7 +164,8 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
 
   const treeData = {
     selfId: selfNode.id,
-    spouseId: spouseNode?.id ?? null,
+    spouseId: null,
+    isCouple: !!spouse,
     childIds: childNodeIds,
     junctionY,
   };
@@ -215,60 +223,26 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
 }
 
 // Proper family tree connectors: marriage bar + right-angle drops to children
-function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
+function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY, isCouple }) {
   if (!selfNode) return null;
 
   const lineColor = '#94a3b8';
   const sw = 2;
 
   const selfCenterX = selfNode.x + selfNode.w / 2;
-  const spouseCenterX = spouseNode ? spouseNode.x + spouseNode.w / 2 : selfCenterX;
-  const parentMidX = (selfCenterX + spouseCenterX) / 2;
+  const parentMidX = selfCenterX;
   const parentBottomY = selfNode.y + NODE_H;
-
-  // Marriage bar connects at the bottom edge of the parent cards
-  const coupleBarY = parentBottomY;
 
   const lines = [];
 
-  if (spouseNode) {
-    // Horizontal marriage bar along the bottom of both parent cards
+  if (childNodes.length > 0) {
+    // Drop from bottom center of self/couple node down to junction
     lines.push(
       <line
-        key="marriage-bar"
-        x1={selfNode.x + selfNode.w}
-        y1={coupleBarY}
-        x2={spouseNode.x}
-        y2={coupleBarY}
-        stroke={lineColor}
-        strokeWidth={sw}
-        strokeLinecap="round"
-      />
-    );
-
-    if (childNodes.length > 0) {
-      // Vertical stem drops from the marriage bar midpoint down to the junction
-      lines.push(
-        <line
-          key="v-stem"
-          x1={parentMidX}
-          y1={coupleBarY}
-          x2={parentMidX}
-          y2={junctionY}
-          stroke={lineColor}
-          strokeWidth={sw}
-          strokeLinecap="round"
-        />
-      );
-    }
-  } else if (childNodes.length > 0) {
-    // Single parent — drop from bottom center of self node
-    lines.push(
-      <line
-        key="v-drop-single"
-        x1={selfCenterX}
+        key="v-stem"
+        x1={parentMidX}
         y1={parentBottomY}
-        x2={selfCenterX}
+        x2={parentMidX}
         y2={junctionY}
         stroke={lineColor}
         strokeWidth={sw}
@@ -280,7 +254,7 @@ function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY }) {
   if (childNodes.length === 0) return <g>{lines}</g>;
 
   const childCenters = childNodes.map(c => c.x + c.w / 2);
-  const stemX = spouseNode ? parentMidX : selfCenterX;
+  const stemX = parentMidX;
   const leftmostX = Math.min(stemX, ...childCenters);
   const rightmostX = Math.max(stemX, ...childCenters);
 
@@ -468,7 +442,8 @@ export default function FamilyWebCanvas({
     if (!treeData) return null;
     return {
       selfNode: nodeById[treeData.selfId] ?? null,
-      spouseNode: treeData.spouseId ? (nodeById[treeData.spouseId] ?? null) : null,
+      spouseNode: null,
+      isCouple: treeData.isCouple,
       childNodes: treeData.childIds.map(id => nodeById[id]).filter(Boolean),
       junctionY: treeData.junctionY,
     };
@@ -538,6 +513,15 @@ export default function FamilyWebCanvas({
             key={node.id}
             style={{ position: 'absolute', left: node.x, top: node.y, width: node.w }}
           >
+            {node.type === 'couple' && (
+              <CoupleNode
+                selfProfile={node.data.self}
+                spouseProfile={node.data.spouse}
+                isActive={activeProfileId === node.data.self.id}
+                onSelfClick={() => onPersonClick?.({ person: node.data.self, isSelf: true })}
+                onSpouseClick={() => onPersonClick?.({ person: node.data.spouse })}
+              />
+            )}
             {node.type === 'person' && (
               <PersonNode
                 node={node.data}

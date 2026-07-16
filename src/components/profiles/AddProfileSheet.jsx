@@ -1518,7 +1518,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     onClick={handleLinkExistingAdult}
                     disabled={saving}
                   >
-                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Adding...</> : `Add ${adultSearchResult.display_name || 'Member'}`}
+                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Adding...</> : isSpouseFlow
+                      ? `Invite ${adultSearchResult.display_name || 'Spouse'} to Join Household`
+                      : `Add ${adultSearchResult.display_name || 'Member'}`}
                   </Button>
                 ) : (
                   <Button
@@ -1526,7 +1528,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     onClick={handleSendAdultInvite}
                     disabled={saving}
                   >
-                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : 'Send Invitation'}
+                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : isSpouseFlow
+                      ? `Invite ${effectiveDisplayName || adultFirstName.trim() || 'Spouse'} to Join Household`
+                      : 'Send Invitation'}
                   </Button>
                 )}
               </div>

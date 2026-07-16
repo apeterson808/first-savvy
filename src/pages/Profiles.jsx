@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, Loader2, LayoutGrid, Network
+  Briefcase, Loader2, LayoutGrid, Network, UserCog
 } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddProfileSheet from '@/components/profiles/AddProfileSheet';
@@ -309,6 +309,15 @@ export default function Profiles() {
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Add Profile</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/Settings')}
+              className="gap-1.5 text-slate-600 px-2 sm:px-3"
+            >
+              <UserCog className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">My Settings</span>
             </Button>
             <Button
               variant="outline"
