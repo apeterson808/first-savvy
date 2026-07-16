@@ -101,7 +101,8 @@ export default function Pages() {
     const isAuthRoute = location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname.startsWith('/invite/') ||
-                        location.pathname === '/select-child-profile';
+                        location.pathname === '/select-child-profile' ||
+                        location.pathname === '/profiles';
 
     const isFullScreenRoute = location.pathname === '/UserSettings';
 
