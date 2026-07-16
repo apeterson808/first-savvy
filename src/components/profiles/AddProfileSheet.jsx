@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
-  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User,
+  Check, Loader2, Pencil, X, Plus, Trash2, Send, User, Wallet,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 
@@ -319,8 +319,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   // ── Adult state ──────────────────────────────────────────────────────────
   const [adultStep, setAdultStep] = useState('relationship');
   const [relationship, setRelationship] = useState(null);
-  const [iCanViewTheirData, setICanViewTheirData] = useState(true);
-  const [theyCanViewMyData, setTheyCanViewMyData] = useState(false);
+  const [sharedFinances, setSharedFinances] = useState(false);
   const [adultFirstName, setAdultFirstName] = useState('');
   const [adultLastName, setAdultLastName] = useState('');
   const [adultDisplayName, setAdultDisplayName] = useState('');
@@ -464,8 +463,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         invited_phone: adultPhone.trim() || null,
         status: 'pending',
         intended_relationship_type: relationship?.value || 'other',
-        intended_can_view_my_data: theyCanViewMyData,
-        intended_i_can_view_their_data: iCanViewTheirData,
+        intended_can_view_my_data: sharedFinances,
+        intended_i_can_view_their_data: sharedFinances,
         marriage_date: isSpouseFlow ? (marriageDate || null) : null,
         filing_status: isSpouseFlow ? (filingStatus || null) : null,
         spouse_state_of_residence: isSpouseFlow ? (spouseStateOfResidence || null) : null,
@@ -755,7 +754,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     : profileType === 'adult' ? (
         adultStep === 'relationship' ? 'Add Family Member'
         : adultStep === 'tax' ? 'Marriage & Tax'
-        : adultStep === 'permissions' ? 'Access Permissions'
+        : adultStep === 'permissions' ? 'Financial Access'
         : relationship?.label ? relationship.label : 'Add Family Member'
       )
     : `Business — ${BIZ_STEPS[bizStep]}`;
@@ -1216,31 +1215,20 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </div>
 
                   <div className="space-y-3">
-                    <h3 className="text-sm font-semibold text-slate-700">Access Permissions</h3>
-                    <div className="space-y-0 rounded-xl border border-slate-200 overflow-hidden">
+                    <h3 className="text-sm font-semibold text-slate-700">Financial Access</h3>
+                    <div className="rounded-xl border border-slate-200 overflow-hidden">
                       <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
                         <div className="flex items-start gap-3">
-                          <Eye className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                          <Wallet className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
                           <div>
-                            <p className="text-sm font-medium text-slate-900">I can see their finances</p>
-                            <p className="text-xs text-slate-500">View their transactions and accounts</p>
+                            <p className="text-sm font-medium text-slate-900">Shared Finances</p>
+                            <p className="text-xs text-slate-500">Both of you can see and manage each other's accounts, transactions, and budgets</p>
                           </div>
                         </div>
-                        <Switch checked={iCanViewTheirData} onCheckedChange={setICanViewTheirData} />
-                      </div>
-                      <div className="h-px bg-slate-100" />
-                      <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
-                        <div className="flex items-start gap-3">
-                          <EyeOff className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-sm font-medium text-slate-900">They can see my finances</p>
-                            <p className="text-xs text-slate-500">View your transactions and accounts</p>
-                          </div>
-                        </div>
-                        <Switch checked={theyCanViewMyData} onCheckedChange={setTheyCanViewMyData} />
+                        <Switch checked={sharedFinances} onCheckedChange={setSharedFinances} />
                       </div>
                     </div>
-                    <p className="text-xs text-slate-400">Permissions can be changed any time from Household Settings.</p>
+                    <p className="text-xs text-slate-400">This can be changed any time from Household Settings.</p>
                   </div>
                 </div>
               )}
