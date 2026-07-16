@@ -330,9 +330,82 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const isCloseFamily = relationship?.value !== 'other';
   const taxStepValid = isSpouseFlow ? (!!marriageDate && !!filingStatus) : true;
   const phoneRequired = isCloseFamily;
-  const phoneValid = !phoneRequired || (adultPhone.trim().length >= 10);
+  const phoneValid = !adultPhone.trim() || (adultPhone.trim().length >= 10);
   const emailValid = !adultEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adultEmail.trim());
-  const canSearch = (adultEmail.trim() || adultPhone.trim()) && emailValid && phoneValid;
+
+  const computedDisplayName = `${adultFirstName.trim()} ${adultLastName.trim()}`.trim();
+  const effectiveDisplayName = adultDisplayNameTouched ? adultDisplayName.trim() : computedDisplayName;
+
+  const hasLinkedMatch = adultSearchResult && adultSearchResult !== 'not_found' && !Array.isArray(adultSearchResult);
+
+  const runAdultSearch = useCallback(async (email, phone) => {
+    const emailQuery = email.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim().toLowerCase() : null;
+    const phoneQuery = phone.trim() && phone.trim().length >= 10 ? phone.trim() : null;
+    if (!emailQuery && !phoneQuery) {
+      setAdultSearchResult(null);
+      return;
+    }
+    setAdultSearching(true);
+    setAdultSearchResult(null);
+    try {
+      const queries = [];
+      if (emailQuery) queries.push(supabase.rpc('find_user_by_email', { p_email: emailQuery }));
+      if (phoneQuery) queries.push(supabase.rpc('find_user_by_phone', { p_phone: phoneQuery }));
+      const results = await Promise.all(queries);
+      const all = [];
+      for (const { data, error } of results) {
+        if (error) throw error;
+        if (data && data.length > 0) all.push(...data);
+      }
+      const unique = all.filter((u, i, arr) => arr.findIndex(x => x.user_id === u.user_id) === i);
+      if (unique.length === 0) {
+        setAdultSearchResult('not_found');
+      } else if (unique.length === 1) {
+        setAdultSearchResult(unique[0]);
+      } else {
+        setAdultSearchResult(unique);
+      }
+    } catch (err) {
+      toast.error('Search failed: ' + (err.message || 'Unknown error'));
+    } finally {
+      setAdultSearching(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
+  }, []);
+
+  useEffect(() => {
+    if (hasLinkedMatch) return;
+    const emailQ = adultEmail.trim();
+    const phoneQ = adultPhone.trim();
+    if (!emailQ && !phoneQ) {
+      setAdultSearchResult(null);
+      lastSearchedRef.current = '';
+      return;
+    }
+    if (!emailValid || !phoneValid) return;
+    const searchKey = `${emailQ}|${phoneQ}`;
+    if (searchKey === lastSearchedRef.current) return;
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      lastSearchedRef.current = searchKey;
+      runAdultSearch(emailQ, phoneQ);
+    }, 500);
+    return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
+  }, [adultEmail, adultPhone, emailValid, phoneValid, hasLinkedMatch, runAdultSearch]);
+
+  const handleSelectMatch = (match) => {
+    setAdultSearchResult(match);
+    const parts = (match.display_name || '').split(' ');
+    setAdultFirstName(parts[0] || '');
+    setAdultLastName(parts.slice(1).join(' ') || '');
+    setAdultDisplayName(match.display_name || '');
+    setAdultDisplayNameTouched(true);
+    if (match.email) setAdultEmail(match.email);
+    if (match.phone) setAdultPhone(match.phone);
+  };
 
   const handleSelectRelationship = (rel) => {
     setRelationship(rel);
