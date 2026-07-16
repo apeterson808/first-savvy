@@ -14,6 +14,7 @@ import {
 
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddProfileSheet from '@/components/profiles/AddProfileSheet';
+import JoinHouseholdDialog from '@/components/common/JoinHouseholdDialog';
 import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
 import FamilyWebCanvas from '@/components/profiles/FamilyWebCanvas';
 import { businessOwnershipsAPI } from '@/api/businessOwnerships';
@@ -59,6 +60,7 @@ export default function Profiles() {
   const [starsBalances, setStarsBalances] = useState({});
   const [loading, setLoading] = useState(true);
   const [addProfileOpen, setAddProfileOpen] = useState(false);
+  const [joinHouseholdOpen, setJoinHouseholdOpen] = useState(false);
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
   const [editBizProfileId, setEditBizProfileId] = useState(null);
   const [editBizName, setEditBizName] = useState('');
@@ -464,13 +466,23 @@ export default function Profiles() {
                 <p className="text-sm text-slate-500 max-w-md mb-8">
                   A profile holds your accounts, budgets, and transactions. Start with a personal profile for yourself, or join a household if someone invited you.
                 </p>
-                <Button
-                  onClick={() => setAddProfileOpen(true)}
-                  className="bg-slate-800 hover:bg-slate-700"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Profile
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <Button
+                    onClick={() => setAddProfileOpen(true)}
+                    className="bg-slate-800 hover:bg-slate-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Profile
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setJoinHouseholdOpen(true)}
+                    className="border-slate-300 text-slate-700 hover:bg-slate-50"
+                  >
+                    <Home className="w-4 h-4 mr-2" />
+                    Join a Household
+                  </Button>
+                </div>
               </section>
             )}
             {/* My Profiles */}
@@ -797,6 +809,14 @@ export default function Profiles() {
         editBizName={editBizName}
         onCreated={async () => {
           await loadData();
+          await refreshProfiles();
+        }}
+      />
+
+      <JoinHouseholdDialog
+        open={joinHouseholdOpen}
+        onOpenChange={setJoinHouseholdOpen}
+        onSent={async () => {
           await refreshProfiles();
         }}
       />
