@@ -71,11 +71,16 @@ export default function UserSettings() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 md:px-6 py-3">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-semibold text-slate-800">User Settings</h1>
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center gap-2 sm:gap-3">
+          <div className="flex flex-col leading-none shrink-0">
+            <span className="text-[9px] font-light text-slate-400 tracking-wider">FIRST</span>
+            <span className="text-[20px] font-bold text-slate-900 tracking-tight leading-none">SAVVY</span>
+          </div>
+          <div className="w-px h-6 bg-slate-200 shrink-0" />
+          <h1 className="text-base font-semibold text-slate-800">User Settings</h1>
         </div>
-      </header>
+      </div>
 
       <div className="flex-1 max-w-4xl mx-auto w-full px-4 md:px-6 pt-6 pb-24">
         <PageTabs tabs={['profile', 'security', 'preferences', 'notifications']} defaultTab="profile" />
