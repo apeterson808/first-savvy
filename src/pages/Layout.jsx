@@ -11,7 +11,6 @@ import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import NetworkStatus from '@/components/common/NetworkStatus';
-import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
@@ -290,7 +289,6 @@ export default function Layout({ children, currentPageName }) {
                     </div>
                   )}
                 </div>
-                <UserAvatarDropdown />
               </div>
             </div>
 

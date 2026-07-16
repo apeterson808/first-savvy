@@ -28,6 +28,18 @@ import PendingHouseholdScreen from "./PendingHouseholdScreen";
 import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useProfile } from '@/contexts/ProfileContext';
+import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
+import { useAuth } from '@/contexts/AuthContext';
+
+function FixedAvatar() {
+    const { user } = useAuth();
+    if (!user) return null;
+    return (
+        <div className="fixed top-3 right-3 z-[60]">
+            <UserAvatarDropdown />
+        </div>
+    );
+}
 
 const PAGES = {
 
@@ -89,14 +101,14 @@ export default function Pages() {
     const isAuthRoute = location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname.startsWith('/invite/') ||
-                        location.pathname === '/select-child-profile' ||
-                        location.pathname === '/profiles';
+                        location.pathname === '/select-child-profile';
 
     const isFullScreenRoute = location.pathname === '/UserSettings';
 
     if (isFullScreenRoute) {
         return (
             <ProtectedRoute>
+                <FixedAvatar />
                 <Routes>
                     <Route path="/UserSettings" element={<UserSettings />} />
                 </Routes>
@@ -111,7 +123,7 @@ export default function Pages() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/invite/:token" element={<ClaimProfile />} />
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />
-                <Route path="/profiles" element={<ProtectedRoute><Profiles /></ProtectedRoute>} />
+                <Route path="/profiles" element={<ProtectedRoute><><Profiles /><FixedAvatar /></></ProtectedRoute>} />
             </Routes>
         );
     }
@@ -126,6 +138,7 @@ export default function Pages() {
 
     return (
         <ProtectedRoute>
+            <FixedAvatar />
             <Layout currentPageName={currentPage}>
                 <Routes>
                     <Route path="/" element={<Dashboard />} />

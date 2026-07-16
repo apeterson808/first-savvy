@@ -11,7 +11,7 @@ import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
   Briefcase, Loader2, LayoutGrid, Network
 } from 'lucide-react';
-import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
+
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddProfileSheet from '@/components/profiles/AddProfileSheet';
 import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
@@ -320,7 +320,6 @@ export default function Profiles() {
               <Settings className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Household Settings</span>
             </Button>
-            <UserAvatarDropdown />
           </div>
         </div>
       </div>
