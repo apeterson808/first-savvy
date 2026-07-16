@@ -739,7 +739,22 @@ export default function Profiles() {
           <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
         </div>
       )}
-      {!loading && viewMode === 'web' && (
+      {!loading && viewMode === 'web' && !selfProfileData && (
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
+          <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-6">
+            <User className="w-10 h-10 text-slate-400" />
+          </div>
+          <h2 className="text-xl font-semibold text-slate-800 mb-2">Create Your First Profile</h2>
+          <p className="text-sm text-slate-500 max-w-md mb-8">
+            A profile holds your accounts, budgets, and transactions. Start with a personal profile for yourself, or accept a household invitation if someone invited you.
+          </p>
+          <Button onClick={() => setAddProfileOpen(true)} className="bg-slate-800 hover:bg-slate-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Create Profile
+          </Button>
+        </div>
+      )}
+      {!loading && viewMode === 'web' && selfProfileData && (
         <div className="flex-1 overflow-hidden">
           <FamilyWebCanvas
             separatedCoParent={separatedCoParent}
