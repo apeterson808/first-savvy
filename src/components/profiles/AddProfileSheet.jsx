@@ -360,8 +360,6 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       const unique = all.filter((u, i, arr) => arr.findIndex(x => x.user_id === u.user_id) === i);
       if (unique.length === 0) {
         setAdultSearchResult('not_found');
-      } else if (unique.length === 1) {
-        setAdultSearchResult(unique[0]);
       } else {
         setAdultSearchResult(unique);
       }
