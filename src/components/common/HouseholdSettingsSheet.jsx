@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2 } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
@@ -65,8 +65,10 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const [taxDraft, setTaxDraft] = useState({ marriage_date: '', filing_status: '', spouse_state_of_residence: '' });
   const [savingTax, setSavingTax] = useState(false);
 
-  const isOwner = activeProfile?.role === 'owner';
+  const isOwner = activeProfile?.role === 'owner' || activeProfile?.role === 'co_owner';
   const isMember = activeProfile?.role === 'member' || activeProfile?.role === 'viewer';
+  const isCoOwner = activeProfile?.role === 'co_owner' || (activeProfile?.role === 'owner' && members.some(m => m.role === 'co_owner'));
+  const [separating, setSeparating] = useState(false);
 
   useEffect(() => {
     if (open && activeProfile?.id) {
@@ -559,6 +561,48 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                       </div>
                     ))}
                   </div>
+                </div>
+              </>
+            )}
+
+            {/* Separate Finances */}
+            {isCoOwner && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-amber-700 flex items-center gap-2">
+                    <Split className="w-4 h-4" />
+                    Separate Finances
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    This will create two independent personal profiles. Both you and your co-owner will receive a complete copy of all financial history. Shared children will remain accessible to both of you. This cannot be undone.
+                  </p>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" className="text-amber-700 border-amber-200 hover:bg-amber-50 w-full">
+                        <Split className="w-4 h-4 mr-2" />
+                        Separate Finances
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Separate finances?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will split the household into two personal profiles. Both of you will get a full copy of all accounts, transactions, budgets, and history. From this point forward, your finances will be managed independently. Shared children will still be visible and manageable by both of you. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-amber-600 hover:bg-amber-700"
+                          onClick={handleSeparateHousehold}
+                          disabled={separating}
+                        >
+                          {separating ? 'Separating...' : 'Yes, Separate Finances'}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </>
             )}

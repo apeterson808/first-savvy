@@ -44,6 +44,8 @@ export default function Profiles() {
   const [viewMode, setViewMode] = useState('web'); // 'grid' | 'web'
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
+  const [separatedCoParent, setSeparatedCoParent] = useState(null);
+  const [sharedChildren, setSharedChildren] = useState([]);
   const [householdContacts, setHouseholdContacts] = useState([]); // all contacts with family_role for canvas
   const [householdName, setHouseholdName] = useState('');
   const [businessProfiles, setBusinessProfiles] = useState([]);
@@ -73,13 +75,16 @@ export default function Profiles() {
 
       const { data: ownerProfile } = await supabase
         .from('profiles')
-        .select('id, household_name, display_name, profile_type')
+        .select('id, household_name, display_name, profile_type, separated_from')
         .eq('user_id', currentUser.id)
-        .eq('profile_type', 'personal')
+        .in('profile_type', ['personal', 'household'])
         .eq('is_deleted', false)
         .maybeSingle();
 
-      if (!ownerProfile) return;
+      if (!ownerProfile) {
+        setLoading(false);
+        return;
+      }
 
       setHouseholdName(ownerProfile.household_name || '');
       setSelfProfileData({ ...ownerProfile, user_id: currentUser.id });
@@ -140,6 +145,34 @@ export default function Profiles() {
         .order('child_name', { ascending: true });
 
       setChildProfiles(children || []);
+
+      // Fetch separated co-parent and shared children if this profile has a separated_from
+      if (ownerProfile.separated_from) {
+        const { data: sepProfile } = await supabase
+          .from('profiles')
+          .select('id, display_name, user_id')
+          .eq('id', ownerProfile.separated_from)
+          .maybeSingle();
+        setSeparatedCoParent(sepProfile);
+
+        // Fetch shared children via child_guardians
+        const { data: sharedGuardians } = await supabase
+          .from('child_guardians')
+          .select('child_profile_id')
+          .eq('guardian_profile_id', ownerProfile.id);
+        if (sharedGuardians && sharedGuardians.length > 0) {
+          const sharedChildIds = sharedGuardians.map(g => g.child_profile_id);
+          const { data: sharedKids } = await supabase
+            .from('child_profiles')
+            .select('*')
+            .in('id', sharedChildIds)
+            .eq('is_active', true);
+          setSharedChildren(sharedKids || []);
+        }
+      } else {
+        setSeparatedCoParent(null);
+        setSharedChildren([]);
+      }
 
       if (children && children.length > 0) {
         const childIds = children.map(c => c.id);
@@ -299,6 +332,25 @@ export default function Profiles() {
           </div>
         ) : (
           <>
+            {/* Zero Profile State */}
+            {ownerProfiles.length === 0 && (
+              <section className="flex flex-col items-center justify-center py-20 text-center">
+                <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-6">
+                  <User className="w-10 h-10 text-slate-400" />
+                </div>
+                <h2 className="text-xl font-semibold text-slate-800 mb-2">Create Your First Profile</h2>
+                <p className="text-sm text-slate-500 max-w-md mb-8">
+                  A profile holds your accounts, budgets, and transactions. Start with a personal profile for yourself, or join a household if someone invited you.
+                </p>
+                <Button
+                  onClick={() => setAddProfileOpen(true)}
+                  className="bg-slate-800 hover:bg-slate-700"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Profile
+                </Button>
+              </section>
+            )}
             {/* My Profiles */}
             {ownerProfiles.length > 0 && (
               <section>
@@ -568,6 +620,8 @@ export default function Profiles() {
       {!loading && viewMode === 'web' && (
         <div className="flex-1 overflow-hidden">
           <FamilyWebCanvas
+            separatedCoParent={separatedCoParent}
+            sharedChildren={sharedChildren}
             selfProfile={selfProfileData}
             householdMembers={(() => {
               const withRole = householdContacts.filter(c => c.family_role !== 'child');

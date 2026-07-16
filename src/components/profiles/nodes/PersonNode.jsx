@@ -31,7 +31,7 @@ const ROLE_LABELS = {
   other: 'Other',
 };
 
-export default function PersonNode({ node, isActive, onClick, isSelf, isLocked }) {
+export default function PersonNode({ node, isActive, onClick, isSelf, isLocked, isSeparated }) {
   const { person, childProfile } = node;
   const name = person?.name || person?.display_name || childProfile?.display_name || childProfile?.child_name || 'Unknown';
   const role = person?.family_role || childProfile?.family_role || (isSelf ? 'self' : 'other');
@@ -66,7 +66,9 @@ export default function PersonNode({ node, isActive, onClick, isSelf, isLocked }
     <button
       onClick={onClick}
       className={`group relative flex flex-col items-center gap-2 w-28 p-3 rounded-2xl border-2 bg-white text-center transition-all hover:shadow-lg focus:outline-none ${
-        isActive
+        isSeparated
+          ? 'border-slate-300 opacity-50 grayscale'
+          : isActive
           ? 'border-emerald-400 shadow-md shadow-emerald-100'
           : 'border-slate-200 hover:border-slate-300'
       }`}
@@ -103,6 +105,11 @@ export default function PersonNode({ node, isActive, onClick, isSelf, isLocked }
         <span className={`inline-block px-1.5 py-0 rounded-full text-[9px] font-medium text-white ${bgColor}`}>
           {roleLabel}
         </span>
+        {isSeparated && (
+          <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium bg-slate-400 text-white">
+            Separated
+          </span>
+        )}
       </div>
 
       {(stars > 0 || pendingTasks > 0) && (

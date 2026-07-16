@@ -121,14 +121,12 @@ export const ProfileProvider = ({ children }) => {
       if (membershipsError) throw membershipsError;
 
       if (!memberships || memberships.length === 0) {
-        const result = await ensureCompleteProvisioning();
-
-        if (result?.success) {
-          await loadProfiles();
-          return;
-        } else {
-          throw new Error('Failed to create default profile');
-        }
+        // No profiles yet — user should create one from the Profiles page
+        setProfiles([]);
+        setActiveProfile(null);
+        setHouseholdPending(false);
+        setLoading(false);
+        return;
       }
 
       // Check if the user has a pending household join request (submitted but not yet approved)

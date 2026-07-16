@@ -11,7 +11,7 @@ const V_GAP = 100;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
-function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap }) {
+function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren }) {
   const nodes = [];
   const edges = [];
 
@@ -48,6 +48,23 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     nodes.push(spouseNode);
   }
 
+  // Separated co-parent node (grayed out, positioned to the right)
+  let separatedNode = null;
+  if (separatedCoParent) {
+    const sepX = spouseNode ? spouseNode.x + NODE_W_PERSON + H_GAP * 2 : NODE_W_PERSON + H_GAP * 2;
+    separatedNode = {
+      id: `person-${separatedCoParent.id}`,
+      type: 'person',
+      data: { person: separatedCoParent },
+      x: sepX,
+      y: 0,
+      w: NODE_W_PERSON,
+      h: NODE_H,
+      isSeparated: true,
+    };
+    nodes.push(separatedNode);
+  }
+
   // Other household members (non-spouse) placed to the left
   const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
   otherMembers.forEach((member, i) => {
@@ -66,14 +83,28 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   // Couple midpoint — children will be centered below this
   const coupleRightEdge = spouseNode ? spouseNode.x + NODE_W_PERSON : NODE_W_PERSON;
   const parentMidX = coupleRightEdge / 2;
+
+  // For separated co-parents, center children between self and separated node
+  const childrenMidX = separatedNode
+    ? (selfNode.x + separatedNode.x + NODE_W_PERSON) / 2
+    : parentMidX;
+
   const junctionY = NODE_H + V_GAP / 2;
 
-  // Children row
+  // Children row — include both own children and shared children from separation
+  const allChildren = [...childProfiles];
+  if (sharedChildren && sharedChildren.length > 0) {
+    const existingIds = new Set(allChildren.map(c => c.id));
+    sharedChildren.forEach(c => {
+      if (!existingIds.has(c.id)) allChildren.push(c);
+    });
+  }
+
   const childNodeIds = [];
-  if (childProfiles.length > 0) {
-    const totalChildWidth = childProfiles.length * NODE_W_PERSON + (childProfiles.length - 1) * H_GAP;
-    const childStartX = parentMidX - totalChildWidth / 2;
-    childProfiles.forEach((child, i) => {
+  if (allChildren.length > 0) {
+    const totalChildWidth = allChildren.length * NODE_W_PERSON + (allChildren.length - 1) * H_GAP;
+    const childStartX = childrenMidX - totalChildWidth / 2;
+    allChildren.forEach((child, i) => {
       const cx = childStartX + i * (NODE_W_PERSON + H_GAP);
       const nodeId = `child-${child.id}`;
       nodes.push({
@@ -299,6 +330,8 @@ export default function FamilyWebCanvas({
   onPersonClick,
   onBusinessClick,
   onBusinessDelete,
+  separatedCoParent = null,
+  sharedChildren = [],
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState(null);
@@ -318,8 +351,8 @@ export default function FamilyWebCanvas({
 
   const { nodes, edges, bbox, treeData } = useMemo(() => {
     if (!selfProfile) return { nodes: [], edges: [], bbox: { minX: 0, minY: 0, maxX: 400, maxY: 300 }, treeData: null };
-    return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap });
-  }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap]);
+    return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren });
+  }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren]);
 
   const nodeById = useMemo(() => {
     const map = {};
@@ -513,6 +546,7 @@ export default function FamilyWebCanvas({
                 isLocked={!node.data.isSelf && !node.data.childProfile && node.data.person?.linked_user_id
                   ? memberAccessMap[node.data.person.linked_user_id] === false
                   : false}
+                isSeparated={node.isSeparated}
                 onClick={() => onPersonClick?.(node.data)}
               />
             )}

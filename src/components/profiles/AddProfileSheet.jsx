@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
-  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send,
+  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 
@@ -85,6 +85,15 @@ const FILING_STATUSES = [
 ];
 
 const PROFILE_TYPES = [
+  {
+    key: 'personal',
+    icon: User,
+    bgColor: 'bg-slate-100',
+    iconColor: 'text-slate-700',
+    borderHover: 'hover:border-slate-400 hover:bg-slate-50/40',
+    title: 'Personal Profile',
+    desc: 'Your own financial profile with accounts, budgets, and transactions',
+  },
   {
     key: 'child',
     icon: Baby,
@@ -678,8 +687,70 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     }
   };
 
+  // ── Personal profile state ───────────────────────────────────────────────
+  const [personalName, setPersonalName] = useState('');
+
+  const handleCreatePersonal = async () => {
+    if (!personalName.trim()) {
+      toast.error('Please enter a profile name');
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          user_id: user.id,
+          profile_type: 'personal',
+          display_name: personalName.trim(),
+          is_deleted: false,
+        })
+        .select()
+        .single();
+      if (profileError) throw profileError;
+
+      const { error: membershipError } = await supabase
+        .from('profile_memberships')
+        .insert({ user_id: user.id, profile_id: profile.id, role: 'owner' });
+      if (membershipError) throw membershipError;
+
+      const { data: settings } = await supabase
+        .from('user_settings')
+        .select('display_name')
+        .eq('id', user.id)
+        .maybeSingle();
+      const tabName = settings?.display_name || personalName.trim();
+
+      await supabase
+        .from('profile_tabs')
+        .insert({
+          owner_user_id: user.id,
+          profile_id: profile.id,
+          display_name: tabName,
+          is_active: true,
+        });
+
+      const { error: coaError } = await supabase.rpc('seed_chart_of_accounts', { p_profile_id: profile.id });
+      if (coaError) console.warn('Chart of accounts seed failed:', coaError);
+
+      toast.success('Personal profile created');
+      setPersonalName('');
+      setProfileType(null);
+      onCreated?.();
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err.message || 'Failed to create profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ── Title ────────────────────────────────────────────────────────────────
   const sheetTitle = !profileType ? 'Add Profile'
+    : profileType === 'personal' ? 'Personal Profile'
     : profileType === 'child' ? 'Child Profile'
     : profileType === 'adult' ? (
         adultStep === 'relationship' ? 'Add Family Member'
@@ -753,6 +824,25 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" />
                 </button>
               ))}
+            </div>
+          )}
+
+          {/* ── Personal profile form ──────────────────────────────────── */}
+          {profileType === 'personal' && (
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="personal-name">Profile Name</Label>
+                <Input
+                  id="personal-name"
+                  value={personalName}
+                  onChange={(e) => setPersonalName(e.target.value)}
+                  placeholder="e.g. My Finances"
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !saving) handleCreatePersonal(); }}
+                />
+                <p className="text-xs text-slate-500">
+                  This is your private financial profile. You can convert it to a household profile later by inviting a spouse or partner.
+                </p>
+              </div>
             </div>
           )}
 
@@ -1323,6 +1413,17 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         {/* Sticky footer — only shown when a profile type is selected */}
         {profileType && (
           <div className="shrink-0 px-5 py-4 border-t border-slate-100 bg-white">
+            {profileType === 'personal' && (
+              <Button
+                form="personal-form"
+                type="button"
+                onClick={handleCreatePersonal}
+                disabled={saving || !personalName.trim()}
+                className="w-full bg-slate-800 hover:bg-slate-700"
+              >
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creating...</> : 'Create Profile'}
+              </Button>
+            )}
             {profileType === 'child' && (
               <Button
                 type="submit"
