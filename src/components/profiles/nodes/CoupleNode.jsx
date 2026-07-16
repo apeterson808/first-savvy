@@ -21,8 +21,8 @@ export default function CoupleNode({ selfProfile, spouseProfile, isActive, onSel
 
   return (
     <div
-      className={`group relative flex items-center rounded-2xl border-2 bg-white transition-all hover:shadow-lg ${
-        isActive ? 'border-emerald-400 shadow-md shadow-emerald-100' : 'border-slate-200 hover:border-slate-300'
+      className={`group relative flex items-center rounded-2xl border-2 bg-white transition-all hover:shadow-md ${
+        isActive ? 'border-emerald-400 hover:shadow-emerald-100' : 'border-slate-200 hover:border-slate-300'
       }`}
     >
       {renderHalf(selfName, true, onSelfClick)}
