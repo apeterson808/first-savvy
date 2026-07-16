@@ -464,7 +464,7 @@ export default function FamilyWebCanvas({
       {/* Dot grid background */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <pattern id="dot-grid" x={tx % (20 * scale)} y={ty % (20 * scale)} width={20 * scale} height={20 * scale} patternUnits="userSpaceOnUse">
+          <pattern id="dot-grid" x={((tx % (20 * scale)) + 20 * scale) % (20 * scale)} y={((ty % (20 * scale)) + 20 * scale) % (20 * scale)} width={20 * scale} height={20 * scale} patternUnits="userSpaceOnUse">
             <circle cx={scale} cy={scale} r="0.8" fill="#e2e8f0" />
           </pattern>
         </defs>
