@@ -92,6 +92,18 @@ export default function Pages() {
                         location.pathname === '/select-child-profile' ||
                         location.pathname === '/profiles';
 
+    const isFullScreenRoute = location.pathname === '/UserSettings';
+
+    if (isFullScreenRoute) {
+        return (
+            <ProtectedRoute>
+                <Routes>
+                    <Route path="/UserSettings" element={<UserSettings />} />
+                </Routes>
+            </ProtectedRoute>
+        );
+    }
+
     if (isAuthRoute) {
         return (
             <Routes>
@@ -139,7 +151,6 @@ export default function Pages() {
                     <Route path="/EstatePlanning" element={<EstatePlanning />} />
                     <Route path="/Rules" element={<Navigate to="/Banking?tab=rules" replace />} />
                     <Route path="/Settings" element={<Settings />} />
-                    <Route path="/UserSettings" element={<UserSettings />} />
                 </Routes>
             </Layout>
         </ProtectedRoute>
