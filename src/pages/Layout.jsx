@@ -31,7 +31,7 @@ export default function Layout({ children, currentPageName }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles } = useProfile();
+  const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles, profiles, loading: profilesLoading } = useProfile();
   const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
@@ -93,6 +93,12 @@ export default function Layout({ children, currentPageName }) {
     const interval = setInterval(loadJoinRequests, 30000);
     return () => clearInterval(interval);
   }, [loadJoinRequests]);
+
+  useEffect(() => {
+    if (!profilesLoading && profiles.length === 0 && location.pathname !== '/profiles') {
+      navigate('/profiles', { replace: true });
+    }
+  }, [profilesLoading, profiles.length, location.pathname, navigate]);
 
   const getNavigation = () => {
     // If the logged-in user is NOT a child, show full parent navigation
