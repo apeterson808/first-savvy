@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
-  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff,
+  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 
@@ -312,11 +312,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [relationship, setRelationship] = useState(null);
   const [iCanViewTheirData, setICanViewTheirData] = useState(true);
   const [theyCanViewMyData, setTheyCanViewMyData] = useState(false);
+  const [adultFirstName, setAdultFirstName] = useState('');
+  const [adultLastName, setAdultLastName] = useState('');
+  const [adultDisplayName, setAdultDisplayName] = useState('');
+  const [adultDisplayNameTouched, setAdultDisplayNameTouched] = useState(false);
   const [adultEmail, setAdultEmail] = useState('');
   const [adultPhone, setAdultPhone] = useState('');
   const [adultSearchResult, setAdultSearchResult] = useState(null);
   const [adultSearching, setAdultSearching] = useState(false);
-  const [adultName, setAdultName] = useState('');
+  const searchTimerRef = useRef(null);
+  const lastSearchedRef = useRef('');
   const [marriageDate, setMarriageDate] = useState('');
   const [filingStatus, setFilingStatus] = useState('');
   const [spouseStateOfResidence, setSpouseStateOfResidence] = useState('');
@@ -344,42 +349,25 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     }
   };
 
-  const handleSearchAdult = async (e) => {
-    e.preventDefault();
-    if (!adultEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adultEmail)) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-    setAdultSearching(true);
-    setAdultSearchResult(null);
-    try {
-      const { data, error } = await supabase.rpc('find_user_by_email', { p_email: adultEmail.trim().toLowerCase() });
-      if (error) throw error;
-      if (!data || data.length === 0) {
-        setAdultSearchResult('not_found');
-      } else {
-        setAdultSearchResult(data[0]);
-        setAdultName(data[0].display_name || data[0].email || '');
-      }
-    } catch (err) {
-      toast.error('Search failed: ' + (err.message || 'Unknown error'));
-    } finally {
-      setAdultSearching(false);
-    }
-  };
+
 
   const handleSendAdultInvite = async () => {
-    if (!adultEmail.trim()) return;
+    if (!adultEmail.trim() && !adultPhone.trim()) return;
+    if (!adultFirstName.trim()) {
+      toast.error('Please enter a first name');
+      return;
+    }
     try {
       setSaving(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      const contactName = effectiveDisplayName || adultEmail.trim() || adultPhone.trim();
       const { data: contact, error: contactError } = await supabase
         .from('contacts')
         .insert({
           profile_id: activeProfile?.id,
-          name: adultName.trim() || adultEmail.trim(),
+          name: contactName,
           email: adultEmail.trim().toLowerCase() || null,
           phone: adultPhone.trim() || null,
           type: 'person',
@@ -428,7 +416,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
       await supabase.from('contacts').insert({
         profile_id: activeProfile?.id,
-        name: adultSearchResult.display_name || adultSearchResult.email,
+        name: effectiveDisplayName || adultSearchResult.display_name || adultSearchResult.email,
         email: adultSearchResult.email || null,
         phone: adultPhone.trim() || adultSearchResult.phone || null,
         type: 'person',
@@ -569,10 +557,14 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     setAvatarPopoverOpen(false);
     setAdultStep('relationship');
     setRelationship(null);
+    setAdultFirstName('');
+    setAdultLastName('');
+    setAdultDisplayName('');
+    setAdultDisplayNameTouched(false);
     setAdultEmail('');
     setAdultPhone('');
     setAdultSearchResult(null);
-    setAdultName('');
+    lastSearchedRef.current = '';
     setBizStep(0);
     setBizProfileId(null);
     setIdentity({ display_name: '', dba_name: '', business_activity_description: '' });
@@ -872,45 +864,82 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </div>
 
                   <p className="text-sm text-slate-600">
-                    Enter their email and{phoneRequired ? ' phone number.' : ' optionally phone.'} If they have an account we'll connect you — otherwise we'll send an invitation.
+                    Enter their name and contact info. If they already have an account we'll connect you — otherwise we'll send an invitation.
                   </p>
 
-                  <form onSubmit={handleSearchAdult} className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="adult-name">Their Name (Optional)</Label>
-                      <Input id="adult-name" value={adultName} onChange={e => setAdultName(e.target.value)} placeholder="Full name" className="h-11" />
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="adult-first-name">First Name {isCloseFamily ? <span className="text-red-500">*</span> : null}</Label>
+                        <Input
+                          id="adult-first-name"
+                          value={adultFirstName}
+                          onChange={e => { setAdultFirstName(e.target.value); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
+                          placeholder="First name"
+                          disabled={saving}
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="adult-last-name">Last Name {isCloseFamily ? <span className="text-red-500">*</span> : null}</Label>
+                        <Input
+                          id="adult-last-name"
+                          value={adultLastName}
+                          onChange={e => { setAdultLastName(e.target.value); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
+                          placeholder="Last name"
+                          disabled={saving}
+                          className="h-11"
+                        />
+                      </div>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="adult-email">Email Address {isCloseFamily ? <span className="text-red-500">*</span> : null}</Label>
+                      <Label htmlFor="adult-display-name">Display Name <span className="text-slate-400 text-xs font-normal">(defaults to first & last)</span></Label>
                       <Input
-                        id="adult-email" type="email"
-                        value={adultEmail}
-                        onChange={e => { setAdultEmail(e.target.value); setAdultSearchResult(null); }}
-                        placeholder="their@email.com"
-                        disabled={adultSearching || saving}
+                        id="adult-display-name"
+                        value={effectiveDisplayName}
+                        onChange={e => { setAdultDisplayName(e.target.value); setAdultDisplayNameTouched(true); }}
+                        placeholder={computedDisplayName || 'First Last'}
+                        disabled={saving}
                         className="h-11"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="adult-phone">Phone Number {phoneRequired ? <span className="text-red-500">*</span> : <span className="text-slate-400 text-xs font-normal">(optional)</span>}</Label>
-                      <div className="flex gap-2">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="adult-email">Email Address</Label>
+                        <Input
+                          id="adult-email" type="email"
+                          value={adultEmail}
+                          onChange={e => { setAdultEmail(e.target.value); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
+                          placeholder="their@email.com"
+                          disabled={saving}
+                          className="h-11"
+                        />
+                        {adultEmail.trim() && !emailValid && (
+                          <p className="text-xs text-red-600">Enter a valid email address</p>
+                        )}
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="adult-phone">Phone Number</Label>
                         <Input
                           id="adult-phone" type="tel"
                           value={adultPhone}
-                          onChange={e => { setAdultPhone(e.target.value); setAdultSearchResult(null); }}
+                          onChange={e => { setAdultPhone(e.target.value); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
                           placeholder="(555) 123-4567"
-                          disabled={adultSearching || saving}
-                          className="h-11 flex-1"
+                          disabled={saving}
+                          className="h-11"
                         />
-                        <Button type="submit" variant="outline" className="h-11 px-4 shrink-0" disabled={adultSearching || !canSearch || saving}>
-                          {adultSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
-                        </Button>
+                        {adultPhone.trim() && !phoneValid && (
+                          <p className="text-xs text-red-600">Enter a valid phone number (at least 10 digits)</p>
+                        )}
                       </div>
-                      {phoneRequired && !phoneValid && adultPhone.trim().length > 0 && (
-                        <p className="text-xs text-red-600">Enter a valid phone number (at least 10 digits)</p>
-                      )}
                     </div>
-                  </form>
+                  </div>
+
+                  {adultSearching && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center gap-2 text-sm text-slate-600">
+                      <Loader2 className="w-4 h-4 animate-spin" /> Searching for matches...
+                    </div>
+                  )}
 
                   {adultSearchResult === 'not_found' && (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
@@ -918,7 +947,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     </div>
                   )}
 
-                  {adultSearchResult && adultSearchResult !== 'not_found' && (
+                  {adultSearchResult && adultSearchResult !== 'not_found' && !Array.isArray(adultSearchResult) && (
                     <div className="rounded-xl border border-green-200 bg-green-50 p-4 flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-semibold text-sm shrink-0">
                         {(adultSearchResult.display_name || adultSearchResult.email).slice(0, 2).toUpperCase()}
@@ -928,6 +957,29 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                         <p className="text-xs text-slate-500 truncate">{adultSearchResult.email}</p>
                       </div>
                       <Check className="w-5 h-5 text-green-600 shrink-0" />
+                    </div>
+                  )}
+
+                  {Array.isArray(adultSearchResult) && adultSearchResult.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-slate-500">We found {adultSearchResult.length} match{adultSearchResult.length > 1 ? 'es' : ''}. Click to select:</p>
+                      {adultSearchResult.map(match => (
+                        <button
+                          key={match.user_id}
+                          type="button"
+                          onClick={() => handleSelectMatch(match)}
+                          className="w-full rounded-xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50 p-3 flex items-center gap-3 text-left transition-colors"
+                        >
+                          <div className="w-9 h-9 rounded-full bg-slate-600 flex items-center justify-center text-white font-semibold text-xs shrink-0">
+                            {(match.display_name || match.email).slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm text-slate-900 truncate">{match.display_name || match.email}</p>
+                            <p className="text-xs text-slate-500 truncate">{match.email}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      ))}
                     </div>
                   )}
 
@@ -1213,7 +1265,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
             {profileType === 'adult' && adultStep === 'lookup' && (
               <div className="space-y-2">
-                {adultSearchResult && adultSearchResult !== 'not_found' ? (
+                {hasLinkedMatch ? (
                   <Button
                     className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
                     onClick={handleAdultNextFromLookup}
@@ -1224,13 +1276,17 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   <Button
                     className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
                     onClick={handleAdultNextFromLookup}
-                    disabled={!adultEmail.trim()}
+                    disabled={!adultFirstName.trim() || (!adultEmail.trim() && !adultPhone.trim())}
                   >
-                    Continue <ChevronRight className="w-4 h-4 ml-1" />
+                    Send Invite <Send className="w-4 h-4 ml-1" />
+                  </Button>
+                ) : adultSearching ? (
+                  <Button className="w-full h-12 rounded-xl" disabled variant="outline">
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" /> Searching...
                   </Button>
                 ) : (
                   <Button className="w-full h-12 rounded-xl" disabled variant="outline">
-                    {phoneRequired ? 'Enter email & phone to search' : 'Enter email or phone to search'}
+                    Enter a name, email, or phone to search
                   </Button>
                 )}
               </div>
