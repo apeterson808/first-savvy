@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, Loader2, LayoutGrid, Network
+  Briefcase, Loader2, LayoutGrid, Network, Mail, Check, X
 } from 'lucide-react';
 
 import ChildAvatar from '@/components/children/ChildAvatar';
@@ -18,6 +18,7 @@ import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
 import FamilyWebCanvas from '@/components/profiles/FamilyWebCanvas';
 import { businessOwnershipsAPI } from '@/api/businessOwnerships';
 import { businessEntitiesAPI } from '@/api/businessEntities';
+import { householdInvitationsAPI } from '@/api/householdInvitations';
 import { toast } from 'sonner';
 
 function ProfileCard({ children, onClick, className = '' }) {
@@ -61,12 +62,52 @@ export default function Profiles() {
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
   const [editBizProfileId, setEditBizProfileId] = useState(null);
   const [editBizName, setEditBizName] = useState('');
+  const [incomingInvitations, setIncomingInvitations] = useState([]);
+  const [responding, setResponding] = useState({});
 
   useEffect(() => {
     loadData();
+    loadIncomingInvitations();
     window.addEventListener('householdNameChanged', loadData);
     return () => window.removeEventListener('householdNameChanged', loadData);
   }, [activeProfile?.id]);
+
+  const loadIncomingInvitations = async () => {
+    try {
+      const invitations = await householdInvitationsAPI.getReceived();
+      setIncomingInvitations(invitations);
+    } catch {
+      // non-fatal
+    }
+  };
+
+  const handleAcceptInvitation = async (invitationId) => {
+    setResponding(prev => ({ ...prev, [invitationId]: true }));
+    try {
+      await householdInvitationsAPI.accept(invitationId);
+      toast.success('Invitation accepted! You are now part of the household.');
+      setIncomingInvitations(prev => prev.filter(i => i.id !== invitationId));
+      await loadData();
+      await refreshProfiles();
+    } catch (err) {
+      toast.error(err.message || 'Failed to accept invitation');
+    } finally {
+      setResponding(prev => ({ ...prev, [invitationId]: false }));
+    }
+  };
+
+  const handleDeclineInvitation = async (invitationId) => {
+    setResponding(prev => ({ ...prev, [invitationId]: true }));
+    try {
+      await householdInvitationsAPI.decline(invitationId);
+      toast.success('Invitation declined');
+      setIncomingInvitations(prev => prev.filter(i => i.id !== invitationId));
+    } catch (err) {
+      toast.error(err.message || 'Failed to decline invitation');
+    } finally {
+      setResponding(prev => ({ ...prev, [invitationId]: false }));
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -285,6 +326,25 @@ export default function Profiles() {
             <h1 className="text-base font-semibold text-slate-800 truncate">Profiles</h1>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {incomingInvitations.length > 0 && (
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const el = document.getElementById('incoming-invitations');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="gap-1.5 text-blue-600 border-blue-200 bg-blue-50 hover:bg-blue-100"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{incomingInvitations.length} Invite{incomingInvitations.length > 1 ? 's' : ''}</span>
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full text-white text-[9px] font-bold flex items-center justify-center">
+                    {incomingInvitations.length}
+                  </span>
+                </Button>
+              </div>
+            )}
             {/* View toggle */}
             <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
               <button
@@ -332,6 +392,68 @@ export default function Profiles() {
           </div>
         ) : (
           <>
+            {/* Incoming Household Invitations */}
+            {incomingInvitations.length > 0 && (
+              <section id="incoming-invitations" className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-blue-600" />
+                  <SectionLabel>Household Invitations</SectionLabel>
+                </div>
+                <div className="space-y-3">
+                  {incomingInvitations.map((inv) => {
+                    const inviterName = inv.inviter_profile?.display_name || inv.inviter_profile?.household_name || 'Someone';
+                    const householdName = inv.inviter_profile?.household_name;
+                    const relLabel = {
+                      spouse_partner: 'Spouse/Partner',
+                      sibling: 'Sibling',
+                      child_of_member: 'Child',
+                      parent_of_member: 'Parent',
+                      caregiver_managed: 'Caregiver',
+                      other: 'Family Member',
+                    }[inv.relationship_type] || 'Family Member';
+                    return (
+                      <div key={inv.id} className="flex items-center justify-between p-4 rounded-2xl border border-blue-200 bg-blue-50/50">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                            <Mail className="w-5 h-5 text-blue-600" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
+                              {inviterName} invited you to join {householdName ? `the ${householdName} household` : 'their household'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              As {relLabel}{inv.can_view_household_data ? ' with full access' : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Button
+                            size="sm"
+                            onClick={() => handleAcceptInvitation(inv.id)}
+                            disabled={responding[inv.id]}
+                            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            {responding[inv.id] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                            Accept
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDeclineInvitation(inv.id)}
+                            disabled={responding[inv.id]}
+                            className="gap-1.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            Decline
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {/* Zero Profile State */}
             {ownerProfiles.length === 0 && (
               <section className="flex flex-col items-center justify-center py-20 text-center">

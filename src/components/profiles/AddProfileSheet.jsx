@@ -499,7 +499,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      await supabase.from('contacts').insert({
+      const { data: contact, error: contactError } = await supabase.from('contacts').insert({
         profile_id: activeProfile?.id,
         name: effectiveDisplayName || adultSearchResult.display_name || adultSearchResult.email,
         email: adultSearchResult.email || null,
@@ -509,7 +509,23 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         linked_user_id: adultSearchResult.user_id,
         connection_status: 'connected',
         merge_status: 'linked',
+      }).select().single();
+      if (contactError) throw contactError;
+
+      const canViewHousehold = isSpouseFlow ? sharedFinances : theyCanViewMyData;
+      const inviterCanViewInvitee = isSpouseFlow ? sharedFinances : iCanViewTheirData;
+
+      const { error: inviteError } = await supabase.from('household_invitations').insert({
+        inviter_profile_id: activeProfile?.id,
+        inviter_user_id: user.id,
+        invitee_user_id: adultSearchResult.user_id,
+        contact_id: contact?.id || null,
+        relationship_type: relationship?.value || 'other',
+        can_view_household_data: canViewHousehold,
+        inviter_can_view_invitee_data: inviterCanViewInvitee,
+        status: 'pending',
       });
+      if (inviteError && !inviteError.message.includes('duplicate')) throw inviteError;
 
       if (isSpouseFlow && marriageDate) {
         await supabase.from('user_settings')
@@ -518,7 +534,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           .is('marriage_date', null);
       }
 
-      toast.success(`${adultSearchResult.display_name || adultSearchResult.email} added to your profiles`);
+      toast.success(`Invitation sent to ${adultSearchResult.display_name || adultSearchResult.email}`);
       handleClose(true);
     } catch (err) {
       toast.error(err.message || 'Failed to link account');
