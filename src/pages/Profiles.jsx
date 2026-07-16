@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, Loader2, LayoutGrid, Network, UserCog
+  Briefcase, Loader2, LayoutGrid, Network
 } from 'lucide-react';
+import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import AddProfileSheet from '@/components/profiles/AddProfileSheet';
 import HouseholdSettingsSheet from '@/components/common/HouseholdSettingsSheet';
@@ -313,22 +314,13 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/UserSettings')}
-              className="gap-1.5 text-slate-600 px-2 sm:px-3"
-            >
-              <UserCog className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">My Settings</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
               onClick={() => setHouseholdSettingsOpen(true)}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
               <Settings className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Household Settings</span>
             </Button>
-
+            <UserAvatarDropdown />
           </div>
         </div>
       </div>
