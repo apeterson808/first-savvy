@@ -319,7 +319,7 @@ export default function FamilyWebCanvas({
   }, []);
   const [isPanning, setIsPanning] = useState(false);
   const panStart = useRef(null);
-  const lastTransform = useRef(transform);
+  const lastTransform = useRef(transform ?? { x: 0, y: 0, scale: 1 });
 
   useEffect(() => { lastTransform.current = transform; }, [transform]);
 
@@ -376,7 +376,8 @@ export default function FamilyWebCanvas({
     if (e.button !== 0) return;
     if (e.target.closest('button')) return;
     setIsPanning(true);
-    panStart.current = { x: e.clientX - lastTransform.current.x, y: e.clientY - lastTransform.current.y };
+    const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
+    panStart.current = { x: e.clientX - lt.x, y: e.clientY - lt.y };
   }, []);
 
   const handleMouseMove = useCallback((e) => {
@@ -396,11 +397,13 @@ export default function FamilyWebCanvas({
   const touchRef = useRef(null);
   const handleTouchStart = useCallback((e) => {
     if (e.touches.length === 1) {
-      touchRef.current = { type: 'pan', x: e.touches[0].clientX - lastTransform.current.x, y: e.touches[0].clientY - lastTransform.current.y };
+      const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
+      touchRef.current = { type: 'pan', x: e.touches[0].clientX - lt.x, y: e.touches[0].clientY - lt.y };
     } else if (e.touches.length === 2) {
       const dx = e.touches[1].clientX - e.touches[0].clientX;
       const dy = e.touches[1].clientY - e.touches[0].clientY;
-      touchRef.current = { type: 'pinch', dist: Math.hypot(dx, dy), scale: lastTransform.current.scale };
+      const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
+      touchRef.current = { type: 'pinch', dist: Math.hypot(dx, dy), scale: lt.scale };
     }
   }, []);
 
