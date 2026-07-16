@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
-  Check, Loader2, Pencil, X, Plus, Trash2, Send, User, Wallet,
+  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 
@@ -319,7 +319,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   // ── Adult state ──────────────────────────────────────────────────────────
   const [adultStep, setAdultStep] = useState('relationship');
   const [relationship, setRelationship] = useState(null);
-  const [sharedFinances, setSharedFinances] = useState(false);
+  const [sharedFinances, setSharedFinances] = useState(true);
+  const [iCanViewTheirData, setICanViewTheirData] = useState(true);
+  const [theyCanViewMyData, setTheyCanViewMyData] = useState(false);
   const [adultFirstName, setAdultFirstName] = useState('');
   const [adultLastName, setAdultLastName] = useState('');
   const [adultDisplayName, setAdultDisplayName] = useState('');
@@ -415,8 +417,12 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
   const handleSelectRelationship = (rel) => {
     setRelationship(rel);
-    setICanViewTheirData(rel.defaultViewTheirs);
-    setTheyCanViewMyData(rel.defaultViewMine);
+    if (rel.value === 'spouse_partner') {
+      setSharedFinances(true);
+    } else {
+      setICanViewTheirData(rel.defaultViewTheirs);
+      setTheyCanViewMyData(rel.defaultViewMine);
+    }
     setAdultStep('lookup');
   };
 
@@ -463,8 +469,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         invited_phone: adultPhone.trim() || null,
         status: 'pending',
         intended_relationship_type: relationship?.value || 'other',
-        intended_can_view_my_data: sharedFinances,
-        intended_i_can_view_their_data: sharedFinances,
+        intended_can_view_my_data: isSpouseFlow ? sharedFinances : theyCanViewMyData,
+        intended_i_can_view_their_data: isSpouseFlow ? sharedFinances : iCanViewTheirData,
         marriage_date: isSpouseFlow ? (marriageDate || null) : null,
         filing_status: isSpouseFlow ? (filingStatus || null) : null,
         spouse_state_of_residence: isSpouseFlow ? (spouseStateOfResidence || null) : null,
@@ -754,7 +760,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     : profileType === 'adult' ? (
         adultStep === 'relationship' ? 'Add Family Member'
         : adultStep === 'tax' ? 'Marriage & Tax'
-        : adultStep === 'permissions' ? 'Financial Access'
+        : adultStep === 'permissions' ? (isSpouseFlow ? 'Financial Access' : 'Access Permissions')
         : relationship?.label ? relationship.label : 'Add Family Member'
       )
     : `Business — ${BIZ_STEPS[bizStep]}`;
@@ -1214,22 +1220,56 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     <p className="text-sm text-teal-800 font-medium">{relationship?.label}</p>
                   </div>
 
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-semibold text-slate-700">Financial Access</h3>
-                    <div className="rounded-xl border border-slate-200 overflow-hidden">
-                      <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
-                        <div className="flex items-start gap-3">
-                          <Wallet className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-sm font-medium text-slate-900">Shared Finances</p>
-                            <p className="text-xs text-slate-500">Both of you can see and manage each other's accounts, transactions, and budgets</p>
+                  {isSpouseFlow ? (
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-semibold text-slate-700">Financial Access</h3>
+                      <div className="rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
+                          <div className="flex items-start gap-3">
+                            <Wallet className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-sm font-medium text-slate-900">Shared Finances</p>
+                              <p className="text-xs text-slate-500">
+                                {sharedFinances
+                                  ? "You'll both work from the same accounts, budgets, and transactions. Use audit logs to see who made each change."
+                                  : "Each of you will only see your own financial data. Calendar, tasks, and family features are still shared."}
+                              </p>
+                            </div>
                           </div>
+                          <Switch checked={sharedFinances} onCheckedChange={setSharedFinances} />
                         </div>
-                        <Switch checked={sharedFinances} onCheckedChange={setSharedFinances} />
                       </div>
+                      <p className="text-xs text-slate-400">This can be changed any time from Household Settings.</p>
                     </div>
-                    <p className="text-xs text-slate-400">This can be changed any time from Household Settings.</p>
-                  </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-semibold text-slate-700">Access Permissions</h3>
+                      <div className="space-y-0 rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
+                          <div className="flex items-start gap-3">
+                            <Eye className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-sm font-medium text-slate-900">I can see their finances</p>
+                              <p className="text-xs text-slate-500">View their transactions and accounts</p>
+                            </div>
+                          </div>
+                          <Switch checked={iCanViewTheirData} onCheckedChange={setICanViewTheirData} />
+                        </div>
+                        <div className="h-px bg-slate-100" />
+                        <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
+                          <div className="flex items-start gap-3">
+                            <EyeOff className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-sm font-medium text-slate-900">They can see my finances</p>
+                              <p className="text-xs text-slate-500">View your transactions and accounts</p>
+                            </div>
+                          </div>
+                          <Switch checked={theyCanViewMyData} onCheckedChange={setTheyCanViewMyData} />
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-400">Permissions can be changed any time from Household Settings.</p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1464,6 +1504,14 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
             {profileType === 'adult' && adultStep === 'permissions' && (
               <div className="space-y-2">
+                {isSpouseFlow && (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <Wallet className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <p className="text-xs text-slate-600">
+                      {sharedFinances ? 'Shared finances — full mutual access' : 'Separate finances — private data, shared family features'}
+                    </p>
+                  </div>
+                )}
                 {adultSearchResult && adultSearchResult !== 'not_found' ? (
                   <Button
                     className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
