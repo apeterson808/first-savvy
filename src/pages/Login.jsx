@@ -72,6 +72,8 @@ export default function Login() {
 
   // Step 5 fields
   const [householdEmail, setHouseholdEmail] = useState('');
+  const [householdPhone, setHouseholdPhone] = useState('');
+  const [householdSearchMode, setHouseholdSearchMode] = useState('email');
   const [householdSearchResult, setHouseholdSearchResult] = useState(null);
   const [householdSearching, setHouseholdSearching] = useState(false);
   const [householdConnecting, setHouseholdConnecting] = useState(false);
@@ -306,11 +308,16 @@ export default function Login() {
 
   const handleHouseholdSearch = async (e) => {
     e.preventDefault();
-    if (!householdEmail.trim()) return;
+    const query = householdSearchMode === 'email' ? householdEmail.trim() : householdPhone.trim();
+    if (!query) return;
     setHouseholdSearching(true);
     setHouseholdSearchResult(null);
     try {
-      const { data, error } = await supabase.rpc('find_user_by_email', { p_email: householdEmail.trim().toLowerCase() });
+      const rpcName = householdSearchMode === 'email' ? 'find_user_by_email' : 'find_user_by_phone';
+      const rpcParams = householdSearchMode === 'email'
+        ? { p_email: query.toLowerCase() }
+        : { p_phone: query };
+      const { data, error } = await supabase.rpc(rpcName, rpcParams);
       if (error) throw error;
       setHouseholdSearchResult(!data || data.length === 0 ? 'not_found' : data[0]);
     } catch {
@@ -741,23 +748,51 @@ export default function Login() {
                           </div>
                           <p className="text-sm text-slate-600">Join an existing account</p>
                         </div>
+                        <div className="flex justify-center gap-1 p-1 bg-slate-100 rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => { setHouseholdSearchMode('email'); setHouseholdSearchResult(null); }}
+                            className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${householdSearchMode === 'email' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                          >
+                            Email
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setHouseholdSearchMode('phone'); setHouseholdSearchResult(null); }}
+                            className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${householdSearchMode === 'phone' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                          >
+                            Phone
+                          </button>
+                        </div>
                         <form onSubmit={handleHouseholdSearch} className="flex gap-2">
-                          <Input
-                            type="email"
-                            value={householdEmail}
-                            onChange={(e) => { setHouseholdEmail(e.target.value); setHouseholdSearchResult(null); }}
-                            placeholder="their@email.com"
-                            disabled={householdSearching || householdConnecting}
-                            className="flex-1"
-                            autoFocus
-                          />
-                          <Button type="submit" variant="outline" disabled={householdSearching || !householdEmail.trim() || householdConnecting}>
+                          {householdSearchMode === 'email' ? (
+                            <Input
+                              type="email"
+                              value={householdEmail}
+                              onChange={(e) => { setHouseholdEmail(e.target.value); setHouseholdSearchResult(null); }}
+                              placeholder="their@email.com"
+                              disabled={householdSearching || householdConnecting}
+                              className="flex-1"
+                              autoFocus
+                            />
+                          ) : (
+                            <Input
+                              type="tel"
+                              value={householdPhone}
+                              onChange={(e) => { setHouseholdPhone(formatPhone(e.target.value)); setHouseholdSearchResult(null); }}
+                              placeholder="(555) 000-0000"
+                              disabled={householdSearching || householdConnecting}
+                              className="flex-1"
+                              autoFocus
+                            />
+                          )}
+                          <Button type="submit" variant="outline" disabled={householdSearching || householdConnecting || (householdSearchMode === 'email' ? !householdEmail.trim() : householdPhone.replace(/\D/g, '').length !== 10)}>
                             {householdSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                           </Button>
                         </form>
                         {householdSearchResult === 'not_found' && (
                           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                            No account found with that email. Make sure they have a First Savvy account.
+                            No account found with that {householdSearchMode}. Make sure they have a First Savvy account.
                           </div>
                         )}
                       </div>
@@ -779,7 +814,7 @@ export default function Login() {
                         <Button className="w-full" onClick={handleHouseholdConnect} disabled={householdConnecting}>
                           {householdConnecting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : 'Send join request'}
                         </Button>
-                        <Button variant="ghost" className="w-full text-slate-500 text-sm" onClick={() => { setHouseholdSearchResult(null); setHouseholdEmail(''); }} disabled={householdConnecting}>
+                        <Button variant="ghost" className="w-full text-slate-500 text-sm" onClick={() => { setHouseholdSearchResult(null); setHouseholdEmail(''); setHouseholdPhone(''); }} disabled={householdConnecting}>
                           Back
                         </Button>
                       </div>
