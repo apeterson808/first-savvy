@@ -27,6 +27,14 @@ import { differenceInYears } from 'date-fns';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
+function formatPhoneNumber(value) {
+  if (!value) return '';
+  const digits = value.replace(/[^\d]/g, '');
+  if (digits.length < 4) return digits;
+  if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+}
+
 const CUSTOM_COLORS = [
   '#AACC96','#25533F','#F4BEAE','#52A5CE','#FF7BAC','#876029',
   '#6D1F42','#D3B6D3','#EFCE7B','#B8CEE8','#EF6F3C','#AFAB23',
@@ -406,13 +414,14 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
   const handleSelectMatch = (match) => {
     setAdultSearchResult(match);
-    const parts = (match.display_name || '').split(' ');
+    const nameSource = match.full_name || match.display_name || '';
+    const parts = nameSource.split(' ').filter(Boolean);
     setAdultFirstName(parts[0] || '');
     setAdultLastName(parts.slice(1).join(' ') || '');
-    setAdultDisplayName(match.display_name || '');
+    setAdultDisplayName(match.display_name || nameSource || '');
     setAdultDisplayNameTouched(true);
     if (match.email) setAdultEmail(match.email);
-    if (match.phone) setAdultPhone(match.phone);
+    if (match.phone) setAdultPhone(formatPhoneNumber(match.phone));
   };
 
   const handleSelectRelationship = (rel) => {
