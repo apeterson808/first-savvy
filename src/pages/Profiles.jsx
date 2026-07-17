@@ -474,7 +474,7 @@ export default function Profiles() {
                   </div>
                 </button>
                 <p className="text-xs text-slate-400 max-w-xs italic">
-                  &ldquo;The plans of the diligent lead surely to abundance.&rdquo; — Proverbs 21:5
+                  &ldquo;The plans of the diligent lead surely to abundance.&rdquo; Proverbs 21:5
                 </p>
                 <Button
                   variant="outline"
@@ -771,7 +771,7 @@ export default function Profiles() {
             </div>
           </button>
           <p className="text-xs text-slate-400 max-w-xs italic">
-            &ldquo;The plans of the diligent lead surely to abundance.&rdquo; — Proverbs 21:5
+            &ldquo;The plans of the diligent lead surely to abundance.&rdquo; Proverbs 21:5
           </p>
         </div>
       )}
