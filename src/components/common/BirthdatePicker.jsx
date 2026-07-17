@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const MONTHS = [
@@ -11,20 +11,36 @@ function daysInMonth(month, year) {
   return new Date(year || 2000, month, 0).getDate();
 }
 
+function parseValue(value) {
+  if (!value) return ['', '', ''];
+  const parts = value.split('-');
+  return [
+    parts[0] || '',
+    parts[1] ? String(parseInt(parts[1], 10)) : '',
+    parts[2] ? String(parseInt(parts[2], 10)) : '',
+  ];
+}
+
 // value: "YYYY-MM-DD" string or ""
-// onChange: called with "YYYY-MM-DD" or "" when any part changes
+// onChange: called with "YYYY-MM-DD" or "" when all three parts are set
 export function BirthdatePicker({ value, onChange, maxYear, minYear }) {
   const currentYear = new Date().getFullYear();
   const max = maxYear ?? currentYear;
   const min = minYear ?? 1920;
 
-  const [selYear, selMonth, selDay] = useMemo(() => {
-    if (!value) return ['', '', ''];
-    const parts = value.split('-');
-    return [parts[0] || '', parts[1] ? String(parseInt(parts[1], 10)) : '', parts[2] ? String(parseInt(parts[2], 10)) : ''];
+  const [year, setYear] = useState('');
+  const [month, setMonth] = useState('');
+  const [day, setDay] = useState('');
+
+  // Sync from controlled value on mount / external change
+  useEffect(() => {
+    const [y, m, d] = parseValue(value);
+    setYear(y);
+    setMonth(m);
+    setDay(d);
   }, [value]);
 
-  const maxDay = daysInMonth(selMonth ? parseInt(selMonth, 10) : 0, selYear ? parseInt(selYear, 10) : 0);
+  const maxDay = daysInMonth(month ? parseInt(month, 10) : 0, year ? parseInt(year, 10) : 0);
 
   const emit = (y, m, d) => {
     if (y && m && d) {
@@ -37,34 +53,35 @@ export function BirthdatePicker({ value, onChange, maxYear, minYear }) {
   };
 
   const handleMonth = (m) => {
-    const newMax = daysInMonth(parseInt(m, 10), selYear ? parseInt(selYear, 10) : 0);
-    const clampedDay = selDay && parseInt(selDay, 10) > newMax ? String(newMax) : selDay;
-    emit(selYear, m, clampedDay);
+    const newMax = daysInMonth(parseInt(m, 10), year ? parseInt(year, 10) : 0);
+    const clampedDay = day && parseInt(day, 10) > newMax ? String(newMax) : day;
+    setMonth(m);
+    setDay(clampedDay);
+    emit(year, m, clampedDay);
   };
 
-  const handleDay = (d) => emit(selYear, selMonth, d);
+  const handleDay = (d) => {
+    setDay(d);
+    emit(year, month, d);
+  };
 
   const handleYear = (y) => {
-    const newMax = daysInMonth(selMonth ? parseInt(selMonth, 10) : 0, parseInt(y, 10));
-    const clampedDay = selDay && parseInt(selDay, 10) > newMax ? String(newMax) : selDay;
-    emit(y, selMonth, clampedDay);
+    const newMax = daysInMonth(month ? parseInt(month, 10) : 0, parseInt(y, 10));
+    const clampedDay = day && parseInt(day, 10) > newMax ? String(newMax) : day;
+    setYear(y);
+    setDay(clampedDay);
+    emit(y, month, clampedDay);
   };
 
-  const years = useMemo(() => {
-    const arr = [];
-    for (let y = max; y >= min; y--) arr.push(y);
-    return arr;
-  }, [max, min]);
+  const years = [];
+  for (let y = max; y >= min; y--) years.push(y);
 
-  const days = useMemo(() => {
-    const arr = [];
-    for (let d = 1; d <= maxDay; d++) arr.push(d);
-    return arr;
-  }, [maxDay]);
+  const days = [];
+  for (let d = 1; d <= maxDay; d++) days.push(d);
 
   return (
     <div className="flex gap-2">
-      <Select value={selMonth} onValueChange={handleMonth}>
+      <Select value={month} onValueChange={handleMonth}>
         <SelectTrigger className="flex-1 min-w-0">
           <SelectValue placeholder="Month" />
         </SelectTrigger>
@@ -75,7 +92,7 @@ export function BirthdatePicker({ value, onChange, maxYear, minYear }) {
         </SelectContent>
       </Select>
 
-      <Select value={selDay} onValueChange={handleDay}>
+      <Select value={day} onValueChange={handleDay}>
         <SelectTrigger className="w-[72px]">
           <SelectValue placeholder="Day" />
         </SelectTrigger>
@@ -86,7 +103,7 @@ export function BirthdatePicker({ value, onChange, maxYear, minYear }) {
         </SelectContent>
       </Select>
 
-      <Select value={selYear} onValueChange={handleYear}>
+      <Select value={year} onValueChange={handleYear}>
         <SelectTrigger className="w-[90px]">
           <SelectValue placeholder="Year" />
         </SelectTrigger>
