@@ -151,7 +151,7 @@ export default function Login() {
 
   const switchMode = () => {
     setIsLogin(!isLogin);
-    setSignupStep(isLogin ? null : 1);
+    setSignupStep(isLogin ? 1 : null);
     setError('');
     setStepError('');
     setPassword('');
