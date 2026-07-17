@@ -11,7 +11,7 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        const { data: { session } } = await firstsavvy.auth.getSession();
+        const session = await firstsavvy.auth.getSession();
         if (!session) {
           setError('No session found');
           setTimeout(() => navigate('/login'), 2000);

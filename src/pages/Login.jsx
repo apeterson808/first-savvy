@@ -100,7 +100,7 @@ export default function Login() {
 
     const loadGoogleUser = async () => {
       try {
-        const { data: { session } } = await firstsavvy.auth.getSession();
+        const session = await firstsavvy.auth.getSession();
         if (!session?.user) { navigate('/login', { replace: true }); return; }
 
         const meta = session.user.user_metadata || {};
@@ -191,7 +191,7 @@ export default function Login() {
     setLoading(true);
     try {
       // Check if we already have a session (Google sign-in resume)
-      const { data: { session } } = await firstsavvy.auth.getSession();
+      const session = await firstsavvy.auth.getSession();
       if (session?.user) {
         // Already authenticated via Google — just save settings
         await saveUserSettings(session.user.id);
@@ -245,7 +245,7 @@ export default function Login() {
     setStepError('');
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await firstsavvy.auth.getUser();
       if (!user) throw new Error('Not authenticated');
       await saveUserSettings(user.id);
       setSignupStep(nextStep);
@@ -263,7 +263,7 @@ export default function Login() {
     setStepError('');
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await firstsavvy.auth.getUser();
       if (user) await saveUserSettings(user.id);
     } catch {
       // non-fatal — settings may already be saved
