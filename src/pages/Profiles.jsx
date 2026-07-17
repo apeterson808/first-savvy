@@ -458,31 +458,33 @@ export default function Profiles() {
 
             {/* Zero Profile State */}
             {ownerProfiles.length === 0 && (
-              <section className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-6">
-                  <User className="w-10 h-10 text-slate-400" />
-                </div>
-                <h2 className="text-xl font-semibold text-slate-800 mb-2">Create Your First Profile</h2>
-                <p className="text-sm text-slate-500 max-w-md mb-8">
-                  A profile holds your accounts, budgets, and transactions. Start with a personal profile for yourself, or join a household if someone invited you.
+              <section className="flex flex-col items-center justify-center py-16 text-center gap-5">
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Your financial life starts here</p>
+                <button
+                  onClick={() => setAddProfileOpen(true)}
+                  className="group relative flex flex-col items-center gap-2 w-36 p-5 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-center transition-all hover:border-teal-400 hover:shadow-lg hover:shadow-teal-50 focus:outline-none"
+                >
+                  <div className="w-14 h-14 rounded-full bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center transition-colors">
+                    <Plus className="w-6 h-6 text-slate-400 group-hover:text-teal-500 transition-colors" />
+                  </div>
+                  <div className="space-y-1 w-full">
+                    <p className="font-semibold text-xs text-slate-700 leading-tight">That&apos;s you — let&apos;s set you up</p>
+                    <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium bg-teal-100 text-teal-700">
+                      Create Profile
+                    </span>
+                  </div>
+                </button>
+                <p className="text-xs text-slate-400 max-w-xs">
+                  A profile holds your accounts, budgets, and transactions. Takes 10 seconds.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Button
-                    onClick={() => setAddProfileOpen(true)}
-                    className="bg-slate-800 hover:bg-slate-700"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Profile
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setJoinHouseholdOpen(true)}
-                    className="border-slate-300 text-slate-700 hover:bg-slate-50"
-                  >
-                    <Home className="w-4 h-4 mr-2" />
-                    Join a Household
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setJoinHouseholdOpen(true)}
+                  className="border-slate-300 text-slate-600 text-xs hover:bg-slate-50"
+                >
+                  <Home className="w-3.5 h-3.5 mr-1.5" />
+                  Join a Household instead
+                </Button>
               </section>
             )}
             {/* My Profiles */}
@@ -752,18 +754,27 @@ export default function Profiles() {
         </div>
       )}
       {!loading && viewMode === 'web' && !selfProfileData && (
-        <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-          <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-6">
-            <User className="w-10 h-10 text-slate-400" />
-          </div>
-          <h2 className="text-xl font-semibold text-slate-800 mb-2">Create Your First Profile</h2>
-          <p className="text-sm text-slate-500 max-w-md mb-8">
-            A profile holds your accounts, budgets, and transactions. Start with a personal profile for yourself, or accept a household invitation if someone invited you.
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-6 gap-6">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Your financial life starts here</p>
+          <button
+            onClick={() => setAddProfileOpen(true)}
+            className="group relative flex flex-col items-center gap-2 w-36 p-5 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-center transition-all hover:border-teal-400 hover:shadow-lg hover:shadow-teal-50 focus:outline-none"
+          >
+            <div className="relative">
+              <div className="w-14 h-14 rounded-full bg-slate-100 group-hover:bg-teal-50 flex items-center justify-center transition-colors">
+                <Plus className="w-6 h-6 text-slate-400 group-hover:text-teal-500 transition-colors" />
+              </div>
+            </div>
+            <div className="space-y-1 w-full">
+              <p className="font-semibold text-xs text-slate-700 leading-tight">That&apos;s you — let&apos;s set you up</p>
+              <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium bg-teal-100 text-teal-700">
+                Create Profile
+              </span>
+            </div>
+          </button>
+          <p className="text-xs text-slate-400 max-w-xs">
+            A profile holds your accounts, budgets, and transactions. Takes 10 seconds.
           </p>
-          <Button onClick={() => setAddProfileOpen(true)} className="bg-slate-800 hover:bg-slate-700">
-            <Plus className="w-4 h-4 mr-2" />
-            Create Profile
-          </Button>
         </div>
       )}
       {!loading && viewMode === 'web' && selfProfileData && (
