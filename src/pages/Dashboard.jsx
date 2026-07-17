@@ -18,7 +18,6 @@ import AnimatedProgressBar from '../components/dashboard/AnimatedProgressBar';
 import FamilyConnectionsCard from '../components/dashboard/FamilyConnectionsCard';
 import CalendarCard from '../components/dashboard/CalendarCard';
 import AccountCreationWizard from '../components/banking/AccountCreationWizard';
-import ProfileSetupDialog from '../components/onboarding/ProfileSetupDialog';
 import ChildDashboard from '../components/dashboard/ChildDashboard';
 import RetirementSettingsModal from '../components/dashboard/RetirementSettingsModal';
 import NetWorthChart from '../components/networth/NetWorthChart';
@@ -40,9 +39,7 @@ export default function Dashboard() {
   const [chartView, setChartView] = useState('networth');
   const [timeRange, setTimeRange] = useState('ytd');
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [profileSetupOpen, setProfileSetupOpen] = useState(false);
   const [retirementModalOpen, setRetirementModalOpen] = useState(false);
-  const [userProfileData, setUserProfileData] = useState(null);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(null);
   const [retirementSettings, setRetirementSettings] = useState(null);
@@ -95,46 +92,19 @@ export default function Dashboard() {
   ];
 
   useEffect(() => {
-    const checkProfileSetup = async () => {
-      if (!user?.id || !activeProfile) return;
-
+    const checkChildProfile = async () => {
+      if (!user?.id) return;
       const { data: childProfile } = await firstsavvy
         .from('child_profiles')
         .select('id')
         .eq('user_id', user.id)
         .eq('is_active', true)
         .maybeSingle();
-
       setIsLoggedInAsChild(!!childProfile);
-
-      const hasShownDialog = sessionStorage.getItem('profileSetupShown');
-      if (hasShownDialog) return;
-
-      try {
-        const { data: userProfile } = await firstsavvy
-          .from('user_settings')
-          .select('full_name, first_name')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        const shouldShowDialog =
-          !userProfile ||
-          !userProfile.first_name ||
-          userProfile.first_name === '';
-
-        if (shouldShowDialog) {
-          const authMeta = user.user_metadata || {};
-          const metaFullName = authMeta.full_name || [authMeta.first_name, authMeta.last_name].filter(Boolean).join(' ');
-          setUserProfileData({ ...userProfile, full_name: userProfile?.full_name || metaFullName });
-          setProfileSetupOpen(true);
-          sessionStorage.setItem('profileSetupShown', 'true');
-        }
-      } catch (error) {
-      }
     };
 
-    checkProfileSetup();
-  }, [user, activeProfile]);
+    checkChildProfile();
+  }, [user]);
 
 
   useEffect(() => {
@@ -311,13 +281,6 @@ export default function Dashboard() {
         onAccountCreated={() => {
           queryClient.invalidateQueries({ queryKey: ['assets'] });
         }}
-      />
-
-      <ProfileSetupDialog
-        open={profileSetupOpen}
-        onClose={() => setProfileSetupOpen(false)}
-        currentFullName={userProfileData?.full_name || ''}
-        currentDisplayName={activeProfile?.display_name || 'Personal'}
       />
 
       <RetirementSettingsModal

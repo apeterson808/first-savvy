@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/api/supabaseClient';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Loader2 } from 'lucide-react';
 
@@ -10,15 +11,31 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        const session = await firstsavvy.auth.getSession();
-
-        if (session) {
-          const lastVisitedPage = localStorage.getItem('lastVisitedPage');
-          navigate(lastVisitedPage || '/Dashboard');
-        } else {
+        const { data: { session } } = await firstsavvy.auth.getSession();
+        if (!session) {
           setError('No session found');
           setTimeout(() => navigate('/login'), 2000);
+          return;
         }
+
+        const userId = session.user?.id;
+        if (userId) {
+          const { data: settings } = await supabase
+            .from('user_settings')
+            .select('date_of_birth, phone, first_name')
+            .eq('id', userId)
+            .maybeSingle();
+
+          const needsOnboarding = !settings || !settings.date_of_birth || !settings.phone;
+
+          if (needsOnboarding) {
+            navigate('/login?resume_wizard=1', { replace: true });
+            return;
+          }
+        }
+
+        const lastVisitedPage = localStorage.getItem('lastVisitedPage');
+        navigate(lastVisitedPage || '/Dashboard');
       } catch (err) {
         setError(err.message);
         setTimeout(() => navigate('/login'), 2000);

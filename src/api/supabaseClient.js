@@ -307,7 +307,7 @@ export const createSupabaseClient = () => {
       TransactionRule: createEntityAPI('transaction_rules')
     },
     auth: {
-      async signUp(email, password, { firstName, lastName, phone, dateOfBirth } = {}) {
+      async signUp(email, password, { firstName, lastName, phone, dateOfBirth, displayName } = {}) {
         const signUpParams = { email, password };
 
         const meta = {};
@@ -318,6 +318,7 @@ export const createSupabaseClient = () => {
         }
         if (phone) meta.phone = phone;
         if (dateOfBirth) meta.date_of_birth = dateOfBirth;
+        if (displayName) meta.display_name = displayName;
 
         if (Object.keys(meta).length > 0) {
           signUpParams.options = { data: meta };
