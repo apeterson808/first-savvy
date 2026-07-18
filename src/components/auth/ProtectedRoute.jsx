@@ -7,7 +7,7 @@ import { Loader2, AlertCircle } from 'lucide-react';
 
 export const ProtectedRoute = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
-  const { loading: profileLoading } = useProfile();
+  const { profiles, loading: profileLoading } = useProfile();
   const location = useLocation();
   const [isChild, setIsChild] = useState(false);
   const [checkingChild, setCheckingChild] = useState(true);
@@ -69,6 +69,10 @@ export const ProtectedRoute = ({ children }) => {
         </div>
       </div>
     );
+  }
+
+  if (!isChild && profiles.length === 0 && location.pathname !== '/profiles') {
+    return <Navigate to="/profiles" replace />;
   }
 
   return children;
