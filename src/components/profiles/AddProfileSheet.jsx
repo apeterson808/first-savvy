@@ -533,6 +533,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         can_view_household_data: canViewHousehold,
         inviter_can_view_invitee_data: inviterCanViewInvitee,
         status: 'pending',
+        marriage_date: isSpouseFlow ? (marriageDate || null) : null,
+        filing_status: isSpouseFlow ? (filingStatus || null) : null,
+        spouse_state_of_residence: isSpouseFlow ? (spouseStateOfResidence || null) : null,
       });
       if (inviteError && !inviteError.message.includes('duplicate')) throw inviteError;
 
