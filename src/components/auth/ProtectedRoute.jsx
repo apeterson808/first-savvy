@@ -71,7 +71,8 @@ export const ProtectedRoute = ({ children }) => {
     );
   }
 
-  if (!isChild && profiles.length === 0 && location.pathname !== '/profiles') {
+  const noProfileAllowed = ['/profiles', '/Settings', '/UserSettings'];
+  if (!isChild && profiles.length === 0 && !noProfileAllowed.includes(location.pathname)) {
     return <Navigate to="/profiles" replace />;
   }
 
