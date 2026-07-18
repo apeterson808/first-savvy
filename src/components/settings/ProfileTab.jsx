@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserProfile, upsertUserProfile, uploadAvatar, deleteAvatar } from '@/api/userSettings';
+import { supabase } from '@/api/supabaseClient';
 import { toast } from 'sonner';
 import { Camera, Loader2, RefreshCw } from 'lucide-react';
 
@@ -47,13 +48,34 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
         let profile = await getUserProfile(user.id);
         if (!profile) {
           const meta = user.user_metadata || {};
-          const fullName = meta.full_name || meta.name || '';
-          const parts = fullName.trim().split(/\s+/);
-          const firstName = meta.first_name || parts[0] || '';
-          const lastName = meta.last_name || (parts.length > 1 ? parts.slice(1).join(' ') : '');
+          let fullName = meta.full_name || meta.name || '';
+          let firstName = meta.first_name || '';
+          let lastName = meta.last_name || '';
+          let phone = meta.phone || '';
+
+          if (!fullName && !firstName) {
+            const { data: linkedContact } = await supabase
+              .from('contacts')
+              .select('name, phone')
+              .or(`linked_user_id.eq.${user.id},email.ilike.${user.email}`)
+              .limit(1)
+              .maybeSingle();
+            if (linkedContact?.name) {
+              fullName = linkedContact.name;
+              const parts = fullName.trim().split(/\s+/);
+              firstName = parts[0] || '';
+              lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
+            }
+            if (linkedContact?.phone) phone = linkedContact.phone;
+          } else {
+            const parts = fullName.trim().split(/\s+/);
+            if (!firstName) firstName = parts[0] || '';
+            if (!lastName) lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
+          }
+
           const seedData = {
             first_name: firstName, last_name: lastName, display_name: fullName,
-            full_name: fullName, email: user.email, phone: meta.phone || '',
+            full_name: fullName, email: user.email, phone,
             bio: '', avatar_url: meta.avatar_url || '',
           };
           profile = await upsertUserProfile(user.id, seedData);

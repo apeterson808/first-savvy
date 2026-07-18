@@ -23,7 +23,7 @@ export default function UserSettings() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('tab') || 'profile';
+    return urlParams.get('tab') || 'account';
   });
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -33,7 +33,7 @@ export default function UserSettings() {
   React.useEffect(() => {
     const handleUrlChange = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const tab = urlParams.get('tab') || 'profile';
+      const tab = urlParams.get('tab') || 'account';
       setActiveTab(tab);
     };
 
@@ -83,10 +83,10 @@ export default function UserSettings() {
       </div>
 
       <div className="flex-1 max-w-4xl mx-auto w-full px-4 md:px-6 pt-6 pb-24">
-        <PageTabs tabs={['profile', 'security', 'preferences', 'notifications']} defaultTab="profile" />
+        <PageTabs tabs={['account', 'security', 'preferences', 'notifications']} defaultTab="account" />
 
         <Tabs value={activeTab} className="w-full">
-          <TabsContent value="profile" className="mt-4">
+          <TabsContent value="account" className="mt-4">
             <ProfileTab
               onDirtyChange={setIsDirty}
               onSavingChange={setIsSaving}

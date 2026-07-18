@@ -224,12 +224,43 @@ export default function Login() {
 
   const saveUserSettings = async (userId) => {
     const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
+    const displayNameVal = displayName.trim() || fullName;
+
+    // Ensure a personal profile exists before saving user_settings
+    // (the auto_provision_chart_of_accounts trigger needs one)
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('is_deleted', false)
+      .limit(1)
+      .maybeSingle();
+
+    let profileId = existingProfile?.id;
+    if (!profileId) {
+      profileId = crypto.randomUUID();
+      const { error: profileError } = await supabase.from('profiles').insert({
+        id: profileId,
+        user_id: userId,
+        profile_type: 'personal',
+        display_name: displayNameVal,
+        is_deleted: false,
+      });
+      if (profileError) throw new Error('Failed to create profile: ' + profileError.message);
+      const { error: membershipError } = await supabase.from('profile_memberships').insert({
+        profile_id: profileId,
+        user_id: userId,
+        role: 'owner',
+      });
+      if (membershipError) throw new Error('Failed to create profile membership: ' + membershipError.message);
+    }
+
     const updates = {
       id: userId,
       first_name: firstName.trim(),
       last_name: lastName.trim(),
       full_name: fullName,
-      display_name: displayName.trim() || fullName,
+      display_name: displayNameVal,
       email: email.trim(),
       phone: phone.trim(),
       date_of_birth: dateOfBirth || null,
@@ -240,7 +271,8 @@ export default function Login() {
     if (incomeRange) updates.income_range = incomeRange;
     if (homeOwnership) updates.home_ownership = homeOwnership;
 
-    await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
+    const { error } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
+    if (error) throw new Error('Failed to save user settings: ' + error.message);
   };
 
   const updateSettingsAndAdvance = async (nextStep) => {
