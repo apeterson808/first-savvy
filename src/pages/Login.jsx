@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Loader2, Eye, EyeOff, Users, Search, CheckCircle, User, Home, Heart } from 'lucide-react';
+import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle, User, Home } from 'lucide-react';
 import { toast } from 'sonner';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -71,13 +71,6 @@ export default function Login() {
   const [homeOwnership, setHomeOwnership] = useState('');
 
   // Step 5 fields
-  const [householdEmail, setHouseholdEmail] = useState('');
-  const [householdPhone, setHouseholdPhone] = useState('');
-  const [householdSearchMode, setHouseholdSearchMode] = useState('email');
-  const [householdSearchResult, setHouseholdSearchResult] = useState(null);
-  const [householdSearching, setHouseholdSearching] = useState(false);
-  const [householdConnecting, setHouseholdConnecting] = useState(false);
-  const [householdSent, setHouseholdSent] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -273,17 +266,6 @@ export default function Login() {
 
     const { error } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
     if (error) throw new Error('Failed to save user settings: ' + error.message);
-
-    // Auto-accept any pending household invitations matching this email
-    // (so invited adults are connected as soon as they create an account)
-    try {
-      await supabase.rpc('auto_accept_pending_invitations', {
-        p_user_id: userId,
-        p_email: email.trim(),
-      });
-    } catch {
-      // non-fatal — user can still use the app; connection can be completed later
-    }
   };
 
   const updateSettingsAndAdvance = async (nextStep) => {
@@ -346,49 +328,6 @@ export default function Login() {
     } catch (err) {
       setError(err.message || 'Failed to sign in with Google');
       setLoading(false);
-    }
-  };
-
-  const handleHouseholdSearch = async (e) => {
-    e.preventDefault();
-    const query = householdSearchMode === 'email' ? householdEmail.trim() : householdPhone.trim();
-    if (!query) return;
-    setHouseholdSearching(true);
-    setHouseholdSearchResult(null);
-    try {
-      const rpcName = householdSearchMode === 'email' ? 'find_user_by_email' : 'find_user_by_phone';
-      const rpcParams = householdSearchMode === 'email'
-        ? { p_email: query.toLowerCase() }
-        : { p_phone: query };
-      const { data, error } = await supabase.rpc(rpcName, rpcParams);
-      if (error) throw error;
-      setHouseholdSearchResult(!data || data.length === 0 ? 'not_found' : data[0]);
-    } catch {
-      toast.error('Search failed. Please try again.');
-    } finally {
-      setHouseholdSearching(false);
-    }
-  };
-
-  const handleHouseholdConnect = async () => {
-    if (!householdSearchResult || householdSearchResult === 'not_found') return;
-    setHouseholdConnecting(true);
-    try {
-      const { data: result, error } = await supabase.rpc('request_join_household', {
-        p_owner_user_id: householdSearchResult.user_id,
-        p_requester_display_name: displayName.trim() || [firstName, lastName].filter(Boolean).join(' ').trim(),
-      });
-      if (error) throw error;
-      if (result?.already_member) {
-        toast.success('You are already connected to this household');
-        navigate('/profiles');
-      } else {
-        setHouseholdSent(true);
-      }
-    } catch {
-      toast.error('Failed to send request. Please try again.');
-    } finally {
-      setHouseholdConnecting(false);
     }
   };
 
@@ -458,7 +397,7 @@ export default function Login() {
             )}
 
             {/* Finish button on optional steps */}
-            {isOptionalStep && !householdSent && (
+            {isOptionalStep && (
               <Button
                 variant="outline"
                 className="w-full border-teal-300 text-teal-700 hover:bg-teal-50 hover:border-teal-400 font-medium"
@@ -740,134 +679,19 @@ export default function Login() {
             {/* ─── Step 5: Set Up Your First Profile ─── */}
             {signupStep === 5 && (
               <div className="space-y-4">
-                {householdSent ? (
-                  <div className="text-center space-y-4 py-4">
-                    <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-100 mx-auto">
-                      <CheckCircle className="w-8 h-8 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-900 text-lg">Request sent!</p>
-                      <p className="text-sm text-slate-500 mt-1">
-                        <span className="font-medium">{householdSearchResult?.display_name || householdSearchResult?.email}</span> will be notified and can approve your request.
-                      </p>
-                    </div>
-                    <Button className="w-full" onClick={() => navigate('/profiles')}>Continue to My Account</Button>
-                  </div>
-                ) : (
-                  <>
-                    {isMarriedFilingStatus(filingStatus) && !householdSearchResult && (
-                      <div className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-center space-y-2">
-                        <Heart className="w-6 h-6 text-teal-600 mx-auto" />
-                        <p className="text-sm text-teal-800 font-medium">
-                          It looks like you may have a spouse — would you like to connect with them on First Savvy?
-                        </p>
-                      </div>
-                    )}
+                <Button
+                  variant="outline"
+                  className="w-full h-auto py-4 flex flex-col items-center gap-1 border-2 hover:border-teal-400 hover:bg-teal-50 transition-colors"
+                  onClick={() => navigate('/profiles')}
+                >
+                  <User className="w-5 h-5 text-slate-600 mb-1" />
+                  <span className="font-semibold text-slate-800">Create a new profile from scratch</span>
+                  <span className="text-xs text-slate-500 font-normal">Set up my own independent account</span>
+                </Button>
 
-                    <Button
-                      variant="outline"
-                      className="w-full h-auto py-4 flex flex-col items-center gap-1 border-2 hover:border-teal-400 hover:bg-teal-50 transition-colors"
-                      onClick={() => navigate('/profiles')}
-                    >
-                      <User className="w-5 h-5 text-slate-600 mb-1" />
-                      <span className="font-semibold text-slate-800">Create a new profile from scratch</span>
-                      <span className="text-xs text-slate-500 font-normal">Set up my own independent account</span>
-                    </Button>
-
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <Separator />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-white px-2 text-slate-500">or</span>
-                      </div>
-                    </div>
-
-                    {!householdSearchResult || householdSearchResult === 'not_found' ? (
-                      <div className="space-y-3">
-                        <div className="text-center">
-                          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-teal-50 mb-2 mx-auto">
-                            <Users className="w-5 h-5 text-teal-600" />
-                          </div>
-                          <p className="text-sm text-slate-600">Join an existing account</p>
-                        </div>
-                        <div className="flex justify-center gap-1 p-1 bg-slate-100 rounded-lg">
-                          <button
-                            type="button"
-                            onClick={() => { setHouseholdSearchMode('email'); setHouseholdSearchResult(null); }}
-                            className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${householdSearchMode === 'email' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            Email
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => { setHouseholdSearchMode('phone'); setHouseholdSearchResult(null); }}
-                            className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${householdSearchMode === 'phone' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            Phone
-                          </button>
-                        </div>
-                        <form onSubmit={handleHouseholdSearch} className="flex gap-2">
-                          {householdSearchMode === 'email' ? (
-                            <Input
-                              type="email"
-                              value={householdEmail}
-                              onChange={(e) => { setHouseholdEmail(e.target.value); setHouseholdSearchResult(null); }}
-                              placeholder="their@email.com"
-                              disabled={householdSearching || householdConnecting}
-                              className="flex-1"
-                              autoFocus
-                            />
-                          ) : (
-                            <Input
-                              type="tel"
-                              value={householdPhone}
-                              onChange={(e) => { setHouseholdPhone(formatPhone(e.target.value)); setHouseholdSearchResult(null); }}
-                              placeholder="(555) 000-0000"
-                              disabled={householdSearching || householdConnecting}
-                              className="flex-1"
-                              autoFocus
-                            />
-                          )}
-                          <Button type="submit" variant="outline" disabled={householdSearching || householdConnecting || (householdSearchMode === 'email' ? !householdEmail.trim() : householdPhone.replace(/\D/g, '').length !== 10)}>
-                            {householdSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                          </Button>
-                        </form>
-                        {householdSearchResult === 'not_found' && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                            No account found with that {householdSearchMode}. Make sure they have a First Savvy account.
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-semibold text-sm shrink-0">
-                            {(householdSearchResult.display_name || householdSearchResult.email).slice(0, 2).toUpperCase()}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-slate-900 text-sm">{householdSearchResult.display_name || householdSearchResult.email}</p>
-                            <p className="text-xs text-slate-500 truncate">{householdSearchResult.email}</p>
-                          </div>
-                          <CheckCircle className="w-5 h-5 text-teal-600 shrink-0" />
-                        </div>
-                        <div className="rounded-md bg-teal-50 border border-teal-200 px-3 py-2 text-xs text-teal-800">
-                          Your request will be sent for approval. They choose your role (e.g. Spouse, View-only).
-                        </div>
-                        <Button className="w-full" onClick={handleHouseholdConnect} disabled={householdConnecting}>
-                          {householdConnecting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : 'Send join request'}
-                        </Button>
-                        <Button variant="ghost" className="w-full text-slate-500 text-sm" onClick={() => { setHouseholdSearchResult(null); setHouseholdEmail(''); setHouseholdPhone(''); }} disabled={householdConnecting}>
-                          Back
-                        </Button>
-                      </div>
-                    )}
-
-                    <Button type="button" variant="outline" className="w-full" onClick={() => setSignupStep(4)} disabled={loading || householdConnecting}>
-                      Back
-                    </Button>
-                  </>
-                )}
+                <Button type="button" variant="outline" className="w-full" onClick={() => setSignupStep(4)} disabled={loading}>
+                  Back
+                </Button>
               </div>
             )}
 

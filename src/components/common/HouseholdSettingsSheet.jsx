@@ -21,7 +21,6 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
 import { updateHouseholdName } from '@/api/chartOfAccounts';
-import HouseholdJoinRequestDialog from './HouseholdJoinRequestDialog';
 import { toast } from 'sonner';
 import { useProfile } from '@/contexts/ProfileContext';
 import { US_STATES } from '@/utils/communityPropertyRules';
@@ -55,10 +54,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const [savingName, setSavingName] = useState(false);
   const [members, setMembers] = useState([]);
   const [childProfiles, setChildProfiles] = useState([]);
-  const [pendingRequests, setPendingRequests] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [requestDialogOpen, setRequestDialogOpen] = useState(false);
   const [leavingHousehold, setLeavingHousehold] = useState(false);
   const [spouseTaxDetails, setSpouseTaxDetails] = useState(null);
   const [editingTax, setEditingTax] = useState(false);
@@ -143,17 +139,8 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
         setSpouseTaxDetails(null);
       }
 
-      // Load pending join requests (only for owners)
-      if (isOwner) {
-        const { data: requests } = await supabase
-          .from('household_join_requests')
-          .select('*')
-          .eq('target_profile_id', profileId)
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false });
-
-        setPendingRequests(requests || []);
-      }
+      // Pending join requests are now handled via household_invitations and the Family Web Canvas.
+      // No separate loading needed here.
     } catch (err) {
       toast.error('Failed to load household data');
     } finally {
@@ -528,43 +515,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
               )}
             </div>
 
-            {/* Pending Join Requests */}
-            {isOwner && pendingRequests.length > 0 && (
-              <>
-                <Separator />
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-slate-800">Pending Requests</h3>
-                    <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-700">{pendingRequests.length}</Badge>
-                  </div>
-                  <div className="space-y-2">
-                    {pendingRequests.map((req) => (
-                      <div key={req.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-amber-200 bg-amber-50">
-                        <div className="w-8 h-8 rounded-full bg-amber-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
-                          {(req.requester_display_name || req.requester_email).slice(0, 2).toUpperCase()}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-slate-800 truncate">{req.requester_display_name || req.requester_email}</p>
-                          <p className="text-xs text-slate-500 truncate">{req.requester_email}</p>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="shrink-0 h-7 text-xs"
-                          onClick={() => {
-                            setSelectedRequest(req);
-                            setRequestDialogOpen(true);
-                          }}
-                        >
-                          Review
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
             {/* Separate Finances */}
             {isCoOwner && (
               <>
@@ -648,17 +598,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
           </div>
         </SheetContent>
       </Sheet>
-
-      <HouseholdJoinRequestDialog
-        request={selectedRequest}
-        open={requestDialogOpen}
-        onOpenChange={setRequestDialogOpen}
-        onResolved={() => {
-          setRequestDialogOpen(false);
-          setSelectedRequest(null);
-          loadData();
-        }}
-      />
     </>
   );
 }

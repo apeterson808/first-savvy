@@ -46,7 +46,6 @@ export const ProfileProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [viewingChildProfile, setViewingChildProfile] = useState(null);
   const [availableChildProfiles, setAvailableChildProfiles] = useState([]);
-  const [householdPending, setHouseholdPending] = useState(false);
 
   const loadProfiles = useCallback(async () => {
     if (!user) {
@@ -124,44 +123,9 @@ export const ProfileProvider = ({ children }) => {
         // No profiles yet — user should create one from the Profiles page
         setProfiles([]);
         setActiveProfile(null);
-        setHouseholdPending(false);
         setLoading(false);
         return;
       }
-
-      // Check if the user has a pending household join request (submitted but not yet approved)
-      const { data: pendingJoinRequest } = await firstsavvy
-        .from('household_join_requests')
-        .select('id')
-        .eq('requester_user_id', user.id)
-        .eq('status', 'pending')
-        .maybeSingle();
-
-      if (pendingJoinRequest) {
-        setHouseholdPending(true);
-        setLoading(false);
-        return;
-      }
-
-      // Check if any of the user's own profiles are in pending household state
-      const ownerProfileIds = memberships
-        .filter(m => m.role === 'owner' && m.profile && !m.profile.is_deleted)
-        .map(m => m.profile.id);
-
-      if (ownerProfileIds.length > 0) {
-        const { data: pendingProfiles } = await firstsavvy
-          .from('profiles')
-          .select('household_status')
-          .in('id', ownerProfileIds)
-          .eq('household_status', 'pending');
-
-        if (pendingProfiles && pendingProfiles.length > 0) {
-          setHouseholdPending(true);
-          setLoading(false);
-          return;
-        }
-      }
-      setHouseholdPending(false);
 
       // If user joined a household as spouse/member, they share that profile.
       // Show only one tab — the shared profile — but label it with the user's own name.
@@ -405,7 +369,6 @@ export const ProfileProvider = ({ children }) => {
     setProfiles([]);
     setActiveProfile(null);
     setViewingChildProfile(null);
-    setHouseholdPending(false);
     setLoading(true);
   }, [user]);
 
@@ -512,9 +475,7 @@ export const ProfileProvider = ({ children }) => {
     exitChildView,
     selectChildAsParent,
     availableChildProfiles,
-    householdPending,
-    refreshHouseholdStatus: loadProfiles,
-  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, householdPending, loadProfiles]);
+  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, loadProfiles]);
 
   return (
     <ProfileContext.Provider value={value}>

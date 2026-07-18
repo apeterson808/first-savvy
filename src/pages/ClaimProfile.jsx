@@ -120,14 +120,6 @@ export default function ClaimProfile() {
         display_name: displayName,
       }, { onConflict: 'id' });
 
-      // Auto-accept any pending household invitations for this email
-      try {
-        await supabase.rpc('auto_accept_pending_invitations', {
-          p_user_id: newUser.id,
-          p_email: email,
-        });
-      } catch { /* non-fatal */ }
-
       const result = await profileInvitationsAPI.acceptInvitation(token, newUser.id);
 
       if (!result.success) {

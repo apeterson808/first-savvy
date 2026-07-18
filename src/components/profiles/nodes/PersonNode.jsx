@@ -1,4 +1,4 @@
-import { User, Users, Star, CheckSquare, Link, Lock } from 'lucide-react';
+import { User, Users, Star, CheckSquare, Link, Lock, Mail } from 'lucide-react';
 import ChildAvatar from '@/components/children/ChildAvatar';
 
 function getInitials(name) {
@@ -31,7 +31,7 @@ const ROLE_LABELS = {
   other: 'Other',
 };
 
-export default function PersonNode({ node, isActive, onClick, isSelf, isLocked, isSeparated }) {
+export default function PersonNode({ node, isActive, onClick, isSelf, isLocked, isSeparated, isPendingInvitation }) {
   const { person, childProfile } = node;
   const name = person?.name || person?.display_name || childProfile?.display_name || childProfile?.child_name || 'Unknown';
   const role = person?.family_role || childProfile?.family_role || (isSelf ? 'self' : 'other');
@@ -59,6 +59,31 @@ export default function PersonNode({ node, isActive, onClick, isSelf, isLocked, 
           </span>
         </div>
       </div>
+    );
+  }
+
+  if (isPendingInvitation) {
+    return (
+      <button
+        onClick={onClick}
+        className="group relative flex flex-col items-center gap-2 w-28 p-3 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/40 text-center transition-all hover:border-blue-500 hover:shadow-lg hover:shadow-blue-100 focus:outline-none grayscale opacity-70 hover:opacity-100 hover:grayscale-0"
+      >
+        <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-500 rounded-full text-white flex items-center justify-center shadow-sm z-10">
+          <Mail className="w-2.5 h-2.5" />
+        </span>
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full bg-slate-300 flex items-center justify-center">
+            <span className="text-slate-500 font-semibold text-sm">{getInitials(name)}</span>
+          </div>
+        </div>
+        <div className="space-y-0.5 w-full min-w-0">
+          <p className="font-semibold text-xs text-slate-600 truncate leading-tight">{name}</p>
+          <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium bg-blue-100 text-blue-700">
+            Invited
+          </span>
+          <span className="block text-[9px] text-blue-600 font-medium mt-0.5">Click to accept</span>
+        </div>
+      </button>
     );
   }
 

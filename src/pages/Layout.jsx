@@ -19,15 +19,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import ChildHeader from '@/components/children/ChildHeader';
-import HouseholdJoinRequestDialog from '@/components/common/HouseholdJoinRequestDialog';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childDisplayName, setChildDisplayName] = useState('');
-  const [joinRequests, setJoinRequests] = useState([]);
-  const [activeRequest, setActiveRequest] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -71,28 +68,6 @@ export default function Layout({ children, currentPageName }) {
 
     loadChildStatus();
   }, []);
-
-  const loadJoinRequests = useCallback(async () => {
-    try {
-      // Fetch all pending requests targeting any profile the current user owns
-      const { data, error } = await supabase
-        .from('household_join_requests')
-        .select('*')
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setJoinRequests(data || []);
-    } catch (err) {
-      console.error('loadJoinRequests error:', err);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadJoinRequests();
-    const interval = setInterval(loadJoinRequests, 30000);
-    return () => clearInterval(interval);
-  }, [loadJoinRequests]);
 
   useEffect(() => {
     if (!profilesLoading && profiles.length === 0 && location.pathname !== '/profiles') {
@@ -257,41 +232,13 @@ export default function Layout({ children, currentPageName }) {
                     onClick={() => setNotifOpen(o => !o)}
                   >
                     <Bell className="w-4 h-4" />
-                    {joinRequests.length > 0 && (
-                      <span className="absolute top-0.5 right-0.5 w-2 h-2 bg-red-500 rounded-full" />
-                    )}
                   </button>
                   {notifOpen && (
                     <div className="absolute right-0 top-9 w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden">
                       <div className="px-4 py-3 border-b border-slate-100">
                         <p className="text-sm font-semibold text-slate-900">Notifications</p>
                       </div>
-                      {joinRequests.length === 0 ? (
-                        <div className="px-4 py-6 text-center text-sm text-slate-500">No new notifications</div>
-                      ) : (
-                        <div className="divide-y divide-slate-100">
-                          {joinRequests.map(req => (
-                            <button
-                              key={req.id}
-                              className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors"
-                              onClick={() => { setActiveRequest(req); setNotifOpen(false); }}
-                            >
-                              <div className="flex items-start gap-3">
-                                <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold text-sm shrink-0">
-                                  {(req.requester_display_name || req.requester_email).slice(0, 2).toUpperCase()}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-slate-900 truncate">
-                                    {req.requester_display_name || req.requester_email}
-                                  </p>
-                                  <p className="text-xs text-slate-500">wants to join your household</p>
-                                  <p className="text-xs text-blue-600 mt-0.5 font-medium">Tap to review</p>
-                                </div>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <div className="px-4 py-6 text-center text-sm text-slate-500">No new notifications</div>
                     </div>
                   )}
                 </div>
@@ -321,13 +268,6 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Global Components */}
       <NetworkStatus />
-
-      <HouseholdJoinRequestDialog
-        request={activeRequest}
-        open={!!activeRequest}
-        onOpenChange={(o) => { if (!o) setActiveRequest(null); }}
-        onResolved={() => { setActiveRequest(null); loadJoinRequests(); }}
-      />
 
       <ProtectedChangeWarningDialog
         open={isOpen}

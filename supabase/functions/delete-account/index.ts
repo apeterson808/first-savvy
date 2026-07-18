@@ -65,10 +65,9 @@ Deno.serve(async (req: Request) => {
     await Promise.allSettled(nullifyOps);
     console.log(`Nullified all FK references for user: ${userId}`);
 
-    // Step 2: Remove non-owner household memberships, join requests, and any
+    // Step 2: Remove non-owner household memberships and any
     // contact records in other profiles that link back to this user.
     await supabase.from("profile_memberships").delete().eq("user_id", userId).neq("role", "owner");
-    await supabase.from("household_join_requests").delete().eq("requester_user_id", userId);
     await supabase.from("contacts").delete().eq("linked_user_id", userId);
 
     // Step 3: Get all profiles belonging to this user.
@@ -117,7 +116,6 @@ Deno.serve(async (req: Request) => {
       "transaction_rules",
       "transfer_match_suggestions",
       "transaction_categorization_memory",
-      "household_join_requests",
       "user_chart_of_accounts",
       "profile_view_preferences",
       "profile_tabs",

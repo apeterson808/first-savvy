@@ -13,7 +13,7 @@ const V_GAP = 100;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
-function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren }) {
+function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }) {
   const nodes = [];
   const edges = [];
 
@@ -85,6 +85,29 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       h: NODE_H,
     });
     edges.push({ id: `rel-${selfProfile.id}-${member.id}`, type: 'relationship', from: selfNode.id, to: `person-${member.id}` });
+  });
+
+  // Pending household invitations rendered as grayed-out nodes positioned further to the left
+  const pendingStartIndex = otherMembers.length;
+  (pendingInvitations || []).forEach((inv, i) => {
+    const inviterProfile = inv.inviter_profile || {};
+    const pseudoPerson = {
+      id: `pending-${inv.id}`,
+      display_name: inviterProfile.display_name || inviterProfile.household_name || 'Pending Invitation',
+      family_role: inv.relationship_type || 'other',
+      avatar_url: inviterProfile.avatar_url || null,
+    };
+    nodes.push({
+      id: `pending-${inv.id}`,
+      type: 'person',
+      data: { person: pseudoPerson, pendingInvitation: inv },
+      x: -(NODE_W_PERSON + H_GAP) * (pendingStartIndex + i + 1),
+      y: 0,
+      w: NODE_W_PERSON,
+      h: NODE_H,
+      isPendingInvitation: true,
+    });
+    edges.push({ id: `rel-${selfProfile.id}-pending-${inv.id}`, type: 'relationship', from: selfNode.id, to: `pending-${inv.id}` });
   });
 
   // Couple midpoint — children will be centered below this
@@ -306,6 +329,8 @@ export default function FamilyWebCanvas({
   onBusinessDelete,
   separatedCoParent = null,
   sharedChildren = [],
+  pendingInvitations = [],
+  onAcceptInvitation,
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState(null);
@@ -325,8 +350,8 @@ export default function FamilyWebCanvas({
 
   const { nodes, edges, bbox, treeData } = useMemo(() => {
     if (!selfProfile) return { nodes: [], edges: [], bbox: { minX: 0, minY: 0, maxX: 400, maxY: 300 }, treeData: null };
-    return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren });
-  }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren]);
+    return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations });
+  }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations]);
 
   const nodeById = useMemo(() => {
     const map = {};
@@ -534,7 +559,14 @@ export default function FamilyWebCanvas({
                   ? memberAccessMap[node.data.person.linked_user_id] === false
                   : false}
                 isSeparated={node.isSeparated}
-                onClick={() => onPersonClick?.(node.data)}
+                isPendingInvitation={node.isPendingInvitation}
+                onClick={() => {
+                  if (node.isPendingInvitation && onAcceptInvitation) {
+                    onAcceptInvitation(node.data.pendingInvitation.id);
+                  } else {
+                    onPersonClick?.(node.data);
+                  }
+                }}
               />
             )}
             {node.type === 'business' && (

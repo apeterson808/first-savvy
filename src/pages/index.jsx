@@ -24,10 +24,8 @@ import ConnectionDetail from "./ConnectionDetail";
 import ClaimProfile from "./ClaimProfile";
 import Profiles from "./Profiles";
 import ChildProfileSelector from "@/components/children/ChildProfileSelector";
-import PendingHouseholdScreen from "./PendingHouseholdScreen";
 import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { useProfile } from '@/contexts/ProfileContext';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -96,7 +94,6 @@ function _getCurrentPage(url) {
 export default function Pages() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
-    const { householdPending, refreshHouseholdStatus } = useProfile();
 
     const isAuthRoute = location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
@@ -126,14 +123,6 @@ export default function Pages() {
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />
                 <Route path="/profiles" element={<ProtectedRoute><><Profiles /><FixedAvatar /></></ProtectedRoute>} />
             </Routes>
-        );
-    }
-
-    if (householdPending) {
-        return (
-            <ProtectedRoute>
-                <PendingHouseholdScreen onStatusChange={refreshHouseholdStatus} />
-            </ProtectedRoute>
         );
     }
 
