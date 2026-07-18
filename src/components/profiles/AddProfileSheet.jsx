@@ -435,8 +435,31 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     setAdultStep('lookup');
   };
 
-  const handleAdultNextFromLookup = () => {
+  const handleAdultNextFromLookup = async () => {
     if (isSpouseFlow) {
+      // Pre-populate tax fields from existing settings (only fills blank fields)
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const [mySettingsRes, spouseSettingsRes] = await Promise.all([
+          supabase.from('user_settings').select('marriage_date,filing_status').eq('id', user.id).maybeSingle(),
+          hasLinkedMatch
+            ? supabase.rpc('get_prospective_spouse_tax_details', { p_user_id: adultSearchResult.user_id })
+            : Promise.resolve({ data: null }),
+        ]);
+
+        const my = mySettingsRes.data || {};
+        const spouse = spouseSettingsRes.data?.[0] || {};
+
+        const resolvedDate = my.marriage_date || spouse.marriage_date || '';
+        const resolvedStatus = my.filing_status || spouse.filing_status || '';
+        const resolvedState = spouse.state_of_residence || '';
+
+        if (!marriageDate && resolvedDate) setMarriageDate(resolvedDate);
+        if (!filingStatus && resolvedStatus) setFilingStatus(resolvedStatus);
+        if (!spouseStateOfResidence && resolvedState) setSpouseStateOfResidence(resolvedState);
+      } catch {
+        // Non-fatal — form just stays blank for manual entry
+      }
       setAdultStep('tax');
     } else {
       setAdultStep('permissions');
