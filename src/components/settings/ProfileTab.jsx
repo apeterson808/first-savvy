@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getUserProfile, upsertUserProfile, uploadAvatar, deleteAvatar } from '@/api/userSettings';
 import { supabase } from '@/api/supabaseClient';
 import { toast } from 'sonner';
-import { Camera, Loader2, RefreshCw } from 'lucide-react';
+import { Camera, Loader2 } from 'lucide-react';
 
 const US_STATES = [
   ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'],
@@ -108,13 +108,6 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleAutoFillDisplayName = () => {
-    const autoFilled = `${formData.first_name.trim()} ${formData.last_name.trim()}`.trim();
-    if (!autoFilled) { toast.error('Please enter your first name first'); return; }
-    setFormData(prev => ({ ...prev, display_name: autoFilled }));
-    toast.success('Display name auto-filled');
   };
 
   const handleAvatarClick = () => fileInputRef.current?.click();
@@ -222,12 +215,7 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
 
           <div className="space-y-2">
             <Label htmlFor="displayName">Display Name</Label>
-            <div className="flex gap-2">
-              <Input id="displayName" placeholder="How you want to appear in the app" value={formData.display_name} onChange={(e) => handleInputChange('display_name', e.target.value)} disabled={isLoading} className="flex-1" />
-              <Button type="button" variant="outline" onClick={handleAutoFillDisplayName} disabled={isLoading} className="shrink-0">
-                <RefreshCw className="w-4 h-4 mr-2" />Auto-fill
-              </Button>
-            </div>
+            <Input id="displayName" placeholder="How you want to appear in the app" value={formData.display_name} onChange={(e) => handleInputChange('display_name', e.target.value)} disabled={isLoading} />
             <p className="text-xs text-slate-500">This is how your name appears throughout the app. Leave blank to use your full name.</p>
           </div>
 
