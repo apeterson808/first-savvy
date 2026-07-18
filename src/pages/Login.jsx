@@ -219,35 +219,6 @@ export default function Login() {
     const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
     const displayNameVal = displayName.trim() || fullName;
 
-    // Ensure a personal profile exists before saving user_settings
-    // (the auto_provision_chart_of_accounts trigger needs one)
-    const { data: existingProfile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('is_deleted', false)
-      .limit(1)
-      .maybeSingle();
-
-    let profileId = existingProfile?.id;
-    if (!profileId) {
-      profileId = crypto.randomUUID();
-      const { error: profileError } = await supabase.from('profiles').insert({
-        id: profileId,
-        user_id: userId,
-        profile_type: 'personal',
-        display_name: displayNameVal,
-        is_deleted: false,
-      });
-      if (profileError) throw new Error('Failed to create profile: ' + profileError.message);
-      const { error: membershipError } = await supabase.from('profile_memberships').insert({
-        profile_id: profileId,
-        user_id: userId,
-        role: 'owner',
-      });
-      if (membershipError) throw new Error('Failed to create profile membership: ' + membershipError.message);
-    }
-
     const updates = {
       id: userId,
       first_name: firstName.trim(),
