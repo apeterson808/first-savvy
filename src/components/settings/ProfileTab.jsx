@@ -215,7 +215,7 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
 
           <div className="space-y-2">
             <Label htmlFor="displayName">Display Name</Label>
-            <Input id="displayName" placeholder="How you want to appear in the app" value={formData.display_name} onChange={(e) => handleInputChange('display_name', e.target.value)} disabled={isLoading} />
+            <Input id="displayName" placeholder={`${formData.first_name.trim()} ${formData.last_name.trim()}`.trim() || 'How you want to appear in the app'} value={formData.display_name} onChange={(e) => handleInputChange('display_name', e.target.value)} disabled={isLoading} />
             <p className="text-xs text-slate-500">This is how your name appears throughout the app. Leave blank to use your full name.</p>
           </div>
 
