@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle, User, Home } from 'lucide-react';
+import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle, Home } from 'lucide-react';
 import { toast } from 'sonner';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -284,7 +284,6 @@ export default function Login() {
   };
 
   const handleStep3Next = () => updateSettingsAndAdvance(4);
-  const handleStep4Next = () => updateSettingsAndAdvance(5);
 
   const finishToAccount = async () => {
     setStepError('');
@@ -337,7 +336,7 @@ export default function Login() {
 
   // ─── Signup Wizard ──────────────────────────────────────────────
   if (!isLogin && signupStep !== null) {
-    const stepLabels = ['Identity', 'Contact', 'Tax Details', 'Employment', 'Profile'];
+    const stepLabels = ['Identity', 'Contact', 'Tax Details', 'Employment'];
     const isOptionalStep = signupStep >= 3;
 
     return (
@@ -379,7 +378,6 @@ export default function Login() {
               {signupStep === 2 && 'Contact & Verification'}
               {signupStep === 3 && 'Tax Filing Details'}
               {signupStep === 4 && 'Employment & Income'}
-              {signupStep === 5 && 'Set Up Your First Profile'}
             </CardTitle>
             <CardDescription className="text-center">
               {signupStep === 1 && 'Step 1 of 2 — Let\'s get started'}
@@ -394,18 +392,6 @@ export default function Login() {
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>{stepError}</AlertDescription>
               </Alert>
-            )}
-
-            {/* Finish button on optional steps */}
-            {isOptionalStep && (
-              <Button
-                variant="outline"
-                className="w-full border-teal-300 text-teal-700 hover:bg-teal-50 hover:border-teal-400 font-medium"
-                onClick={finishToAccount}
-                disabled={loading}
-              >
-                Finish — Take Me to My Account
-              </Button>
             )}
 
             {/* ─── Step 1: Identity & Password ─── */}
@@ -664,35 +650,21 @@ export default function Login() {
                   )}
                 </div>
 
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="flex-1" onClick={() => setSignupStep(3)} disabled={loading}>
-                    Back
-                  </Button>
-                  <Button type="button" className="flex-1" onClick={handleStep4Next} disabled={loading}>
-                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Next
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* ─── Step 5: Set Up Your First Profile ─── */}
-            {signupStep === 5 && (
-              <div className="space-y-4">
-                <Button
-                  variant="outline"
-                  className="w-full h-auto py-4 flex flex-col items-center gap-1 border-2 hover:border-teal-400 hover:bg-teal-50 transition-colors"
-                  onClick={() => navigate('/profiles')}
-                >
-                  <User className="w-5 h-5 text-slate-600 mb-1" />
-                  <span className="font-semibold text-slate-800">Create a new profile from scratch</span>
-                  <span className="text-xs text-slate-500 font-normal">Set up my own independent account</span>
-                </Button>
-
-                <Button type="button" variant="outline" className="w-full" onClick={() => setSignupStep(4)} disabled={loading}>
+                <Button type="button" variant="outline" className="w-full" onClick={() => setSignupStep(3)} disabled={loading}>
                   Back
                 </Button>
               </div>
+            )}
+
+            {isOptionalStep && (
+              <Button
+                variant="outline"
+                className="w-full border-teal-300 text-teal-700 hover:bg-teal-50 hover:border-teal-400 font-medium"
+                onClick={finishToAccount}
+                disabled={loading}
+              >
+                Finish! Take me to my account
+              </Button>
             )}
 
             <div className="text-center text-sm">
