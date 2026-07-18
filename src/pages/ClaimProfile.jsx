@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { profileInvitationsAPI } from '@/api/profileInvitations';
+import { supabase } from '@/api/supabaseClient';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +83,11 @@ export default function ClaimProfile() {
     try {
       setClaiming(true);
 
-      const { user: newUser, error: signUpError } = await signUp(email, password);
+      const { user: newUser, error: signUpError } = await signUp(email, password, {
+        firstName: childProfile?.child_name?.split(' ')[0] || '',
+        lastName: childProfile?.child_name?.split(' ').slice(1).join(' ') || '',
+        displayName: childProfile?.display_name || childProfile?.child_name || '',
+      });
 
       if (signUpError) {
         toast.error('Failed to create account', {
@@ -90,6 +95,38 @@ export default function ClaimProfile() {
         });
         return;
       }
+
+      // Create personal profile + user_settings (same as wizard flow)
+      const profileId = crypto.randomUUID();
+      const displayName = childProfile?.display_name || childProfile?.child_name || email;
+      await supabase.from('profiles').insert({
+        id: profileId,
+        user_id: newUser.id,
+        profile_type: 'personal',
+        display_name: displayName,
+        is_deleted: false,
+      });
+      await supabase.from('profile_memberships').insert({
+        profile_id: profileId,
+        user_id: newUser.id,
+        role: 'owner',
+      });
+      await supabase.from('user_settings').upsert({
+        id: newUser.id,
+        email,
+        first_name: childProfile?.child_name?.split(' ')[0] || '',
+        last_name: childProfile?.child_name?.split(' ').slice(1).join(' ') || '',
+        full_name: childProfile?.display_name || childProfile?.child_name || '',
+        display_name: displayName,
+      }, { onConflict: 'id' });
+
+      // Auto-accept any pending household invitations for this email
+      try {
+        await supabase.rpc('auto_accept_pending_invitations', {
+          p_user_id: newUser.id,
+          p_email: email,
+        });
+      } catch { /* non-fatal */ }
 
       const result = await profileInvitationsAPI.acceptInvitation(token, newUser.id);
 

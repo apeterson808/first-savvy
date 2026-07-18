@@ -273,6 +273,17 @@ export default function Login() {
 
     const { error } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
     if (error) throw new Error('Failed to save user settings: ' + error.message);
+
+    // Auto-accept any pending household invitations matching this email
+    // (so invited adults are connected as soon as they create an account)
+    try {
+      await supabase.rpc('auto_accept_pending_invitations', {
+        p_user_id: userId,
+        p_email: email.trim(),
+      });
+    } catch {
+      // non-fatal — user can still use the app; connection can be completed later
+    }
   };
 
   const updateSettingsAndAdvance = async (nextStep) => {

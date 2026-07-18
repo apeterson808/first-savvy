@@ -536,6 +536,24 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       });
       if (inviteError && !inviteError.message.includes('duplicate')) throw inviteError;
 
+      // Directly add the member (no acceptance needed — inviter is granting access)
+      const { data: invitationRecord } = await supabase
+        .from('household_invitations')
+        .select('id')
+        .eq('inviter_profile_id', activeProfile?.id)
+        .eq('invitee_user_id', adultSearchResult.user_id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (invitationRecord) {
+        const { error: directAddError } = await supabase.rpc('add_household_member_direct', {
+          p_invitation_id: invitationRecord.id,
+        });
+        if (directAddError) throw directAddError;
+      }
+
       if (isSpouseFlow && marriageDate) {
         await supabase.from('user_settings')
           .update({ marriage_date: marriageDate })
@@ -543,7 +561,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           .is('marriage_date', null);
       }
 
-      toast.success(`Invitation sent to ${adultSearchResult.display_name || adultSearchResult.email}`);
+      toast.success(`${adultSearchResult.display_name || adultSearchResult.email} has been added to your household`);
       handleClose(true);
     } catch (err) {
       toast.error(err.message || 'Failed to link account');
