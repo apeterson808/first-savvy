@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle, Home } from 'lucide-react';
-import { toast } from 'sonner';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { US_STATES } from '@/utils/communityPropertyRules';
@@ -39,11 +38,11 @@ const INCOME_RANGES = [
 ];
 
 export default function Login() {
-  const [isLogin, setIsLogin] = useState(true);
   const [showChildLogin, setShowChildLogin] = useState(false);
   const [signUpSuccess, setSignUpSuccess] = useState(false);
+  const [isGoogleResume, setIsGoogleResume] = useState(false);
 
-  // Wizard state — null = login mode, 1-5 = signup steps
+  // null = login view, 1–4 = signup wizard steps
   const [signupStep, setSignupStep] = useState(null);
 
   // Step 1 fields
@@ -56,21 +55,17 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [phone, setPhone] = useState('');
-
-  // Display name (optional, defaults to first + last)
   const [displayName, setDisplayName] = useState('');
   const [displayNameTouched, setDisplayNameTouched] = useState(false);
 
-  // Step 3 fields
+  // Step 3 fields (optional)
   const [filingStatus, setFilingStatus] = useState('');
   const [stateOfResidence, setStateOfResidence] = useState('');
 
-  // Step 4 fields
+  // Step 4 fields (optional)
   const [employmentType, setEmploymentType] = useState('');
   const [incomeRange, setIncomeRange] = useState('');
   const [homeOwnership, setHomeOwnership] = useState('');
-
-  // Step 5 fields
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,14 +76,13 @@ export default function Login() {
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    // Don't sign out if we're resuming the wizard for a Google user
     const resumeWizard = searchParams.get('resume_wizard');
     if (resumeWizard !== '1') {
       firstsavvy.auth.signOut().catch(() => {});
     }
   }, []);
 
-  // Google sign-in resume: if resume_wizard=1, pre-fill from Google metadata and jump to Step 2
+  // Google sign-in resume: pre-fill from Google metadata and jump to Step 2
   useEffect(() => {
     const resumeWizard = searchParams.get('resume_wizard');
     if (resumeWizard !== '1') return;
@@ -103,13 +97,12 @@ export default function Login() {
         const parts = fullName.trim().split(/\s+/);
         const first = parts[0] || '';
         const last = parts.slice(1).join(' ') || '';
-        const googleEmail = session.user.email || '';
 
         setFirstName(first);
         setLastName(last);
         setDisplayName([first, last].filter(Boolean).join(' ').trim());
-        setEmail(googleEmail);
-        setIsLogin(false);
+        setEmail(session.user.email || '');
+        setIsGoogleResume(true);
         setSignupStep(2);
       } catch {
         navigate('/login', { replace: true });
@@ -119,11 +112,10 @@ export default function Login() {
     loadGoogleUser();
   }, [searchParams, navigate]);
 
-  // Keep display name in sync with first + last unless user has manually edited it
+  // Keep display name in sync with first + last unless manually edited
   useEffect(() => {
     if (!displayNameTouched) {
-      const computed = [firstName, lastName].filter(Boolean).join(' ').trim();
-      setDisplayName(computed);
+      setDisplayName([firstName, lastName].filter(Boolean).join(' ').trim());
     }
   }, [firstName, lastName, displayNameTouched]);
 
@@ -134,65 +126,48 @@ export default function Login() {
     return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
   };
 
-  const isMarriedFilingStatus = (status) =>
-    status === 'married_filing_jointly' || status === 'married_filing_separately';
+  // Computed validity — no side effects
+  const step1Valid =
+    firstName.trim() !== '' &&
+    lastName.trim() !== '' &&
+    password.length >= 6 &&
+    password === confirmPassword;
 
-  const startSignup = () => {
-    setIsLogin(false);
-    setSignupStep(1);
-    setError('');
-    setStepError('');
-  };
+  const step2Valid =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    !!dateOfBirth &&
+    phone.replace(/\D/g, '').length === 10;
 
-  const switchMode = () => {
-    setIsLogin(!isLogin);
-    setSignupStep(isLogin ? 1 : null);
-    setError('');
-    setStepError('');
-    setPassword('');
-    setConfirmPassword('');
-    setShowPassword(false);
-    setShowConfirmPassword(false);
-  };
-
-  const validateStep1 = () => {
-    if (!firstName.trim()) return 'First name is required';
-    if (!lastName.trim()) return 'Last name is required';
-    if (password.length < 6) return 'Password must be at least 6 characters';
-    if (password !== confirmPassword) return 'Passwords do not match';
-    return null;
-  };
-
-  const validateStep2 = () => {
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Please enter a valid email address';
-    if (!dateOfBirth) return 'Date of birth is required';
-    if (phone.replace(/\D/g, '').length !== 10) return 'Please enter a valid 10-digit phone number';
-    return null;
-  };
+  // Google users skip step 1 (already authenticated), so step 1 is implicitly satisfied
+  const finishEnabled = (isGoogleResume || step1Valid) && step2Valid;
 
   const handleStep1Next = () => {
     setStepError('');
-    const err = validateStep1();
-    if (err) { setStepError(err); return; }
+    if (!firstName.trim()) { setStepError('First name is required'); return; }
+    if (!lastName.trim()) { setStepError('Last name is required'); return; }
+    if (password.length < 6) { setStepError('Password must be at least 6 characters'); return; }
+    if (password !== confirmPassword) { setStepError('Passwords do not match'); return; }
     setSignupStep(2);
   };
 
-  const handleStep2CreateAccount = async (e) => {
-    e?.preventDefault();
+  const handleStep2Next = () => {
     setStepError('');
-    const err = validateStep2();
-    if (err) { setStepError(err); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setStepError('Please enter a valid email address'); return; }
+    if (!dateOfBirth) { setStepError('Date of birth is required'); return; }
+    if (phone.replace(/\D/g, '').length !== 10) { setStepError('Please enter a valid 10-digit phone number'); return; }
+    setSignupStep(3);
+  };
 
+  const handleFinish = async () => {
+    setStepError('');
     setLoading(true);
     try {
-      // Check if we already have a session (Google sign-in resume)
-      const session = await firstsavvy.auth.getSession();
-      if (session?.user) {
-        // Already authenticated via Google — just save settings
-        await saveUserSettings(session.user.id);
-        setSignupStep(3);
+      let userId;
+
+      const existingSession = await firstsavvy.auth.getSession();
+      if (existingSession?.user) {
+        userId = existingSession.user.id;
       } else {
-        // New email/password signup
         const result = await firstsavvy.auth.signUp(email.trim(), password, {
           firstName: firstName.trim(),
           lastName: lastName.trim(),
@@ -201,84 +176,50 @@ export default function Login() {
           displayName: displayName.trim() || [firstName, lastName].filter(Boolean).join(' ').trim(),
         });
 
-        if (result?.session) {
-          await saveUserSettings(result.session.user.id);
-          setSignupStep(3);
-        } else {
+        if (!result?.session) {
           setSignUpSuccess(true);
+          setSignupStep(null);
+          return;
         }
+        userId = result.session.user.id;
       }
+
+      const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
+      const displayNameVal = displayName.trim() || fullName;
+      const updates = {
+        id: userId,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        full_name: fullName,
+        display_name: displayNameVal,
+        email: email.trim(),
+        phone: phone.trim(),
+        date_of_birth: dateOfBirth || null,
+      };
+      if (filingStatus) updates.filing_status = filingStatus;
+      if (stateOfResidence) updates.state_of_residence = stateOfResidence;
+      if (employmentType) updates.employment_type = employmentType;
+      if (incomeRange) updates.income_range = incomeRange;
+      if (homeOwnership) updates.home_ownership = homeOwnership;
+
+      const { error: settingsError } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
+      if (settingsError) throw new Error('Failed to save user settings: ' + settingsError.message);
+
+      navigate('/profiles');
     } catch (err) {
-      setStepError(err.message || 'An error occurred during account creation');
+      setStepError(err.message || 'An error occurred');
     } finally {
       setLoading(false);
     }
-  };
-
-  const saveUserSettings = async (userId) => {
-    const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
-    const displayNameVal = displayName.trim() || fullName;
-
-    const updates = {
-      id: userId,
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      full_name: fullName,
-      display_name: displayNameVal,
-      email: email.trim(),
-      phone: phone.trim(),
-      date_of_birth: dateOfBirth || null,
-    };
-    if (filingStatus) updates.filing_status = filingStatus;
-    if (stateOfResidence) updates.state_of_residence = stateOfResidence;
-    if (employmentType) updates.employment_type = employmentType;
-    if (incomeRange) updates.income_range = incomeRange;
-    if (homeOwnership) updates.home_ownership = homeOwnership;
-
-    const { error } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
-    if (error) throw new Error('Failed to save user settings: ' + error.message);
-  };
-
-  const updateSettingsAndAdvance = async (nextStep) => {
-    setStepError('');
-    setLoading(true);
-    try {
-      const { data: { user } } = await firstsavvy.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-      await saveUserSettings(user.id);
-      setSignupStep(nextStep);
-    } catch (err) {
-      setStepError(err.message || 'Failed to save your information');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleStep3Next = () => updateSettingsAndAdvance(4);
-
-  const finishToAccount = async () => {
-    setStepError('');
-    setLoading(true);
-    try {
-      const { data: { user } } = await firstsavvy.auth.getUser();
-      if (user) await saveUserSettings(user.id);
-    } catch {
-      // non-fatal — settings may already be saved
-    } finally {
-      setLoading(false);
-    }
-    navigate('/profiles');
   };
 
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setError('');
-
     if (!email.trim() || !password) {
       setError('Please enter your email and password');
       return;
     }
-
     setLoading(true);
     try {
       await firstsavvy.auth.signIn(email, password);
@@ -305,10 +246,9 @@ export default function Login() {
     return <ChildLogin onBackToParentLogin={() => setShowChildLogin(false)} />;
   }
 
-  // ─── Signup Wizard ──────────────────────────────────────────────
-  if (!isLogin && signupStep !== null) {
+  // ─── Signup Wizard ───────────────────────────────────────────────
+  if (signupStep !== null) {
     const stepLabels = ['Identity', 'Contact', 'Tax Details', 'Employment'];
-    const isOptionalStep = signupStep >= 3;
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
@@ -321,7 +261,6 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Step indicator */}
             <div className="flex items-center justify-center gap-1.5 mb-2">
               {stepLabels.map((label, i) => {
                 const stepNum = i + 1;
@@ -329,11 +268,13 @@ export default function Login() {
                 const isComplete = stepNum < signupStep;
                 return (
                   <div key={i} className="flex items-center">
-                    <div
-                      className={`flex items-center justify-center rounded-full transition-all duration-300 ${
-                        isActive ? 'w-7 h-7 bg-teal-600 text-white text-xs font-semibold' : isComplete ? 'w-7 h-7 bg-teal-100 text-teal-700 text-xs font-semibold' : 'w-7 h-7 bg-slate-200 text-slate-400 text-xs font-semibold'
-                      }`}
-                    >
+                    <div className={`flex items-center justify-center rounded-full transition-all duration-300 ${
+                      isActive
+                        ? 'w-7 h-7 bg-teal-600 text-white text-xs font-semibold'
+                        : isComplete
+                          ? 'w-7 h-7 bg-teal-100 text-teal-700 text-xs font-semibold'
+                          : 'w-7 h-7 bg-slate-200 text-slate-400 text-xs font-semibold'
+                    }`}>
                       {isComplete ? <CheckCircle className="w-3.5 h-3.5" /> : stepNum}
                     </div>
                     {i < stepLabels.length - 1 && (
@@ -351,9 +292,9 @@ export default function Login() {
               {signupStep === 4 && 'Employment & Income'}
             </CardTitle>
             <CardDescription className="text-center">
-              {signupStep === 1 && 'Step 1 of 2 — Let\'s get started'}
+              {signupStep === 1 && "Step 1 of 2 — Let's get started"}
               {signupStep === 2 && 'Step 2 of 2 — Almost there'}
-              {isOptionalStep && 'Optional — you can finish anytime'}
+              {signupStep >= 3 && 'Optional — you can finish anytime'}
             </CardDescription>
           </CardHeader>
 
@@ -442,15 +383,30 @@ export default function Login() {
                   </div>
                 </div>
 
-                <Button className="w-full" onClick={handleStep1Next} disabled={loading}>
-                  Next
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => { setSignupStep(null); setStepError(''); }}
+                    disabled={loading}
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={handleStep1Next}
+                    disabled={loading || !step1Valid}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
             )}
 
             {/* ─── Step 2: Contact & Verification ─── */}
             {signupStep === 2 && (
-              <form onSubmit={handleStep2CreateAccount} className="space-y-4">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
                   <Input
@@ -459,7 +415,7 @@ export default function Login() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    disabled={loading}
+                    disabled={loading || isGoogleResume}
                     autoComplete="username"
                   />
                 </div>
@@ -501,19 +457,26 @@ export default function Login() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="flex-1" onClick={() => setSignupStep(1)} disabled={loading}>
-                    Back
-                  </Button>
-                  <Button type="submit" className="flex-1" disabled={loading}>
-                    {loading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating...
-                      </>
-                    ) : 'Create My Account'}
+                  {!isGoogleResume && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => { setSignupStep(1); setStepError(''); }}
+                      disabled={loading}
+                    >
+                      Back
+                    </Button>
+                  )}
+                  <Button
+                    className="flex-1"
+                    onClick={handleStep2Next}
+                    disabled={loading || !step2Valid}
+                  >
+                    Next
                   </Button>
                 </div>
-              </form>
+              </div>
             )}
 
             {/* ─── Step 3: Tax Filing Details ─── */}
@@ -531,7 +494,7 @@ export default function Login() {
                       ))}
                     </SelectContent>
                   </Select>
-                  {isMarriedFilingStatus(filingStatus) && (
+                  {(filingStatus === 'married_filing_jointly' || filingStatus === 'married_filing_separately') && (
                     <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-md px-2.5 py-1.5">
                       Since you're married, you may want to connect with your spouse on First Savvy — we'll ask about this next.
                     </p>
@@ -554,11 +517,21 @@ export default function Login() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="flex-1" onClick={() => setSignupStep(2)} disabled={loading}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => { setSignupStep(2); setStepError(''); }}
+                    disabled={loading}
+                  >
                     Back
                   </Button>
-                  <Button type="button" className="flex-1" onClick={handleStep3Next} disabled={loading}>
-                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  <Button
+                    type="button"
+                    className="flex-1"
+                    onClick={() => { setStepError(''); setSignupStep(4); }}
+                    disabled={loading}
+                  >
                     Next
                   </Button>
                 </div>
@@ -621,19 +594,27 @@ export default function Login() {
                   )}
                 </div>
 
-                <Button type="button" variant="outline" className="w-full" onClick={() => setSignupStep(3)} disabled={loading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => { setSignupStep(3); setStepError(''); }}
+                  disabled={loading}
+                >
                   Back
                 </Button>
               </div>
             )}
 
-            {isOptionalStep && (
+            {/* Finish button — visible from step 2 onwards */}
+            {signupStep >= 2 && (
               <Button
                 variant="outline"
-                className="w-full border-teal-300 text-teal-700 hover:bg-teal-50 hover:border-teal-400 font-medium"
-                onClick={finishToAccount}
-                disabled={loading}
+                className="w-full border-teal-300 text-teal-700 hover:bg-teal-50 hover:border-teal-400 font-medium disabled:opacity-50"
+                onClick={handleFinish}
+                disabled={loading || !finishEnabled}
               >
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Finish! Take me to my account
               </Button>
             )}
@@ -641,7 +622,7 @@ export default function Login() {
             <div className="text-center text-sm">
               <button
                 type="button"
-                onClick={switchMode}
+                onClick={() => { setSignupStep(null); setStepError(''); setError(''); }}
                 className="text-slate-600 hover:text-slate-900 underline underline-offset-4"
                 disabled={loading}
               >
@@ -686,123 +667,121 @@ export default function Login() {
               </div>
               <button
                 type="button"
-                onClick={() => { setSignUpSuccess(false); setIsLogin(true); setSignupStep(null); }}
+                onClick={() => setSignUpSuccess(false)}
                 className="text-sm text-slate-600 hover:text-slate-900 underline underline-offset-4"
               >
                 Back to Sign In
               </button>
             </div>
           ) : (
-          <>
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+            <>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={handleGoogleSignIn}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
-                <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-            )}
-            Continue with Google
-          </Button>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <Separator />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-slate-500">Or continue with</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleEmailAuth} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="text"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-                autoComplete="username"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  disabled={loading}
-                  autoComplete="current-password"
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Please wait
-                </>
-              ) : 'Sign In'}
-            </Button>
-          </form>
-
-          <div className="text-center text-sm">
-            <button
-              type="button"
-              onClick={switchMode}
-              className="text-slate-600 hover:text-slate-900 underline underline-offset-4"
-              disabled={loading}
-            >
-              Don't have an account? Sign up
-            </button>
-          </div>
-
-          {isLogin && (
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={() => setShowChildLogin(true)}
-                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleGoogleSignIn}
                 disabled={loading}
               >
-                Signing in as a kid? Use kid login
-              </button>
-            </div>
-          )}
-          </>
+                {loading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                    <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                    <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                    <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                    <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                  </svg>
+                )}
+                Continue with Google
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <Separator />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-slate-500">Or continue with</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleEmailAuth} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="text"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={loading}
+                    autoComplete="username"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      disabled={loading}
+                      autoComplete="current-password"
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait
+                    </>
+                  ) : 'Sign In'}
+                </Button>
+              </form>
+
+              <div className="text-center text-sm">
+                <button
+                  type="button"
+                  onClick={() => { setSignupStep(1); setError(''); setStepError(''); setPassword(''); setConfirmPassword(''); }}
+                  className="text-slate-600 hover:text-slate-900 underline underline-offset-4"
+                  disabled={loading}
+                >
+                  Don't have an account? Sign up
+                </button>
+              </div>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowChildLogin(true)}
+                  className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                  disabled={loading}
+                >
+                  Signing in as a kid? Use kid login
+                </button>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
