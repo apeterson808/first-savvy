@@ -24,6 +24,7 @@ import {
   Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
+import { US_STATES } from '@/utils/communityPropertyRules';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
@@ -49,12 +50,7 @@ const RELATIONSHIP_OPTIONS = [
   { value: 'other', label: 'Other Family', desc: 'Other household or family member', defaultViewMine: false, defaultViewTheirs: false },
 ];
 
-const US_STATES = [
-  'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA',
-  'KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ',
-  'NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT',
-  'VA','WA','WV','WI','WY',
-];
+
 const ENTITY_TYPES = [
   { value: 'llc', label: 'LLC', desc: 'Limited Liability Company' },
   { value: 's_corporation', label: 'S-Corp', desc: 'S Corporation' },
@@ -441,7 +437,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       try {
         const { data: { user } } = await supabase.auth.getUser();
         const [mySettingsRes, spouseSettingsRes] = await Promise.all([
-          supabase.from('user_settings').select('marriage_date,filing_status').eq('id', user.id).maybeSingle(),
+          supabase.from('user_settings').select('marriage_date,filing_status,state_of_residence').eq('id', user.id).maybeSingle(),
           hasLinkedMatch
             ? supabase.rpc('get_prospective_spouse_tax_details', { p_user_id: adultSearchResult.user_id })
             : Promise.resolve({ data: null }),
@@ -452,7 +448,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
         const resolvedDate = my.marriage_date || spouse.marriage_date || '';
         const resolvedStatus = my.filing_status || spouse.filing_status || '';
-        const resolvedState = spouse.state_of_residence || '';
+        const spouseState = spouse.state_of_residence || '';
+        // If spouse's state matches mine (or is blank), leave blank so dropdown shows "Same as mine"
+        const resolvedState = (spouseState && spouseState !== my.state_of_residence) ? spouseState : '';
 
         if (!marriageDate && resolvedDate) setMarriageDate(resolvedDate);
         if (!filingStatus && resolvedStatus) setFilingStatus(resolvedStatus);
@@ -1254,7 +1252,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                       <SelectContent>
                         <SelectItem value="none">— Same as mine —</SelectItem>
                         {US_STATES.map(s => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                          <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -1376,7 +1374,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     <Label>Formation State</Label>
                     <Select value={legal.formation_state} onValueChange={v => setLegal(p => ({ ...p, formation_state: v }))}>
                       <SelectTrigger className="h-11"><SelectValue placeholder="Select state..." /></SelectTrigger>
-                      <SelectContent>{US_STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                      <SelectContent>{US_STATES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                 </div>
@@ -1466,18 +1464,18 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </p>
                   <div className="grid grid-cols-6 gap-1.5">
                     {US_STATES.map(s => {
-                      const selected = jurisdictions.some(j => j.state === s);
-                      const isFormation = s === legal.formation_state;
+                      const selected = jurisdictions.some(j => j.state === s.value);
+                      const isFormation = s.value === legal.formation_state;
                       return (
-                        <button key={s} type="button"
+                        <button key={s.value} type="button"
                           onClick={() => setJurisdictions(prev => {
-                            const exists = prev.find(j => j.state === s);
-                            if (exists) return prev.filter(j => j.state !== s);
-                            return [...prev, { state: s, is_formation_state: isFormation, files_state_return: true, has_ptet_election: false, franchise_tax_applicable: ['TX','CA','DE'].includes(s), gross_receipts_tax: ['TX','OH','NV'].includes(s), nexus_type: 'physical_presence', foreign_qualification: s !== legal.formation_state }];
+                            const exists = prev.find(j => j.state === s.value);
+                            if (exists) return prev.filter(j => j.state !== s.value);
+                            return [...prev, { state: s.value, is_formation_state: isFormation, files_state_return: true, has_ptet_election: false, franchise_tax_applicable: ['TX','CA','DE'].includes(s.value), gross_receipts_tax: ['TX','OH','NV'].includes(s.value), nexus_type: 'physical_presence', foreign_qualification: s.value !== legal.formation_state }];
                           })}
                           className={`py-2 rounded-lg text-xs font-medium border transition-all active:scale-95 ${selected ? isFormation ? 'bg-orange-500 text-white border-orange-500' : 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}`}
                         >
-                          {s}
+                          {s.value}
                         </button>
                       );
                     })}
