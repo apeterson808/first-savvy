@@ -104,8 +104,8 @@ export default function Profiles() {
       try {
         const invitations = await householdInvitationsAPI.getReceived();
         setPendingInvitations(invitations || []);
-      } catch {
-        // non-fatal
+      } catch (err) {
+        console.error('Failed to load household invitations:', err);
       }
 
       if (!ownerProfile) {
