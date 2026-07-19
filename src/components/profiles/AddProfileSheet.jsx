@@ -21,7 +21,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
-  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet,
+  Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet, Shield, Building2,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 import { US_STATES } from '@/utils/communityPropertyRules';
@@ -339,8 +339,50 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [marriageDate, setMarriageDate] = useState('');
   const [filingStatus, setFilingStatus] = useState('');
   const [spouseStateOfResidence, setSpouseStateOfResidence] = useState('');
+  const [childPermissions, setChildPermissions] = useState({}); // childId -> bool (default true)
+  const [businessPermissions, setBusinessPermissions] = useState({}); // bizId -> { visible, can_manage }
+  const [spousePermLoaded, setSpousePermLoaded] = useState(false);
+  const [spousePermChildren, setSpousePermChildren] = useState([]);
+  const [spousePermBusinesses, setSpousePermBusinesses] = useState([]);
+
+  const childLookup = Object.fromEntries(spousePermChildren.map(c => [c.id, c]));
+  const businessLookup = Object.fromEntries(spousePermBusinesses.map(b => [b.id, b]));
 
   const isSpouseFlow = relationship?.value === 'spouse_partner';
+
+  // Load inviter's children + businesses for the spouse permission toggles.
+  useEffect(() => {
+    if (!isSpouseFlow || spousePermLoaded || !activeProfile?.id) return;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const [childrenRes, businessesRes] = await Promise.all([
+          supabase.from('child_profiles')
+            .select('id, display_name, child_name, first_name, last_name')
+            .eq('parent_profile_id', activeProfile.id)
+            .eq('is_active', true)
+            .order('created_at'),
+          supabase.from('profiles')
+            .select('id, display_name')
+            .eq('user_id', user.id)
+            .eq('profile_type', 'business')
+            .eq('is_deleted', false)
+            .order('display_name'),
+        ]);
+        const childMap = {};
+        (childrenRes.data || []).forEach(c => { childMap[c.id] = true; });
+        setChildPermissions(childMap);
+        setSpousePermChildren(childrenRes.data || []);
+        const bizMap = {};
+        (businessesRes.data || []).forEach(b => { bizMap[b.id] = { visible: true, can_manage: false }; });
+        setBusinessPermissions(bizMap);
+        setSpousePermBusinesses(businessesRes.data || []);
+        setSpousePermLoaded(true);
+      } catch {
+        setSpousePermLoaded(true);
+      }
+    })();
+  }, [isSpouseFlow, spousePermLoaded, activeProfile?.id]);
   const isCloseFamily = relationship?.value !== 'other';
   const taxStepValid = isSpouseFlow ? (!!marriageDate && !!filingStatus) : true;
   const phoneRequired = isCloseFamily;
@@ -544,6 +586,11 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       const canViewHousehold = isSpouseFlow ? sharedFinances : theyCanViewMyData;
       const inviterCanViewInvitee = isSpouseFlow ? sharedFinances : iCanViewTheirData;
 
+      const permissionsPayload = isSpouseFlow ? {
+        children: childPermissions,
+        businesses: businessPermissions,
+      } : null;
+
       const { error: inviteError } = await supabase.from('household_invitations').insert({
         inviter_profile_id: activeProfile?.id,
         inviter_user_id: user.id,
@@ -552,6 +599,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         relationship_type: relationship?.value || 'other',
         can_view_household_data: canViewHousehold,
         inviter_can_view_invitee_data: inviterCanViewInvitee,
+        permissions_payload: permissionsPayload,
         status: 'pending',
         marriage_date: isSpouseFlow ? (marriageDate || null) : null,
         filing_status: isSpouseFlow ? (filingStatus || null) : null,
@@ -1269,7 +1317,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </div>
 
                   {isSpouseFlow ? (
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                       <h3 className="text-sm font-semibold text-slate-700">Financial Access</h3>
                       <div className="rounded-xl border border-slate-200 overflow-hidden">
                         <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
@@ -1287,6 +1335,79 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                           <Switch checked={sharedFinances} onCheckedChange={setSharedFinances} />
                         </div>
                       </div>
+
+                      {sharedFinances && (Object.keys(childPermissions).length > 0 || Object.keys(businessPermissions).length > 0) && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <Shield className="w-4 h-4 text-slate-500" />
+                            <h4 className="text-sm font-semibold text-slate-700">What they can access</h4>
+                          </div>
+                          <p className="text-xs text-slate-500 -mt-1.5">Children default to co-parent. Businesses default to view-only. Adjust before sending.</p>
+
+                          {Object.keys(childPermissions).length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Children</p>
+                              {Object.entries(childPermissions).map(([childId, enabled]) => {
+                                const child = childLookup[childId];
+                                const name = child?.display_name || child?.child_name || `${child?.first_name || ''} ${child?.last_name || ''}`.trim() || 'Child';
+                                return (
+                                  <div key={childId} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-200 bg-white">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-[10px] font-semibold shrink-0">
+                                        {name.slice(0, 2).toUpperCase()}
+                                      </div>
+                                      <p className="text-sm text-slate-800 truncate">{name}</p>
+                                    </div>
+                                    <Switch
+                                      checked={enabled}
+                                      onCheckedChange={(v) => setChildPermissions(prev => ({ ...prev, [childId]: v }))}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {Object.keys(businessPermissions).length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Businesses</p>
+                              {Object.entries(businessPermissions).map(([bizId, perm]) => {
+                                const biz = businessLookup[bizId];
+                                const name = biz?.display_name || 'Business';
+                                return (
+                                  <div key={bizId} className="px-3 py-2.5 rounded-lg border border-slate-200 bg-white space-y-2">
+                                    <div className="flex items-center justify-between gap-3">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <Building2 className="w-4 h-4 text-orange-500 shrink-0" />
+                                        <p className="text-sm text-slate-800 truncate">{name}</p>
+                                      </div>
+                                      <div className="flex items-center gap-3">
+                                        <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                          <Switch
+                                            checked={perm.visible}
+                                            onCheckedChange={(v) => setBusinessPermissions(prev => ({ ...prev, [bizId]: { ...prev[bizId], visible: v } }))}
+                                            className="scale-75"
+                                          />
+                                          Visible
+                                        </label>
+                                        <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${perm.visible ? 'text-slate-600' : 'text-slate-300'}`}>
+                                          <Switch
+                                            checked={perm.can_manage}
+                                            disabled={!perm.visible}
+                                            onCheckedChange={(v) => setBusinessPermissions(prev => ({ ...prev, [bizId]: { ...prev[bizId], can_manage: v } }))}
+                                            className="scale-75"
+                                          />
+                                          Manage
+                                        </label>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       <p className="text-xs text-slate-400">This can be changed any time from Household Settings.</p>
                     </div>
                   ) : (

@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 
 export const householdInvitationsAPI = {
-  async create({ inviterProfileId, inviteeUserId, contactId, relationshipType, canViewHouseholdData, inviterCanViewInviteeData }) {
+  async create({ inviterProfileId, inviteeUserId, contactId, relationshipType, canViewHouseholdData, inviterCanViewInviteeData, permissionsPayload }) {
     const { data, error } = await supabase
       .from('household_invitations')
       .insert({
@@ -12,6 +12,7 @@ export const householdInvitationsAPI = {
         relationship_type: relationshipType,
         can_view_household_data: canViewHouseholdData,
         inviter_can_view_invitee_data: inviterCanViewInviteeData,
+        permissions_payload: permissionsPayload || null,
         status: 'pending',
       })
       .select()

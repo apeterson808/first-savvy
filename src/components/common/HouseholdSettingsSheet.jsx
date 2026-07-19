@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split, Shield, Building2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
@@ -60,6 +60,10 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
   const [editingTax, setEditingTax] = useState(false);
   const [taxDraft, setTaxDraft] = useState({ marriage_date: '', filing_status: '', spouse_state_of_residence: '' });
   const [savingTax, setSavingTax] = useState(false);
+  const [spouseMember, setSpouseMember] = useState(null);
+  const [spouseChildren, setSpouseChildren] = useState([]);
+  const [spouseBusinesses, setSpouseBusinesses] = useState([]);
+  const [permSaving, setPermSaving] = useState(null);
 
   const isOwner = activeProfile?.role === 'owner' || activeProfile?.role === 'co_owner';
   const isMember = activeProfile?.role === 'member' || activeProfile?.role === 'viewer';
@@ -126,6 +130,65 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
       // Load spouse tax details from contact_invitations
       const spouseMember = (memberships || []).find(m => m.relationship_type === 'spouse_partner');
       if (spouseMember) {
+        setSpouseMember(spouseMember);
+
+        // Load spouse's guardian rows for this household's children
+        const { data: spouseProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('user_id', spouseMember.user_id)
+          .eq('profile_type', 'personal')
+          .eq('is_deleted', false)
+          .maybeSingle();
+
+        let spouseChildRows = [];
+        if (spouseProfile) {
+          const { data: cgRows } = await supabase
+            .from('child_guardians')
+            .select('child_profile_id, can_manage, role')
+            .eq('guardian_profile_id', spouseProfile.id);
+          spouseChildRows = cgRows || [];
+        }
+        const childMap = (children || []).map(ch => {
+          const cg = spouseChildRows.find(r => r.child_profile_id === ch.id);
+          return {
+            id: ch.id,
+            name: ch.display_name || ch.child_name || `${ch.first_name || ''} ${ch.last_name || ''}`.trim() || 'Child',
+            avatar_url: ch.avatar_url,
+            enabled: !!cg,
+            can_manage: cg?.can_manage ?? false,
+          };
+        });
+        setSpouseChildren(childMap);
+
+        // Load spouse's business memberships for this household's businesses
+        const { data: householdBusinesses } = await supabase
+          .from('profiles')
+          .select('id, display_name')
+          .eq('user_id', profileId)
+          .eq('profile_type', 'business')
+          .eq('is_deleted', false);
+
+        let spouseBizRows = [];
+        if (householdBusinesses && householdBusinesses.length > 0) {
+          const { data: pmRows } = await supabase
+            .from('profile_memberships')
+            .select('profile_id, visible, can_manage')
+            .eq('user_id', spouseMember.user_id)
+            .in('profile_id', householdBusinesses.map(b => b.id));
+          spouseBizRows = pmRows || [];
+        }
+        const bizMap = (householdBusinesses || []).map(b => {
+          const pm = spouseBizRows.find(r => r.profile_id === b.id);
+          return {
+            id: b.id,
+            name: b.display_name || 'Business',
+            visible: pm?.visible ?? false,
+            can_manage: pm?.can_manage ?? false,
+          };
+        });
+        setSpouseBusinesses(bizMap);
+
         const { data: invitation } = await supabase
           .from('contact_invitations')
           .select('marriage_date, filing_status, spouse_state_of_residence')
@@ -137,6 +200,9 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
         setSpouseTaxDetails(invitation || null);
       } else {
         setSpouseTaxDetails(null);
+        setSpouseMember(null);
+        setSpouseChildren([]);
+        setSpouseBusinesses([]);
       }
 
       // Pending join requests are now handled via household_invitations and the Family Web Canvas.
@@ -213,6 +279,84 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     } catch (err) {
       setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, can_view_household_data: currentValue } : m));
       toast.error('Failed to update access');
+    }
+  };
+
+  const handleToggleChildPermission = async (childId, currentEnabled) => {
+    const newEnabled = !currentEnabled;
+    setSpouseChildren(prev => prev.map(c => c.id === childId ? { ...c, enabled: newEnabled } : c));
+    setPermSaving(childId);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const spouseProfileId = spouseMember?.invitee_profile_id;
+      if (!spouseProfileId) throw new Error('Spouse profile not found');
+      if (newEnabled) {
+        const { error } = await supabase.from('child_guardians').upsert({
+          child_profile_id: childId,
+          guardian_profile_id: spouseProfileId,
+          role: 'parent',
+          can_manage: true,
+          granted_by_user_id: user.id,
+          granted_at: new Date().toISOString(),
+        }, { onConflict: 'child_profile_id,guardian_profile_id' });
+        if (error) throw error;
+        toast.success('Co-parent access granted');
+      } else {
+        const { error } = await supabase.from('child_guardians')
+          .delete()
+          .eq('child_profile_id', childId)
+          .eq('guardian_profile_id', spouseProfileId);
+        if (error) throw error;
+        toast.success('Co-parent access removed');
+      }
+    } catch (err) {
+      setSpouseChildren(prev => prev.map(c => c.id === childId ? { ...c, enabled: currentEnabled } : c));
+      toast.error('Failed to update child access');
+    } finally {
+      setPermSaving(null);
+    }
+  };
+
+  const handleToggleBusinessPermission = async (bizId, field, currentValue) => {
+    const newValue = !currentValue;
+    setSpouseBusinesses(prev => prev.map(b => b.id === bizId ? { ...b, [field]: newValue } : b));
+    setPermSaving(`${bizId}-${field}`);
+    try {
+      if (field === 'visible') {
+        if (newValue) {
+          const { error } = await supabase.from('profile_memberships').upsert({
+            profile_id: bizId,
+            user_id: spouseMember.user_id,
+            role: 'viewer',
+            relationship_type: 'spouse_partner',
+            can_view_household_data: true,
+            visible: true,
+            can_manage: false,
+          }, { onConflict: 'profile_id,user_id' });
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('profile_memberships')
+            .delete()
+            .eq('profile_id', bizId)
+            .eq('user_id', spouseMember.user_id);
+          if (error) throw error;
+        }
+        if (!newValue) {
+          setSpouseBusinesses(prev => prev.map(b => b.id === bizId ? { ...b, visible: false, can_manage: false } : b));
+        }
+      } else if (field === 'can_manage') {
+        const { error } = await supabase.from('profile_memberships')
+          .update({ can_manage: newValue })
+          .eq('profile_id', bizId)
+          .eq('user_id', spouseMember.user_id);
+        if (error) throw error;
+      }
+      toast.success('Business permission updated');
+    } catch (err) {
+      setSpouseBusinesses(prev => prev.map(b => b.id === bizId ? { ...b, [field]: currentValue } : b));
+      toast.error('Failed to update business permission');
+    } finally {
+      setPermSaving(null);
     }
   };
 
@@ -514,6 +658,77 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                 </>
               )}
             </div>
+
+              {/* Spouse Permissions — children & businesses */}
+              {isOwner && spouseMember && (spouseChildren.length > 0 || spouseBusinesses.length > 0) && (
+                <>
+                  <Separator />
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-slate-500" />
+                      Spouse Permissions
+                    </h3>
+                    <p className="text-xs text-slate-500">Control what your spouse can access. Children default to co-parent; businesses default to view-only.</p>
+
+                    {spouseChildren.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Children</p>
+                        {spouseChildren.map(child => (
+                          <div key={child.id} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-slate-200 bg-white">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-[10px] font-semibold shrink-0">
+                                {child.name.slice(0, 2).toUpperCase()}
+                              </div>
+                              <p className="text-sm text-slate-800 truncate">{child.name}</p>
+                            </div>
+                            <Switch
+                              checked={child.enabled}
+                              disabled={permSaving === child.id}
+                              onCheckedChange={() => handleToggleChildPermission(child.id, child.enabled)}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {spouseBusinesses.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Businesses</p>
+                        {spouseBusinesses.map(biz => (
+                          <div key={biz.id} className="px-3 py-2.5 rounded-lg border border-slate-200 bg-white">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Building2 className="w-4 h-4 text-orange-500 shrink-0" />
+                                <p className="text-sm text-slate-800 truncate">{biz.name}</p>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                  <Switch
+                                    checked={biz.visible}
+                                    disabled={permSaving === `${biz.id}-visible`}
+                                    onCheckedChange={() => handleToggleBusinessPermission(biz.id, 'visible', biz.visible)}
+                                    className="scale-75"
+                                  />
+                                  Visible
+                                </label>
+                                <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${biz.visible ? 'text-slate-600' : 'text-slate-300'}`}>
+                                  <Switch
+                                    checked={biz.can_manage}
+                                    disabled={!biz.visible || permSaving === `${biz.id}-can_manage`}
+                                    onCheckedChange={() => handleToggleBusinessPermission(biz.id, 'can_manage', biz.can_manage)}
+                                    className="scale-75"
+                                  />
+                                  Manage
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
 
             {/* Separate Finances */}
             {isCoOwner && (
