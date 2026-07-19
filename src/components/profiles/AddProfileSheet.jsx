@@ -831,10 +831,30 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     if (didCreate && onCreated) onCreated();
   };
 
+  // Cancel: delete the partial business profile completely so nothing is left behind.
+  const cancelBiz = async () => {
+    if (bizProfileId) {
+      setSaving(true);
+      try {
+        await businessOwnershipsAPI.replaceAll(bizProfileId, []);
+        await businessEntitiesAPI.deleteByProfileId(bizProfileId);
+        await supabase.from('business_tax_jurisdictions').delete().eq('business_profile_id', bizProfileId);
+        await supabase.from('profile_memberships').delete().eq('profile_id', bizProfileId);
+        await supabase.from('profiles').delete().eq('id', bizProfileId);
+      } catch (err) {
+        console.warn('Failed to clean up partial business profile:', err);
+      } finally {
+        setSaving(false);
+      }
+    }
+    handleClose(false);
+  };
+
   const handleOpenChange = (newOpen) => {
     if (!newOpen) {
-      if (bizProfileId && bizStep < BIZ_STEPS.length - 1) {
-        saveBiz();
+      // Closing mid-flow cancels and deletes the partial business profile.
+      if (profileType === 'business' && bizProfileId && bizStep < BIZ_STEPS.length - 1) {
+        cancelBiz();
         return;
       }
       handleClose(false);
@@ -1800,6 +1820,14 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
             {profileType === 'business' && (
               <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="h-12 rounded-xl border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                  onClick={cancelBiz}
+                  disabled={saving}
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Cancel'}
+                </Button>
                 {bizStep > 0 && (
                   <Button
                     variant="outline"
