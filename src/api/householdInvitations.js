@@ -25,7 +25,7 @@ export const householdInvitationsAPI = {
       .from('household_invitations')
       .select(`
         *,
-        inviter_profile:inviter_profile_id(id, display_name, profile_type, avatar_url, household_name)
+        inviter_profile:inviter_profile_id(id, display_name, profile_type, household_name)
       `)
       .eq('invitee_user_id', (await supabase.auth.getUser()).data.user.id)
       .eq('status', 'pending')
