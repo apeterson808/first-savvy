@@ -132,21 +132,26 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
       if (spouseMember) {
         setSpouseMember(spouseMember);
 
-        // Load spouse's guardian rows for this household's children
-        const { data: spouseProfile } = await supabase
+        // Load spouse's guardian rows for this household's children.
+        // Co-owner spouses share the household profile as guardian anchor;
+        // legacy personal-profile spouses anchor guardians on their own profile.
+        const guardianProfileIds = [profileId];
+        const { data: spousePersonalProfile } = await supabase
           .from('profiles')
           .select('id')
           .eq('user_id', spouseMember.user_id)
           .eq('profile_type', 'personal')
           .eq('is_deleted', false)
           .maybeSingle();
+        if (spousePersonalProfile) guardianProfileIds.push(spousePersonalProfile.id);
 
         let spouseChildRows = [];
-        if (spouseProfile) {
+        if ((children || []).length > 0) {
           const { data: cgRows } = await supabase
             .from('child_guardians')
             .select('child_profile_id, can_manage, role')
-            .eq('guardian_profile_id', spouseProfile.id);
+            .in('guardian_profile_id', guardianProfileIds)
+            .in('child_profile_id', (children || []).map(c => c.id));
           spouseChildRows = cgRows || [];
         }
         const childMap = (children || []).map(ch => {
@@ -288,12 +293,12 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     setPermSaving(childId);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      const spouseProfileId = spouseMember?.invitee_profile_id;
-      if (!spouseProfileId) throw new Error('Spouse profile not found');
+      // Co-owner spouses share the household profile as the guardian anchor.
+      const guardianProfileId = activeProfile.id;
       if (newEnabled) {
         const { error } = await supabase.from('child_guardians').upsert({
           child_profile_id: childId,
-          guardian_profile_id: spouseProfileId,
+          guardian_profile_id: guardianProfileId,
           role: 'parent',
           can_manage: true,
           granted_by_user_id: user.id,
@@ -305,7 +310,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
         const { error } = await supabase.from('child_guardians')
           .delete()
           .eq('child_profile_id', childId)
-          .eq('guardian_profile_id', spouseProfileId);
+          .eq('guardian_profile_id', guardianProfileId);
         if (error) throw error;
         toast.success('Co-parent access removed');
       }
