@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { differenceInYears } from 'date-fns';
 import {
   User, Users, Home, Plus, Settings, ChevronRight, Star, CheckSquare,
-  Briefcase, Loader2, LayoutGrid, Network
+  Briefcase, Loader2, LayoutGrid, Network, Mail, Check, X
 } from 'lucide-react';
 
 import ChildAvatar from '@/components/children/ChildAvatar';
@@ -99,6 +99,14 @@ export default function Profiles() {
         .in('profile_type', ['personal', 'household'])
         .eq('is_deleted', false)
         .maybeSingle();
+
+      // Load pending household invitations for the current user (before early return so recipients without a profile yet still see them)
+      try {
+        const invitations = await householdInvitationsAPI.getReceived();
+        setPendingInvitations(invitations || []);
+      } catch {
+        // non-fatal
+      }
 
       if (!ownerProfile) {
         setLoading(false);
@@ -234,13 +242,6 @@ export default function Profiles() {
         }
       }
 
-      // Load pending household invitations for the current user
-      try {
-        const invitations = await householdInvitationsAPI.getReceived();
-        setPendingInvitations(invitations || []);
-      } catch {
-        // non-fatal
-      }
     } catch (err) {
       toast.error('Failed to load profiles');
     } finally {
@@ -361,6 +362,47 @@ export default function Profiles() {
             {/* Zero Profile State */}
             {ownerProfiles.length === 0 && (
               <section className="flex flex-col items-center justify-center py-16 text-center gap-5">
+                {pendingInvitations.length > 0 && (
+                  <div className="flex flex-col items-center gap-3 w-full max-w-md mb-2">
+                    {pendingInvitations.map((inv) => {
+                      const inviterName = inv.inviter_profile?.display_name || 'Someone';
+                      const householdName = inv.inviter_profile?.household_name;
+                      return (
+                        <div key={inv.id} className="w-full p-5 rounded-2xl border-2 border-blue-300 bg-blue-50/60 shadow-sm flex flex-col items-center gap-3">
+                          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center">
+                            <Mail className="w-7 h-7 text-blue-500" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="font-semibold text-sm text-slate-800">{inviterName} invited you to join {householdName ? `the ${householdName} household` : 'their household'}</p>
+                            <p className="text-xs text-slate-500 capitalize">Relationship: {inv.relationship_type?.replace('_', ' ')}</p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="sm" disabled={responding[inv.id]} onClick={() => handleAcceptInvitation(inv.id)} className="gap-1.5">
+                              {responding[inv.id] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                              Accept
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={responding[inv.id]}
+                              onClick={async () => {
+                                setResponding(prev => ({ ...prev, [inv.id]: true }));
+                                try {
+                                  await householdInvitationsAPI.decline(inv.id);
+                                  toast.success('Invitation declined');
+                                  setPendingInvitations(prev => prev.filter(i => i.id !== inv.id));
+                                } catch (err) {
+                                  toast.error(err.message || 'Failed to decline');
+                                } finally {
+                                  setResponding(prev => ({ ...prev, [inv.id]: false }));
+                                }
+                              }} className="gap-1.5">
+                              <X className="w-3.5 h-3.5" />
+                              Decline
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 <button
                   onClick={() => setAddProfileOpen(true)}
                   className="group relative flex flex-col items-center gap-2 w-36 p-5 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-center transition-all hover:border-teal-400 hover:shadow-lg hover:shadow-teal-50 focus:outline-none"
@@ -649,6 +691,57 @@ export default function Profiles() {
       )}
       {!loading && viewMode === 'web' && !selfProfileData && (
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6 gap-6">
+          {pendingInvitations.length > 0 && (
+            <div className="flex flex-col items-center gap-3 w-full max-w-md">
+              {pendingInvitations.map((inv) => {
+                const inviterName = inv.inviter_profile?.display_name || 'Someone';
+                const householdName = inv.inviter_profile?.household_name;
+                return (
+                  <div key={inv.id} className="w-full p-5 rounded-2xl border-2 border-blue-300 bg-blue-50/60 shadow-sm flex flex-col items-center gap-3">
+                    <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center">
+                      <Mail className="w-7 h-7 text-blue-500" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-semibold text-sm text-slate-800">{inviterName} invited you to join {householdName ? `the ${householdName} household` : 'their household'}</p>
+                      <p className="text-xs text-slate-500 capitalize">Relationship: {inv.relationship_type?.replace('_', ' ')}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={responding[inv.id]}
+                        onClick={() => handleAcceptInvitation(inv.id)}
+                        className="gap-1.5"
+                      >
+                        {responding[inv.id] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                        Accept
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={responding[inv.id]}
+                        onClick={async () => {
+                          setResponding(prev => ({ ...prev, [inv.id]: true }));
+                          try {
+                            await householdInvitationsAPI.decline(inv.id);
+                            toast.success('Invitation declined');
+                            setPendingInvitations(prev => prev.filter(i => i.id !== inv.id));
+                          } catch (err) {
+                            toast.error(err.message || 'Failed to decline');
+                          } finally {
+                            setResponding(prev => ({ ...prev, [inv.id]: false }));
+                          }
+                        }}
+                        className="gap-1.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <button
             onClick={() => setAddProfileOpen(true)}
             className="group relative flex flex-col items-center gap-2 w-36 p-5 rounded-2xl border-2 border-dashed border-slate-300 bg-white text-center transition-all hover:border-teal-400 hover:shadow-lg hover:shadow-teal-50 focus:outline-none"
