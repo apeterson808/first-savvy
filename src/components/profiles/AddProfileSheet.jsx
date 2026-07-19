@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import {
   Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
   Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet, Shield, Building2,
+  Info, Lock,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
 import { US_STATES } from '@/utils/communityPropertyRules';
@@ -62,11 +63,71 @@ const ENTITY_TYPES = [
   { value: 'other', label: 'Other', desc: 'Other entity type' },
 ];
 const TAX_CLASSIFICATIONS = [
-  { value: 'disregarded_entity', label: 'Disregarded Entity', desc: 'Taxed on personal return (Schedule C)' },
-  { value: 'partnership', label: 'Partnership', desc: 'Taxed as partnership (Form 1065, K-1s)' },
-  { value: 's_corp', label: 'S Corporation', desc: 'Pass-through with salary (Form 1120-S)' },
-  { value: 'c_corp', label: 'C Corporation', desc: 'Taxed at entity level (Form 1120)' },
+  { value: 'disregarded_entity', label: 'Disregarded Entity (Schedule C)', desc: 'Single-member LLC taxed on your personal return. No separate entity-level tax.' },
+  { value: 'partnership', label: 'Partnership (Form 1065)', desc: 'Multi-member LLC — profits/losses flow through to each member via K-1.' },
+  { value: 's_corp', label: 'S Corporation Election (Form 1120-S)', desc: 'Pass-through with required owner salary. Can reduce self-employment tax.' },
+  { value: 'c_corp', label: 'C Corporation (Form 1120)', desc: 'Entity-level tax with potential double taxation on dividends.' },
 ];
+
+function getTaxOptionsForEntity(entityType) {
+  switch (entityType) {
+    case 'llc':
+      return {
+        options: TAX_CLASSIFICATIONS,
+        note: 'LLCs are flexible — the IRS lets you choose how to be taxed. Single-member defaults to Disregarded Entity; multi-member defaults to Partnership. You can elect S-Corp status by filing Form 2553.',
+        locked: false,
+      };
+    case 's_corporation':
+      return {
+        options: [{ value: 's_corp', label: 'S Corporation (Form 1120-S)', desc: 'Pass-through taxation with required owner salary. Profits above salary avoid self-employment tax.' }],
+        note: 'S Corporations have a fixed tax classification — there is no election to make.',
+        locked: true,
+        default: 's_corp',
+      };
+    case 'c_corporation':
+      return {
+        options: [{ value: 'c_corp', label: 'C Corporation (Form 1120)', desc: 'Taxed at the corporate rate. Dividends paid to shareholders are taxed again on personal returns.' }],
+        note: 'C Corporations are taxed at the entity level by default.',
+        locked: true,
+        default: 'c_corp',
+      };
+    case 'partnership':
+      return {
+        options: [
+          { value: 'partnership', label: 'Partnership (Form 1065)', desc: 'Profits and losses pass through to partners via K-1. Partners pay self-employment tax on their share.' },
+          { value: 's_corp', label: 'S Corporation Election', desc: 'Rare — only certain partnerships that restructure qualify. Requires IRS approval.' },
+        ],
+        note: 'Most partnerships are taxed as partnerships. An S-Corp election is uncommon and requires restructuring.',
+        locked: false,
+        default: 'partnership',
+      };
+    case 'sole_proprietorship':
+      return {
+        options: [{ value: 'disregarded_entity', label: 'Disregarded Entity (Schedule C)', desc: 'All business income and expenses reported on your personal tax return. You pay self-employment tax on net profit.' }],
+        note: 'Sole proprietorships are always taxed as disregarded entities.',
+        locked: true,
+        default: 'disregarded_entity',
+      };
+    case 'nonprofit':
+      return {
+        options: [{ value: 'exempt', label: 'Tax-Exempt (501(c))', desc: 'Exempt from federal income tax. Must file Form 990 annually. Unrelated business income may still be taxed.' }],
+        note: 'Nonprofits with 501(c) status are exempt from federal income tax but must maintain their exempt purpose.',
+        locked: true,
+        default: 'exempt',
+      };
+    case 'trust':
+      return {
+        options: [
+          { value: 'grantor_trust', label: 'Grantor Trust', desc: 'Income taxed to the grantor personally. Common for revocable living trusts.' },
+          { value: 'non_grantor_trust', label: 'Non-Grantor Trust (Form 1041)', desc: 'Trust files its own return and pays tax at compressed trust tax rates.' },
+        ],
+        note: 'Revocable trusts are typically grantor trusts. Irrevocable trusts may be grantor or non-grantor depending on retained powers.',
+        locked: false,
+      };
+    default:
+      return { options: TAX_CLASSIFICATIONS, note: null, locked: false };
+  }
+}
 const NAICS_COMMON = [
   { code: '236100', label: 'Construction — Residential' },
   { code: '531100', label: 'Real Estate — Lessors' },
@@ -685,7 +746,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       toast.error(`Ownership must total 100%. Currently ${totalPct.toFixed(2)}%`);
       return;
     }
-    if (bizStep < BIZ_STEPS.length - 1) setBizStep(s => s + 1);
+    if (bizStep < BIZ_STEPS.length - 1) {
+      // Auto-select default tax classification when entering step 2 (Tax)
+      if (bizStep === 1) {
+        const taxConfig = getTaxOptionsForEntity(legal.entity_type);
+        if (taxConfig.locked && taxConfig.default && !tax.tax_classification) {
+          setTax(p => ({ ...p, tax_classification: taxConfig.default }));
+        }
+      }
+      setBizStep(s => s + 1);
+    }
   };
 
   const saveBiz = async () => {
@@ -1472,7 +1542,9 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     <Label className="mb-2.5 block">Entity Type</Label>
                     <div className="grid grid-cols-2 gap-2">
                       {ENTITY_TYPES.map(et => (
-                        <button key={et.value} type="button" onClick={() => setLegal(p => ({ ...p, entity_type: et.value }))}
+                        <button key={et.value} type="button"
+                          onPointerDown={e => { e.preventDefault(); setLegal(p => ({ ...p, entity_type: et.value })); }}
+                          onClick={() => setLegal(p => ({ ...p, entity_type: et.value }))}
                           className={`p-3 rounded-xl border-2 text-left transition-all active:scale-[0.97] ${legal.entity_type === et.value ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'}`}
                         >
                           <div className="font-semibold text-sm text-slate-900">{et.label}</div>
@@ -1501,19 +1573,39 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 </div>
               )}
 
-              {bizStep === 2 && (
+              {bizStep === 2 && (() => {
+                const taxConfig = getTaxOptionsForEntity(legal.entity_type);
+                return (
                 <div className="space-y-4">
                   <div>
-                    <Label className="mb-2.5 block">Tax Classification</Label>
+                    <Label className="mb-2.5 block">
+                      Tax Classification
+                      {legal.entity_type && <span className="ml-2 text-xs font-normal text-slate-400">for {ENTITY_TYPES.find(t => t.value === legal.entity_type)?.label}</span>}
+                    </Label>
+                    {taxConfig.note && (
+                      <div className="mb-3 p-3 rounded-lg bg-blue-50 border border-blue-100 flex gap-2">
+                        <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                        <p className="text-xs text-blue-700 leading-relaxed">{taxConfig.note}</p>
+                      </div>
+                    )}
                     <div className="space-y-2">
-                      {TAX_CLASSIFICATIONS.map(tc => (
-                        <button key={tc.value} type="button" onClick={() => setTax(p => ({ ...p, tax_classification: tc.value }))}
-                          className={`w-full p-3.5 rounded-xl border-2 text-left transition-all active:scale-[0.98] ${tax.tax_classification === tc.value ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'}`}
-                        >
-                          <div className="font-semibold text-sm text-slate-900">{tc.label}</div>
-                          <div className="text-xs text-slate-500 mt-0.5">{tc.desc}</div>
-                        </button>
-                      ))}
+                      {taxConfig.options.map(tc => {
+                        const isSelected = tax.tax_classification === tc.value || (taxConfig.locked && taxConfig.default === tc.value && !tax.tax_classification);
+                        return (
+                          <button key={tc.value} type="button"
+                            onPointerDown={e => { e.preventDefault(); if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
+                            onClick={() => { if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
+                            disabled={taxConfig.locked && taxConfig.default !== tc.value}
+                            className={`w-full p-3.5 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'} ${taxConfig.locked && taxConfig.default !== tc.value ? 'opacity-40 cursor-not-allowed' : 'active:scale-[0.98]'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="font-semibold text-sm text-slate-900">{tc.label}</div>
+                              {taxConfig.locked && taxConfig.default === tc.value && <Lock className="w-3 h-3 text-slate-400" />}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">{tc.desc}</div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -1555,7 +1647,8 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     <Switch checked={tax.has_employees} onCheckedChange={v => setTax(p => ({ ...p, has_employees: v }))} />
                   </div>
                 </div>
-              )}
+              );
+              })()}
 
               {bizStep === 3 && (
                 <div className="space-y-3">
