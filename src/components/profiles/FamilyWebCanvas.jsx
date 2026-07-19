@@ -11,6 +11,9 @@ const NODE_W_COUPLE = 248;
 const NODE_H = 110;
 const H_GAP = 32;
 const V_GAP = 100;
+const ADD_NODE_W = 80;
+const ADD_NODE_H = 68;
+const ADD_NODE_GAP = 40;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
@@ -77,19 +80,21 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
   const selfNodeWidth = spouse ? NODE_W_COUPLE : NODE_W_PERSON;
 
-  // Add-profile node (dashed) to the right of self/couple with a branch line
+  // Add-profile node (dashed, compact) to the right of self/couple with a straight horizontal branch line
   const addNodeId = `add-${selfProfile.id}`;
-  const addNodeX = separatedNode
-    ? separatedNode.x + NODE_W_PERSON + H_GAP
-    : selfNode.x + selfNodeWidth + H_GAP;
+  const addNodeBaseX = separatedNode
+    ? separatedNode.x + NODE_W_PERSON + ADD_NODE_GAP
+    : selfNode.x + selfNodeWidth + ADD_NODE_GAP;
+  // Vertically center the add node relative to the self/couple node
+  const addNodeY = (NODE_H - ADD_NODE_H) / 2;
   nodes.push({
     id: addNodeId,
     type: 'add',
     data: { label: 'Add Profile' },
-    x: addNodeX,
-    y: 0,
-    w: NODE_W_PERSON,
-    h: NODE_H,
+    x: addNodeBaseX,
+    y: addNodeY,
+    w: ADD_NODE_W,
+    h: ADD_NODE_H,
   });
   edges.push({ id: `rel-${selfProfile.id}-add`, type: 'add', from: selfNode.id, to: addNodeId });
   otherMembers.forEach((member, i) => {
@@ -240,12 +245,6 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
     strokeDash = '5,3';
   }
 
-  if (type === 'add') {
-    strokeColor = '#94a3b8';
-    strokeWidth = 1.5;
-    strokeDash = '5,4';
-  }
-
   const midX = (from.x + to.x) / 2;
   const midY = (from.y + to.y) / 2;
 
@@ -266,6 +265,25 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
         </g>
       )}
     </g>
+  );
+}
+
+// Straight horizontal dashed line from right edge of fromNode to left edge of toNode, at their shared mid-height
+function AddEdge({ fromNode, toNode }) {
+  if (!fromNode || !toNode) return null;
+  const fromY = fromNode.y + fromNode.h / 2;
+  const toY = toNode.y + toNode.h / 2;
+  const midY = (fromY + toY) / 2;
+  const x1 = fromNode.x + fromNode.w;
+  const x2 = toNode.x;
+  return (
+    <line
+      x1={x1} y1={midY} x2={x2} y2={midY}
+      stroke="#cbd5e1"
+      strokeWidth={1.5}
+      strokeDasharray="5,4"
+      strokeLinecap="round"
+    />
   );
 }
 
@@ -546,14 +564,22 @@ export default function FamilyWebCanvas({
               {treeConnectorProps && (
                 <FamilyTreeConnector {...treeConnectorProps} />
               )}
-              {/* Curved edges: ownership and relationship only */}
-              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship' || e.type === 'add').map(edge => (
+              {/* Curved edges: ownership and relationship */}
+              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship').map(edge => (
                 <CurvedEdge
                   key={edge.id}
                   fromNode={nodeById[edge.from]}
                   toNode={nodeById[edge.to]}
                   type={edge.type}
                   label={edge.label}
+                />
+              ))}
+              {/* Straight dashed line to add node */}
+              {edges.filter(e => e.type === 'add').map(edge => (
+                <AddEdge
+                  key={edge.id}
+                  fromNode={nodeById[edge.from]}
+                  toNode={nodeById[edge.to]}
                 />
               ))}
             </g>
@@ -605,7 +631,7 @@ export default function FamilyWebCanvas({
               />
             )}
             {node.type === 'add' && (
-              <AddNode label={node.data.label} onClick={() => onAddProfile?.()} />
+              <AddNode shape="canvas" label={node.data.label} onClick={() => onAddProfile?.()} />
             )}
           </div>
         ))}

@@ -1,6 +1,20 @@
 import { Plus } from 'lucide-react';
 
 export default function AddNode({ label, onClick, shape = 'circle' }) {
+  if (shape === 'canvas') {
+    return (
+      <button
+        onClick={onClick}
+        className="group flex flex-col items-center justify-center gap-1 w-full h-full rounded-xl border-2 border-dashed border-slate-300 bg-white/60 text-slate-400 hover:border-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all focus:outline-none"
+      >
+        <div className="w-7 h-7 rounded-full bg-slate-100 group-hover:bg-slate-200 flex items-center justify-center transition-colors">
+          <Plus className="w-3.5 h-3.5" />
+        </div>
+        <span className="text-[10px] font-medium leading-tight">{label}</span>
+      </button>
+    );
+  }
+
   if (shape === 'rect') {
     return (
       <button
