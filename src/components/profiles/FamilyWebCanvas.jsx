@@ -28,11 +28,12 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   let spouseNode = null;
 
   if (spouse) {
+    const spouseIsPending = spouse.connection_status !== 'connected';
     // Single couple node containing both self and spouse
     selfNode = {
       id: `couple-${selfProfile.id}-${spouse.id}`,
       type: 'couple',
-      data: { self: selfProfile, spouse },
+      data: { self: selfProfile, spouse, spouseIsPending },
       x: 0,
       y: 0,
       w: NODE_W_COUPLE,
@@ -545,9 +546,9 @@ export default function FamilyWebCanvas({
               <CoupleNode
                 selfProfile={node.data.self}
                 spouseProfile={node.data.spouse}
+                spouseIsPending={node.data.spouseIsPending}
                 isActive={activeProfileId === node.data.self.id}
-                onSelfClick={() => onPersonClick?.({ person: node.data.self, isSelf: true })}
-                onSpouseClick={() => onPersonClick?.({ person: node.data.spouse })}
+                onClick={() => onPersonClick?.({ person: node.data.self, isSelf: true })}
               />
             )}
             {node.type === 'person' && (
