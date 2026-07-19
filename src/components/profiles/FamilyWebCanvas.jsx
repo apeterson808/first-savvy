@@ -3,6 +3,7 @@ import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import PersonNode from './nodes/PersonNode';
 import BusinessNode from './nodes/BusinessNode';
 import CoupleNode from './nodes/CoupleNode';
+import AddNode from './nodes/AddNode';
 
 const NODE_W_PERSON = 112;
 const NODE_W_BUSINESS = 160;
@@ -75,6 +76,22 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   // Other household members (non-spouse) placed to the left
   const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
   const selfNodeWidth = spouse ? NODE_W_COUPLE : NODE_W_PERSON;
+
+  // Add-profile node (dashed) to the right of self/couple with a branch line
+  const addNodeId = `add-${selfProfile.id}`;
+  const addNodeX = separatedNode
+    ? separatedNode.x + NODE_W_PERSON + H_GAP
+    : selfNode.x + selfNodeWidth + H_GAP;
+  nodes.push({
+    id: addNodeId,
+    type: 'add',
+    data: { label: 'Add Profile' },
+    x: addNodeX,
+    y: 0,
+    w: NODE_W_PERSON,
+    h: NODE_H,
+  });
+  edges.push({ id: `rel-${selfProfile.id}-add`, type: 'add', from: selfNode.id, to: addNodeId });
   otherMembers.forEach((member, i) => {
     nodes.push({
       id: `person-${member.id}`,
@@ -223,6 +240,12 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
     strokeDash = '5,3';
   }
 
+  if (type === 'add') {
+    strokeColor = '#94a3b8';
+    strokeWidth = 1.5;
+    strokeDash = '5,4';
+  }
+
   const midX = (from.x + to.x) / 2;
   const midY = (from.y + to.y) / 2;
 
@@ -332,6 +355,7 @@ export default function FamilyWebCanvas({
   sharedChildren = [],
   pendingInvitations = [],
   onAcceptInvitation,
+  onAddProfile,
 }) {
   const containerRef = useRef(null);
   const [transform, setTransform] = useState(null);
@@ -523,7 +547,7 @@ export default function FamilyWebCanvas({
                 <FamilyTreeConnector {...treeConnectorProps} />
               )}
               {/* Curved edges: ownership and relationship only */}
-              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship').map(edge => (
+              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship' || e.type === 'add').map(edge => (
                 <CurvedEdge
                   key={edge.id}
                   fromNode={nodeById[edge.from]}
@@ -579,6 +603,9 @@ export default function FamilyWebCanvas({
                   ? () => onBusinessDelete?.(node.data)
                   : undefined}
               />
+            )}
+            {node.type === 'add' && (
+              <AddNode label={node.data.label} onClick={() => onAddProfile?.()} />
             )}
           </div>
         ))}

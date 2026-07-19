@@ -367,15 +367,6 @@ export default function Profiles() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setAddProfileOpen(true)}
-              className="gap-1.5 text-slate-600 px-2 sm:px-3"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Profile</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
               onClick={() => setHouseholdSettingsOpen(true)}
               className="gap-1.5 text-slate-600 px-2 sm:px-3"
             >
@@ -830,6 +821,7 @@ export default function Profiles() {
             onBusinessClick={handleBusinessNodeClick}
             onBusinessDelete={handleDeleteBusiness}
             onAcceptInvitation={handleAcceptInvitation}
+            onAddProfile={() => setAddProfileOpen(true)}
           />
         </div>
       )}
