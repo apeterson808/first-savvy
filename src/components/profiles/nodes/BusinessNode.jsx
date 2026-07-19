@@ -16,12 +16,13 @@ function getInitials(name) {
   return (name || '?').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
-export default function BusinessNode({ node, onClick, onDelete }) {
+export default function BusinessNode({ node, canManage = true, onClick, onDelete }) {
   const { profile, entity, ownerships, effectivePct } = node;
   const entityLabel = entity?.entity_type ? ENTITY_LABELS[entity.entity_type] : 'Business';
   const isIncomplete = !entity?.entity_type || !entity?.ein;
   const name = profile?.display_name || 'Business';
   const [confirming, setConfirming] = useState(false);
+  const isViewOnly = canManage === false;
 
   const ownerSummary = ownerships && ownerships.length > 0
     ? ownerships.slice(0, 2).map(o => {
@@ -33,8 +34,9 @@ export default function BusinessNode({ node, onClick, onDelete }) {
 
   return (
     <button
-      onClick={confirming ? undefined : onClick}
-      className="group relative flex flex-col items-start gap-2 w-40 p-3 rounded-xl border-2 border-slate-200 bg-white text-left transition-all hover:border-orange-300 hover:shadow-md focus:outline-none"
+      onClick={confirming ? undefined : (isViewOnly ? undefined : onClick)}
+      title={isViewOnly ? 'You can see this business but don\u2019t have management permission. Ask the household owner to enable it.' : undefined}
+      className={`group relative flex flex-col items-start gap-2 w-40 p-3 rounded-xl border-2 text-left transition-all focus:outline-none ${isViewOnly ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed' : 'border-slate-200 bg-white hover:border-orange-300 hover:shadow-md'}`}
     >
       {/* Amber warning badge (top-right) */}
       {isIncomplete && !confirming && (

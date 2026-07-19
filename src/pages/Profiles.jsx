@@ -220,18 +220,53 @@ export default function Profiles() {
         setStarsBalances(stars);
       }
 
-      const { data: businesses } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', currentUser.id)
-        .eq('profile_type', 'business')
-        .eq('is_deleted', false)
-        .order('display_name', { ascending: true });
+      // Load businesses the current user owns (user_id match) OR can see via
+      // a profile_memberships row with visible=true (e.g. a spouse granted
+      // visibility on a business they legally co-own). canManage is attached
+      // per-business so the canvas can render a grayed-out node when false.
+      const [{ data: ownedBusinesses }, { data: visibleMemberships }] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .eq('profile_type', 'business')
+          .eq('is_deleted', false)
+          .order('display_name', { ascending: true }),
+        supabase
+          .from('profile_memberships')
+          .select('profile_id, can_manage')
+          .eq('user_id', currentUser.id)
+          .eq('visible', true),
+      ]);
 
-      setBusinessProfiles(businesses || []);
+      const ownedIds = new Set((ownedBusinesses || []).map(b => b.id));
+      const visibleBizIds = (visibleMemberships || [])
+        .filter(m => !ownedIds.has(m.profile_id))
+        .map(m => m.profile_id);
+      const canManageByBizId = {};
+      (visibleMemberships || []).forEach(m => { canManageByBizId[m.profile_id] = m.can_manage; });
+
+      let visibleBusinesses = [];
+      if (visibleBizIds.length > 0) {
+        const { data: vb } = await supabase
+          .from('profiles')
+          .select('*')
+          .in('id', visibleBizIds)
+          .eq('profile_type', 'business')
+          .eq('is_deleted', false)
+          .order('display_name', { ascending: true });
+        visibleBusinesses = vb || [];
+      }
+
+      const allBusinesses = [
+        ...(ownedBusinesses || []).map(b => ({ ...b, canManage: true })),
+        ...visibleBusinesses.map(b => ({ ...b, canManage: !!canManageByBizId[b.id] })),
+      ];
+
+      setBusinessProfiles(allBusinesses);
 
       // Load ownerships for canvas
-      if (businesses && businesses.length > 0) {
+      if (allBusinesses.length > 0) {
         try {
           const allOwnerships = await businessOwnershipsAPI.listWhereOwner(ownerProfile.id);
           setOwnerships(allOwnerships);

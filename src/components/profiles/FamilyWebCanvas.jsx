@@ -160,7 +160,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     nodes.push({
       id: `biz-${biz.id}`,
       type: 'business',
-      data: { profile: biz, entity: biz.business_entity, ownerships: bizOwnerships, effectivePct },
+      data: { profile: biz, entity: biz.business_entity, ownerships: bizOwnerships, effectivePct, canManage: biz.canManage !== false },
       x: bizStartX + i * (NODE_W_BUSINESS + H_GAP),
       y: bizRowY,
       w: NODE_W_BUSINESS,
@@ -573,6 +573,7 @@ export default function FamilyWebCanvas({
             {node.type === 'business' && (
               <BusinessNode
                 node={node.data}
+                canManage={node.data.canManage !== false}
                 onClick={() => onBusinessClick?.(node.data)}
                 onDelete={(!node.data.entity?.entity_type || !node.data.entity?.ein)
                   ? () => onBusinessDelete?.(node.data)
