@@ -361,6 +361,7 @@ export default function Profiles() {
                 <span className="hidden sm:inline">Grid</span>
               </button>
             </div>
+            {(householdMembers.length > 0 || childProfiles.length > 0) && (
             <Button
               variant="outline"
               size="sm"
@@ -370,6 +371,7 @@ export default function Profiles() {
               <Settings className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Household Settings</span>
             </Button>
+            )}
           </div>
         </div>
       </div>
