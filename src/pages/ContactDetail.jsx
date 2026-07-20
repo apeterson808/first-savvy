@@ -388,6 +388,65 @@ export default function ContactDetail() {
     setEditingLine(null);
   };
 
+  const [sendingInvite, setSendingInvite] = useState(false);
+
+  const handleSendInvite = async () => {
+    if (!contact) return;
+    if (!contact.email && !contact.phone) {
+      toast.error('Add an email or phone number to this contact before sending an invite');
+      return;
+    }
+    setSendingInvite(true);
+    try {
+      const { data: { user } } = await firstsavvy.supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: existing } = await firstsavvy.supabase
+        .from('contact_invitations')
+        .select('id')
+        .eq('contact_id', contact.id)
+        .eq('invited_by_user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const payload = {
+        contact_id: contact.id,
+        invited_by_user_id: user.id,
+        invited_email: contact.email || null,
+        invited_phone: contact.phone || null,
+        status: 'pending',
+        intended_relationship_type: contact.family_role || 'other',
+      };
+
+      if (existing?.id) {
+        const { error } = await firstsavvy.supabase
+          .from('contact_invitations')
+          .update(payload)
+          .eq('id', existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await firstsavvy.supabase
+          .from('contact_invitations')
+          .insert(payload);
+        if (error) throw error;
+      }
+
+      await firstsavvy.supabase
+        .from('contacts')
+        .update({ merge_status: 'invite_sent' })
+        .eq('id', contact.id);
+
+      queryClient.invalidateQueries({ queryKey: ['contact', id] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      toast.success('Invitation sent');
+    } catch (err) {
+      toast.error(err.message || 'Failed to send invitation');
+    } finally {
+      setSendingInvite(false);
+    }
+  };
+
   const handleUndoTransaction = async (transactionId, e) => {
     e.stopPropagation();
 
@@ -848,6 +907,16 @@ export default function ContactDetail() {
                       <p className="text-xs text-slate-500">
                         An invitation was sent. Once they sign up, they will appear as a platform user.
                       </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSendInvite}
+                        disabled={sendingInvite}
+                        className="w-full gap-2 text-xs py-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        {sendingInvite ? 'Sending...' : 'Resend invitation'}
+                      </Button>
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -857,26 +926,16 @@ export default function ContactDetail() {
                       <p className="text-xs text-slate-500">
                         This contact is not a platform user yet. You can invite them to join.
                       </p>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled
-                                className="w-full gap-2 opacity-50 cursor-not-allowed text-xs py-1.5"
-                              >
-                                <Send className="w-3.5 h-3.5" />
-                                Send invitation
-                              </Button>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Coming soon</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSendInvite}
+                        disabled={sendingInvite}
+                        className="w-full gap-2 text-xs py-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        {sendingInvite ? 'Sending...' : 'Send invitation'}
+                      </Button>
                     </div>
                   )}
                 </div>

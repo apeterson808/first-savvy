@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split, Shield, Building2, UserPlus } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split, Shield, Building2, UserPlus, Send } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
@@ -64,6 +64,8 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
   const [spouseChildren, setSpouseChildren] = useState([]);
   const [spouseBusinesses, setSpouseBusinesses] = useState([]);
   const [permSaving, setPermSaving] = useState(null);
+  const [pendingSpouseContact, setPendingSpouseContact] = useState(null);
+  const [sendingSpouseInvite, setSendingSpouseInvite] = useState(false);
 
   const isOwner = activeProfile?.role === 'owner' || activeProfile?.role === 'co_owner';
   const isMember = activeProfile?.role === 'member' || activeProfile?.role === 'viewer';
@@ -212,6 +214,24 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
         setSpouseBusinesses([]);
       }
 
+      // Load a saved-but-not-joined spouse contact (no co-owner membership yet).
+      if (!spouseMember) {
+        const { data: pendingSpouse } = await supabase
+          .from('contacts')
+          .select('id, name, email, phone, merge_status')
+          .eq('profile_id', profileId)
+          .eq('family_role', 'spouse_partner')
+          .is('linked_user_id', null)
+          .eq('is_deleted', false)
+          .in('merge_status', ['manual', 'invite_sent'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        setPendingSpouseContact(pendingSpouse || null);
+      } else {
+        setPendingSpouseContact(null);
+      }
+
       // Pending join requests are now handled via household_invitations and the Family Web Canvas.
       // No separate loading needed here.
     } catch (err) {
@@ -294,6 +314,54 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
       toast.error('Failed to separate finances');
     } finally {
       setSeparating(false);
+    }
+  };
+
+  const handleSendSpouseInvite = async () => {
+    if (!pendingSpouseContact) return;
+    if (!pendingSpouseContact.email && !pendingSpouseContact.phone) {
+      toast.error('Add an email or phone number to this contact before sending an invite');
+      return;
+    }
+    setSendingSpouseInvite(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: existing } = await supabase
+        .from('contact_invitations')
+        .select('id')
+        .eq('contact_id', pendingSpouseContact.id)
+        .eq('invited_by_user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const payload = {
+        contact_id: pendingSpouseContact.id,
+        invited_by_user_id: user.id,
+        invited_email: pendingSpouseContact.email || null,
+        invited_phone: pendingSpouseContact.phone || null,
+        status: 'pending',
+        intended_relationship_type: 'spouse_partner',
+      };
+
+      if (existing?.id) {
+        const { error } = await supabase.from('contact_invitations').update(payload).eq('id', existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('contact_invitations').insert(payload);
+        if (error) throw error;
+      }
+
+      await supabase.from('contacts').update({ merge_status: 'invite_sent' }).eq('id', pendingSpouseContact.id);
+
+      setPendingSpouseContact(prev => prev ? { ...prev, merge_status: 'invite_sent' } : null);
+      toast.success('Invitation sent');
+    } catch (err) {
+      toast.error(err.message || 'Failed to send invitation');
+    } finally {
+      setSendingSpouseInvite(false);
     }
   };
 
@@ -593,7 +661,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
               )}
 
               {/* Add Co-Owner button — shown to owners when no co-owner exists yet */}
-              {isOwner && !spouseMember && (
+              {isOwner && !spouseMember && !pendingSpouseContact && (
                 <Button
                   variant="outline"
                   className="w-full border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800"
@@ -605,6 +673,35 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
                   <UserPlus className="w-4 h-4 mr-2" />
                   Add Co-Owner
                 </Button>
+              )}
+
+              {/* Pending spouse contact — saved but not yet a household member */}
+              {isOwner && !spouseMember && pendingSpouseContact && (
+                <div className="p-2.5 rounded-lg border border-teal-200 bg-teal-50/50 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                      {(pendingSpouseContact.name || '?').slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">{pendingSpouseContact.name}</p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {pendingSpouseContact.merge_status === 'invite_sent' ? 'Invite pending' : 'Saved — not yet invited'}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSendSpouseInvite}
+                      disabled={sendingSpouseInvite}
+                      className="shrink-0 h-7 text-xs gap-1.5 border-teal-200 text-teal-700 hover:bg-teal-100"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {pendingSpouseContact.merge_status === 'invite_sent'
+                        ? (sendingSpouseInvite ? 'Sending...' : 'Resend')
+                        : (sendingSpouseInvite ? 'Sending...' : 'Send Invite')}
+                    </Button>
+                  </div>
+                </div>
               )}
 
               {/* Spouse Tax Details */}

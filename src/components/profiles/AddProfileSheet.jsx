@@ -732,6 +732,22 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         .select().single();
       if (contactError) throw contactError;
 
+      if (isSpouseFlow) {
+        await supabase.from('contact_invitations').insert({
+          contact_id: contact.id,
+          invited_by_user_id: user.id,
+          invited_email: adultEmail.trim().toLowerCase() || null,
+          invited_phone: adultPhone.trim() || null,
+          status: 'pending',
+          intended_relationship_type: 'spouse_partner',
+          intended_can_view_my_data: sharedFinances,
+          intended_i_can_view_their_data: sharedFinances,
+          marriage_date: marriageDate || null,
+          filing_status: filingStatus || null,
+          spouse_state_of_residence: spouseStateOfResidence || null,
+        });
+      }
+
       if (isSpouseFlow && marriageDate) {
         await supabase.from('user_settings')
           .update({ marriage_date: marriageDate })
