@@ -167,7 +167,7 @@ export default function Profiles() {
           .from('profiles')
           .select('id')
           .in('user_id', linkedUserIds)
-          .eq('profile_type', 'personal')
+          .in('profile_type', ['personal', 'household'])
           .eq('is_deleted', false);
         linkedProfileIds = (lp || []).map(p => p.id);
       }
