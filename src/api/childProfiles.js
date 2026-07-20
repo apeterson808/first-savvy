@@ -13,37 +13,6 @@ export const childProfilesAPI = {
     return data;
   },
 
-  async getOwnedChildProfiles(profileId) {
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .select('*')
-      .eq('owned_by_profile_id', profileId)
-      .eq('is_active', true)
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
-    return data;
-  },
-
-  async getSharedChildProfiles(profileId) {
-    const { data, error } = await supabase
-      .from('profile_shares')
-      .select(`
-        *,
-        child_profile:child_profiles(*)
-      `)
-      .eq('shared_with_profile_id', profileId)
-      .eq('is_active', true)
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
-    return data?.map(share => ({
-      ...share.child_profile,
-      share_permission_level: share.permission_level,
-      shared_access: true
-    })) || [];
-  },
-
   async getChildProfileById(childId) {
     const { data, error } = await supabase
       .from('child_profiles')
@@ -137,62 +106,6 @@ export const childProfilesAPI = {
     return data;
   },
 
-  async updatePointsBalance(childId, amount, operation = 'add') {
-    const { data: child, error: fetchError } = await supabase
-      .from('child_profiles')
-      .select('points_balance')
-      .eq('id', childId)
-      .single();
-
-    if (fetchError) throw fetchError;
-
-    const newBalance = operation === 'add'
-      ? child.points_balance + amount
-      : child.points_balance - amount;
-
-    if (newBalance < 0) {
-      throw new Error('Insufficient points balance');
-    }
-
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .update({ points_balance: newBalance })
-      .eq('id', childId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
-  },
-
-  async updateCashBalance(childId, amount, operation = 'add') {
-    const { data: child, error: fetchError } = await supabase
-      .from('child_profiles')
-      .select('cash_balance')
-      .eq('id', childId)
-      .single();
-
-    if (fetchError) throw fetchError;
-
-    const newBalance = operation === 'add'
-      ? parseFloat(child.cash_balance) + parseFloat(amount)
-      : parseFloat(child.cash_balance) - parseFloat(amount);
-
-    if (newBalance < 0) {
-      throw new Error('Insufficient cash balance');
-    }
-
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .update({ cash_balance: newBalance })
-      .eq('id', childId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
-  },
-
   async getChildAchievements(childId) {
     const { data, error } = await supabase
       .from('child_achievements')
@@ -201,31 +114,6 @@ export const childProfilesAPI = {
       .order('earned_at', { ascending: false });
 
     if (error) throw error;
-    return data;
-  },
-
-  async createAchievement(childId, achievementData) {
-    const { data, error } = await supabase
-      .from('child_achievements')
-      .insert({
-        child_profile_id: childId,
-        achievement_type: achievementData.achievement_type,
-        achievement_name: achievementData.achievement_name,
-        achievement_description: achievementData.achievement_description,
-        icon: achievementData.icon,
-        color: achievementData.color,
-        points_awarded: achievementData.points_awarded || 0,
-        metadata: achievementData.metadata,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    if (achievementData.points_awarded > 0) {
-      await this.updatePointsBalance(childId, achievementData.points_awarded, 'add');
-    }
-
     return data;
   },
 
@@ -255,76 +143,6 @@ export const childProfilesAPI = {
       available: !data,
       message: data ? 'Username is already taken' : 'Username is available'
     };
-  },
-
-  async authenticateChild(usernameOrEmail, pin) {
-    if (!usernameOrEmail || !pin) {
-      throw new Error('Username/Email and PIN are required');
-    }
-
-    const { data: child, error: fetchError } = await supabase
-      .from('child_profiles')
-      .select('*')
-      .or(`username.ilike.${usernameOrEmail},email.ilike.${usernameOrEmail}`)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (fetchError) throw fetchError;
-
-    if (!child) {
-      await this.logLoginAttempt(null, false, 'Username/Email not found');
-      throw new Error('Invalid credentials');
-    }
-
-    if (!child.login_enabled) {
-      await this.logLoginAttempt(child.id, false, 'Login not enabled');
-      throw new Error('Login is not enabled for this account');
-    }
-
-    if (child.account_locked) {
-      await this.logLoginAttempt(child.id, false, 'Account locked');
-      throw new Error('Account is locked. Please contact your parent.');
-    }
-
-    if (!child.pin_hash) {
-      await this.logLoginAttempt(child.id, false, 'No PIN set');
-      throw new Error('No PIN has been set for this account');
-    }
-
-    const pinMatches = await this.verifyPin(pin, child.pin_hash);
-
-    if (!pinMatches) {
-      const newFailedAttempts = child.failed_login_attempts + 1;
-      const shouldLock = newFailedAttempts >= 5;
-
-      await supabase
-        .from('child_profiles')
-        .update({
-          failed_login_attempts: newFailedAttempts,
-          account_locked: shouldLock
-        })
-        .eq('id', child.id);
-
-      await this.logLoginAttempt(child.id, false, `Invalid PIN (attempt ${newFailedAttempts})`);
-
-      if (shouldLock) {
-        throw new Error('Account has been locked due to too many failed attempts. Please contact your parent.');
-      }
-
-      throw new Error('Invalid credentials');
-    }
-
-    await supabase
-      .from('child_profiles')
-      .update({
-        failed_login_attempts: 0,
-        last_login_at: new Date().toISOString()
-      })
-      .eq('id', child.id);
-
-    await this.logLoginAttempt(child.id, true, null);
-
-    return child;
   },
 
   async verifyPin(pin, pinHash) {
@@ -504,29 +322,5 @@ export const childProfilesAPI = {
       .eq('id', childId);
 
     await this.logLoginAttempt(childId, true, null);
-  },
-
-  async getLoginHistory(childId, limit = 20) {
-    const { data, error } = await supabase
-      .from('child_login_audit_log')
-      .select('*')
-      .eq('child_profile_id', childId)
-      .order('timestamp', { ascending: false })
-      .limit(limit);
-
-    if (error) throw error;
-    return data || [];
-  },
-
-  async resetFailedAttempts(childId) {
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .update({ failed_login_attempts: 0 })
-      .eq('id', childId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
   },
 };

@@ -1,16 +1,6 @@
 import { supabase } from './supabaseClient';
 
 export const businessEntitiesAPI = {
-  async getByProfileId(profileId) {
-    const { data, error } = await supabase
-      .from('business_entities')
-      .select('*')
-      .eq('profile_id', profileId)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
-  },
-
   async upsert(profileId, fields) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');

@@ -51,7 +51,7 @@ import JournalEntryDialog from '@/components/accounting/JournalEntryDialog';
 import AuditHistoryModal from '@/components/accounting/AuditHistoryModal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import CsvColumnMapper from '@/components/banking/CsvColumnMapper';
-import { processStatementFile, autoMatchTransfers, mapCsvToTransactions } from '@/components/banking/StatementProcessor';
+import { processStatementFile, matchTransfersInBatch, mapCsvToTransactions } from '@/components/banking/StatementProcessor';
 import { detectDuplicateTransactions } from '@/api/duplicateDetection';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
 import { BudgetOverviewCard } from '@/components/budgeting/BudgetOverviewCard';
@@ -967,7 +967,7 @@ export default function AccountDetail() {
         }
       }
 
-      await autoMatchTransfers(allTransactions);
+      await matchTransfersInBatch(allTransactions);
 
       queryClient.invalidateQueries({ queryKey: ['account-activity', id] });
       queryClient.invalidateQueries({ queryKey: ['account', id] });
@@ -1083,7 +1083,7 @@ export default function AccountDetail() {
         }
       }
 
-      await autoMatchTransfers(allTransactions);
+      await matchTransfersInBatch(allTransactions);
 
       queryClient.invalidateQueries({ queryKey: ['account-activity', id] });
       queryClient.invalidateQueries({ queryKey: ['account', id] });

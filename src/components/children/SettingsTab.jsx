@@ -1,31 +1,20 @@
 import { useState, useEffect } from 'react';
 import { childProfilesAPI } from '@/api/childProfiles';
-import { profileSharesAPI } from '@/api/profileShares';
-import { profileInvitationsAPI } from '@/api/profileInvitations';
 import { calendarPreferencesAPI } from '@/api/calendarPreferences';
 import { supabase } from '@/api/supabaseClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Lock, LockOpen, Shield, Trash2, Check } from 'lucide-react';
+import { Lock, LockOpen, Shield, Trash2, Check } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
-import { InviteChildDialog } from './InviteChildDialog';
-import { ShareProfileDialog } from './ShareProfileDialog';
 import { PINManagementDialog } from './PINManagementDialog';
 import AvatarSelector, { PROFILE_COLORS } from './AvatarSelector';
 import { toast } from 'sonner';
-import { formatDistanceToNow, format } from 'date-fns';
-
-const PERMISSION_LEVELS = {
-  view_only: 'View Only',
-  editor: 'Editor',
-  co_parent: 'Co-Parent',
-};
+import { formatDistanceToNow } from 'date-fns';
 
 function buildInitialForm(child) {
   return {
@@ -53,11 +42,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
   const [savedCalendarColor, setSavedCalendarColor] = useState('#3b82f6');
 
   const [isSaving, setIsSaving] = useState(false);
-  const [shares, setShares] = useState([]);
-  const [invitation, setInvitation] = useState(null);
-  const [loadingAccess, setLoadingAccess] = useState(true);
-  const [showInviteDialog, setShowInviteDialog] = useState(false);
-  const [showShareDialog, setShowShareDialog] = useState(false);
   const [showPINDialog, setShowPINDialog] = useState(false);
 
   useEffect(() => {
@@ -66,7 +50,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
     setSavedForm(form);
     setPinValue('');
     setPendingAvatar(null);
-    loadAccessData();
     loadCalendarColor();
   }, [child?.id]);
 
@@ -78,22 +61,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
       setCalendarColor(color);
       setSavedCalendarColor(color);
     } catch {}
-  };
-
-  const loadAccessData = async () => {
-    try {
-      setLoadingAccess(true);
-      const [sharesData, invitationData] = await Promise.all([
-        profileSharesAPI.getSharesByChildProfile(child.id),
-        profileInvitationsAPI.getActiveInvitation(child.id),
-      ]);
-      setShares(sharesData || []);
-      setInvitation(invitationData);
-    } catch (err) {
-      console.error('Error loading access data:', err);
-    } finally {
-      setLoadingAccess(false);
-    }
   };
 
   const hasChanges =
@@ -183,18 +150,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
     }
   };
 
-  const getInvitationStatus = () => {
-    if (child.user_id) return { text: 'Connected', variant: 'success' };
-    if (!invitation) return { text: 'Invite', variant: 'default' };
-    if (invitation.status === 'pending') {
-      const expired = new Date(invitation.invitation_expires_at) < new Date();
-      return expired
-        ? { text: 'Invite', variant: 'default' }
-        : { text: 'Resend Invite', variant: 'secondary' };
-    }
-    return { text: 'Invite', variant: 'default' };
-  };
-
   return (
     <>
       <div className="max-w-5xl">
@@ -244,12 +199,9 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
                         {child.display_name || `${child.first_name || ''} ${child.last_name || ''}`.trim() || 'Unnamed Profile'}
                       </div>
                       <div className="flex items-center gap-3 mt-1.5">
-                        <Badge
-                          variant={getInvitationStatus().variant === 'success' ? 'default' : 'outline'}
-                          className="text-xs"
-                        >
-                          {getInvitationStatus().text}
-                        </Badge>
+                        {child.user_id && (
+                          <Badge variant="default" className="text-xs">Connected</Badge>
+                        )}
                         {child.last_login_at && (
                           <span className="text-xs text-slate-500">
                             Last login {formatDistanceToNow(new Date(child.last_login_at), { addSuffix: true })}
@@ -432,74 +384,19 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               <div className="p-6 bg-slate-50/30">
                 <div className="space-y-6">
                   <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-semibold text-slate-900">Access & Sharing</h3>
-                      <Badge variant="outline" className="text-xs">
-                        {shares.length}/3
-                      </Badge>
-                    </div>
-                    <Button
-                      onClick={() => setShowShareDialog(true)}
-                      variant="outline"
-                      size="sm"
-                      disabled={shares.length >= 3}
-                      className="w-full justify-start"
-                    >
-                      <Users className="h-4 w-4 mr-2" />
-                      Share Profile
-                    </Button>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-4">Account Status</h3>
+                    {child.user_id ? (
+                      <Badge variant="default" className="text-xs">Connected</Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-xs">Not Connected</Badge>
+                    )}
                   </div>
-
-                  {shares.length > 0 ? (
-                    <div className="space-y-3">
-                      <div className="text-xs font-medium text-slate-600">Shared With</div>
-                      {shares.map((share) => (
-                        <div
-                          key={share.id}
-                          className="flex items-center gap-3 p-3 bg-white rounded-lg border border-slate-200"
-                        >
-                          <Avatar className="h-9 w-9">
-                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">
-                              {share.shared_with_profile?.display_name?.[0]?.toUpperCase() || 'U'}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-slate-900 truncate">
-                              {share.shared_with_profile?.display_name}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {PERMISSION_LEVELS[share.permission_level]}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <Users className="h-8 w-8 text-slate-300 mx-auto mb-3" />
-                      <p className="text-xs text-slate-500">No shared access yet</p>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
-
-      <InviteChildDialog
-        open={showInviteDialog}
-        onOpenChange={(open) => { setShowInviteDialog(open); if (!open) loadAccessData(); }}
-        childProfile={child}
-        currentProfileId={currentProfileId}
-      />
-
-      <ShareProfileDialog
-        open={showShareDialog}
-        onOpenChange={(open) => { setShowShareDialog(open); if (!open) loadAccessData(); }}
-        childProfile={child}
-        currentProfileId={currentProfileId}
-      />
 
       <PINManagementDialog
         open={showPINDialog}

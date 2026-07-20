@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
 import { childProfilesAPI } from '@/api/childProfiles';
+import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -435,40 +436,7 @@ export default function AccountCreationWizard({
     gcTime: 5 * 60 * 1000
   });
 
-  const { data: householdPeople } = useQuery({
-    queryKey: ['household-people', activeProfile?.id],
-    queryFn: async () => {
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role')
-        .eq('profile_id', activeProfile.id)
-        .in('role', ['owner', 'member']);
-      if (!memberships) return { owner: null, member: null };
-      const fetchPerson = async (userId) => {
-        if (!userId) return null;
-        const { data } = await supabase
-          .from('user_settings')
-          .select('display_name, first_name, last_name, avatar_url')
-          .eq('id', userId)
-          .maybeSingle();
-        if (!data) return null;
-        return {
-          name: data.display_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || null,
-          firstName: data.first_name || null,
-          lastName: data.last_name || null,
-          avatarUrl: data.avatar_url || null,
-        };
-      };
-      const ownerEntry = memberships.find(m => m.role === 'owner');
-      const memberEntry = memberships.find(m => m.role === 'member');
-      const [owner, member] = await Promise.all([
-        fetchPerson(ownerEntry?.user_id),
-        fetchPerson(memberEntry?.user_id),
-      ]);
-      return { owner, member };
-    },
-    enabled: !!activeProfile?.id && open,
-  });
+  const { data: householdPeople } = useHouseholdPeople(activeProfile?.id, { enabled: !!activeProfile?.id && open });
 
   const { data: children = [] } = useQuery({
     queryKey: ['child-profiles', activeProfile?.id],

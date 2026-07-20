@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { getUserProfile, updateUserProfile } from '@/api/userSettings';
 import { childProfilesAPI } from '@/api/childProfiles';
+import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { supabase } from '@/api/supabaseClient';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import NetWorthChart from '@/components/networth/NetWorthChart';
@@ -106,28 +107,7 @@ export default function NetWorth() {
     enabled: !!user?.id,
   });
 
-  const { data: householdPeople } = useQuery({
-    queryKey: ['household-people', activeProfile?.id],
-    queryFn: async () => {
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role')
-        .eq('profile_id', activeProfile.id)
-        .in('role', ['owner', 'member']);
-      if (!memberships) return { owner: null, member: null };
-      const fetchPerson = async (userId) => {
-        if (!userId) return null;
-        const { data } = await supabase.from('user_settings').select('display_name, first_name, last_name').eq('id', userId).maybeSingle();
-        if (!data) return null;
-        return { name: data.display_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || null, firstName: data.first_name || null };
-      };
-      const ownerEntry = memberships.find(m => m.role === 'owner');
-      const memberEntry = memberships.find(m => m.role === 'member');
-      const [owner, member] = await Promise.all([fetchPerson(ownerEntry?.user_id), fetchPerson(memberEntry?.user_id)]);
-      return { owner, member };
-    },
-    enabled: !!activeProfile?.id,
-  });
+  const { data: householdPeople } = useHouseholdPeople(activeProfile?.id);
 
   const { data: children = [] } = useQuery({
     queryKey: ['child-profiles', activeProfile?.id],

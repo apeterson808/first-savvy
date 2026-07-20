@@ -78,45 +78,6 @@ export const accountDetectionService = {
       return { found: false, user: null, error: err };
     }
   },
-
-  async checkExistingConnection(userId, targetUserId) {
-    if (!userId || !targetUserId) {
-      return { exists: false, relationship: null };
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('user_relationships')
-        .select('*')
-        .or(`and(user_id.eq.${userId},related_user_id.eq.${targetUserId}),and(user_id.eq.${targetUserId},related_user_id.eq.${userId})`)
-        .maybeSingle();
-
-      if (error && error.code !== 'PGRST116') {
-        return { exists: false, relationship: null, error };
-      }
-
-      return {
-        exists: !!data,
-        relationship: data
-      };
-    } catch (err) {
-      return { exists: false, relationship: null, error: err };
-    }
-  },
-
-  async autoLinkContactByEmail(contactId, email) {
-    if (!contactId || !email) return { linked: false };
-    const result = await this.checkEmailForAccount(email);
-    if (!result.found) return { linked: false };
-
-    const { error } = await supabase
-      .from('contacts')
-      .update({ linked_user_id: result.user.id, merge_status: 'linked' })
-      .eq('id', contactId);
-
-    if (error) return { linked: false, error };
-    return { linked: true, user: result.user };
-  },
 };
 
 export const debounce = (func, wait) => {

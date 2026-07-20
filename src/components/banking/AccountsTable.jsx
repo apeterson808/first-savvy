@@ -5,7 +5,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
-import { supabase } from '@/api/supabaseClient';
+import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,41 +56,8 @@ export default function AccountsTable() {
   const [sortDirection, setSortDirection] = useState('asc');
   const queryClient = useQueryClient();
 
-  const { data: householdNames } = useQuery({
-    queryKey: ['household-names', activeProfile?.id],
-    queryFn: async () => {
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role')
-        .eq('profile_id', activeProfile.id)
-        .in('role', ['owner', 'member']);
-
-      if (!memberships) return { ownerName: null, memberName: null };
-
-      const ownerEntry = memberships.find(m => m.role === 'owner');
-      const memberEntry = memberships.find(m => m.role === 'member');
-
-      const fetchName = async (userId) => {
-        if (!userId) return null;
-        const { data } = await supabase
-          .from('user_settings')
-          .select('display_name, first_name')
-          .eq('id', userId)
-          .maybeSingle();
-        return data?.display_name || data?.first_name || null;
-      };
-
-      const [ownerName, memberName] = await Promise.all([
-        fetchName(ownerEntry?.user_id),
-        fetchName(memberEntry?.user_id)
-      ]);
-
-      return { ownerName, memberName };
-    },
-    enabled: !!activeProfile?.id
-  });
-
-  const hasHouseholdMember = !!householdNames?.memberName;
+  const { data: householdPeople } = useHouseholdPeople(activeProfile?.id);
+  const hasHouseholdMember = !!householdPeople?.member;
 
   const [visibleColumns, setVisibleColumns] = useState({
     accountNumber: false,

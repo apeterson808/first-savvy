@@ -230,7 +230,7 @@ export const calculateBeginningBalanceFromCurrent = (currentBalance, transaction
   return Math.round(beginningBalance * 100) / 100;
 };
 
-export const autoMatchTransfers = async (newTransactions) => {
+export const matchTransfersInBatch = async (newTransactions) => {
   try {
     const allPendingTransactions = await firstsavvy.entities.Transaction.filter({ status: 'pending' });
 
