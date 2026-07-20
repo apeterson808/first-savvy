@@ -152,13 +152,12 @@ export const ProfileProvider = ({ children }) => {
         : memberships.filter(m => m.profile && !m.profile.is_deleted);
 
       const profilesList = visibleMemberships.map(m => {
-        const isHousehold = m.profile.profile_type === 'household';
         let label = m.profile.display_name;
         // Household members see the tab labeled with their own name
         if (hasHouseholdMembership && selfDisplayName) {
           label = selfDisplayName;
-        // Household profile owners see the household name on the tab
-        } else if (isHousehold && m.profile.household_name) {
+        // Any profile with a household name shows that on the tab
+        } else if (m.profile.household_name) {
           label = m.profile.household_name;
         }
         return {
@@ -315,10 +314,9 @@ export const ProfileProvider = ({ children }) => {
       } else if (activeTabs && activeTabs.profile && !activeTabs.profile.is_deleted) {
         const membership = memberships.find(m => m.profile?.id === activeTabs.profile.id);
         if (membership) {
-          const isHousehold = activeTabs.profile.profile_type === 'household';
           activeProfileToSet = {
             ...activeTabs.profile,
-            display_name: (isHousehold && activeTabs.profile.household_name)
+            display_name: activeTabs.profile.household_name
               ? activeTabs.profile.household_name
               : activeTabs.profile.display_name,
             role: membership.role
