@@ -92,14 +92,6 @@ export default function Profiles() {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) return;
 
-      const { data: ownerProfile } = await supabase
-        .from('profiles')
-        .select('id, household_name, display_name, profile_type, separated_from')
-        .eq('user_id', currentUser.id)
-        .in('profile_type', ['personal', 'household'])
-        .eq('is_deleted', false)
-        .maybeSingle();
-
       // Load pending household invitations for the current user (before early return so recipients without a profile yet still see them)
       try {
         const invitations = await householdInvitationsAPI.getReceived();
@@ -108,35 +100,34 @@ export default function Profiles() {
         console.error('Failed to load household invitations:', err);
       }
 
-      if (!ownerProfile) {
+      // Primary source: profile_memberships. This finds profiles the user owns
+      // OR co-owns, so co-owners without their own profile row still see the
+      // shared household profile.
+      const { data: myMemberships } = await supabase
+        .from('profile_memberships')
+        .select('profile_id, role, profile:profiles(id, household_name, display_name, profile_type, separated_from, is_deleted)')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: true });
+
+      // Find the working profile: prefer a non-deleted personal/household profile
+      // where the user is owner or co_owner.
+      const validMemberships = (myMemberships || []).filter(
+        m => m.profile && !m.profile.is_deleted && ['personal', 'household'].includes(m.profile.profile_type)
+      );
+      const ownerMembership = validMemberships.find(m => m.role === 'owner');
+      const coOwnerMembership = validMemberships.find(m => m.role === 'co_owner');
+      const workingMembership = ownerMembership || coOwnerMembership;
+
+      if (!workingMembership) {
         setLoading(false);
         return;
       }
 
-      // Resolve the household profile: if the user's own profile is a household
-      // profile, use it directly. Otherwise (personal profile), look up a
-      // household profile the user is a member of via profile_memberships so
-      // co-owners/spouses see the same household contacts and children.
+      const ownerProfile = workingMembership.profile;
+      // The household profile is the working profile (already household if co_owner,
+      // or personal/household if owner — child-triggered promotion handles the
+      // personal->household transition in the DB).
       let householdProfile = ownerProfile;
-      if (ownerProfile.profile_type !== 'household') {
-        const { data: membership } = await supabase
-          .from('profile_memberships')
-          .select('profile_id')
-          .eq('user_id', currentUser.id)
-          .order('created_at', { ascending: true })
-          .limit(1)
-          .maybeSingle();
-        if (membership?.profile_id) {
-          const { data: hhProfile } = await supabase
-            .from('profiles')
-            .select('id, household_name, display_name, profile_type, separated_from')
-            .eq('id', membership.profile_id)
-            .eq('profile_type', 'household')
-            .eq('is_deleted', false)
-            .maybeSingle();
-          if (hhProfile) householdProfile = hhProfile;
-        }
-      }
 
       setHouseholdName(householdProfile.household_name || '');
 
@@ -147,7 +138,7 @@ export default function Profiles() {
         .select('display_name')
         .eq('id', currentUser.id)
         .maybeSingle();
-      const selfDisplayName = selfSettings?.display_name?.trim() || ownerProfile.display_name;
+      const selfDisplayName = selfSettings?.display_name?.trim() || ownerProfile.display_name || 'Me';
       setSelfProfileData({ ...ownerProfile, user_id: currentUser.id, display_name: selfDisplayName });
 
       const activeId = activeProfile?.is_child_profile
@@ -254,57 +245,28 @@ export default function Profiles() {
         setStarsBalances(stars);
       }
 
-      // Load businesses the current user owns (user_id match) OR can see via
-      // a profile_memberships row with visible=true (e.g. a spouse granted
-      // visibility on a business they legally co-own). canManage is attached
-      // per-business so the canvas can render a grayed-out node when false.
-      const [{ data: ownedBusinesses }, { data: visibleMemberships }] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', currentUser.id)
-          .eq('profile_type', 'business')
-          .eq('is_deleted', false)
-          .order('display_name', { ascending: true }),
-        supabase
-          .from('profile_memberships')
-          .select('profile_id, can_manage')
-          .eq('user_id', currentUser.id)
-          .eq('visible', true),
-      ]);
+      // Load businesses via profile_memberships so co-owners see household
+      // businesses. canManage is attached per-business so the canvas can render
+      // a grayed-out node when false.
+      const { data: bizMemberships } = await supabase
+        .from('profile_memberships')
+        .select('profile_id, role, can_manage, profile:profiles(*)')
+        .eq('user_id', currentUser.id)
+        .eq('visible', true);
 
-      const ownedIds = new Set((ownedBusinesses || []).map(b => b.id));
-      const visibleBizIds = (visibleMemberships || [])
-        .filter(m => !ownedIds.has(m.profile_id))
-        .map(m => m.profile_id);
-      const canManageByBizId = {};
-      (visibleMemberships || []).forEach(m => { canManageByBizId[m.profile_id] = m.can_manage; });
-
-      let visibleBusinesses = [];
-      if (visibleBizIds.length > 0) {
-        const { data: vb } = await supabase
-          .from('profiles')
-          .select('*')
-          .in('id', visibleBizIds)
-          .eq('profile_type', 'business')
-          .eq('is_deleted', false)
-          .order('display_name', { ascending: true });
-        visibleBusinesses = vb || [];
-      }
-
-      const allBusinesses = [
-        ...(ownedBusinesses || []).map(b => ({ ...b, canManage: true })),
-        ...visibleBusinesses.map(b => ({ ...b, canManage: !!canManageByBizId[b.id] })),
-      ];
+      const allBusinesses = (bizMemberships || [])
+        .filter(m => m.profile && !m.profile.is_deleted && m.profile.profile_type === 'business')
+        .map(m => ({ ...m.profile, canManage: m.role === 'owner' || !!m.can_manage }))
+        .sort((a, b) => (a.display_name || '').localeCompare(b.display_name || ''));
 
       setBusinessProfiles(allBusinesses);
 
       // Load ownerships for canvas
       if (allBusinesses.length > 0) {
         try {
-          const allOwnerships = await businessOwnershipsAPI.listWhereOwner(ownerProfile.id);
+          const allOwnerships = await businessOwnershipsAPI.listWhereOwner(householdProfile.id);
           setOwnerships(allOwnerships);
-          const emap = businessOwnershipsAPI.computeEffectiveOwnership(allOwnerships, ownerProfile.id);
+          const emap = businessOwnershipsAPI.computeEffectiveOwnership(allOwnerships, householdProfile.id);
           setEffectiveMap(emap);
         } catch {
           // non-fatal

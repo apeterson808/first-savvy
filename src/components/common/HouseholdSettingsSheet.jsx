@@ -167,12 +167,14 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
         setSpouseChildren(childMap);
 
         // Load spouse's business memberships for this household's businesses
-        const { data: householdBusinesses } = await supabase
-          .from('profiles')
-          .select('id, display_name')
-          .eq('user_id', profileId)
-          .eq('profile_type', 'business')
-          .eq('is_deleted', false);
+        // via profile_memberships so co-owners see household businesses.
+        const { data: householdBizMemberships } = await supabase
+          .from('profile_memberships')
+          .select('profile_id, profile:profiles(id, display_name)')
+          .eq('profile_id', profileId)
+          .eq('profile.profile_type', 'business')
+          .eq('profile.is_deleted', false);
+        const householdBusinesses = (householdBizMemberships || []).map(m => m.profile).filter(Boolean);
 
         let spouseBizRows = [];
         if (householdBusinesses && householdBusinesses.length > 0) {
@@ -242,11 +244,21 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
 
       if (error) throw error;
 
-      await supabase
-        .from('profiles')
-        .update({ is_deleted: false, household_status: null })
+      // Restore the removed member's own personal profile (if they have one)
+      // by finding their owner membership and un-deleting that profile.
+      const { data: theirMembership } = await supabase
+        .from('profile_memberships')
+        .select('profile_id')
         .eq('user_id', userId)
-        .eq('role', 'owner');
+        .eq('role', 'owner')
+        .limit(1)
+        .maybeSingle();
+      if (theirMembership?.profile_id) {
+        await supabase
+          .from('profiles')
+          .update({ is_deleted: false, household_status: null })
+          .eq('id', theirMembership.profile_id);
+      }
 
       toast.success('Member removed from household');
       loadData();

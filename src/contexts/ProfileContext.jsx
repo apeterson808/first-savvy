@@ -128,10 +128,10 @@ export const ProfileProvider = ({ children }) => {
         return;
       }
 
-      // If user joined a household as spouse/member, they share that profile.
+      // If user joined a household as co_owner/member, they share that profile.
       // Show only one tab — the shared profile — but label it with the user's own name.
       const householdMemberships = memberships.filter(
-        m => m.profile && !m.profile.is_deleted && m.role === 'member'
+        m => m.profile && !m.profile.is_deleted && (m.role === 'member' || m.role === 'co_owner')
       );
       const hasHouseholdMembership = householdMemberships.length > 0;
 

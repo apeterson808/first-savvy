@@ -423,11 +423,11 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
             .eq('parent_profile_id', activeProfile.id)
             .eq('is_active', true)
             .order('created_at'),
-          supabase.from('profiles')
-            .select('id, display_name')
+          supabase.from('profile_memberships')
+            .select('profile_id, profile:profiles(id, display_name)')
             .eq('user_id', user.id)
-            .eq('profile_type', 'business')
-            .eq('is_deleted', false)
+            .eq('profile.profile_type', 'business')
+            .eq('profile.is_deleted', false)
             .order('display_name'),
         ]);
         const childMap = {};
@@ -435,9 +435,10 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         setChildPermissions(childMap);
         setSpousePermChildren(childrenRes.data || []);
         const bizMap = {};
-        (businessesRes.data || []).forEach(b => { bizMap[b.id] = { visible: true, can_manage: false }; });
+        const bizProfiles = (businessesRes.data || []).map(m => m.profile).filter(Boolean);
+        bizProfiles.forEach(b => { bizMap[b.id] = { visible: true, can_manage: false }; });
         setBusinessPermissions(bizMap);
-        setSpousePermBusinesses(businessesRes.data || []);
+        setSpousePermBusinesses(bizProfiles);
         setSpousePermLoaded(true);
       } catch {
         setSpousePermLoaded(true);
@@ -703,9 +704,13 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       setBizStep(1);
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (!user) return;
-        supabase.from('profiles').select('id, display_name, profile_type')
-          .eq('user_id', user.id).eq('is_deleted', false).neq('id', editBizProfileId)
-          .then(({ data }) => setAllProfiles(data || []));
+        // Load profiles via profile_memberships so co-owners see household profiles
+        supabase.from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
+          .eq('user_id', user.id).eq('profile.is_deleted', false)
+          .then(({ data }) => {
+            const profiles = (data || []).map(m => m.profile).filter(Boolean);
+            setAllProfiles(profiles.filter(p => p.id !== editBizProfileId));
+          });
       });
     }
   }, [open, editBizProfileId, editBizName]);
@@ -730,9 +735,10 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         const { error: membershipError } = await supabase.from('profile_memberships').insert({ profile_id: bizProfileId, user_id: user.id, role: 'owner' });
         if (membershipError) throw membershipError;
         const { data: myProfiles } = await supabase
-          .from('profiles').select('id, display_name, profile_type')
-          .eq('user_id', user.id).eq('is_deleted', false).neq('id', bizProfileId);
-        setAllProfiles(myProfiles || []);
+          .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
+          .eq('user_id', user.id).eq('profile.is_deleted', false);
+        const profiles = (myProfiles || []).map(m => m.profile).filter(Boolean).filter(p => p.id !== bizProfileId);
+        setAllProfiles(profiles || []);
         setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
         setBizStep(1);
       } catch (err) {
