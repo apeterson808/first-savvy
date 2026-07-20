@@ -113,7 +113,32 @@ export default function Profiles() {
         return;
       }
 
-      setHouseholdName(ownerProfile.household_name || '');
+      // Resolve the household profile: if the user's own profile is a household
+      // profile, use it directly. Otherwise (personal profile), look up a
+      // household profile the user is a member of via profile_memberships so
+      // co-owners/spouses see the same household contacts and children.
+      let householdProfile = ownerProfile;
+      if (ownerProfile.profile_type !== 'household') {
+        const { data: membership } = await supabase
+          .from('profile_memberships')
+          .select('profile_id')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (membership?.profile_id) {
+          const { data: hhProfile } = await supabase
+            .from('profiles')
+            .select('id, household_name, display_name, profile_type, separated_from')
+            .eq('id', membership.profile_id)
+            .eq('profile_type', 'household')
+            .eq('is_deleted', false)
+            .maybeSingle();
+          if (hhProfile) householdProfile = hhProfile;
+        }
+      }
+
+      setHouseholdName(householdProfile.household_name || '');
 
       // Use the user's own display name (from settings) for the self node,
       // not the profile's display_name which may be a full name
@@ -127,7 +152,7 @@ export default function Profiles() {
 
       const activeId = activeProfile?.is_child_profile
         ? activeProfile.parent_profile_id
-        : (activeProfile?.id || ownerProfile.id);
+        : (activeProfile?.id || householdProfile.id);
 
       const { data: linkedContacts } = await supabase
         .from('contacts')
@@ -145,7 +170,7 @@ export default function Profiles() {
       const { data: allContacts } = await supabase
         .from('contacts')
         .select('*')
-        .eq('profile_id', ownerProfile.id)
+        .eq('profile_id', householdProfile.id)
         .not('family_role', 'is', null);
       setHouseholdContacts(allContacts || []);
 
@@ -153,7 +178,7 @@ export default function Profiles() {
       const { data: memberships } = await supabase
         .from('profile_memberships')
         .select('user_id, can_view_household_data')
-        .eq('profile_id', ownerProfile.id)
+        .eq('profile_id', householdProfile.id)
         .neq('role', 'owner');
 
       const accessMap = {};
@@ -171,7 +196,7 @@ export default function Profiles() {
           .eq('is_deleted', false);
         linkedProfileIds = (lp || []).map(p => p.id);
       }
-      const allParentProfileIds = [...new Set([ownerProfile.id, ...linkedProfileIds])];
+      const allParentProfileIds = [...new Set([householdProfile.id, ...linkedProfileIds])];
 
       const { data: children } = await supabase
         .from('child_profiles')
@@ -183,11 +208,11 @@ export default function Profiles() {
       setChildProfiles(children || []);
 
       // Fetch separated co-parent and shared children if this profile has a separated_from
-      if (ownerProfile.separated_from) {
+      if (householdProfile.separated_from) {
         const { data: sepProfile } = await supabase
           .from('profiles')
           .select('id, display_name, user_id')
-          .eq('id', ownerProfile.separated_from)
+          .eq('id', householdProfile.separated_from)
           .maybeSingle();
         setSeparatedCoParent(sepProfile);
 
@@ -195,7 +220,7 @@ export default function Profiles() {
         const { data: sharedGuardians } = await supabase
           .from('child_guardians')
           .select('child_profile_id')
-          .eq('guardian_profile_id', ownerProfile.id);
+          .eq('guardian_profile_id', householdProfile.id);
         if (sharedGuardians && sharedGuardians.length > 0) {
           const sharedChildIds = sharedGuardians.map(g => g.child_profile_id);
           const { data: sharedKids } = await supabase
