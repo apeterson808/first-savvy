@@ -273,7 +273,7 @@ function OwnerRow({ owner, index, profiles, onUpdate, onRemove }) {
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function AddProfileSheet({ open, onOpenChange, onCreated, editBizProfileId = null, editBizName = '' }) {
+export default function AddProfileSheet({ open, onOpenChange, onCreated, editBizProfileId = null, editBizName = '', initialRelationship = null }) {
   const { activeProfile } = useProfile();
   const isMobile = useIsMobile();
   const [profileType, setProfileType] = useState(null);
@@ -318,6 +318,24 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     }, 500);
     return () => clearTimeout(t);
   }, [childForm.username]);
+
+  // When opened with initialRelationship, jump straight into the adult flow
+  useEffect(() => {
+    if (open && initialRelationship) {
+      const rel = RELATIONSHIP_OPTIONS.find(r => r.value === initialRelationship);
+      if (rel) {
+        setProfileType('adult');
+        setRelationship(rel);
+        if (rel.value === 'spouse_partner') {
+          setSharedFinances(true);
+        } else {
+          setICanViewTheirData(rel.defaultViewTheirs);
+          setTheyCanViewMyData(rel.defaultViewMine);
+        }
+        setAdultStep('lookup');
+      }
+    }
+  }, [open, initialRelationship]);
 
   const childInitials = () => {
     const f = childForm.first_name?.trim()[0] || '';

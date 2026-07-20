@@ -6,6 +6,7 @@ import ProtectedConfigurationsTab from '../components/settings/ProtectedConfigur
 import HouseholdActivityFeed from '../components/dashboard/HouseholdActivityFeed';
 import AccountingPeriodsTab from '../components/settings/AccountingPeriodsTab';
 import HouseholdSettingsSheet from '../components/common/HouseholdSettingsSheet';
+import AddProfileSheet from '../components/profiles/AddProfileSheet';
 import { Settings2 } from 'lucide-react';
 
 export default function Settings() {
@@ -14,6 +15,8 @@ export default function Settings() {
     return urlParams.get('tab') || 'periods';
   });
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
+  const [addProfileOpen, setAddProfileOpen] = useState(false);
+  const [addProfileInitialRelationship, setAddProfileInitialRelationship] = useState(null);
 
   React.useEffect(() => {
     const handleUrlChange = () => {
@@ -74,6 +77,19 @@ export default function Settings() {
       <HouseholdSettingsSheet
         open={householdSettingsOpen}
         onOpenChange={setHouseholdSettingsOpen}
+        onAddCoOwner={() => {
+          setAddProfileInitialRelationship('spouse_partner');
+          setAddProfileOpen(true);
+        }}
+      />
+
+      <AddProfileSheet
+        open={addProfileOpen}
+        onOpenChange={(v) => {
+          setAddProfileOpen(v);
+          if (!v) setAddProfileInitialRelationship(null);
+        }}
+        initialRelationship={addProfileInitialRelationship}
       />
     </div>
   );

@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split, Shield, Building2 } from 'lucide-react';
+import { X, Save, LogOut, Users, Baby, Eye, EyeOff, Heart, Calendar, FileText, MapPin, Loader2, Split, Shield, Building2, UserPlus } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/api/supabaseClient';
@@ -48,7 +48,7 @@ const RELATIONSHIP_LABELS = {
   other: 'Household Member',
 };
 
-export default function HouseholdSettingsSheet({ open, onOpenChange }) {
+export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwner }) {
   const { activeProfile, refreshProfiles } = useProfile();
   const [householdName, setHouseholdName] = useState('');
   const [savingName, setSavingName] = useState(false);
@@ -590,6 +590,21 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
                     <p className="text-sm text-slate-500 py-2">No other members in your household yet.</p>
                   )}
                 </div>
+              )}
+
+              {/* Add Co-Owner button — shown to owners when no co-owner exists yet */}
+              {isOwner && !spouseMember && (
+                <Button
+                  variant="outline"
+                  className="w-full border-teal-200 text-teal-700 hover:bg-teal-50 hover:text-teal-800"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onAddCoOwner?.();
+                  }}
+                >
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Add Co-Owner
+                </Button>
               )}
 
               {/* Spouse Tax Details */}

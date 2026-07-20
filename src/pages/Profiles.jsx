@@ -60,6 +60,7 @@ export default function Profiles() {
   const [loading, setLoading] = useState(true);
   const [addProfileOpen, setAddProfileOpen] = useState(false);
   const [householdSettingsOpen, setHouseholdSettingsOpen] = useState(false);
+  const [addProfileInitialRelationship, setAddProfileInitialRelationship] = useState(null);
   const [editBizProfileId, setEditBizProfileId] = useState(null);
   const [editBizName, setEditBizName] = useState('');
   const [pendingInvitations, setPendingInvitations] = useState([]);
@@ -826,10 +827,11 @@ export default function Profiles() {
         open={addProfileOpen}
         onOpenChange={(v) => {
           setAddProfileOpen(v);
-          if (!v) { setEditBizProfileId(null); setEditBizName(''); }
+          if (!v) { setEditBizProfileId(null); setEditBizName(''); setAddProfileInitialRelationship(null); }
         }}
         editBizProfileId={editBizProfileId}
         editBizName={editBizName}
+        initialRelationship={addProfileInitialRelationship}
         onCreated={async () => {
           await loadData();
           await refreshProfiles();
@@ -839,6 +841,10 @@ export default function Profiles() {
       <HouseholdSettingsSheet
         open={householdSettingsOpen}
         onOpenChange={setHouseholdSettingsOpen}
+        onAddCoOwner={() => {
+          setAddProfileInitialRelationship('spouse_partner');
+          setAddProfileOpen(true);
+        }}
       />
     </div>
   );
