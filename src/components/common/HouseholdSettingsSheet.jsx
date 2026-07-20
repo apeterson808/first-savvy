@@ -270,6 +270,21 @@ export default function HouseholdSettingsSheet({ open, onOpenChange }) {
     }
   };
 
+  const handleSeparateHousehold = async () => {
+    setSeparating(true);
+    try {
+      const { error } = await supabase.rpc('separate_household');
+      if (error) throw error;
+      toast.success('Finances separated. You now have an independent profile.');
+      onOpenChange(false);
+      await refreshProfiles();
+    } catch (err) {
+      toast.error('Failed to separate finances');
+    } finally {
+      setSeparating(false);
+    }
+  };
+
   const handleToggleDataAccess = async (userId, currentValue) => {
     const newValue = !currentValue;
     setMembers(prev => prev.map(m => m.user_id === userId ? { ...m, can_view_household_data: newValue } : m));
