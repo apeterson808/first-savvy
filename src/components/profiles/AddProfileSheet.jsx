@@ -703,6 +703,51 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     }
   };
 
+  const handleSaveWithoutInvite = async () => {
+    if (!adultFirstName.trim()) {
+      toast.error('Please enter a first name');
+      return;
+    }
+    if (!adultEmail.trim() && !adultPhone.trim()) {
+      toast.error('Please enter an email or phone number');
+      return;
+    }
+    try {
+      setSaving(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const contactName = effectiveDisplayName || adultEmail.trim() || adultPhone.trim();
+      const { data: contact, error: contactError } = await supabase
+        .from('contacts')
+        .insert({
+          profile_id: activeProfile?.id,
+          name: contactName,
+          email: adultEmail.trim().toLowerCase() || null,
+          phone: adultPhone.trim() || null,
+          type: 'person',
+          family_role: relationship?.value || 'other',
+          merge_status: 'manual',
+        })
+        .select().single();
+      if (contactError) throw contactError;
+
+      if (isSpouseFlow && marriageDate) {
+        await supabase.from('user_settings')
+          .update({ marriage_date: marriageDate })
+          .eq('id', user.id)
+          .is('marriage_date', null);
+      }
+
+      toast.success(`${contactName} saved to your contacts`);
+      handleClose(true);
+    } catch (err) {
+      toast.error(err.message || 'Failed to save contact');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ── Business state ───────────────────────────────────────────────────────
   const [bizStep, setBizStep] = useState(0);
   const [bizProfileId, setBizProfileId] = useState(null);
@@ -1299,7 +1344,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                         <Input
                           id="adult-phone" type="tel"
                           value={adultPhone}
-                          onChange={e => { setAdultPhone(e.target.value); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
+                          onChange={e => { setAdultPhone(formatPhoneNumber(e.target.value)); setAdultSearchResult(null); lastSearchedRef.current = ''; }}
                           placeholder="(555) 123-4567"
                           disabled={saving}
                           className="h-11"
@@ -1784,7 +1829,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     onClick={handleAdultNextFromLookup}
                     disabled={!adultFirstName.trim() || (!adultEmail.trim() && !adultPhone.trim())}
                   >
-                    Send Invite <Send className="w-4 h-4 ml-1" />
+                    Continue <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
                 ) : adultSearching ? (
                   <Button className="w-full h-12 rounded-xl" disabled variant="outline">
@@ -1819,25 +1864,49 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   </div>
                 )}
                 {adultSearchResult && adultSearchResult !== 'not_found' ? (
-                  <Button
-                    className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
-                    onClick={handleLinkExistingAdult}
-                    disabled={saving}
-                  >
-                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Adding...</> : isSpouseFlow
-                      ? `Invite ${adultSearchResult.display_name || 'Spouse'} to Join Household`
-                      : `Add ${adultSearchResult.display_name || 'Member'}`}
-                  </Button>
+                  <div className="space-y-2">
+                    <Button
+                      className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
+                      onClick={handleLinkExistingAdult}
+                      disabled={saving}
+                    >
+                      {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> :
+                        isSpouseFlow
+                          ? `Send Invite to ${adultSearchResult.display_name || 'Spouse'}`
+                          : `Send Invite to ${adultSearchResult.display_name || 'Member'}`}
+                      <Send className="w-4 h-4 ml-1" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full h-12 rounded-xl"
+                      onClick={handleSaveWithoutInvite}
+                      disabled={saving}
+                    >
+                      Save & Finish
+                    </Button>
+                  </div>
                 ) : (
-                  <Button
-                    className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
-                    onClick={handleSendAdultInvite}
-                    disabled={saving}
-                  >
-                    {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> : isSpouseFlow
-                      ? `Invite ${effectiveDisplayName || adultFirstName.trim() || 'Spouse'} to Join Household`
-                      : 'Send Invitation'}
-                  </Button>
+                  <div className="space-y-2">
+                    <Button
+                      className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium"
+                      onClick={handleSendAdultInvite}
+                      disabled={saving}
+                    >
+                      {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Sending...</> :
+                        isSpouseFlow
+                          ? `Send Invite to ${effectiveDisplayName || adultFirstName.trim() || 'Spouse'}`
+                          : 'Send Invitation'}
+                      <Send className="w-4 h-4 ml-1" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full h-12 rounded-xl"
+                      onClick={handleSaveWithoutInvite}
+                      disabled={saving}
+                    >
+                      Save & Finish
+                    </Button>
+                  </div>
                 )}
               </div>
             )}
