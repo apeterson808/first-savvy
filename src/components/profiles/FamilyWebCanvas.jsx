@@ -32,7 +32,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   let spouseNode = null;
 
   if (spouse) {
-    const spouseIsPending = spouse.connection_status !== 'connected';
+    const spouseIsPending = !!spouse.invitation_id && spouse.connection_status !== 'connected';
     // Single couple node containing both self and spouse
     selfNode = {
       id: `couple-${selfProfile.id}-${spouse.id}`,
