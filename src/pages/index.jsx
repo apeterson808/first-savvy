@@ -32,7 +32,7 @@ function FixedAvatar() {
     const { user } = useAuth();
     if (!user) return null;
     return (
-        <div className="fixed top-3 right-3 z-[60]">
+        <div className="fixed top-3 right-3 z-[49]">
             <UserAvatarDropdown />
         </div>
     );
