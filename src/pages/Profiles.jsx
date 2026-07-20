@@ -114,7 +114,16 @@ export default function Profiles() {
       }
 
       setHouseholdName(ownerProfile.household_name || '');
-      setSelfProfileData({ ...ownerProfile, user_id: currentUser.id });
+
+      // Use the user's own display name (from settings) for the self node,
+      // not the profile's display_name which may be a full name
+      const { data: selfSettings } = await supabase
+        .from('user_settings')
+        .select('display_name')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+      const selfDisplayName = selfSettings?.display_name?.trim() || ownerProfile.display_name;
+      setSelfProfileData({ ...ownerProfile, user_id: currentUser.id, display_name: selfDisplayName });
 
       const activeId = activeProfile?.is_child_profile
         ? activeProfile.parent_profile_id

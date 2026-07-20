@@ -111,6 +111,7 @@ export const ProfileProvider = ({ children }) => {
             id,
             profile_type,
             display_name,
+            household_name,
             is_deleted,
             created_at
           )
@@ -150,12 +151,22 @@ export const ProfileProvider = ({ children }) => {
         ? memberships.filter(m => m.profile && !m.profile.is_deleted && m.role !== 'owner')
         : memberships.filter(m => m.profile && !m.profile.is_deleted);
 
-      const profilesList = visibleMemberships.map(m => ({
-        ...m.profile,
-        // Use user's own name so the tab reads "Jenna", not "Andrew Peterson"
-        display_name: (hasHouseholdMembership && selfDisplayName) ? selfDisplayName : m.profile.display_name,
-        role: m.role
-      }));
+      const profilesList = visibleMemberships.map(m => {
+        const isHousehold = m.profile.profile_type === 'household';
+        let label = m.profile.display_name;
+        // Household members see the tab labeled with their own name
+        if (hasHouseholdMembership && selfDisplayName) {
+          label = selfDisplayName;
+        // Household profile owners see the household name on the tab
+        } else if (isHousehold && m.profile.household_name) {
+          label = m.profile.household_name;
+        }
+        return {
+          ...m.profile,
+          display_name: label,
+          role: m.role
+        };
+      });
 
       // Members can also see children of profiles they belong to
       const allAccessibleProfileIds = visibleMemberships.map(m => m.profile.id);
@@ -280,6 +291,7 @@ export const ProfileProvider = ({ children }) => {
             id,
             profile_type,
             display_name,
+            household_name,
             is_deleted
           )
         `)
@@ -303,9 +315,12 @@ export const ProfileProvider = ({ children }) => {
       } else if (activeTabs && activeTabs.profile && !activeTabs.profile.is_deleted) {
         const membership = memberships.find(m => m.profile?.id === activeTabs.profile.id);
         if (membership) {
+          const isHousehold = activeTabs.profile.profile_type === 'household';
           activeProfileToSet = {
             ...activeTabs.profile,
-            display_name: activeTabs.profile.display_name,
+            display_name: (isHousehold && activeTabs.profile.household_name)
+              ? activeTabs.profile.household_name
+              : activeTabs.profile.display_name,
             role: membership.role
           };
         }
