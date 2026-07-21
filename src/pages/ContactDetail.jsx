@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Table,
   TableBody,
@@ -97,6 +97,21 @@ export default function ContactDetail() {
     queryKey: ['contacts', activeProfile?.id],
     queryFn: () => firstsavvy.entities.Contact.list('name'),
     enabled: !!activeProfile
+  });
+
+  const { data: linkedAvatar } = useQuery({
+    queryKey: ['linked-avatar', contact?.linked_user_id],
+    queryFn: async () => {
+      if (!contact?.linked_user_id) return null;
+      const { data, error } = await firstsavvy.supabase
+        .from('user_settings')
+        .select('avatar_url')
+        .eq('id', contact.linked_user_id)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.avatar_url && !data.avatar_url.startsWith('color:') ? data.avatar_url : null;
+    },
+    enabled: !!contact?.linked_user_id
   });
 
   const existingGroups = useMemo(() => {
@@ -571,6 +586,9 @@ export default function ContactDetail() {
             <CardContent className="p-6">
                 <div className="flex items-start gap-6 mb-6">
                   <Avatar className="w-20 h-20 bg-gradient-to-br from-slate-200 to-slate-300">
+                    {linkedAvatar && (
+                      <AvatarImage src={linkedAvatar} alt={contact.name} className="object-cover" />
+                    )}
                     <AvatarFallback className="text-xl font-semibold text-slate-700">
                       {getInitials(contact.name)}
                     </AvatarFallback>

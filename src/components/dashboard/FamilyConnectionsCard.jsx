@@ -17,6 +17,7 @@ export default function FamilyConnectionsCard() {
   const [householdName, setHouseholdName] = useState('');
   const [pendingCounts, setPendingCounts] = useState({});
   const [activityScores, setActivityScores] = useState({});
+  const [memberAvatars, setMemberAvatars] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -102,6 +103,23 @@ export default function FamilyConnectionsCard() {
       );
 
       setHouseholdMembers(filteredMembers);
+
+      const linkedUserIds = filteredMembers
+        .map(m => m.linked_user_id)
+        .filter(Boolean);
+      if (linkedUserIds.length > 0) {
+        const { data: settingsRows } = await supabase
+          .from('user_settings')
+          .select('id, avatar_url')
+          .in('id', linkedUserIds);
+        const avatarMap = {};
+        (settingsRows || []).forEach(row => {
+          if (row.avatar_url && !row.avatar_url.startsWith('color:')) {
+            avatarMap[row.id] = row.avatar_url;
+          }
+        });
+        setMemberAvatars(avatarMap);
+      }
     } catch (error) {
       toast.error('Failed to load family');
     } finally {
@@ -168,9 +186,12 @@ export default function FamilyConnectionsCard() {
             <div
               key={member.id}
               className="flex flex-col items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg p-2 transition-colors"
-              onClick={() => navigate('/Contacts')}
+              onClick={() => navigate(`/Contacts/${member.id}`)}
             >
               <Avatar className="w-12 h-12">
+                {memberAvatars[member.linked_user_id] && (
+                  <AvatarImage src={memberAvatars[member.linked_user_id]} alt={member.name} className="object-cover" />
+                )}
                 <AvatarFallback className="bg-teal-100 text-teal-700 font-semibold text-sm">
                   {getInitials(member.name)}
                 </AvatarFallback>
