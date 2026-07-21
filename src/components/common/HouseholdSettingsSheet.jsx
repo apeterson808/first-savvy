@@ -222,7 +222,6 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
           .eq('profile_id', profileId)
           .eq('family_role', 'spouse_partner')
           .is('linked_user_id', null)
-          .eq('is_deleted', false)
           .in('merge_status', ['manual', 'invite_sent'])
           .order('created_at', { ascending: false })
           .limit(1)
