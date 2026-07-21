@@ -129,37 +129,19 @@ export const ProfileProvider = ({ children }) => {
       }
 
       // If user joined a household as co_owner/member, they share that profile.
-      // Show only one tab — the shared profile — but label it with the user's own name.
       const householdMemberships = memberships.filter(
         m => m.profile && !m.profile.is_deleted && (m.role === 'member' || m.role === 'co_owner')
       );
       const hasHouseholdMembership = householdMemberships.length > 0;
 
-      let selfDisplayName = null;
-      if (hasHouseholdMembership) {
-        const { data: selfSettings } = await firstsavvy
-          .from('user_settings')
-          .select('display_name')
-          .eq('id', user.id)
-          .maybeSingle();
-        selfDisplayName = selfSettings?.display_name?.trim() || user.email?.split('@')[0] || null;
-      }
-
-      // Determine which memberships to actually show as tabs:
-      // spouse members see only the shared profile (labeled with their own name)
+      // Determine which memberships to actually show as tabs
       const visibleMemberships = hasHouseholdMembership
         ? memberships.filter(m => m.profile && !m.profile.is_deleted && m.role !== 'owner')
         : memberships.filter(m => m.profile && !m.profile.is_deleted);
 
       const profilesList = visibleMemberships.map(m => {
-        let label = m.profile.display_name;
-        // Household members see the tab labeled with their own name
-        if (hasHouseholdMembership && selfDisplayName) {
-          label = selfDisplayName;
-        // Any profile with a household name shows that on the tab
-        } else if (m.profile.household_name) {
-          label = m.profile.household_name;
-        }
+        // Always label the tab with the household name if set, otherwise the profile display name
+        const label = m.profile.household_name || m.profile.display_name;
         return {
           ...m.profile,
           display_name: label,
@@ -308,7 +290,7 @@ export const ProfileProvider = ({ children }) => {
         const sharedMembership = householdMemberships[0];
         activeProfileToSet = {
           ...sharedMembership.profile,
-          display_name: selfDisplayName || sharedMembership.profile.display_name,
+          display_name: sharedMembership.profile.household_name || sharedMembership.profile.display_name,
           role: sharedMembership.role
         };
       } else if (activeTabs && activeTabs.profile && !activeTabs.profile.is_deleted) {
