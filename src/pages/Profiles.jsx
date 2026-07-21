@@ -158,13 +158,46 @@ export default function Profiles() {
       );
       setHouseholdMembers(filteredMembers);
 
-      // Load all contacts with family_role for canvas
+      // Load all contacts with family_role for canvas, excluding the current
+      // user's own contact (a co-owner viewing the owner's contact that links
+      // back to themselves).
       const { data: allContacts } = await supabase
         .from('contacts')
         .select('*')
         .eq('profile_id', householdProfile.id)
         .not('family_role', 'is', null);
-      setHouseholdContacts(allContacts || []);
+      const canvasContacts = (allContacts || []).filter(c => c.linked_user_id !== currentUser.id);
+
+      // When the current user is a co-owner, the owner is their spouse but has
+      // no contact row on their own profile — synthesize one so the canvas
+      // CoupleNode shows the owner's name instead of the co-owner's own contact.
+      if (workingMembership.role === 'co_owner') {
+        const { data: ownerMembership } = await supabase
+          .from('profile_memberships')
+          .select('user_id')
+          .eq('profile_id', householdProfile.id)
+          .eq('role', 'owner')
+          .maybeSingle();
+
+        if (ownerMembership) {
+          const { data: ownerSettings } = await supabase
+            .from('user_settings')
+            .select('display_name')
+            .eq('id', ownerMembership.user_id)
+            .maybeSingle();
+          const ownerDisplayName = ownerSettings?.display_name?.trim() || householdProfile.display_name || 'Owner';
+          canvasContacts.push({
+            id: `owner-synthetic-${ownerMembership.user_id}`,
+            name: ownerDisplayName,
+            display_name: ownerDisplayName,
+            family_role: 'spouse_partner',
+            linked_user_id: ownerMembership.user_id,
+            merge_status: 'linked',
+          });
+        }
+      }
+
+      setHouseholdContacts(canvasContacts);
 
       // Load membership access flags so canvas knows who can see data
       const { data: memberships } = await supabase
