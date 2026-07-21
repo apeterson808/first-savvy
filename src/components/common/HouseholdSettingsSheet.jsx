@@ -327,6 +327,7 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // 1. Upsert contact_invitations row (carries tax details, merge status, etc.)
       const { data: existing } = await supabase
         .from('contact_invitations')
         .select('id')
@@ -353,10 +354,52 @@ export default function HouseholdSettingsSheet({ open, onOpenChange, onAddCoOwne
         if (error) throw error;
       }
 
+      // 2. Look up the invited user by email or phone so we can send them a
+      //    household_invitation that shows up on their Profiles page.
+      let inviteeUserId = null;
+      if (pendingSpouseContact.email) {
+        const { data: found, error: lookupErr } = await supabase.rpc('find_user_by_email', { p_email: pendingSpouseContact.email });
+        if (lookupErr) throw lookupErr;
+        if (found && found.length > 0) inviteeUserId = found[0].user_id;
+      }
+      if (!inviteeUserId && pendingSpouseContact.phone) {
+        const { data: found, error: lookupErr } = await supabase.rpc('find_user_by_phone', { p_phone: pendingSpouseContact.phone });
+        if (lookupErr) throw lookupErr;
+        if (found && found.length > 0) inviteeUserId = found[0].user_id;
+      }
+
+      if (inviteeUserId) {
+        // Check for an existing pending household_invitations row to avoid duplicates
+        const { data: existingHH } = await supabase
+          .from('household_invitations')
+          .select('id')
+          .eq('inviter_profile_id', activeProfile.id)
+          .eq('invitee_user_id', inviteeUserId)
+          .eq('status', 'pending')
+          .limit(1)
+          .maybeSingle();
+
+        if (!existingHH) {
+          const { error: hhErr } = await supabase.from('household_invitations').insert({
+            inviter_profile_id: activeProfile.id,
+            inviter_user_id: user.id,
+            invitee_user_id: inviteeUserId,
+            contact_id: pendingSpouseContact.id,
+            relationship_type: 'spouse_partner',
+            status: 'pending',
+            can_view_household_data: true,
+            inviter_can_view_invitee_data: false,
+          });
+          if (hhErr) throw hhErr;
+        }
+      }
+
       await supabase.from('contacts').update({ merge_status: 'invite_sent' }).eq('id', pendingSpouseContact.id);
 
       setPendingSpouseContact(prev => prev ? { ...prev, merge_status: 'invite_sent' } : null);
-      toast.success('Invitation sent');
+      toast.success(inviteeUserId
+        ? 'Invitation sent — they will see it on their Profiles page'
+        : 'Invitation sent — they will be linked once they create an account');
     } catch (err) {
       toast.error(err.message || 'Failed to send invitation');
     } finally {
