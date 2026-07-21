@@ -585,11 +585,11 @@ export default function ContactDetail() {
             <Card className="shadow-sm flex-1">
             <CardContent className="p-6">
                 <div className="flex items-start gap-6 mb-6">
-                  <Avatar className="w-20 h-20 bg-gradient-to-br from-slate-200 to-slate-300">
+                  <Avatar className="w-20 h-20" style={contact.color ? { backgroundColor: contact.color } : undefined}>
                     {linkedAvatar && (
                       <AvatarImage src={linkedAvatar} alt={contact.name} className="object-cover" />
                     )}
-                    <AvatarFallback className="text-xl font-semibold text-slate-700">
+                    <AvatarFallback className="text-xl font-semibold" style={contact.color ? { color: '#fff' } : undefined}>
                       {getInitials(contact.name)}
                     </AvatarFallback>
                   </Avatar>

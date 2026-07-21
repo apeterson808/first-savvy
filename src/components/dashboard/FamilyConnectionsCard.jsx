@@ -91,7 +91,7 @@ export default function FamilyConnectionsCard() {
 
       const { data: members } = await supabase
         .from('contacts')
-        .select('id, name, email, group_name, linked_user_id')
+        .select('id, name, email, group_name, linked_user_id, color')
         .eq('profile_id', profileId)
         .eq('group_name', 'Spouse / Partner')
         .eq('connection_status', 'connected');
@@ -192,7 +192,10 @@ export default function FamilyConnectionsCard() {
                 {memberAvatars[member.linked_user_id] && (
                   <AvatarImage src={memberAvatars[member.linked_user_id]} alt={member.name} className="object-cover" />
                 )}
-                <AvatarFallback className="bg-teal-100 text-teal-700 font-semibold text-sm">
+                <AvatarFallback
+                  className="font-semibold text-sm"
+                  style={member.color ? { backgroundColor: member.color, color: '#fff' } : undefined}
+                >
                   {getInitials(member.name)}
                 </AvatarFallback>
               </Avatar>
