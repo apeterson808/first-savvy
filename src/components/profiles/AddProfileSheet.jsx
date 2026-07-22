@@ -140,7 +140,7 @@ const NAICS_COMMON = [
   { code: '621100', label: 'Healthcare' },
   { code: '000000', label: 'Other' },
 ];
-const BIZ_STEPS = ['Identity', 'Entity & Tax', 'Ownership', 'States'];
+const BIZ_STEPS = ['Identity', 'Entity Type', 'Tax Filing', 'Ownership', 'States'];
 
 const FILING_STATUSES = [
   { value: 'married_filing_jointly', label: 'Married Filing Jointly', desc: 'You and your spouse file one return together' },
@@ -817,7 +817,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       }
       return;
     }
-    if (bizStep === 2 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
+    if (bizStep === 3 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
       toast.error(`Ownership must total 100%. Currently ${totalPct.toFixed(2)}%`);
       return;
     }
@@ -1647,9 +1647,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 </div>
               )}
 
-              {bizStep === 1 && (() => {
-                const taxConfig = getTaxOptionsForEntity(legal.entity_type);
-                return (
+              {bizStep === 1 && (
                 <div className="space-y-4">
                   <div>
                     <Label className="mb-2.5 block">Entity Type</Label>
@@ -1666,86 +1664,91 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
 
-                  {legal.entity_type && (
-                    <>
-                      <div className="h-px bg-slate-100" />
-                      <div>
-                        <Label className="mb-2.5 block">
-                          Tax Classification
-                          <span className="ml-2 text-xs font-normal text-slate-400">for {ENTITY_TYPES.find(t => t.value === legal.entity_type)?.label}</span>
-                        </Label>
-                        {taxConfig.note && (
-                          <div className="mb-3 p-3 rounded-lg bg-blue-50 border border-blue-100 flex gap-2">
-                            <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-                            <p className="text-xs text-blue-700 leading-relaxed">{taxConfig.note}</p>
-                          </div>
-                        )}
-                        <div className="space-y-2">
-                          {taxConfig.options.map(tc => {
-                            const isSelected = tax.tax_classification === tc.value || (taxConfig.locked && taxConfig.default === tc.value && !tax.tax_classification);
-                            return (
-                              <button key={tc.value} type="button"
-                                onPointerDown={e => { e.preventDefault(); if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
-                                onClick={() => { if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
-                                disabled={taxConfig.locked && taxConfig.default !== tc.value}
-                                className={`w-full p-3.5 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'} ${taxConfig.locked && taxConfig.default !== tc.value ? 'opacity-40 cursor-not-allowed' : 'active:scale-[0.98]'}`}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <div className="font-semibold text-sm text-slate-900">{tc.label}</div>
-                                  {taxConfig.locked && taxConfig.default === tc.value && <Lock className="w-3 h-3 text-slate-400" />}
-                                </div>
-                                <div className="text-xs text-slate-500 mt-0.5">{tc.desc}</div>
-                              </button>
-                            );
-                          })}
-                        </div>
+              {bizStep === 2 && (() => {
+                const taxConfig = getTaxOptionsForEntity(legal.entity_type);
+                const entityLabel = ENTITY_TYPES.find(t => t.value === legal.entity_type)?.label || '';
+                return (
+                <div className="space-y-4">
+                  <div>
+                    <Label className="mb-1 block">How will this {entityLabel} file taxes?</Label>
+                    {taxConfig.note && (
+                      <div className="mb-3 p-3 rounded-lg bg-blue-50 border border-blue-100 flex gap-2">
+                        <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                        <p className="text-xs text-blue-700 leading-relaxed">{taxConfig.note}</p>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label>Accounting Method</Label>
-                          <Select value={tax.accounting_method} onValueChange={v => setTax(p => ({ ...p, accounting_method: v }))}>
-                            <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="cash">Cash</SelectItem>
-                              <SelectItem value="accrual">Accrual</SelectItem>
-                              <SelectItem value="hybrid">Hybrid</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label>Fiscal Year Ends</Label>
-                          <Select value={String(tax.fiscal_year_end_month)} onValueChange={v => setTax(p => ({ ...p, fiscal_year_end_month: parseInt(v) }))}>
-                            <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
-                                <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>Industry / NAICS</Label>
-                        <Select value={tax.naics_code} onValueChange={v => setTax(p => ({ ...p, naics_code: v }))}>
-                          <SelectTrigger className="h-11"><SelectValue placeholder="Select industry..." /></SelectTrigger>
-                          <SelectContent>{NAICS_COMMON.map(n => <SelectItem key={n.code} value={n.code}>{n.label}</SelectItem>)}</SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
-                        <div>
-                          <div className="text-sm font-medium text-slate-900">Has Employees</div>
-                          <div className="text-xs text-slate-500">Payroll taxes & W-2s required</div>
-                        </div>
-                        <Switch checked={tax.has_employees} onCheckedChange={v => setTax(p => ({ ...p, has_employees: v }))} />
-                      </div>
-                    </>
-                  )}
+                    )}
+                    <div className="space-y-2">
+                      {taxConfig.options.map(tc => {
+                        const isSelected = tax.tax_classification === tc.value || (taxConfig.locked && taxConfig.default === tc.value && !tax.tax_classification);
+                        return (
+                          <button key={tc.value} type="button"
+                            onPointerDown={e => { e.preventDefault(); if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
+                            onClick={() => { if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
+                            disabled={taxConfig.locked}
+                            className={`w-full p-3.5 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'} ${taxConfig.locked ? 'cursor-default' : 'active:scale-[0.98]'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-orange-400 bg-orange-400' : 'border-slate-300'}`}>
+                                {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                              </div>
+                              <div className="font-semibold text-sm text-slate-900">{tc.label}</div>
+                              {taxConfig.locked && <Lock className="w-3 h-3 text-slate-400 ml-auto" />}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-1.5 ml-6">{tc.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="h-px bg-slate-100" />
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>Accounting Method</Label>
+                      <Select value={tax.accounting_method} onValueChange={v => setTax(p => ({ ...p, accounting_method: v }))}>
+                        <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cash">Cash</SelectItem>
+                          <SelectItem value="accrual">Accrual</SelectItem>
+                          <SelectItem value="hybrid">Hybrid</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Fiscal Year Ends</Label>
+                      <Select value={String(tax.fiscal_year_end_month)} onValueChange={v => setTax(p => ({ ...p, fiscal_year_end_month: parseInt(v) }))}>
+                        <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
+                            <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Industry / NAICS</Label>
+                    <Select value={tax.naics_code} onValueChange={v => setTax(p => ({ ...p, naics_code: v }))}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Select industry..." /></SelectTrigger>
+                      <SelectContent>{NAICS_COMMON.map(n => <SelectItem key={n.code} value={n.code}>{n.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <div className="text-sm font-medium text-slate-900">Has Employees</div>
+                      <div className="text-xs text-slate-500">Payroll taxes & W-2s required</div>
+                    </div>
+                    <Switch checked={tax.has_employees} onCheckedChange={v => setTax(p => ({ ...p, has_employees: v }))} />
+                  </div>
                 </div>
               );
               })()}
 
-              {bizStep === 2 && (
+              {bizStep === 3 && (
                 <div className="space-y-3">
                   <p className="text-sm text-slate-600">Who owns this business? Total must equal 100%.</p>
                   {owners.map((o, i) => (
@@ -1765,7 +1768,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 </div>
               )}
 
-              {bizStep === 3 && (
+              {bizStep === 4 && (
                 <div className="space-y-3">
                   <p className="text-sm text-slate-600">
                     Select all states where this business is registered or has a filing obligation.
@@ -1932,7 +1935,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 <Button
                   className="flex-1 h-12 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium"
                   onClick={bizStep === BIZ_STEPS.length - 1 ? saveBiz : handleBizNext}
-                  disabled={saving || (bizStep === 0 && !identity.display_name.trim()) || (bizStep === 1 && !legal.entity_type)}
+                  disabled={saving || (bizStep === 0 && !identity.display_name.trim()) || (bizStep === 1 && !legal.entity_type) || (bizStep === 2 && !tax.tax_classification)}
                 >
                   {saving
                     ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</>
