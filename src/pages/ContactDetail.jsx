@@ -120,7 +120,9 @@ export default function ContactDetail() {
   // For linked contacts, user_settings fields are source of truth
   const displayEmail = contact?.linked_user_id ? (linkedUserData?.email ?? contact.email) : contact?.email;
   const displayPhone = contact?.linked_user_id ? (linkedUserData?.phone ?? contact.phone) : contact?.phone;
-  const displayName = contact?.name; // contact.name is always the display/override name
+  // For linked contacts: contact.name is the personal nickname/override; linkedUserData.full_name is their legal name
+  const legalName = contact?.linked_user_id ? linkedUserData?.full_name : null;
+  const displayName = contact?.name;
 
   const existingGroups = useMemo(() => {
     const groups = new Set();
@@ -599,24 +601,32 @@ export default function ContactDetail() {
                 <div className="flex items-start gap-6 mb-6">
                   <Avatar className="w-20 h-20" style={contact.color ? { backgroundColor: contact.color } : undefined}>
                     {linkedAvatar && (
-                      <AvatarImage src={linkedAvatar} alt={contact.name} className="object-cover" />
+                      <AvatarImage src={linkedAvatar} alt={legalName || contact.name} className="object-cover" />
                     )}
                     <AvatarFallback className="text-xl font-semibold" style={contact.color ? { color: '#fff' } : undefined}>
-                      {getInitials(contact.name)}
+                      {getInitials(legalName || contact.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
                     {isEditMode ? (
                       <div className="space-y-4">
                         <div>
-                          <Label htmlFor="name" className="text-sm font-medium">Name *</Label>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <Label htmlFor="name" className="text-sm font-medium">{contact.linked_user_id ? 'Nickname / Display Name' : 'Name'} *</Label>
+                          </div>
                           <Input
                             id="name"
                             value={formData.name}
                             onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                            placeholder="Contact name"
-                            className="mt-1.5"
+                            placeholder={legalName || 'Contact name'}
+                            className="mt-0"
                           />
+                          {legalName && (
+                            <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+                              <RefreshCw className="w-2.5 h-2.5 text-teal-500" />
+                              Legal name from their account: <span className="font-medium text-slate-500">{legalName}</span>
+                            </p>
+                          )}
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5 mb-1.5">
@@ -805,7 +815,14 @@ export default function ContactDetail() {
                     ) : (
                       <div className="space-y-4">
                         <div>
-                          <h2 className="text-2xl font-bold text-slate-900 mb-1">{contact.name}</h2>
+                          <h2 className="text-2xl font-bold text-slate-900 mb-0.5">{contact.name}</h2>
+                          {legalName && legalName !== contact.name && (
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-xs text-slate-400">Legal name:</span>
+                              <span className="text-xs text-slate-500 font-medium">{legalName}</span>
+                              <RefreshCw className="w-2.5 h-2.5 text-teal-500" title="Synced from their account" />
+                            </div>
+                          )}
                           <div className="flex flex-wrap items-center gap-1.5">
                             {contact.status && (
                               <Badge
