@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus, RefreshCw } from 'lucide-react';
+import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus, RefreshCw, Heart } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/components/utils/formatters';
@@ -53,6 +53,17 @@ function formatPhoneNumber(value) {
   }
   return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
 }
+
+const FAMILY_ROLE_LABELS = {
+  spouse_partner: 'Spouse',
+  child: 'Child',
+  parent: 'Parent',
+  grandparent: 'Grandparent',
+  sibling: 'Sibling',
+  extended_family: 'Extended Family',
+  business_partner: 'Business Partner',
+  other: 'Family',
+};
 
 function getInitials(name) {
   if (!name) return '?';
@@ -825,6 +836,12 @@ export default function ContactDetail() {
                             </div>
                           )}
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {contact.linked_user_id && contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && (
+                              <Badge className="bg-rose-50 text-rose-600 font-normal inline-flex items-center gap-1">
+                                <Heart className="w-3 h-3" />
+                                {FAMILY_ROLE_LABELS[contact.family_role]}
+                              </Badge>
+                            )}
                             {contact.status && (
                               <Badge
                                 className={
