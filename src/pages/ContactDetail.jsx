@@ -114,9 +114,7 @@ export default function ContactDetail() {
     enabled: !!contact?.linked_user_id
   });
 
-  const linkedAvatar = linkedUserData?.avatar_url && !linkedUserData.avatar_url.startsWith('color:')
-    ? linkedUserData.avatar_url
-    : null;
+  const linkedAvatar = linkedUserData?.avatar_url || null;
   // For linked contacts, user_settings fields are source of truth
   const displayEmail = contact?.linked_user_id ? (linkedUserData?.email ?? contact.email) : contact?.email;
   const displayPhone = contact?.linked_user_id ? (linkedUserData?.phone ?? contact.phone) : contact?.phone;
@@ -599,11 +597,14 @@ export default function ContactDetail() {
             <Card className="shadow-sm flex-1">
             <CardContent className="p-6">
                 <div className="flex items-start gap-6 mb-6">
-                  <Avatar className="w-20 h-20" style={contact.color ? { backgroundColor: contact.color } : undefined}>
+                  <Avatar className="w-20 h-20" style={contact.linked_user_id ? undefined : (contact.color ? { backgroundColor: contact.color } : undefined)}>
                     {linkedAvatar && (
                       <AvatarImage src={linkedAvatar} alt={legalName || contact.name} className="object-cover" />
                     )}
-                    <AvatarFallback className="text-xl font-semibold" style={contact.color ? { color: '#fff' } : undefined}>
+                    <AvatarFallback
+                      className={`text-xl font-semibold ${contact.linked_user_id ? 'bg-blue-100 text-blue-700' : ''}`}
+                      style={contact.linked_user_id ? undefined : (contact.color ? { color: '#fff' } : undefined)}
+                    >
                       {getInitials(legalName || contact.name)}
                     </AvatarFallback>
                   </Avatar>
