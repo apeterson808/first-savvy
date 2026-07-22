@@ -93,8 +93,8 @@ export default function FamilyConnectionsCard() {
         .from('contacts')
         .select('id, name, email, group_name, linked_user_id, color')
         .eq('profile_id', profileId)
-        .eq('group_name', 'Spouse / Partner')
-        .eq('connection_status', 'connected');
+        .eq('connection_status', 'connected')
+        .not('linked_user_id', 'is', null);
 
       // Exclude the contact entry that belongs to the currently logged-in user
       // (e.g. when Jenna is logged in, don't show Jenna in her own family list)
