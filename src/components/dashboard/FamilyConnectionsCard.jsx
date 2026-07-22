@@ -89,64 +89,35 @@ export default function FamilyConnectionsCard() {
       setPendingCounts(counts);
       setActivityScores(scores);
 
-      // Pull household members from profile_memberships so both the owner
-      // and co-owners appear regardless of which user is logged in.
-      const { data: memberships } = await supabase
-        .from('profile_memberships')
-        .select('user_id, role, relationship_type')
-        .eq('profile_id', profileId);
+      const { data: members } = await supabase
+        .from('contacts')
+        .select('id, name, email, group_name, linked_user_id, color')
+        .eq('profile_id', profileId)
+        .eq('connection_status', 'connected')
+        .not('linked_user_id', 'is', null);
 
-      // Exclude the currently logged-in user
-      const otherMemberships = (memberships || []).filter(
-        m => !currentUser || m.user_id !== currentUser.id
+      const filteredMembers = (members || []).filter(
+        m => !currentUser || m.linked_user_id !== currentUser.id
       );
 
-      const linkedUserIds = otherMemberships.map(m => m.user_id).filter(Boolean);
+      setHouseholdMembers(filteredMembers);
 
-      let members = [];
-      let avatarMap = {};
-
+      const linkedUserIds = filteredMembers
+        .map(m => m.linked_user_id)
+        .filter(Boolean);
       if (linkedUserIds.length > 0) {
         const { data: settingsRows } = await supabase
           .from('user_settings')
-          .select('id, full_name, avatar_url')
+          .select('id, avatar_url')
           .in('id', linkedUserIds);
-
-        const settingsById = {};
+        const avatarMap = {};
         (settingsRows || []).forEach(row => {
-          settingsById[row.id] = row;
           if (row.avatar_url && !row.avatar_url.startsWith('color:')) {
             avatarMap[row.id] = row.avatar_url;
           }
         });
-
-        // Also fetch contacts linked to those users so we can use their color
-        const { data: contactRows } = await supabase
-          .from('contacts')
-          .select('id, name, linked_user_id, color')
-          .eq('profile_id', profileId)
-          .in('linked_user_id', linkedUserIds);
-
-        const colorByUserId = {};
-        (contactRows || []).forEach(c => {
-          if (c.linked_user_id) colorByUserId[c.linked_user_id] = c.color;
-        });
-
-        members = otherMemberships.map(m => {
-          const settings = settingsById[m.user_id];
-          const contact = contactRows?.find(c => c.linked_user_id === m.user_id);
-          return {
-            id: contact?.id || m.user_id,
-            name: settings?.full_name || contact?.name || 'Unknown',
-            linked_user_id: m.user_id,
-            color: colorByUserId[m.user_id] || null,
-            contactId: contact?.id || null,
-          };
-        });
+        setMemberAvatars(avatarMap);
       }
-
-      setHouseholdMembers(members);
-      setMemberAvatars(avatarMap);
     } catch (error) {
       toast.error('Failed to load family');
     } finally {
