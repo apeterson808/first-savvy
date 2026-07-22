@@ -282,6 +282,11 @@ export default function Contacts() {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const { user } = useAuth();
+  const myContactId = useMemo(() => {
+    if (!user?.id || !contacts) return null;
+    const me = contacts.find(c => c.linked_user_id === user.id);
+    return me?.id || null;
+  }, [contacts, user?.id]);
   const [matchNotifications, setMatchNotifications] = useState([]);
   const isMobile = useIsMobile();
 
@@ -614,7 +619,9 @@ export default function Contacts() {
                 contacts={groupedContacts.household || []}
                 isLoading={isLoading}
                 onContactClick={(id) => {
-                  if (typeof id === 'string' && id.startsWith('child-')) {
+                  if (id === myContactId) {
+                    navigate('/contacts/my-card');
+                  } else if (typeof id === 'string' && id.startsWith('child-')) {
                     navigate(`/contacts/family/${id.replace('child-', '')}`);
                   } else {
                     navigate(`/contacts/${id}`);
@@ -653,7 +660,7 @@ export default function Contacts() {
               <ContactsTable
                 contacts={groupedContacts.ungrouped}
                 isLoading={isLoading}
-                onContactClick={(id) => navigate(`/contacts/${id}`)}
+                onContactClick={(id) => id === myContactId ? navigate('/contacts/my-card') : navigate(`/contacts/${id}`)}
                 currentPage={currentPages['ungrouped'] || 1}
                 setCurrentPage={(page) => setPageForGroup('ungrouped', page)}
                 groupName={null}
@@ -743,7 +750,7 @@ export default function Contacts() {
                   <ContactsTable
                     contacts={groupContacts}
                     isLoading={isLoading}
-                    onContactClick={(id) => navigate(`/contacts/${id}`)}
+                    onContactClick={(id) => id === myContactId ? navigate('/contacts/my-card') : navigate(`/contacts/${id}`)}
                     currentPage={currentPages[groupName] || 1}
                     setCurrentPage={(page) => setPageForGroup(groupName, page)}
                     groupName={groupName}

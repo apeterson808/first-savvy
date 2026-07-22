@@ -21,6 +21,7 @@ import Integrations from "./Integrations";
 import Affiliate from "./Affiliate";
 import EstatePlanning from "./EstatePlanning";
 import ConnectionDetail from "./ConnectionDetail";
+import MyCard from "./MyCard";
 import Profiles from "./Profiles";
 import ChildProfileSelector from "@/components/children/ChildProfileSelector";
 import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
@@ -141,6 +142,7 @@ export default function Pages() {
                     <Route path="/Investments" element={<Investments />} />
                     <Route path="/CreditScore" element={<CreditScore />} />
                     <Route path="/Contacts" element={<Contacts />} />
+                    <Route path="/Contacts/my-card" element={<MyCard />} />
                     <Route path="/Contacts/:id" element={<ContactDetail />} />
                     <Route path="/Contacts/family/:id" element={<ConnectionDetail />} />
                     <Route path="/Connections" element={<Navigate to="/Contacts" replace />} />
