@@ -771,6 +771,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [legal, setLegal] = useState({ entity_type: '', ein: '', formation_state: '', formation_date: '' });
   const [tax, setTax] = useState({ tax_classification: '', fiscal_year_end_month: 12, accounting_method: 'cash', naics_code: '', has_employees: false });
   const [owners, setOwners] = useState([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
+  const coOwnerProfileMapRef = useRef({});
   const [allProfiles, setAllProfiles] = useState([]);
   const [jurisdictions, setJurisdictions] = useState([]);
 
@@ -825,19 +826,53 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
           if (coOwnerMemberships && coOwnerMemberships.length > 0) {
             const coOwnerUserIds = coOwnerMemberships.map(m => m.user_id);
-            const { data: coOwnerSettings } = await supabase
-              .from('user_settings')
-              .select('id, display_name, first_name, last_name')
-              .in('id', coOwnerUserIds);
+            const [{ data: coOwnerSettings }, { data: coOwnerProfilesData }] = await Promise.all([
+              supabase
+                .from('user_settings')
+                .select('id, display_name, first_name, last_name')
+                .in('id', coOwnerUserIds),
+              // Look up the co-owner's actual profile records so we can use
+              // real profile IDs (household_profile_id FK → profiles.id).
+              supabase
+                .from('profile_memberships')
+                .select('profile_id, profile:profiles(id, display_name, profile_type, is_deleted)')
+                .in('user_id', coOwnerUserIds),
+            ]);
+
+            // Build a map of userId → best profile id for each co-owner.
+            // Prefer a non-deleted personal/household profile; fall back to any profile.
+            const coOwnerProfileMap = {};
+            (coOwnerProfilesData || []).forEach(m => {
+              if (!m.profile) return;
+              const uid = m.user_id;
+              const p = m.profile;
+              if (!coOwnerProfileMap[uid]) coOwnerProfileMap[uid] = p;
+              else {
+                const existing = coOwnerProfileMap[uid];
+                const existingIsDeleted = existing.is_deleted;
+                const newIsDeleted = p.is_deleted;
+                const existingIsPersonal = existing.profile_type === 'personal' || existing.profile_type === 'household';
+                const newIsPersonal = p.profile_type === 'personal' || p.profile_type === 'household';
+                if (newIsPersonal && !newIsDeleted) coOwnerProfileMap[uid] = p;
+                else if (existingIsDeleted && !newIsDeleted) coOwnerProfileMap[uid] = p;
+              }
+            });
 
             // Create synthetic profile entries for co-owners so they appear in the dropdown.
-            // We use their user_settings id as a stand-in profile id.
-            const coOwnerProfiles = (coOwnerSettings || []).map(s => ({
-              id: s.id,
-              display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
-              profile_type: 'person',
-            }));
+            // Use their real profile ID if available, otherwise fall back to user_settings id.
+            const coOwnerProfiles = (coOwnerSettings || []).map(s => {
+              const realProfile = coOwnerProfileMap[s.id];
+              return {
+                id: realProfile?.id || s.id,
+                display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
+                profile_type: 'person',
+                _hasRealProfile: !!realProfile,
+              };
+            });
             profiles = [...profiles, ...coOwnerProfiles];
+
+            // Store the profile map for the auto-split logic below.
+            coOwnerProfileMapRef.current = coOwnerProfileMap;
           }
         }
 
@@ -860,12 +895,11 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           const spouseMembership = (coOwnerMemberships || []).find(m => m.relationship_type === 'spouse_partner');
           if (spouseMembership) {
             const spouseSettings = (coOwnerSettings || []).find(s => s.id === spouseMembership.user_id);
-            if (spouseSettings) {
-              const myName = profiles.find(p => p.id === householdProfile.id)?.display_name || 'Me';
-              const spouseName = spouseSettings.display_name || `${spouseSettings.first_name || ''} ${spouseSettings.last_name || ''}`.trim() || 'Spouse';
+            const spouseProfile = coOwnerProfileMapRef.current[spouseMembership.user_id];
+            if (spouseSettings && spouseProfile) {
               setOwners([
                 { owner_type: 'profile', household_profile_id: householdProfile.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
-                { owner_type: 'profile', household_profile_id: spouseSettings.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
+                { owner_type: 'profile', household_profile_id: spouseProfile.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
               ]);
               setBizStep(1);
               return;
