@@ -1915,23 +1915,13 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
             {profileType === 'business' && (
               <div className="flex gap-2">
                 {bizStep > 0 && (
-                <Button
-                  variant="outline"
-                  className="h-12 rounded-xl"
-                  onClick={handleBack}
-                  disabled={saving}
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" /> Back
-                </Button>
-                )}
-                {bizStep > 0 && (
                   <Button
                     variant="outline"
                     className="flex-1 h-12 rounded-xl"
-                    onClick={saveBiz}
+                    onClick={handleBack}
                     disabled={saving}
                   >
-                    Save & Finish
+                    <ChevronLeft className="w-4 h-4 mr-1" /> Back
                   </Button>
                 )}
                 <Button
@@ -1946,6 +1936,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     : <>{bizStep === 0 ? 'Continue' : 'Next'} <ChevronRight className="w-4 h-4 ml-1" /></>
                   }
                 </Button>
+                {bizStep > 0 && (
+                  <Button
+                    variant="outline"
+                    className="h-12 rounded-xl"
+                    onClick={saveBiz}
+                    disabled={saving}
+                  >
+                    Save & Finish
+                  </Button>
+                )}
               </div>
             )}
           </div>
