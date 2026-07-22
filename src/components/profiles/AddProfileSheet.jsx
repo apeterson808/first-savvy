@@ -227,10 +227,21 @@ function OwnerRow({ owner, index, profiles, onUpdate, onRemove }) {
           </SelectContent>
         </Select>
         {owner.owner_type === 'profile' && (
-          <Select value={owner.household_profile_id || ''} onValueChange={v => onUpdate(index, 'household_profile_id', v)}>
+          <Select
+            value={owner.owner_user_id ? `user:${owner.owner_user_id}` : ''}
+            onValueChange={v => {
+              const person = profiles.find(p => p.id === v);
+              if (person) {
+                onUpdate(index, 'household_profile_id', person.household_profile_id || '');
+                onUpdate(index, 'owner_user_id', person.user_id || '');
+              }
+            }}
+          >
             <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select person..." /></SelectTrigger>
             <SelectContent>
-              {profiles.map(p => <SelectItem key={p.id} value={p.id}>{p.display_name}</SelectItem>)}
+              {profiles.filter(p => p.profile_type === 'person').map(p =>
+                <SelectItem key={p.id} value={p.id}>{p.display_name}</SelectItem>
+              )}
             </SelectContent>
           </Select>
         )}
@@ -770,7 +781,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const [identity, setIdentity] = useState({ display_name: '', dba_name: '', business_activity_description: '' });
   const [legal, setLegal] = useState({ entity_type: '', ein: '', formation_state: '', formation_date: '' });
   const [tax, setTax] = useState({ tax_classification: '', fiscal_year_end_month: 12, accounting_method: 'cash', naics_code: '', has_employees: false });
-  const [owners, setOwners] = useState([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
+  const [owners, setOwners] = useState([{ owner_type: 'profile', household_profile_id: '', owner_user_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
   const coOwnerProfileMapRef = useRef({});
   const [allProfiles, setAllProfiles] = useState([]);
   const [jurisdictions, setJurisdictions] = useState([]);
@@ -784,13 +795,40 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       setBizStep(1);
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (!user) return;
-        // Load profiles via profile_memberships so co-owners see household profiles
-        supabase.from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
-          .eq('user_id', user.id).eq('profile.is_deleted', false)
-          .then(({ data }) => {
-            const profiles = (data || []).map(m => m.profile).filter(Boolean);
-            setAllProfiles(profiles.filter(p => p.id !== editBizProfileId));
-          });
+        (async () => {
+          // Load profiles via profile_memberships so co-owners see household profiles
+          const { data } = await supabase.from('profile_memberships')
+            .select('profile_id, profile:profiles(id, display_name, profile_type, is_deleted)')
+            .eq('user_id', user.id);
+          const myProfileList = (data || []).map(m => m.profile).filter(Boolean).filter(p => !p.is_deleted);
+
+          const householdProfile = myProfileList.find(p => p.profile_type === 'household' || p.profile_type === 'personal');
+          const businessProfiles = myProfileList.filter(p => p.profile_type === 'business');
+
+          let personEntries = [];
+          if (householdProfile) {
+            const { data: allMembersData } = await supabase
+              .from('profile_memberships')
+              .select('user_id, role, relationship_type')
+              .eq('profile_id', householdProfile.id)
+              .in('role', ['owner', 'co_owner', 'member']);
+            const allUserIds = (allMembersData || []).map(m => m.user_id);
+            const { data: allSettingsData } = await supabase
+              .from('user_settings')
+              .select('id, display_name, first_name, last_name')
+              .in('id', allUserIds);
+            personEntries = (allSettingsData || []).map(s => ({
+              id: `user:${s.id}`,
+              user_id: s.id,
+              household_profile_id: householdProfile.id,
+              display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
+              profile_type: 'person',
+            }));
+          }
+
+          const profiles = [...businessProfiles, ...personEntries];
+          setAllProfiles(profiles.filter(p => p.id !== editBizProfileId));
+        })();
       });
     }
   }, [open, editBizProfileId, editBizName]);
@@ -806,57 +844,57 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         if (!user) throw new Error('Not authenticated');
 
         // Load the current user's profiles (businesses + personal/household)
-        // Note: can't filter on nested resource columns via .eq('profile.is_deleted', ...)
-        // because PostgREST doesn't support alias-based filters reliably.
         const { data: myProfiles, error: myProfilesError } = await supabase
           .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type, is_deleted)')
           .eq('user_id', user.id);
         if (myProfilesError) throw myProfilesError;
-        let profiles = (myProfiles || []).map(m => m.profile).filter(Boolean).filter(p => !p.is_deleted);
+        const myProfileList = (myProfiles || []).map(m => m.profile).filter(Boolean).filter(p => !p.is_deleted);
 
-        // Also load household co-owners: other users who are members of the
-        // same household profile. Their personal profiles may be marked
-        // is_deleted=true (absorbed into the household), so we resolve their
-        // names from user_settings instead.
-        const householdProfile = profiles.find(p => p.profile_type === 'household' || p.profile_type === 'personal');
+        // Separate business/personal profiles from the household profile.
+        const householdProfile = myProfileList.find(p => p.profile_type === 'household' || p.profile_type === 'personal');
+        const businessProfiles = myProfileList.filter(p => p.profile_type === 'business');
+
+        // Build the dropdown list. For household members, each person gets a
+        // unique entry keyed by their user_id so spouses are distinguishable.
+        let personEntries = [];
         let coOwnerMemberships = null;
         let coOwnerSettings = null;
         if (householdProfile) {
-          const { data: coOwnerData } = await supabase
+          // Load ALL members of the household profile (including the current user).
+          const { data: allMembersData } = await supabase
             .from('profile_memberships')
             .select('user_id, role, relationship_type')
             .eq('profile_id', householdProfile.id)
-            .neq('user_id', user.id)
             .in('role', ['owner', 'co_owner', 'member']);
-          coOwnerMemberships = coOwnerData;
+          coOwnerMemberships = (allMembersData || []).filter(m => m.user_id !== user.id);
 
-          if (coOwnerMemberships && coOwnerMemberships.length > 0) {
-            const coOwnerUserIds = coOwnerMemberships.map(m => m.user_id);
-            const { data: coOwnerSettingsData } = await supabase
-              .from('user_settings')
-              .select('id, display_name, first_name, last_name')
-              .in('id', coOwnerUserIds);
-            coOwnerSettings = coOwnerSettingsData;
+          // Load user_settings for ALL household members (including current user).
+          const allUserIds = (allMembersData || []).map(m => m.user_id);
+          const { data: allSettingsData } = await supabase
+            .from('user_settings')
+            .select('id, display_name, first_name, last_name')
+            .in('id', allUserIds);
+          coOwnerSettings = (allSettingsData || []).filter(s => s.id !== user.id);
 
-            // Both spouses share the same household profile. Use that profile ID
-            // for co-owner entries since household_profile_id FK → profiles.id.
-            const coOwnerProfileMap = {};
-            (coOwnerSettings || []).forEach(s => {
-              coOwnerProfileMap[s.id] = { id: householdProfile.id, display_name: s.display_name };
-            });
+          // Create a person entry for each household member, keyed by user_id.
+          personEntries = (allSettingsData || []).map(s => ({
+            id: `user:${s.id}`,
+            user_id: s.id,
+            household_profile_id: householdProfile.id,
+            display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
+            profile_type: 'person',
+          }));
 
-            // Create synthetic profile entries for co-owners so they appear in the dropdown.
-            const coOwnerProfiles = (coOwnerSettings || []).map(s => ({
-              id: householdProfile.id,
-              display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
-              profile_type: 'person',
-            }));
-            profiles = [...profiles, ...coOwnerProfiles];
-
-            // Store the profile map for the auto-split logic below.
-            coOwnerProfileMapRef.current = coOwnerProfileMap;
-          }
+          // Build the profile map for the auto-split logic.
+          const coOwnerProfileMap = {};
+          (allSettingsData || []).forEach(s => {
+            coOwnerProfileMap[s.id] = { id: householdProfile.id, display_name: s.display_name };
+          });
+          coOwnerProfileMapRef.current = coOwnerProfileMap;
         }
+
+        // Combine: business profiles + person entries (no duplicate household profile).
+        let profiles = [...businessProfiles, ...personEntries];
 
         setAllProfiles(profiles);
 
@@ -876,12 +914,11 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           // Find the spouse co-owner
           const spouseMembership = (coOwnerMemberships || []).find(m => m.relationship_type === 'spouse_partner');
           if (spouseMembership) {
-            const spouseSettings = (coOwnerSettings || []).find(s => s.id === spouseMembership.user_id);
-            const spouseProfile = coOwnerProfileMapRef.current[spouseMembership.user_id];
-            if (spouseSettings && spouseProfile) {
+            const spouseSettingsEntry = (coOwnerSettings || []).find(s => s.id === spouseMembership.user_id);
+            if (spouseSettingsEntry) {
               setOwners([
-                { owner_type: 'profile', household_profile_id: householdProfile.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
-                { owner_type: 'profile', household_profile_id: spouseProfile.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
+                { owner_type: 'profile', household_profile_id: householdProfile.id, owner_user_id: user.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
+                { owner_type: 'profile', household_profile_id: householdProfile.id, owner_user_id: spouseMembership.user_id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
               ]);
               setBizStep(1);
               return;
@@ -889,7 +926,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           }
         }
 
-        setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
+        setOwners([{ owner_type: 'profile', household_profile_id: '', owner_user_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
         setBizStep(1);
       } catch (err) {
         toast.error(err.message || 'Failed to load profiles');
@@ -937,6 +974,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         await businessOwnershipsAPI.replaceAll(newBizProfileId, owners.map(o => ({
           owner_type: o.owner_type,
           household_profile_id: o.owner_type === 'profile' ? (o.household_profile_id || null) : null,
+          owner_user_id: o.owner_type === 'profile' ? (o.owner_user_id || null) : null,
           owner_business_profile_id: o.owner_type === 'business' ? (o.owner_business_profile_id || null) : null,
           owner_contact_id: null,
           owner_display_name: o.owner_type === 'outside_contact' ? o.owner_display_name : null,
@@ -979,7 +1017,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
     setIdentity({ display_name: '', dba_name: '', business_activity_description: '' });
     setLegal({ entity_type: '', ein: '', formation_state: '', formation_date: '' });
     setTax({ tax_classification: '', fiscal_year_end_month: 12, accounting_method: 'cash', naics_code: '', has_employees: false });
-    setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
+    setOwners([{ owner_type: 'profile', household_profile_id: '', owner_user_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
     setJurisdictions([]);
   };
 
@@ -1847,7 +1885,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     />
                   ))}
                   <Button type="button" variant="outline" size="sm" className="h-10 gap-1.5"
-                    onClick={() => setOwners(p => [...p, { owner_type: 'profile', household_profile_id: '', ownership_percentage: 0, owner_display_name: '', owner_business_profile_id: '' }])}>
+                    onClick={() => setOwners(p => [...p, { owner_type: 'profile', household_profile_id: '', owner_user_id: '', ownership_percentage: 0, owner_display_name: '', owner_business_profile_id: '' }])}>
                     <Plus className="w-4 h-4" /> Add Owner
                   </Button>
                   <div className={`text-sm font-semibold ${Math.abs(totalPct - 100) < 0.01 ? 'text-emerald-600' : 'text-red-500'}`}>
