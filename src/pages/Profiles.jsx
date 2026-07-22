@@ -831,8 +831,8 @@ export default function Profiles() {
             pendingInvitations={pendingInvitations}
             householdMembers={(() => {
               const withRole = householdContacts.filter(c => c.family_role !== 'child');
-              const seenIds = new Set(withRole.map(c => c.id));
-              return [...withRole, ...householdMembers.filter(m => !seenIds.has(m.id))];
+              const seenUserIds = new Set(withRole.map(c => c.linked_user_id).filter(Boolean));
+              return [...withRole, ...householdMembers.filter(m => !m.linked_user_id || !seenUserIds.has(m.linked_user_id))];
             })()}
             childProfiles={childProfiles}
             businessProfiles={businessProfiles}
