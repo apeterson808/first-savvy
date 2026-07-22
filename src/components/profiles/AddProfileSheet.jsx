@@ -140,7 +140,7 @@ const NAICS_COMMON = [
   { code: '621100', label: 'Healthcare' },
   { code: '000000', label: 'Other' },
 ];
-const BIZ_STEPS = ['Identity', 'Legal', 'Tax', 'Ownership', 'States'];
+const BIZ_STEPS = ['Identity', 'Entity', 'Tax', 'Formation', 'Ownership', 'States'];
 
 const FILING_STATUSES = [
   { value: 'married_filing_jointly', label: 'Married Filing Jointly', desc: 'You and your spouse file one return together' },
@@ -827,7 +827,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       }
       return;
     }
-    if (bizStep === 3 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
+    if (bizStep === 4 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
       toast.error(`Ownership must total 100%. Currently ${totalPct.toFixed(2)}%`);
       return;
     }
@@ -1658,28 +1658,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                       ))}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="biz-ein">EIN</Label>
-                      <Input id="biz-ein" value={legal.ein} onChange={e => setLegal(p => ({ ...p, ein: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="XX-XXXXXXX" maxLength={10} className="h-11" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="biz-fdate">Formation Date</Label>
-                      <Input id="biz-fdate" type="date" value={legal.formation_date} onChange={e => setLegal(p => ({ ...p, formation_date: e.target.value }))} className="h-11" />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Formation State</Label>
-                    <Select value={legal.formation_state} onValueChange={v => setLegal(p => ({ ...p, formation_state: v }))}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Select state..." /></SelectTrigger>
-                      <SelectContent>{US_STATES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
                 </div>
               )}
 
               {bizStep === 2 && (() => {
                 const taxConfig = getTaxOptionsForEntity(legal.entity_type);
+                if (!legal.entity_type) return (
+                  <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-800">
+                    Please select an entity type first.
+                  </div>
+                );
                 return (
                 <div className="space-y-4">
                   <div>
@@ -1756,6 +1744,28 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
               })()}
 
               {bizStep === 3 && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="biz-ein">EIN</Label>
+                      <Input id="biz-ein" value={legal.ein} onChange={e => setLegal(p => ({ ...p, ein: e.target.value.replace(/[^\d-]/g, '') }))} placeholder="XX-XXXXXXX" maxLength={10} className="h-11" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="biz-fdate">Formation Date</Label>
+                      <Input id="biz-fdate" type="date" value={legal.formation_date} onChange={e => setLegal(p => ({ ...p, formation_date: e.target.value }))} className="h-11" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Formation State</Label>
+                    <Select value={legal.formation_state} onValueChange={v => setLegal(p => ({ ...p, formation_state: v }))}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Select state..." /></SelectTrigger>
+                      <SelectContent>{US_STATES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
+
+              {bizStep === 4 && (
                 <div className="space-y-3">
                   <p className="text-sm text-slate-600">Who owns this business? Total must equal 100%.</p>
                   {owners.map((o, i) => (
@@ -1775,7 +1785,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 </div>
               )}
 
-              {bizStep === 4 && (
+              {bizStep === 5 && (
                 <div className="space-y-3">
                   <p className="text-sm text-slate-600">
                     Select all states where this business is registered or has a filing obligation.
@@ -1950,7 +1960,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                 <Button
                   className="flex-1 h-12 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium"
                   onClick={bizStep === BIZ_STEPS.length - 1 ? saveBiz : handleBizNext}
-                  disabled={saving || (bizStep === 0 && !identity.display_name.trim())}
+                  disabled={saving || (bizStep === 0 && !identity.display_name.trim()) || (bizStep === 1 && !legal.entity_type)
                 >
                   {saving
                     ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</>
