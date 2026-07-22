@@ -602,9 +602,9 @@ export default function Contacts() {
               <div className="flex items-center gap-2">
                 <Home className="w-4 h-4 text-rose-500" />
                 <CardTitle className="text-base font-semibold">{householdName}</CardTitle>
-                <Badge variant="secondary" className="text-xs">
-                  {groupedContacts.household?.length || 0}
-                </Badge>
+                <span className="text-xs text-slate-500 font-normal">
+                  ({groupedContacts.household?.length || 0})
+                </span>
               </div>
             </CollapsibleTrigger>
           </CardHeader>
@@ -642,9 +642,9 @@ export default function Contacts() {
               )}
               <div className="flex items-center gap-2">
                 <CardTitle className="text-base font-semibold">General Contacts</CardTitle>
-                <Badge variant="secondary" className="text-xs">
-                  {groupedContacts.ungrouped.length}
-                </Badge>
+                <span className="text-xs text-slate-500 font-normal">
+                  ({groupedContacts.ungrouped.length})
+                </span>
               </div>
             </CollapsibleTrigger>
           </CardHeader>
@@ -730,9 +730,9 @@ export default function Contacts() {
                         >
                           {groupName}
                         </CardTitle>
-                        <Badge variant="secondary" className="text-xs">
-                          {groupContacts.length}
-                        </Badge>
+                        <span className="text-xs text-slate-500 font-normal">
+                          ({groupContacts.length})
+                        </span>
                       </>
                     )}
                   </div>
