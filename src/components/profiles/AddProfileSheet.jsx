@@ -806,69 +806,51 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         if (!user) throw new Error('Not authenticated');
 
         // Load the current user's profiles (businesses + personal/household)
-        const { data: myProfiles } = await supabase
-          .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
-          .eq('user_id', user.id).eq('profile.is_deleted', false);
-        let profiles = (myProfiles || []).map(m => m.profile).filter(Boolean);
+        // Note: can't filter on nested resource columns via .eq('profile.is_deleted', ...)
+        // because PostgREST doesn't support alias-based filters reliably.
+        const { data: myProfiles, error: myProfilesError } = await supabase
+          .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type, is_deleted)')
+          .eq('user_id', user.id);
+        if (myProfilesError) throw myProfilesError;
+        let profiles = (myProfiles || []).map(m => m.profile).filter(Boolean).filter(p => !p.is_deleted);
 
         // Also load household co-owners: other users who are members of the
         // same household profile. Their personal profiles may be marked
         // is_deleted=true (absorbed into the household), so we resolve their
         // names from user_settings instead.
         const householdProfile = profiles.find(p => p.profile_type === 'household' || p.profile_type === 'personal');
+        let coOwnerMemberships = null;
+        let coOwnerSettings = null;
         if (householdProfile) {
-          const { data: coOwnerMemberships } = await supabase
+          const { data: coOwnerData } = await supabase
             .from('profile_memberships')
             .select('user_id, role, relationship_type')
             .eq('profile_id', householdProfile.id)
             .neq('user_id', user.id)
             .in('role', ['owner', 'co_owner', 'member']);
+          coOwnerMemberships = coOwnerData;
 
           if (coOwnerMemberships && coOwnerMemberships.length > 0) {
             const coOwnerUserIds = coOwnerMemberships.map(m => m.user_id);
-            const [{ data: coOwnerSettings }, { data: coOwnerProfilesData }] = await Promise.all([
-              supabase
-                .from('user_settings')
-                .select('id, display_name, first_name, last_name')
-                .in('id', coOwnerUserIds),
-              // Look up the co-owner's actual profile records so we can use
-              // real profile IDs (household_profile_id FK → profiles.id).
-              supabase
-                .from('profile_memberships')
-                .select('profile_id, profile:profiles(id, display_name, profile_type, is_deleted)')
-                .in('user_id', coOwnerUserIds),
-            ]);
+            const { data: coOwnerSettingsData } = await supabase
+              .from('user_settings')
+              .select('id, display_name, first_name, last_name')
+              .in('id', coOwnerUserIds);
+            coOwnerSettings = coOwnerSettingsData;
 
-            // Build a map of userId → best profile id for each co-owner.
-            // Prefer a non-deleted personal/household profile; fall back to any profile.
+            // Both spouses share the same household profile. Use that profile ID
+            // for co-owner entries since household_profile_id FK → profiles.id.
             const coOwnerProfileMap = {};
-            (coOwnerProfilesData || []).forEach(m => {
-              if (!m.profile) return;
-              const uid = m.user_id;
-              const p = m.profile;
-              if (!coOwnerProfileMap[uid]) coOwnerProfileMap[uid] = p;
-              else {
-                const existing = coOwnerProfileMap[uid];
-                const existingIsDeleted = existing.is_deleted;
-                const newIsDeleted = p.is_deleted;
-                const existingIsPersonal = existing.profile_type === 'personal' || existing.profile_type === 'household';
-                const newIsPersonal = p.profile_type === 'personal' || p.profile_type === 'household';
-                if (newIsPersonal && !newIsDeleted) coOwnerProfileMap[uid] = p;
-                else if (existingIsDeleted && !newIsDeleted) coOwnerProfileMap[uid] = p;
-              }
+            (coOwnerSettings || []).forEach(s => {
+              coOwnerProfileMap[s.id] = { id: householdProfile.id, display_name: s.display_name };
             });
 
             // Create synthetic profile entries for co-owners so they appear in the dropdown.
-            // Use their real profile ID if available, otherwise fall back to user_settings id.
-            const coOwnerProfiles = (coOwnerSettings || []).map(s => {
-              const realProfile = coOwnerProfileMap[s.id];
-              return {
-                id: realProfile?.id || s.id,
-                display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
-                profile_type: 'person',
-                _hasRealProfile: !!realProfile,
-              };
-            });
+            const coOwnerProfiles = (coOwnerSettings || []).map(s => ({
+              id: householdProfile.id,
+              display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
+              profile_type: 'person',
+            }));
             profiles = [...profiles, ...coOwnerProfiles];
 
             // Store the profile map for the auto-split logic below.
