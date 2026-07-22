@@ -77,7 +77,12 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   }
 
   // Other household members (non-spouse) placed to the left
-  const otherMembers = householdMembers.filter(m => m.id !== spouse?.id);
+  const otherMembers = householdMembers.filter(m => {
+    if (!spouse) return true;
+    if (m.id === spouse.id) return false;
+    if (spouse.linked_user_id && m.linked_user_id && m.linked_user_id === spouse.linked_user_id) return false;
+    return true;
+  });
   const selfNodeWidth = spouse ? NODE_W_COUPLE : NODE_W_PERSON;
 
   // Add-profile node (dashed, compact) to the right of self/couple with a straight horizontal branch line
