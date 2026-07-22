@@ -24,6 +24,7 @@ import NetWorthChart from '../components/networth/NetWorthChart';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getRetirementSettings } from '@/api/retirementSettings';
+import { getLatestCreditScore } from '@/api/creditScores';
 import { getUserChartOfAccounts, getDisplayName, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -83,7 +84,13 @@ export default function Dashboard() {
     refetchOnMount: true
   });
 
-  const latestCreditScore = null;
+  const { data: latestCreditScore = null } = useQuery({
+    queryKey: ['latestCreditScore', user?.id],
+    queryFn: () => getLatestCreditScore(user.id),
+    enabled: !!user?.id,
+    staleTime: 60000,
+  });
+
   const getChartAccountById = (id) => chartAccounts.find(c => c.id === id);
 
   const bankAccounts = [
