@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus } from 'lucide-react';
+import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/components/utils/formatters';
@@ -99,20 +99,28 @@ export default function ContactDetail() {
     enabled: !!activeProfile
   });
 
-  const { data: linkedAvatar } = useQuery({
-    queryKey: ['linked-avatar', contact?.linked_user_id],
+  const { data: linkedUserData } = useQuery({
+    queryKey: ['linked-user-data', contact?.linked_user_id],
     queryFn: async () => {
       if (!contact?.linked_user_id) return null;
       const { data, error } = await firstsavvy.supabase
         .from('user_settings')
-        .select('avatar_url')
+        .select('full_name, email, phone, avatar_url')
         .eq('id', contact.linked_user_id)
         .maybeSingle();
       if (error) throw error;
-      return data?.avatar_url && !data.avatar_url.startsWith('color:') ? data.avatar_url : null;
+      return data || null;
     },
     enabled: !!contact?.linked_user_id
   });
+
+  const linkedAvatar = linkedUserData?.avatar_url && !linkedUserData.avatar_url.startsWith('color:')
+    ? linkedUserData.avatar_url
+    : null;
+  // For linked contacts, user_settings fields are source of truth
+  const displayEmail = contact?.linked_user_id ? (linkedUserData?.email ?? contact.email) : contact?.email;
+  const displayPhone = contact?.linked_user_id ? (linkedUserData?.phone ?? contact.phone) : contact?.phone;
+  const displayName = contact?.name; // contact.name is always the display/override name
 
   const existingGroups = useMemo(() => {
     const groups = new Set();
@@ -299,10 +307,14 @@ export default function ContactDetail() {
       return;
     }
 
+    const isLinked = !!contact.linked_user_id;
     const data = {
       name: formData.name.trim(),
-      email: formData.email.trim() || undefined,
-      phone: formData.phone || undefined,
+      // Don't overwrite email/phone for linked contacts — user_settings is source of truth
+      ...(isLinked ? {} : {
+        email: formData.email.trim() || undefined,
+        phone: formData.phone || undefined,
+      }),
       address: formData.address.trim() || undefined,
       notes: formData.notes.trim() || undefined,
       status: formData.status,
@@ -607,26 +619,34 @@ export default function ContactDetail() {
                           />
                         </div>
                         <div>
-                          <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+                            {contact.linked_user_id && <span className="inline-flex items-center gap-1 text-[10px] text-teal-600"><RefreshCw className="w-2.5 h-2.5" />synced</span>}
+                          </div>
                           <Input
                             id="email"
                             type="email"
-                            value={formData.email}
-                            onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                            value={contact.linked_user_id ? (linkedUserData?.email ?? formData.email) : formData.email}
+                            onChange={(e) => !contact.linked_user_id && setFormData(prev => ({ ...prev, email: e.target.value }))}
                             placeholder="contact@example.com"
-                            className="mt-1.5"
+                            readOnly={!!contact.linked_user_id}
+                            className={`mt-0 ${contact.linked_user_id ? 'bg-slate-50 text-slate-500 cursor-not-allowed' : ''}`}
                           />
                         </div>
                         <div>
-                          <Label htmlFor="phone" className="text-sm font-medium">Phone</Label>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <Label htmlFor="phone" className="text-sm font-medium">Phone</Label>
+                            {contact.linked_user_id && <span className="inline-flex items-center gap-1 text-[10px] text-teal-600"><RefreshCw className="w-2.5 h-2.5" />synced</span>}
+                          </div>
                           <Input
                             id="phone"
                             type="tel"
-                            value={formData.phone}
-                            onChange={(e) => handlePhoneChange(e.target.value)}
+                            value={contact.linked_user_id ? (linkedUserData?.phone ?? formData.phone) : formData.phone}
+                            onChange={(e) => !contact.linked_user_id && handlePhoneChange(e.target.value)}
                             placeholder="(555) 123-4567"
                             maxLength={14}
-                            className="mt-1.5"
+                            readOnly={!!contact.linked_user_id}
+                            className={`mt-0 ${contact.linked_user_id ? 'bg-slate-50 text-slate-500 cursor-not-allowed' : ''}`}
                           />
                         </div>
                         <div>
@@ -822,16 +842,18 @@ export default function ContactDetail() {
                         </div>
 
                         <div className="space-y-3">
-                          {contact.email && (
+                          {displayEmail && (
                             <div className="flex items-center gap-3 text-sm">
                               <Mail className="w-4 h-4 text-slate-400" />
-                              <span className="text-slate-700">{contact.email}</span>
+                              <span className="text-slate-700">{displayEmail}</span>
+                              {contact.linked_user_id && <RefreshCw className="w-3 h-3 text-teal-500" title="Synced from their account" />}
                             </div>
                           )}
-                          {contact.phone && (
+                          {displayPhone && (
                             <div className="flex items-center gap-3 text-sm">
                               <Phone className="w-4 h-4 text-slate-400" />
-                              <span className="text-slate-700">{contact.phone}</span>
+                              <span className="text-slate-700">{displayPhone}</span>
+                              {contact.linked_user_id && <RefreshCw className="w-3 h-3 text-teal-500" title="Synced from their account" />}
                             </div>
                           )}
                           {contact.address && (
