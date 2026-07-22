@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link2, Clock, Bell, UserPlus, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link2, Clock, Bell, UserPlus, SlidersHorizontal, Heart, Home, Star } from 'lucide-react';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -36,8 +36,19 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 const ROWS_PER_PAGE = 10;
 
-function ContactRow({ contact, onContactClick }) {
-  const initials = contact.name
+const FAMILY_ROLE_LABELS = {
+  spouse_partner: 'Spouse',
+  child: 'Child',
+  parent: 'Parent',
+  grandparent: 'Grandparent',
+  sibling: 'Sibling',
+  extended_family: 'Extended Family',
+  business_partner: 'Business Partner',
+  other: 'Family',
+};
+
+function ContactRow({ contact, onContactClick, isCurrentUser }) {
+  const initials = (contact.name || '?')
     .split(' ')
     .map(w => w[0])
     .slice(0, 2)
@@ -53,12 +64,25 @@ function ContactRow({ contact, onContactClick }) {
         <span className="text-xs font-semibold text-slate-600">{initials}</span>
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-slate-900 truncate">{contact.name}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-sm font-medium text-slate-900 truncate">{contact.name}</p>
+          {isCurrentUser && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">
+              You
+            </span>
+          )}
+        </div>
         {(contact.email || contact.phone) && (
           <p className="text-xs text-slate-500 truncate">{contact.email || contact.phone}</p>
         )}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
+        {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && (
+          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
+            <Heart className="w-2.5 h-2.5" />
+            {FAMILY_ROLE_LABELS[contact.family_role]}
+          </span>
+        )}
         {contact.linked_user_id && (
           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
             <Link2 className="w-2.5 h-2.5" />
@@ -77,7 +101,7 @@ function ContactRow({ contact, onContactClick }) {
   );
 }
 
-function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName, isMobile }) {
+function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName, isMobile, currentUserId }) {
   const totalPages = Math.ceil(contacts.length / ROWS_PER_PAGE);
   const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
   const endIndex = startIndex + ROWS_PER_PAGE;
@@ -95,7 +119,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             </p>
           ) : (
             paginatedContacts.map(contact => (
-              <ContactRow key={contact.id} contact={contact} onContactClick={onContactClick} />
+              <ContactRow key={contact.id} contact={contact} onContactClick={onContactClick} isCurrentUser={contact.linked_user_id === currentUserId} />
             ))
           )}
         </div>
@@ -158,12 +182,23 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
               paginatedContacts.map((contact) => (
                 <TableRow
                   key={contact.id}
-                  className="h-8 cursor-pointer hover:bg-slate-50"
+                  className={`h-8 cursor-pointer hover:bg-slate-50 ${contact.linked_user_id === currentUserId ? 'bg-blue-50/40' : ''}`}
                   onClick={() => onContactClick(contact.id)}
                 >
                   <TableCell className="font-medium py-1 w-[300px]">
                     <span className="flex items-center gap-2">
                       {contact.name}
+                      {contact.linked_user_id === currentUserId && (
+                        <span className="inline-flex items-center px-1.5 py-0 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">
+                          You
+                        </span>
+                      )}
+                      {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
+                          <Heart className="w-2.5 h-2.5" />
+                          {FAMILY_ROLE_LABELS[contact.family_role]}
+                        </span>
+                      )}
                       {contact.linked_user_id && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
                           <Link2 className="w-2.5 h-2.5" />
@@ -306,8 +341,25 @@ export default function Contacts() {
     enabled: !!activeProfile
   });
 
+  const { data: householdChildren = [] } = useQuery({
+    queryKey: ['household-children-contacts', activeProfile?.id],
+    queryFn: async () => {
+      const { data, error } = await firstsavvy
+        .from('child_profiles')
+        .select('id, first_name, last_name, display_name, family_role, user_id, email, avatar_url')
+        .eq('parent_profile_id', activeProfile.id)
+        .eq('is_active', true)
+        .order('first_name');
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!activeProfile?.id,
+  });
+
+  const householdName = activeProfile?.household_name || 'Household';
+
   const groupedContacts = useMemo(() => {
-    const groups = { ungrouped: [] };
+    const groups = { ungrouped: [], household: [] };
 
     contacts.forEach(contact => {
       const matchesSearch = searchTerm === '' || contact.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -320,7 +372,9 @@ export default function Contacts() {
         (connectionFilter === 'not_connected' && !contact.linked_user_id && contact.merge_status !== 'invite_sent');
       if (!matchesConnection) return;
 
-      if (contact.group_name) {
+      if (contact.family_role && contact.linked_user_id) {
+        groups.household.push(contact);
+      } else if (contact.group_name) {
         if (!groups[contact.group_name]) {
           groups[contact.group_name] = [];
         }
@@ -330,12 +384,53 @@ export default function Contacts() {
       }
     });
 
+    // Add child_profiles as household contacts
+    householdChildren.forEach(child => {
+      const matchesSearch = searchTerm === '' || (child.display_name || `${child.first_name} ${child.last_name}`).toLowerCase().includes(searchTerm.toLowerCase());
+      if (!matchesSearch) return;
+
+      const matchesConnection =
+        connectionFilter === 'all' ||
+        (connectionFilter === 'connected' && child.user_id) ||
+        (connectionFilter === 'not_connected' && !child.user_id);
+      if (!matchesConnection) return;
+
+      groups.household.push({
+        id: `child-${child.id}`,
+        name: child.display_name || `${child.first_name} ${child.last_name}`,
+        email: child.email || null,
+        phone: null,
+        family_role: child.family_role || 'child',
+        linked_user_id: child.user_id || null,
+        connection_status: child.user_id ? 'connected' : 'not_checked',
+        merge_status: 'manual',
+        group_name: null,
+        _isChildProfile: true,
+        _childProfileId: child.id,
+      });
+    });
+
+    // Sort household: current user first, then by name
+    if (groups.household.length > 0) {
+      groups.household.sort((a, b) => {
+        const aIsMe = a.linked_user_id === user?.id ? 0 : 1;
+        const bIsMe = b.linked_user_id === user?.id ? 0 : 1;
+        if (aIsMe !== bIsMe) return aIsMe - bIsMe;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    // Remove empty household group
+    if (groups.household.length === 0) {
+      delete groups.household;
+    }
+
     return groups;
-  }, [contacts, searchTerm, connectionFilter]);
+  }, [contacts, householdChildren, searchTerm, connectionFilter, user?.id]);
 
   const groupNames = useMemo(() => {
     return Object.keys(groupedContacts)
-      .filter(name => name !== 'ungrouped')
+      .filter(name => name !== 'ungrouped' && name !== 'household')
       .sort();
   }, [groupedContacts]);
 
@@ -495,6 +590,47 @@ export default function Contacts() {
         </div>
       </div>
 
+      <Collapsible open={!collapsedGroups['household']} onOpenChange={() => toggleGroupCollapse('household')}>
+        <Card className="shadow-sm border-slate-200">
+          <CardHeader className="pb-2 pt-4 px-4 border-b">
+            <CollapsibleTrigger className="flex items-center w-full hover:bg-slate-50 -mx-4 px-4 py-1 rounded">
+              {collapsedGroups['household'] ? (
+                <ChevronDown className="w-4 h-4 text-slate-500 mr-2 flex-shrink-0" />
+              ) : (
+                <ChevronUp className="w-4 h-4 text-slate-500 mr-2 flex-shrink-0" />
+              )}
+              <div className="flex items-center gap-2">
+                <Home className="w-4 h-4 text-rose-500" />
+                <CardTitle className="text-base font-semibold">{householdName}</CardTitle>
+                <Badge variant="secondary" className="text-xs">
+                  {groupedContacts.household?.length || 0}
+                </Badge>
+              </div>
+            </CollapsibleTrigger>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent className="p-4">
+              <ContactsTable
+                contacts={groupedContacts.household || []}
+                isLoading={isLoading}
+                onContactClick={(id) => {
+                  if (typeof id === 'string' && id.startsWith('child-')) {
+                    navigate(`/contacts/family/${id.replace('child-', '')}`);
+                  } else {
+                    navigate(`/contacts/${id}`);
+                  }
+                }}
+                currentPage={currentPages['household'] || 1}
+                setCurrentPage={(page) => setPageForGroup('household', page)}
+                groupName={null}
+                isMobile={isMobile}
+                currentUserId={user?.id}
+              />
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+
       <Collapsible open={!collapsedGroups['ungrouped']} onOpenChange={() => toggleGroupCollapse('ungrouped')}>
         <Card className="shadow-sm border-slate-200">
           <CardHeader className="pb-2 pt-4 px-4 border-b">
@@ -522,6 +658,7 @@ export default function Contacts() {
                 setCurrentPage={(page) => setPageForGroup('ungrouped', page)}
                 groupName={null}
                 isMobile={isMobile}
+                currentUserId={user?.id}
               />
             </CardContent>
           </CollapsibleContent>
@@ -611,6 +748,7 @@ export default function Contacts() {
                     setCurrentPage={(page) => setPageForGroup(groupName, page)}
                     groupName={groupName}
                     isMobile={isMobile}
+                    currentUserId={user?.id}
                   />
                 </CardContent>
               </CollapsibleContent>
