@@ -117,6 +117,29 @@ export default function FamilyConnectionsCard() {
           }
         });
         setMemberAvatars(avatarMap);
+
+        // Compute activity scores for household members based on recent journal entries and budgets
+        await Promise.all(linkedUserIds.map(async (uid) => {
+          const [jeResult, budgetResult] = await Promise.all([
+            supabase
+              .from('journal_entries')
+              .select('*', { count: 'exact', head: true })
+              .eq('profile_id', profileId)
+              .eq('created_by_user_id', uid)
+              .gte('created_at', sevenDaysAgo),
+            supabase
+              .from('budgets')
+              .select('*', { count: 'exact', head: true })
+              .eq('profile_id', profileId)
+              .eq('created_by_user_id', uid)
+              .gte('created_at', sevenDaysAgo),
+          ]);
+
+          const jeCount = jeResult.count || 0;
+          const budgetCount = budgetResult.count || 0;
+          scores[uid] = jeCount * 3 + budgetCount * 2;
+        }));
+        setActivityScores(scores);
       }
     } catch (error) {
       toast.error('Failed to load family');
@@ -180,60 +203,58 @@ export default function FamilyConnectionsCard() {
       </CardHeader>
       <CardContent className="px-3 pb-3">
         <div className="grid grid-cols-3 gap-3">
-          {householdMembers.map((member) => (
-            <div
-              key={member.id}
-              className="flex flex-col items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg p-2 transition-colors"
-              onClick={() => navigate(`/Contacts/${member.id}`)}
-            >
-              <Avatar className="w-12 h-12">
-                {memberAvatars[member.linked_user_id] && (
-                  <AvatarImage src={memberAvatars[member.linked_user_id]} alt={member.name} className="object-cover" />
-                )}
-                <AvatarFallback className="font-semibold text-sm bg-blue-100 text-blue-700">
-                  {getInitials(member.name)}
-                </AvatarFallback>
-              </Avatar>
-              <p className="text-xs font-medium text-slate-900 truncate w-full text-center">
-                {(member.name || member.email).split(' ')[0]}
-              </p>
-            </div>
-          ))}
-          {[...childProfiles]
-            .sort((a, b) => (activityScores[b.id] || 0) - (activityScores[a.id] || 0))
+          {[
+            ...householdMembers.map(m => ({
+              type: 'member',
+              key: m.id,
+              name: (m.name || m.email).split(' ')[0],
+              fullName: m.name || m.email,
+              avatarUrl: memberAvatars[m.linked_user_id],
+              score: activityScores[m.linked_user_id] || 0,
+              pendingCount: 0,
+              onClick: () => navigate(`/Contacts/${m.id}`),
+            })),
+            ...childProfiles.map(c => ({
+              type: 'child',
+              key: c.id,
+              name: (c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()).split(' ')[0],
+              fullName: c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
+              avatarUrl: c.avatar_url,
+              score: activityScores[c.id] || 0,
+              pendingCount: pendingCounts[c.id] || 0,
+              onClick: () => navigate(`/Contacts/family/${c.id}`),
+            })),
+          ]
+            .sort((a, b) => b.score - a.score)
             .slice(0, 6)
-            .map((child) => {
-              const displayName = child.display_name || child.child_name || `${child.first_name || ''} ${child.last_name || ''}`.trim();
-              const pendingCount = pendingCounts[child.id] || 0;
-              return (
-                <div
-                  key={child.id}
-                  className="flex flex-col items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg p-2 transition-colors"
-                  onClick={() => navigate(`/Contacts/family/${child.id}`)}
-                >
-                  <div className="relative">
-                    <Avatar className="w-12 h-12">
-                      {child.avatar_url && !child.avatar_url.startsWith('color:') && (
-                        <AvatarImage src={child.avatar_url} alt={displayName} className="object-cover" />
-                      )}
-                      <AvatarFallback className="bg-blue-100 text-blue-600 font-semibold text-sm">
-                        {getInitials(displayName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    {pendingCount > 0 && (
-                      <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
-                        <span className="text-white text-[10px] font-bold">
-                          {pendingCount > 9 ? '9+' : pendingCount}
-                        </span>
-                      </div>
+            .map((person) => (
+              <div
+                key={person.key}
+                className="flex flex-col items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg p-2 transition-colors"
+                onClick={person.onClick}
+              >
+                <div className="relative">
+                  <Avatar className="w-12 h-12">
+                    {person.avatarUrl && !person.avatarUrl.startsWith('color:') && (
+                      <AvatarImage src={person.avatarUrl} alt={person.fullName} className="object-cover" />
                     )}
-                  </div>
-                  <p className="text-xs font-medium text-slate-900 truncate w-full text-center">
-                    {displayName.split(' ')[0]}
-                  </p>
+                    <AvatarFallback className="bg-blue-100 text-blue-600 font-semibold text-sm">
+                      {getInitials(person.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {person.pendingCount > 0 && (
+                    <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-[10px] font-bold">
+                        {person.pendingCount > 9 ? '9+' : person.pendingCount}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              );
-            })}
+                <p className="text-xs font-medium text-slate-900 truncate w-full text-center">
+                  {person.name}
+                </p>
+              </div>
+            ))}
         </div>
       </CardContent>
     </Card>
