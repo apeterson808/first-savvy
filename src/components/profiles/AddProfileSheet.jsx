@@ -25,7 +25,7 @@ import {
   Info, Lock,
 } from 'lucide-react';
 import { differenceInYears } from 'date-fns';
-import { US_STATES } from '@/utils/communityPropertyRules';
+import { US_STATES, isCommunityPropertyState } from '@/utils/communityPropertyRules';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
@@ -803,11 +803,76 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Not authenticated');
+
+        // Load the current user's profiles (businesses + personal/household)
         const { data: myProfiles } = await supabase
           .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
           .eq('user_id', user.id).eq('profile.is_deleted', false);
-        const profiles = (myProfiles || []).map(m => m.profile).filter(Boolean);
-        setAllProfiles(profiles || []);
+        let profiles = (myProfiles || []).map(m => m.profile).filter(Boolean);
+
+        // Also load household co-owners: other users who are members of the
+        // same household profile. Their personal profiles may be marked
+        // is_deleted=true (absorbed into the household), so we resolve their
+        // names from user_settings instead.
+        const householdProfile = profiles.find(p => p.profile_type === 'household' || p.profile_type === 'personal');
+        if (householdProfile) {
+          const { data: coOwnerMemberships } = await supabase
+            .from('profile_memberships')
+            .select('user_id, role, relationship_type')
+            .eq('profile_id', householdProfile.id)
+            .neq('user_id', user.id)
+            .in('role', ['owner', 'co_owner', 'member']);
+
+          if (coOwnerMemberships && coOwnerMemberships.length > 0) {
+            const coOwnerUserIds = coOwnerMemberships.map(m => m.user_id);
+            const { data: coOwnerSettings } = await supabase
+              .from('user_settings')
+              .select('id, display_name, first_name, last_name')
+              .in('id', coOwnerUserIds);
+
+            // Create synthetic profile entries for co-owners so they appear in the dropdown.
+            // We use their user_settings id as a stand-in profile id.
+            const coOwnerProfiles = (coOwnerSettings || []).map(s => ({
+              id: s.id,
+              display_name: s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || 'Household Member',
+              profile_type: 'person',
+            }));
+            profiles = [...profiles, ...coOwnerProfiles];
+          }
+        }
+
+        setAllProfiles(profiles);
+
+        // Check if user is in a community property state with a spouse.
+        // If so, auto-populate 50/50 ownership split.
+        const { data: mySettings } = await supabase
+          .from('user_settings')
+          .select('state_of_residence, marriage_date, filing_status')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        const myState = mySettings?.state_of_residence || '';
+        const isCP = isCommunityPropertyState(myState);
+        const hasMarriage = !!mySettings?.marriage_date;
+
+        if (isCP && hasMarriage && householdProfile) {
+          // Find the spouse co-owner
+          const spouseMembership = (coOwnerMemberships || []).find(m => m.relationship_type === 'spouse_partner');
+          if (spouseMembership) {
+            const spouseSettings = (coOwnerSettings || []).find(s => s.id === spouseMembership.user_id);
+            if (spouseSettings) {
+              const myName = profiles.find(p => p.id === householdProfile.id)?.display_name || 'Me';
+              const spouseName = spouseSettings.display_name || `${spouseSettings.first_name || ''} ${spouseSettings.last_name || ''}`.trim() || 'Spouse';
+              setOwners([
+                { owner_type: 'profile', household_profile_id: householdProfile.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
+                { owner_type: 'profile', household_profile_id: spouseSettings.id, ownership_percentage: 50, owner_display_name: '', owner_business_profile_id: '' },
+              ]);
+              setBizStep(1);
+              return;
+            }
+          }
+        }
+
         setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
         setBizStep(1);
       } catch (err) {
