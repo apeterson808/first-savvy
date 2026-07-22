@@ -282,11 +282,6 @@ export default function Contacts() {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const { user } = useAuth();
-  const myContactId = useMemo(() => {
-    if (!user?.id || !contacts) return null;
-    const me = contacts.find(c => c.linked_user_id === user.id);
-    return me?.id || null;
-  }, [contacts, user?.id]);
   const [matchNotifications, setMatchNotifications] = useState([]);
   const isMobile = useIsMobile();
 
@@ -345,6 +340,12 @@ export default function Contacts() {
     queryFn: () => firstsavvy.entities.Contact.list('name'),
     enabled: !!activeProfile
   });
+
+  const myContactId = useMemo(() => {
+    if (!user?.id || !contacts) return null;
+    const me = contacts.find(c => c.linked_user_id === user.id);
+    return me?.id || null;
+  }, [contacts, user?.id]);
 
   const { data: householdChildren = [] } = useQuery({
     queryKey: ['household-children-contacts', activeProfile?.id],
