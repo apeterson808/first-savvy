@@ -105,7 +105,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
               className="h-9 px-3"
             >
@@ -116,7 +116,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
               className="h-9 px-3"
             >
@@ -209,7 +209,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
               className="h-8"
             >
@@ -221,7 +221,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
               className="h-8"
             >
