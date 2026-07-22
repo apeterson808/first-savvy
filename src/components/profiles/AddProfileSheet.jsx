@@ -1914,14 +1914,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
             {profileType === 'business' && (
               <div className="flex gap-2">
+                {bizStep > 0 && (
                 <Button
                   variant="outline"
-                  className="h-12 rounded-xl border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-                  onClick={cancelBiz}
+                  className="h-12 rounded-xl"
+                  onClick={handleBack}
                   disabled={saving}
                 >
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Cancel'}
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Back
                 </Button>
+                )}
                 {bizStep > 0 && (
                   <Button
                     variant="outline"
