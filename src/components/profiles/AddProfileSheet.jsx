@@ -1696,16 +1696,16 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                             onPointerDown={e => { e.preventDefault(); if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
                             onClick={() => { if (!taxConfig.locked) setTax(p => ({ ...p, tax_classification: tc.value })); }}
                             disabled={taxConfig.locked}
-                            className={`w-full p-3.5 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-orange-400 bg-orange-50' : 'border-slate-200 hover:border-slate-300'} ${taxConfig.locked ? 'cursor-default' : 'active:scale-[0.98]'}`}
+                            className={`w-full p-3.5 rounded-xl border-2 text-left transition-all ${isSelected ? 'border-blue-500 bg-blue-50 shadow-sm' : 'border-slate-200 hover:border-slate-300'} ${taxConfig.locked ? 'cursor-default' : 'active:scale-[0.98]'}`}
                           >
                             <div className="flex items-center gap-2">
-                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-orange-400 bg-orange-400' : 'border-slate-300'}`}>
+                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-blue-500 bg-blue-500' : 'border-slate-300'}`}>
                                 {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                               </div>
-                              <div className="font-semibold text-sm text-slate-900">{tc.label}</div>
+                              <div className={`font-semibold text-sm ${isSelected ? 'text-blue-900' : 'text-slate-900'}`}>{tc.label}</div>
                               {taxConfig.locked && <Lock className="w-3 h-3 text-slate-400 ml-auto" />}
                             </div>
-                            <div className="text-xs text-slate-500 mt-1.5 ml-6">{tc.desc}</div>
+                            <div className={`text-xs mt-1.5 ml-6 ${isSelected ? 'text-blue-700' : 'text-slate-500'}`}>{tc.desc}</div>
                           </button>
                         );
                       })}
@@ -1793,7 +1793,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                             if (exists) return prev.filter(j => j.state !== s.value);
                             return [...prev, { state: s.value, is_formation_state: isFormation, files_state_return: true, has_ptet_election: false, franchise_tax_applicable: ['TX','CA','DE'].includes(s.value), gross_receipts_tax: ['TX','OH','NV'].includes(s.value), nexus_type: 'physical_presence', foreign_qualification: s.value !== legal.formation_state }];
                           })}
-                          className={`py-2 rounded-lg text-xs font-medium border transition-all active:scale-95 ${selected ? isFormation ? 'bg-orange-500 text-white border-orange-500' : 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}`}
+                          className={`py-2 rounded-lg text-xs font-medium border transition-all active:scale-95 ${selected ? isFormation ? 'bg-orange-500 text-white border-orange-500' : 'bg-blue-500 text-white border-blue-500' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}`}
                         >
                           {s.value}
                         </button>
