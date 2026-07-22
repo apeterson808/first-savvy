@@ -140,7 +140,7 @@ const NAICS_COMMON = [
   { code: '621100', label: 'Healthcare' },
   { code: '000000', label: 'Other' },
 ];
-const BIZ_STEPS = ['Identity', 'Entity Type', 'Tax Filing', 'States', 'Ownership'];
+const BIZ_STEPS = ['Identity', 'Entity Type', 'Tax Filing', 'Ownership'];
 
 const FILING_STATUSES = [
   { value: 'married_filing_jointly', label: 'Married Filing Jointly', desc: 'You and your spouse file one return together' },
@@ -935,7 +935,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
       }
       return;
     }
-    if (bizStep === 4 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
+    if (bizStep === 3 && owners.length > 0 && Math.abs(totalPct - 100) > 0.01) {
       toast.error(`Ownership must total 100%. Currently ${totalPct.toFixed(2)}%`);
       return;
     }
@@ -1871,68 +1871,69 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                     </div>
                     <Switch checked={tax.has_employees} onCheckedChange={v => setTax(p => ({ ...p, has_employees: v }))} />
                   </div>
+
+                  <div className="h-px bg-slate-100" />
+
+                  <div className="space-y-2">
+                    <Label>Filing States</Label>
+                    <p className="text-xs text-slate-500">
+                      Select all states where this business files or has a filing obligation.
+                      {legal.formation_state && ` Formation state (${legal.formation_state}) shown in orange.`}
+                    </p>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" role="combobox" className="w-full justify-between h-11 font-normal">
+                          {jurisdictions.length > 0
+                            ? `${jurisdictions.length} state${jurisdictions.length > 1 ? 's' : ''} selected`
+                            : 'Select states...'}
+                          <ChevronsUpDown className="w-4 h-4 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[300px] overflow-y-auto" align="start">
+                        {US_STATES.map(s => {
+                          const selected = jurisdictions.some(j => j.state === s.value);
+                          const isFormation = s.value === legal.formation_state;
+                          return (
+                            <button key={s.value} type="button"
+                              onClick={() => setJurisdictions(prev => {
+                                const exists = prev.find(j => j.state === s.value);
+                                if (exists) return prev.filter(j => j.state !== s.value);
+                                return [...prev, { state: s.value, is_formation_state: isFormation, files_state_return: true, has_ptet_election: false, franchise_tax_applicable: ['TX','CA','DE'].includes(s.value), gross_receipts_tax: ['TX','OH','NV'].includes(s.value), nexus_type: 'physical_presence', foreign_qualification: s.value !== legal.formation_state }];
+                              })}
+                              className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left border-b border-slate-100 transition-colors hover:bg-slate-50 ${isFormation ? 'bg-orange-50' : ''}`}
+                            >
+                              <span className={`flex items-center justify-center w-5 h-5 rounded border ${selected ? isFormation ? 'bg-orange-500 border-orange-500' : 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
+                                {selected && <Check className="w-3.5 h-3.5 text-white" />}
+                              </span>
+                              <span className={isFormation ? 'font-semibold text-orange-700' : ''}>{s.label}</span>
+                              {isFormation && <span className="ml-auto text-xs text-orange-500 font-medium">Formation</span>}
+                            </button>
+                          );
+                        })}
+                      </PopoverContent>
+                    </Popover>
+                    {jurisdictions.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {jurisdictions.map(j => {
+                          const stateInfo = US_STATES.find(s => s.value === j.state);
+                          const isFormation = j.state === legal.formation_state;
+                          return (
+                            <span key={j.state} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium ${isFormation ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                              {stateInfo ? stateInfo.label : j.state}
+                              <button type="button" onClick={() => setJurisdictions(prev => prev.filter(x => x.state !== j.state))} className="hover:opacity-70">
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
               })()}
 
               {bizStep === 3 && (
-                <div className="space-y-3">
-                  <p className="text-sm text-slate-600">
-                    Select all states where this business files or has a filing obligation.
-                    {legal.formation_state && ` Formation state (${legal.formation_state}) shown in orange.`}
-                  </p>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" role="combobox" className="w-full justify-between h-11 font-normal">
-                        {jurisdictions.length > 0
-                          ? `${jurisdictions.length} state${jurisdictions.length > 1 ? 's' : ''} selected`
-                          : 'Select states...'}
-                        <ChevronsUpDown className="w-4 h-4 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[300px] overflow-y-auto" align="start">
-                      {US_STATES.map(s => {
-                        const selected = jurisdictions.some(j => j.state === s.value);
-                        const isFormation = s.value === legal.formation_state;
-                        return (
-                          <button key={s.value} type="button"
-                            onClick={() => setJurisdictions(prev => {
-                              const exists = prev.find(j => j.state === s.value);
-                              if (exists) return prev.filter(j => j.state !== s.value);
-                              return [...prev, { state: s.value, is_formation_state: isFormation, files_state_return: true, has_ptet_election: false, franchise_tax_applicable: ['TX','CA','DE'].includes(s.value), gross_receipts_tax: ['TX','OH','NV'].includes(s.value), nexus_type: 'physical_presence', foreign_qualification: s.value !== legal.formation_state }];
-                            })}
-                            className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left border-b border-slate-100 transition-colors hover:bg-slate-50 ${isFormation ? 'bg-orange-50' : ''}`}
-                          >
-                            <span className={`flex items-center justify-center w-5 h-5 rounded border ${selected ? isFormation ? 'bg-orange-500 border-orange-500' : 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
-                              {selected && <Check className="w-3.5 h-3.5 text-white" />}
-                            </span>
-                            <span className={isFormation ? 'font-semibold text-orange-700' : ''}>{s.label}</span>
-                            {isFormation && <span className="ml-auto text-xs text-orange-500 font-medium">Formation</span>}
-                          </button>
-                        );
-                      })}
-                    </PopoverContent>
-                  </Popover>
-                  {jurisdictions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {jurisdictions.map(j => {
-                        const stateInfo = US_STATES.find(s => s.value === j.state);
-                        const isFormation = j.state === legal.formation_state;
-                        return (
-                          <span key={j.state} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium ${isFormation ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
-                            {stateInfo ? stateInfo.label : j.state}
-                            <button type="button" onClick={() => setJurisdictions(prev => prev.filter(x => x.state !== j.state))} className="hover:opacity-70">
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {bizStep === 4 && (
                 <div className="space-y-3">
                   <p className="text-sm text-slate-600">Who owns this business? Total must equal 100%.</p>
                   {owners.map((o, i) => (
