@@ -219,10 +219,7 @@ export default function FamilyConnectionsCard() {
                 {memberAvatars[member.linked_user_id] && (
                   <AvatarImage src={memberAvatars[member.linked_user_id]} alt={member.name} className="object-cover" />
                 )}
-                <AvatarFallback
-                  className="font-semibold text-sm"
-                  style={member.color ? { backgroundColor: member.color, color: '#fff' } : undefined}
-                >
+                <AvatarFallback className="font-semibold text-sm bg-blue-100 text-blue-700">
                   {getInitials(member.name)}
                 </AvatarFallback>
               </Avatar>
