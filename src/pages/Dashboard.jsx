@@ -24,7 +24,7 @@ import NetWorthChart from '../components/networth/NetWorthChart';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getRetirementSettings } from '@/api/retirementSettings';
-import { getLatestCreditScore } from '@/api/creditScores';
+
 import { getUserChartOfAccounts, getDisplayName, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -82,13 +82,6 @@ export default function Dashboard() {
     enabled: !!activeProfile?.id,
     staleTime: 30000,
     refetchOnMount: true
-  });
-
-  const { data: latestCreditScore = null } = useQuery({
-    queryKey: ['latestCreditScore', user?.id],
-    queryFn: () => getLatestCreditScore(user.id),
-    enabled: !!user?.id,
-    staleTime: 60000,
   });
 
   const getChartAccountById = (id) => chartAccounts.find(c => c.id === id);
@@ -271,7 +264,7 @@ export default function Dashboard() {
 
         {/* Right Column - Credit Score, Family, Calendar */}
         <div className="flex flex-col gap-3 w-full lg:w-1/3 lg:max-w-none">
-          <CreditScoreCard creditScore={latestCreditScore} />
+          <CreditScoreCard />
 
           {/* Family Connections Card — hidden on mobile, shown via inline slot above */}
           <div className="hidden md:block">
