@@ -799,29 +799,19 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   const handleBizNext = async () => {
     if (bizStep === 0) {
       if (!identity.display_name.trim()) { toast.error('Business name is required'); return; }
-      // If we already have a profile (resuming), skip creation and advance
-      if (bizProfileId) { setBizStep(1); return; }
       setSaving(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Not authenticated');
-        const bizProfileId = crypto.randomUUID();
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({ id: bizProfileId, user_id: user.id, profile_type: 'business', display_name: identity.display_name.trim(), is_deleted: false });
-        if (profileError) throw profileError;
-        setBizProfileId(bizProfileId);
-        const { error: membershipError } = await supabase.from('profile_memberships').insert({ profile_id: bizProfileId, user_id: user.id, role: 'owner' });
-        if (membershipError) throw membershipError;
         const { data: myProfiles } = await supabase
           .from('profile_memberships').select('profile_id, profile:profiles(id, display_name, profile_type)')
           .eq('user_id', user.id).eq('profile.is_deleted', false);
-        const profiles = (myProfiles || []).map(m => m.profile).filter(Boolean).filter(p => p.id !== bizProfileId);
+        const profiles = (myProfiles || []).map(m => m.profile).filter(Boolean);
         setAllProfiles(profiles || []);
         setOwners([{ owner_type: 'profile', household_profile_id: '', ownership_percentage: 100, owner_display_name: '', owner_business_profile_id: '' }]);
         setBizStep(1);
       } catch (err) {
-        toast.error(err.message || 'Failed to create business profile');
+        toast.error(err.message || 'Failed to load profiles');
       } finally {
         setSaving(false);
       }
@@ -844,10 +834,19 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
   };
 
   const saveBiz = async () => {
-    if (!bizProfileId) return;
     setSaving(true);
     try {
-      await businessEntitiesAPI.upsert(bizProfileId, {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      const newBizProfileId = crypto.randomUUID();
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({ id: newBizProfileId, user_id: user.id, profile_type: 'business', display_name: identity.display_name.trim(), is_deleted: false });
+      if (profileError) throw profileError;
+      const { error: membershipError } = await supabase.from('profile_memberships').insert({ profile_id: newBizProfileId, user_id: user.id, role: 'owner' });
+      if (membershipError) throw membershipError;
+      setBizProfileId(newBizProfileId);
+      await businessEntitiesAPI.upsert(newBizProfileId, {
         dba_name: identity.dba_name || null,
         business_activity_description: identity.business_activity_description || null,
         entity_type: legal.entity_type || null,
@@ -861,7 +860,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         has_employees: tax.has_employees,
       });
       if (owners.length > 0 && Math.abs(totalPct - 100) < 0.01) {
-        await businessOwnershipsAPI.replaceAll(bizProfileId, owners.map(o => ({
+        await businessOwnershipsAPI.replaceAll(newBizProfileId, owners.map(o => ({
           owner_type: o.owner_type,
           household_profile_id: o.owner_type === 'profile' ? (o.household_profile_id || null) : null,
           owner_business_profile_id: o.owner_type === 'business' ? (o.owner_business_profile_id || null) : null,
@@ -872,7 +871,7 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         })));
       }
       if (jurisdictions.length > 0) {
-        await businessTaxJurisdictionsAPI.replaceAll(bizProfileId, jurisdictions);
+        await businessTaxJurisdictionsAPI.replaceAll(newBizProfileId, jurisdictions);
       }
       toast.success('Business profile created');
       handleClose(true);
@@ -918,27 +917,13 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
 
   // Cancel: delete the partial business profile completely so nothing is left behind.
   const cancelBiz = async () => {
-    if (bizProfileId) {
-      setSaving(true);
-      try {
-        await businessOwnershipsAPI.replaceAll(bizProfileId, []);
-        await businessEntitiesAPI.deleteByProfileId(bizProfileId);
-        await supabase.from('business_tax_jurisdictions').delete().eq('business_profile_id', bizProfileId);
-        await supabase.from('profile_memberships').delete().eq('profile_id', bizProfileId);
-        await supabase.from('profiles').delete().eq('id', bizProfileId);
-      } catch (err) {
-        console.warn('Failed to clean up partial business profile:', err);
-      } finally {
-        setSaving(false);
-      }
-    }
     handleClose(false);
   };
 
   const handleOpenChange = (newOpen) => {
     if (!newOpen) {
       // Closing mid-flow cancels and deletes the partial business profile.
-      if (profileType === 'business' && bizProfileId && bizStep < BIZ_STEPS.length - 1) {
+      if (profileType === 'business' && bizStep < BIZ_STEPS.length - 1) {
         cancelBiz();
         return;
       }
