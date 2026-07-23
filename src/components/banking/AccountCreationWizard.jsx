@@ -3624,7 +3624,19 @@ n                type="button"
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
           <div className={`relative flex flex-col ${currentStep === 'choose-method' ? 'h-[340px]' : currentStep === 'plaid-link' ? 'h-[480px]' : currentStep === 'plaid-connecting' ? 'h-[340px]' : currentStep === 'plaid-accounts' ? 'h-[520px]' : currentStep === 'plaid-syncing' ? 'h-[420px]' : currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
-            <DialogHeader className="pt-2.5 px-4 flex-shrink-0">
+            <DialogHeader className="pt-2.5 px-4 flex-shrink-0 relative">
+              {currentStep !== 'choose-method' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-syncing' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleBack}
+                  disabled={isLoading}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+              )}
               <DialogTitle className="text-center text-base">{getStepTitle()}</DialogTitle>
             </DialogHeader>
 
@@ -3632,28 +3644,8 @@ n                type="button"
               {renderCurrentStep()}
             </div>
 
-            {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && (
-              <div className="flex justify-between gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleBack}
-                  disabled={isLoading}
-                  className="rounded-full px-6"
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" />
-                  Back
-                </Button>
-
-                {currentStep === 'connect-bank' && <div />}
-
-                {currentStep === 'bank-search' && <div />}
-
-                {currentStep === 'select-type' && <div />}
-
-                {currentStep === 'select-subtype' && <div />}
-
-                {currentStep === 'loan-search' && <div />}
+            {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && currentStep !== 'select-type' && currentStep !== 'connect-bank' && currentStep !== 'select-subtype' && currentStep !== 'loan-search' && (
+              <div className="flex justify-end gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
 
                 {currentStep === 'bank-info' && (
                   <Button
