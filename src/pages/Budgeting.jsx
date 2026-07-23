@@ -12,6 +12,7 @@ import { useBudgetData } from '@/hooks/useBudgetData';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
 import AddBudgetItemSheet from '../components/budgeting/AddBudgetItemSheet';
 import CategoriesTab from '../components/budgeting/CategoriesTab';
+import BudgetAllocationDonut from '../components/budgeting/BudgetAllocationDonut';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
 
 export default function Budgeting() {
@@ -109,54 +110,86 @@ export default function Budgeting() {
         </Alert>
       )}
 
-      <PageTabs
-        tabs={['overview', 'modify_budget']}
-        dynamicTabConfig={{
-          overview: {
-            type: 'arrows',
-            label: format(selectedMonth, 'MMMM'),
-            currentValue: selectedMonth.toISOString(),
-            options: Array.from({ length: 12 }, (_, i) => {
-              const monthDate = subMonths(startOfMonth(new Date()), i);
-              return {
-                value: monthDate.toISOString(),
-                label: format(monthDate, 'MMMM yyyy'),
-              };
-            }),
-            onNavigate: (value) => {
-              setSelectedMonth(new Date(value));
-            },
-          },
-        }}
-        actions={activeTab === 'modify_budget' && (
-          <div className="flex items-center gap-2 lg:mr-[336px]">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs gap-1.5"
-              onClick={() => {
-                const newValue = !categoryFilters.hideUnusedItems;
-                setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
-                if (categoriesTabRef.current?.setFilters) {
-                  categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
-                }
-              }}
-            >
-              {categoryFilters.hideUnusedItems ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-              {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs gap-1.5"
-              onClick={() => categoriesTabRef.current?.openCategoryWizard()}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Category
-            </Button>
+      {activeTab === 'modify_budget' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
+          <PageTabs
+            tabs={['overview', 'modify_budget']}
+            dynamicTabConfig={{
+              overview: {
+                type: 'arrows',
+                label: format(selectedMonth, 'MMMM'),
+                currentValue: selectedMonth.toISOString(),
+                options: Array.from({ length: 12 }, (_, i) => {
+                  const monthDate = subMonths(startOfMonth(new Date()), i);
+                  return {
+                    value: monthDate.toISOString(),
+                    label: format(monthDate, 'MMMM yyyy'),
+                  };
+                }),
+                onNavigate: (value) => {
+                  setSelectedMonth(new Date(value));
+                },
+              },
+            }}
+            actions={(
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => {
+                    const newValue = !categoryFilters.hideUnusedItems;
+                    setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                    if (categoriesTabRef.current?.setFilters) {
+                      categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                    }
+                  }}
+                >
+                  {categoryFilters.hideUnusedItems ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => categoriesTabRef.current?.openCategoryWizard()}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Category
+                </Button>
+              </div>
+            )}
+          />
+          <div className="lg:sticky lg:top-4">
+            <BudgetAllocationDonut
+              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
+              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
+              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
+            />
           </div>
-        )}
-      />
+        </div>
+      ) : (
+        <PageTabs
+          tabs={['overview', 'modify_budget']}
+          dynamicTabConfig={{
+            overview: {
+              type: 'arrows',
+              label: format(selectedMonth, 'MMMM'),
+              currentValue: selectedMonth.toISOString(),
+              options: Array.from({ length: 12 }, (_, i) => {
+                const monthDate = subMonths(startOfMonth(new Date()), i);
+                return {
+                  value: monthDate.toISOString(),
+                  label: format(monthDate, 'MMMM yyyy'),
+                };
+              }),
+              onNavigate: (value) => {
+                setSelectedMonth(new Date(value));
+              },
+            },
+          }}
+        />
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsContent value="overview" className="mt-0 space-y-4">
@@ -195,7 +228,16 @@ export default function Budgeting() {
         </TabsContent>
 
         <TabsContent value="modify_budget" className="mt-0">
-          <CategoriesTab ref={categoriesTabRef} />
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
+            <CategoriesTab ref={categoriesTabRef} />
+            <div className="lg:hidden">
+              <BudgetAllocationDonut
+                budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
+                groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
+                totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
+              />
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
 

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight, Plus, Minus, Pencil } from 'lucide-react';
 import { formatAccountingAmount, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
-import BudgetAllocationDonut from './BudgetAllocationDonut';
 import InlineEditableAmount from './InlineEditableAmount';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
@@ -856,12 +855,6 @@ const CategoriesTab = forwardRef((props, ref) => {
     );
   }
 
-  const totalIncome = budgets
-    .filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active)
-    .reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
-
-  const expenseBudgets = budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active);
-
   if (budgets.length === 0) {
     return (
       <div className="min-h-[600px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
@@ -877,28 +870,18 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
-        <div className="space-y-6">
-          {renderSection(
-            'Income Categories',
-            allIncomeCategories,
-            'income'
-          )}
+      <div className="space-y-6">
+        {renderSection(
+          'Income Categories',
+          allIncomeCategories,
+          'income'
+        )}
 
-          {renderSection(
-            'Expense Categories',
-            allExpenseCategories,
-            'expense'
-          )}
-        </div>
-
-        <div className="lg:sticky lg:top-4 lg:self-start lg:-mt-[52px]">
-          <BudgetAllocationDonut
-            budgets={expenseBudgets}
-            groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-            totalIncome={totalIncome}
-          />
-        </div>
+        {renderSection(
+          'Expense Categories',
+          allExpenseCategories,
+          'expense'
+        )}
       </div>
 
       <ParentBudgetDialog
