@@ -52,6 +52,7 @@ export default function AccountsTable() {
 
   const [accountTypeFilter, setAccountTypeFilter] = useState(initialFilter);
   const [showInactive, setShowInactive] = useState(true);
+  const [showUnusedCategories, setShowUnusedCategories] = useState(false);
   const [sortColumn, setSortColumn] = useState('accountNumber');
   const [sortDirection, setSortDirection] = useState('asc');
   const queryClient = useQueryClient();
@@ -104,6 +105,25 @@ export default function AccountsTable() {
     staleTime: 30000,
     gcTime: 300000
   });
+
+  // Fetch budget account IDs to determine which categories are "in the budget"
+  const { data: budgetAccountIds = [] } = useQuery({
+    queryKey: ['budget-account-ids', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return [];
+      const { data, error } = await firstsavvy.supabase
+        .from('budgets')
+        .select('chart_account_id')
+        .eq('profile_id', activeProfile.id);
+      if (error) throw error;
+      return (data || []).map(b => b.chart_account_id);
+    },
+    enabled: !!activeProfile?.id,
+    staleTime: 30000,
+    gcTime: 300000
+  });
+
+  const budgetAccountIdSet = React.useMemo(() => new Set(budgetAccountIds), [budgetAccountIds]);
 
   // Calculate current month spending/income by category
   const today = new Date();
@@ -185,7 +205,16 @@ export default function AccountsTable() {
   // Filter accounts based on selected type
   const filteredAccounts = accounts.filter(acc => {
     const matchesType = accountTypeFilter === 'all' || !accountTypeFilter || acc.entityType === accountTypeFilter;
-    return matchesType;
+    if (!matchesType) return false;
+
+    // Hide unused Income/Expense categories unless toggle is on
+    if (!showUnusedCategories && (acc.entityType === 'Income' || acc.entityType === 'Expense')) {
+      const hasBudget = budgetAccountIdSet.has(acc.id);
+      const used = isAccountUsed(acc);
+      if (!hasBudget && !used) return false;
+    }
+
+    return true;
   });
 
   const availableEntityTypes = React.useMemo(() => {
@@ -459,6 +488,12 @@ export default function AccountsTable() {
                       {showInactive && <Check className="w-3 h-3 text-white" />}
                     </div>
                     Show inactive accounts
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setShowUnusedCategories(!showUnusedCategories)}>
+                    <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${showUnusedCategories ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
+                      {showUnusedCategories && <Check className="w-3 h-3 text-white" />}
+                    </div>
+                    Show unused categories
                   </DropdownMenuItem>
                   <div className="h-px bg-slate-200 my-1" />
                   <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 uppercase">Columns</div>
