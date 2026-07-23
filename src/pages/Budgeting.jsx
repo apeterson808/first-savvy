@@ -2,19 +2,11 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Plus, AlertCircle, Settings } from 'lucide-react';
+import { Plus, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageTabs } from '@/components/common/PageTabs';
 import { format, subMonths, startOfMonth } from 'date-fns';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 
 import { useBudgetData } from '@/hooks/useBudgetData';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
@@ -138,41 +130,36 @@ export default function Budgeting() {
         }}
         inlineActions={
           activeTab === 'modify_budget' && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 ml-1"
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                  onClick={() => categoriesTabRef.current?.openCategoryWizard()}
-                >
-                  Add New Category
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    const newValue = !categoryFilters.hideUnusedItems;
-                    setCategoryFilters(prev => ({
-                      ...prev,
-                      hideUnusedItems: newValue
-                    }));
-                    if (categoriesTabRef.current?.setFilters) {
-                      categoriesTabRef.current.setFilters(prev => ({
-                        ...prev,
-                        hideUnusedItems: newValue
-                      }));
-                    }
-                  }}
-                >
-                  {categoryFilters.hideUnusedItems ? 'Show' : 'Hide'} Unused Items
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center gap-1 ml-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs gap-1.5"
+                onClick={() => {
+                  const newValue = !categoryFilters.hideUnusedItems;
+                  setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                  if (categoriesTabRef.current?.setFilters) {
+                    categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                  }
+                }}
+              >
+                {categoryFilters.hideUnusedItems ? (
+                  <Eye className="h-3.5 w-3.5" />
+                ) : (
+                  <EyeOff className="h-3.5 w-3.5" />
+                )}
+                {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs gap-1.5"
+                onClick={() => categoriesTabRef.current?.openCategoryWizard()}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Category
+              </Button>
+            </div>
           )
         }
       />
