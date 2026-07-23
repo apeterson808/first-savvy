@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/tooltip';
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import ParentBudgetDialog from './ParentBudgetDialog';
-import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
+import CategoryManagementSheet from '@/components/budgeting/CategoryManagementSheet';
 
 const STORAGE_KEY_PREFIX = 'categoriesTab_collapsed_';
 const STORAGE_KEY_FILTERS = 'categoriesTab_filters';
@@ -59,8 +59,8 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
   const [togglingBudgetId, setTogglingBudgetId] = useState(null);
-  const [showCategoryWizard, setShowCategoryWizard] = useState(false);
-  const [wizardInitialClass, setWizardInitialClass] = useState(null);
+  const [showCategorySheet, setShowCategorySheet] = useState(false);
+  const [categorySheetInitialClass, setCategorySheetInitialClass] = useState(null);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
     open: false,
     parentCategory: null,
@@ -76,8 +76,8 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   useImperativeHandle(ref, () => ({
     openCategoryWizard: () => {
-      setWizardInitialClass(null);
-      setShowCategoryWizard(true);
+      setCategorySheetInitialClass(null);
+      setShowCategorySheet(true);
     },
     filters,
     setFilters
@@ -899,12 +899,11 @@ const CategoriesTab = forwardRef((props, ref) => {
         onCancel={() => setParentBudgetDialog(prev => ({ ...prev, open: false }))}
       />
 
-      <AccountCreationWizard
-        open={showCategoryWizard}
-        onOpenChange={setShowCategoryWizard}
-        initialAccountType="budget"
-        initialClass={wizardInitialClass}
-        onAccountCreated={() => {
+      <CategoryManagementSheet
+        open={showCategorySheet}
+        onOpenChange={setShowCategorySheet}
+        initialClass={categorySheetInitialClass}
+        onCategoryCreated={() => {
           queryClient.invalidateQueries(['chartAccounts']);
           queryClient.invalidateQueries(['budgets']);
         }}

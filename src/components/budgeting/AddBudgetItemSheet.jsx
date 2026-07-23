@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import AppearancePicker from '@/components/common/AppearancePicker';
-import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
+import CategoryManagementSheet from '@/components/budgeting/CategoryManagementSheet';
 import ParentBudgetDialog from '@/components/budgeting/ParentBudgetDialog';
 import { Plus, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
@@ -553,14 +553,13 @@ export default function AddBudgetItemSheet({
       </SheetContent>
     </Sheet>
 
-    <AccountCreationWizard
+    <CategoryManagementSheet
       open={showAddCategorySheet}
       onOpenChange={handleCategorySheetClose}
-      initialAccountType="budget"
       initialClass={editingCategory ? editingCategory.class : "expense"}
       initialCategoryName={searchTerm}
       editingCategory={editingCategory}
-      onAccountCreated={(result) => {
+      onCategoryCreated={(result) => {
         if (result?.account) {
           handleCategoryCreated(result.account);
         }

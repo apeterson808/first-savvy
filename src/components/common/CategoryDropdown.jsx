@@ -5,7 +5,7 @@ import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator
 import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
 import { getIncomeAccounts, getExpenseAccounts, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
-import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
+import CategoryManagementSheet from '@/components/budgeting/CategoryManagementSheet';
 
 export default function CategoryDropdown({
   value,
@@ -305,7 +305,7 @@ export default function CategoryDropdown({
       )}
     </ClickThroughSelect>
 
-    <AccountCreationWizard
+    <CategoryManagementSheet
       open={showAddWizard}
       onOpenChange={(open) => {
         setShowAddWizard(open);
@@ -313,10 +313,9 @@ export default function CategoryDropdown({
           setWizardInitialName('');
         }
       }}
-      initialAccountType="budget"
       initialClass={transactionType}
       initialCategoryName={wizardInitialName}
-      onAccountCreated={(result) => {
+      onCategoryCreated={(result) => {
         setWizardInitialName('');
 
         if (result?.account && onValueChange) {

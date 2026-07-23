@@ -60,7 +60,6 @@ import {
   X,
   Search,
   Building,
-  AlertCircle,
   Circle,
   RefreshCw
 } from 'lucide-react';
@@ -283,20 +282,6 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasIncome = templates.some(t => t.class === 'income');
-  const hasExpense = templates.some(t => t.class === 'expense');
-
-  if (hasIncome || hasExpense) {
-    cards.push({
-      id: 'budget',
-      title: 'Budget Category',
-      icon: DollarSign,
-      bgColor: '#EFCE7B',
-      iconColor: 'text-white',
-      subtypes: []
-    });
-  }
-
   return cards;
 };
 
@@ -341,10 +326,7 @@ export default function AccountCreationWizard({
   onOpenChange,
   onAccountCreated,
   initialAccountType = null,
-  initialSubtype = null,
-  initialCategoryName = null,
-  initialClass = null,
-  editingCategory = null
+  initialSubtype = null
 }) {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
@@ -361,7 +343,6 @@ export default function AccountCreationWizard({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const newItemRef = useRef(null);
   const balanceCsvFileInputRef = useRef(null);
   const csvMapperRef = useRef(null);
   const [mappedTransactions, setMappedTransactions] = useState([]);
@@ -389,10 +370,6 @@ export default function AccountCreationWizard({
   const [cacheImportMode, setCacheImportMode] = useState(false);
 
   // Category Management state
-  const [selectedCategoryIdForTransaction, setSelectedCategoryIdForTransaction] = useState(null);
-  const [currentlyEditingCategoryId, setCurrentlyEditingCategoryId] = useState(null);
-  const [isDirty, setIsDirty] = useState(false);
-  const [justSavedCategoryId, setJustSavedCategoryId] = useState(null);
 
   const { data: chartAccounts = [], isLoading: isLoadingTemplates } = useQuery({
     queryKey: ['chart-accounts-templates'],
@@ -478,49 +455,23 @@ export default function AccountCreationWizard({
 
       setSelectedCard(card);
 
-      if (initialAccountType === 'budget') {
-        const classValue = initialClass || initialSubtype || null;
-        setFormData({
-          name: initialCategoryName || '',
-          categoryClass: classValue,
-          ...(editingCategory ? {
-            name: editingCategory.display_name || editingCategory.account_detail || '',
-            categoryClass: editingCategory.class || classValue,
-            accountDetail: editingCategory.account_detail || '',
-            parentAccountId: editingCategory.parent_account_id || null,
-            icon: editingCategory.icon || '',
-            color: editingCategory.color || '#52A5CE',
-            iconManuallySet: true,
-            isEditing: true,
-            editingId: editingCategory.id
-          } : {})
-        });
-        setCurrentStep('details');
-      } else if (initialSubtype && card.subtypes) {
+      if (initialSubtype && card.subtypes) {
         const subtype = card.subtypes.find(s => s.value === initialSubtype);
         if (subtype) {
           setSelectedSubtype(subtype);
           setFormData(prev => {
-            if (prev.name === initialCategoryName && prev.subtype === subtype.value) {
+            if (prev.name === subtype.value && prev.subtype === subtype.value) {
               return prev;
             }
             return {
-              subtype: subtype.value,
-              name: initialCategoryName || ''
+              subtype: subtype.value
             };
           });
           setCurrentStep('details');
         }
       }
     }
-  }, [open, initialAccountType, initialSubtype, initialCategoryName, accountTypeCards.length]);
-
-  // Set isDirty when creating new category with initial data
-  useEffect(() => {
-    if (selectedCard?.id === 'budget' && currentStep === 'details' && initialCategoryName && !currentlyEditingCategoryId) {
-      setIsDirty(true);
-    }
-  }, [selectedCard?.id, currentStep, initialCategoryName, currentlyEditingCategoryId]);
+  }, [open, initialAccountType, initialSubtype, accountTypeCards.length]);
 
   const resetWizard = () => {
     setCurrentStep('choose-method');
@@ -532,10 +483,6 @@ export default function AccountCreationWizard({
     setSelectedCard(null);
     setSelectedSubtype(null);
     setFormData({});
-    setSelectedCategoryIdForTransaction(null);
-    setCurrentlyEditingCategoryId(null);
-    setIsDirty(false);
-    setJustSavedCategoryId(null);
     setMappedTransactions([]);
     setUploadedFile(null);
     setProcessedData(null);
@@ -594,18 +541,6 @@ export default function AccountCreationWizard({
 
   const handleChildSelect = (child) => updateFormData('owner_tag', getChildName(child));
 
-
-  // Scroll to new item in budget category preview
-  useEffect(() => {
-    if (selectedCard?.id === 'budget' && currentStep === 'details' && formData.name && newItemRef.current) {
-      setTimeout(() => {
-        newItemRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center'
-        });
-      }, 100);
-    }
-  }, [formData.name, selectedCard?.id, currentStep]);
 
   // Auto-recalculate beginning balance when ending balance changes in bank-info or details step
   useEffect(() => {
@@ -715,11 +650,6 @@ export default function AccountCreationWizard({
         setSelectedCachedAccount(null);
         setSelectedStatements([]);
         setCacheImportMode(false);
-      } else if (selectedCard?.id === 'budget') {
-        setCurrentStep('select-type');
-        setSelectedCard(null);
-        setSelectedSubtype(null);
-        setFormData({});
       } else if (selectedCard?.subtypes && selectedCard.subtypes.length > 0) {
         setCurrentStep('select-subtype');
         setSelectedSubtype(null);
@@ -753,10 +683,6 @@ export default function AccountCreationWizard({
   const updateFormData = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
 
-    // Mark form as dirty when budget category fields are changed
-    if (selectedCard?.id === 'budget' && ['name', 'categoryClass', 'accountDetail', 'parentAccountId', 'icon', 'color'].includes(field)) {
-      setIsDirty(true);
-    }
   };
 
   const calculateBeginningBalanceFromEnding = () => {
@@ -1307,91 +1233,9 @@ export default function AccountCreationWizard({
     }
   });
 
-  const saveCategoryMutation = useMutation({
-    mutationFn: async (data) => {
-      const template = chartAccounts.find(t => t.account_detail === data.accountDetail);
-      if (!template) {
-        throw new Error(`No template found for account detail: ${data.accountDetail}`);
-      }
-
-      // Check if we're updating an existing category or creating a new one
-      if (data.categoryId) {
-        // Update existing category
-        const { data: updatedCategory, error } = await firstsavvy
-          .from('user_chart_of_accounts')
-          .update({
-            display_name: data.name,
-            parent_account_id: data.parentAccountId || null,
-            icon: data.icon || template.icon,
-            color: data.color || template.color,
-            account_detail: template.account_detail
-          })
-          .eq('id', data.categoryId)
-          .eq('profile_id', activeProfile.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        return { category: updatedCategory, isUpdate: true };
-      } else {
-        // Create new category
-        const accountNumber = await getNextAccountNumber(activeProfile.id, template.account_number);
-
-        const { data: newCategory, error } = await firstsavvy
-          .from('user_chart_of_accounts')
-          .insert({
-            profile_id: activeProfile.id,
-            template_account_number: template.account_number,
-            account_number: accountNumber,
-            display_name: data.name,
-            class: template.class,
-            account_detail: template.account_detail,
-            account_type: template.account_type,
-            parent_account_id: data.parentAccountId || null,
-            icon: data.icon || template.icon,
-            color: data.color || template.color,
-            is_active: true,
-            is_user_created: true
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return { category: newCategory, isUpdate: false };
-      }
-    },
-    onSuccess: async ({ category, isUpdate }) => {
-      // Refetch queries to update the preview list
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['categories'] }),
-        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
-        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] })
-      ]);
-
-      toast.success(isUpdate ? 'Category updated successfully!' : 'Category created successfully!');
-
-      // Set the saved category as selected and mark it as just saved
-      setSelectedCategoryIdForTransaction(category.id);
-      setCurrentlyEditingCategoryId(category.id);
-      setJustSavedCategoryId(category.id);
-      setIsDirty(false);
-
-      // Clear the "just saved" highlight after 3 seconds
-      setTimeout(() => {
-        setJustSavedCategoryId(null);
-      }, 3000);
-
-      // DO NOT close the modal - keep it open for continued editing
-    },
-    onError: (error) => {
-      logError(error, { action: 'saveCategory' });
-      showErrorToast(error);
-    }
-  });
-
   const handleSubmit = async () => {
     if (!selectedCard) return;
-    if (selectedCard.id !== 'budget' && !selectedSubtype) return;
+    if (!selectedSubtype) return;
 
     try {
       if (selectedCard.id === 'banking') {
@@ -1585,24 +1429,6 @@ export default function AccountCreationWizard({
           institution: formData.lenderName || null,
           is_active: true
         });
-      } else if (selectedCard.id === 'budget') {
-        if (!formData.categoryClass) {
-          toast.error('Please select Income or Expense');
-          return;
-        }
-        if (!formData.accountDetail) {
-          toast.error('Please select a category type');
-          return;
-        }
-        await saveCategoryMutation.mutateAsync({
-          categoryId: currentlyEditingCategoryId,
-          name: formData.name,
-          accountDetail: formData.accountDetail,
-          type: formData.categoryClass,
-          parentAccountId: formData.parentAccountId || null,
-          icon: formData.icon || suggestIconForName(formData.name) || 'Circle',
-          color: formData.color || '#52A5CE'
-        });
       }
     } catch (error) {
       toast.error(error.message || 'Failed to create account. Please try again.');
@@ -1613,7 +1439,6 @@ export default function AccountCreationWizard({
     createAccountMutation.isPending ||
     createAssetMutation.isPending ||
     createLiabilityMutation.isPending ||
-    saveCategoryMutation.isPending ||
     isCreatingAccount;
 
   const getTotalSteps = () => {
@@ -1626,7 +1451,7 @@ export default function AccountCreationWizard({
     if (!selectedCard) return 5;
     if (currentStep === 'bank-search') return 5;
     if (currentStep === 'select-subtype' || !selectedSubtype) {
-      return selectedCard.id === 'budget' ? 3 : (selectedCard.id === 'banking' ? 5 : 5);
+      return selectedCard.id === 'banking' ? 5 : 5;
     }
 
     if (selectedCard.id === 'banking') return 5;
@@ -1638,7 +1463,6 @@ export default function AccountCreationWizard({
     }
     if (selectedCard.id === 'investments') return 4;
     if (selectedCard.id === 'loans') return 4;
-    if (selectedCard.id === 'budget') return 3;
 
     return 5;
   };
@@ -1719,9 +1543,6 @@ export default function AccountCreationWizard({
       }
       if (selectedCard.id === 'loans') {
         return formData.name && formData.name.trim() && formData.currentBalance && formData.lenderName;
-      }
-      if (selectedCard.id === 'budget') {
-        return formData.name && formData.name.trim() && formData.categoryClass && formData.accountDetail;
       }
     }
     if (currentStep === 'balance') {
@@ -1926,10 +1747,6 @@ export default function AccountCreationWizard({
         await handleSubmit();
       }
     } else if (selectedCard.id === 'investments' || selectedCard.id === 'loans') {
-      if (currentStep === 'details') {
-        await handleSubmit();
-      }
-    } else if (selectedCard.id === 'budget') {
       if (currentStep === 'details') {
         await handleSubmit();
       }
@@ -2861,313 +2678,6 @@ n                type="button"
           </div>
         </div>
       );
-    } else if (selectedCard.id === 'budget') {
-      const INCOME_TYPES = [
-        { value: 'earned_income', label: 'Earned Income' },
-        { value: 'passive_income', label: 'Passive Income' },
-      ];
-
-      const EXPENSE_TYPES = [
-        { value: 'housing', label: 'Housing' },
-        { value: 'utilities', label: 'Utilities' },
-        { value: 'food_dining', label: 'Food & Dining' },
-        { value: 'transportation', label: 'Transportation' },
-        { value: 'insurance', label: 'Insurance' },
-        { value: 'healthcare', label: 'Healthcare' },
-        { value: 'kids_family', label: 'Kids & Family' },
-        { value: 'education', label: 'Education' },
-        { value: 'subscriptions', label: 'Subscriptions' },
-        { value: 'shopping', label: 'Shopping' },
-        { value: 'travel', label: 'Travel' },
-        { value: 'lifestyle', label: 'Lifestyle' },
-        { value: 'personal_care', label: 'Personal Care' },
-        { value: 'professional_services', label: 'Professional Services' },
-        { value: 'pets', label: 'Pets' },
-        { value: 'financial', label: 'Financial' },
-        { value: 'giving', label: 'Giving' },
-        { value: 'taxes', label: 'Taxes' },
-      ];
-
-      const CLASS_OPTIONS = [
-        { value: 'income', label: 'Income' },
-        { value: 'expense', label: 'Expense' },
-      ];
-
-      const selectedClass = formData.categoryClass || '';
-      const categoryTypes = selectedClass === 'income' ? INCOME_TYPES : selectedClass === 'expense' ? EXPENSE_TYPES : [];
-
-      const allIncomeCategories = userChartAccounts.filter(acc => acc.class === 'income');
-      const allExpenseCategories = userChartAccounts.filter(acc => acc.class === 'expense');
-      const existingCategoriesByClass = selectedClass === 'income' ? allIncomeCategories : selectedClass === 'expense' ? allExpenseCategories : [];
-
-      const getDisplayName = (cat) => cat.display_name || cat.account_detail || 'Unnamed';
-
-      const parentCategories = existingCategoriesByClass.filter(cat => !cat.parent_account_id);
-
-      const currentIcon = formData.icon || suggestIconForName(formData.name) || 'Circle';
-      const currentColor = formData.color || '#52A5CE';
-
-      const isDuplicate = existingCategoriesByClass.some(
-        cat => getDisplayName(cat).toLowerCase() === (formData.name || '').toLowerCase().trim() && cat.id !== currentlyEditingCategoryId
-      );
-
-      // Only show preview if we're creating new (not editing existing) or if form has been modified
-      const previewCategory = formData.name && formData.name.trim() && selectedClass && !currentlyEditingCategoryId ? {
-        id: 'preview',
-        displayName: formData.name.trim(),
-        icon: currentIcon,
-        color: currentColor,
-        class: selectedClass,
-        parent_account_id: formData.parentAccountId || null,
-        isNew: true,
-        isDuplicate
-      } : null;
-
-      const buildSectionHierarchy = (cats, sectionClass) => {
-        const parents = cats.filter(c => !c.parent_account_id);
-        let hierarchy = parents.map(parent => ({
-          ...parent,
-          displayName: getDisplayName(parent),
-          children: cats.filter(c => c.parent_account_id === parent.id).map(child => ({
-            ...child,
-            displayName: getDisplayName(child)
-          }))
-        })).sort((a, b) => a.displayName.localeCompare(b.displayName));
-
-        if (previewCategory && previewCategory.class === sectionClass) {
-          if (previewCategory.parent_account_id) {
-            hierarchy = hierarchy.map(parent => {
-              if (parent.id === previewCategory.parent_account_id) {
-                return {
-                  ...parent,
-                  children: [...parent.children, previewCategory].sort((a, b) =>
-                    (a.displayName || '').localeCompare(b.displayName || '')
-                  )
-                };
-              }
-              return parent;
-            });
-          } else {
-            hierarchy.push({ ...previewCategory, children: [] });
-            hierarchy.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || ''));
-          }
-        }
-        return hierarchy;
-      };
-
-      const incomeHierarchy = buildSectionHierarchy(allIncomeCategories, 'income');
-      const expenseHierarchy = buildSectionHierarchy(allExpenseCategories, 'expense');
-
-      const handleCategoryClick = (category) => {
-        if (category.isNew || category.isDuplicate) return;
-
-        // Load category into form for editing
-        setCurrentlyEditingCategoryId(category.id);
-        setSelectedCategoryIdForTransaction(category.id);
-
-        // Populate form with category data
-        updateFormData('name', category.displayName);
-        updateFormData('categoryClass', category.class);
-        updateFormData('accountDetail', category.account_detail);
-        updateFormData('parentAccountId', category.parent_account_id);
-        updateFormData('icon', category.icon);
-        updateFormData('color', category.color);
-        updateFormData('iconManuallySet', false);
-
-        // Reset dirty flag since we just loaded fresh data
-        setIsDirty(false);
-      };
-
-      const renderCategoryRow = (category, indent = false) => {
-        const IconComponent = getIconComponent(category.icon);
-        const isSelected = selectedCategoryIdForTransaction === category.id;
-        const isJustSaved = justSavedCategoryId === category.id;
-
-        return (
-          <div key={category.id}>
-            <div
-              ref={category.isNew ? newItemRef : null}
-              onClick={() => !category.isNew && !category.isDuplicate && handleCategoryClick(category)}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs ${
-                indent ? 'ml-4' : ''
-              } ${
-                category.isNew
-                  ? category.isDuplicate
-                    ? 'bg-red-50 border border-red-200'
-                    : 'bg-blue-50 border border-blue-200'
-                  : isSelected
-                    ? 'bg-blue-100 border border-blue-300 cursor-pointer'
-                    : isJustSaved
-                      ? 'bg-green-50 border border-green-200 cursor-pointer'
-                      : 'hover:bg-slate-50 cursor-pointer'
-              }`}
-            >
-              <IconComponent
-                className="w-3 h-3 flex-shrink-0"
-                style={{ color: category.color }}
-              />
-              <span className={`truncate ${category.isNew || isSelected ? 'font-medium' : ''}`}>
-                {category.displayName}
-              </span>
-              {category.isNew && category.isDuplicate && (
-                <AlertCircle className="w-3 h-3 text-red-500 flex-shrink-0 ml-auto" />
-              )}
-              {isSelected && !category.isNew && (
-                <Check className="w-3 h-3 text-blue-600 flex-shrink-0 ml-auto" />
-              )}
-            </div>
-            {category.children && category.children.length > 0 && (
-              <div className="space-y-0.5 mt-0.5">
-                {category.children.map(child => renderCategoryRow(child, true))}
-              </div>
-            )}
-          </div>
-        );
-      };
-
-      const handleCreateNew = () => {
-        setCurrentlyEditingCategoryId(null);
-        setSelectedCategoryIdForTransaction(null);
-        setFormData({
-          categoryClass: formData.categoryClass || initialClass || '',
-          accountDetail: '',
-          name: '',
-          parentAccountId: null,
-          icon: 'Circle',
-          color: '#52A5CE',
-          iconManuallySet: false
-        });
-        setIsDirty(false);
-      };
-
-      return (
-        <div className="flex gap-3 h-full">
-          <div className="w-[220px] flex-shrink-0 space-y-2">
-            {currentlyEditingCategoryId && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCreateNew}
-                className="w-full h-7 text-xs"
-              >
-                + Create New Category
-              </Button>
-            )}
-            <div>
-              <Label htmlFor="name" className="text-xs mb-0.5">Category Name*</Label>
-              <Input
-                id="name"
-                value={formData.name || ''}
-                onChange={(e) => {
-                  const newName = e.target.value;
-                  updateFormData('name', newName);
-                  if (!formData.iconManuallySet) {
-                    updateFormData('icon', suggestIconForName(newName) || 'Circle');
-                  }
-                }}
-                placeholder="e.g., Groceries"
-                className="h-8 text-sm"
-                required
-              />
-            </div>
-
-            <div>
-              <Label className="text-xs mb-0.5">Income or Expense*</Label>
-              <ClickThroughSelect
-                value={selectedClass}
-                onValueChange={(val) => {
-                  updateFormData('categoryClass', val);
-                  updateFormData('accountDetail', '');
-                  updateFormData('parentAccountId', null);
-                }}
-                placeholder="Select Income or Expense"
-                triggerClassName="h-8 text-sm"
-                enableSearch={true}
-              >
-                {CLASS_OPTIONS.map((opt) => (
-                  <ClickThroughSelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </ClickThroughSelectItem>
-                ))}
-              </ClickThroughSelect>
-            </div>
-
-            <div>
-              <Label className="text-xs mb-0.5">Category Type*</Label>
-              <ClickThroughSelect
-                value={formData.accountDetail || ''}
-                onValueChange={(val) => updateFormData('accountDetail', val)}
-                placeholder="Select type"
-                triggerClassName="h-8 text-sm"
-                enableSearch={true}
-                disabled={!selectedClass}
-              >
-                {categoryTypes.map((type) => (
-                  <ClickThroughSelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </ClickThroughSelectItem>
-                ))}
-              </ClickThroughSelect>
-            </div>
-
-            <div>
-              <Label className="text-xs mb-0.5">Parent (Optional)</Label>
-              <ClickThroughSelect
-                value={formData.parentAccountId || ''}
-                onValueChange={(val) => updateFormData('parentAccountId', val || null)}
-                placeholder="Select Parent"
-                triggerClassName="h-8 text-sm"
-                enableSearch={true}
-                disabled={!selectedClass}
-              >
-                {parentCategories.map((cat) => (
-                  <ClickThroughSelectItem key={cat.id} value={cat.id}>
-                    {getDisplayName(cat)}
-                  </ClickThroughSelectItem>
-                ))}
-              </ClickThroughSelect>
-            </div>
-
-            <div>
-              <Label className="text-xs mb-0.5">Appearance</Label>
-              <div className="flex items-center gap-2">
-                <AppearancePicker
-                  color={currentColor}
-                  icon={currentIcon}
-                  onColorChange={(color) => updateFormData('color', color)}
-                  onIconChange={(icon) => {
-                    updateFormData('icon', icon);
-                    updateFormData('iconManuallySet', true);
-                  }}
-                />
-                <span className="text-xs text-slate-500">Click to change</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 border-l border-slate-200 pl-3 flex flex-col min-w-0">
-            <div className="mb-2">
-              <div className="text-xs font-medium text-slate-700">Category Preview</div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-0.5">
-              {incomeHierarchy.length > 0 && (
-                <>
-                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-2 py-1">Income</div>
-                  {incomeHierarchy.map(cat => renderCategoryRow(cat))}
-                </>
-              )}
-              {expenseHierarchy.length > 0 && (
-                <>
-                  <div className={`text-xs font-semibold text-slate-500 uppercase tracking-wide px-2 py-1 ${incomeHierarchy.length > 0 ? 'mt-2' : ''}`}>Expenses</div>
-                  {expenseHierarchy.map(cat => renderCategoryRow(cat))}
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      );
     }
   };
 
@@ -3608,7 +3118,6 @@ n                type="button"
       if (selectedCard?.id === 'property') return 'Property Details';
       if (selectedCard?.id === 'investments') return 'Investment Details';
       if (selectedCard?.id === 'loans') return 'Loan Details';
-      if (selectedCard?.id === 'budget') return 'Category Management';
     }
     if (currentStep === 'balance') return 'Starting Balance';
     if (currentStep === 'loan-search') return 'Connect Lender';
@@ -3705,32 +3214,16 @@ n                type="button"
                   type="button"
                   className="ml-auto bg-blue-600 hover:bg-blue-700 rounded-full px-6"
                   onClick={
-                    selectedCard?.id === 'budget'
-                      ? (isDirty ? handleSubmit : () => {
-                          // Finish - apply selected category to transaction
-                          if (selectedCategoryIdForTransaction && onAccountCreated) {
-                            const selectedCategory = userChartAccounts.find(c => c.id === selectedCategoryIdForTransaction);
-                            if (selectedCategory) {
-                              onAccountCreated({ type: selectedCategory.class, account: selectedCategory });
-                            }
-                          }
-                          onOpenChange(false);
-                        })
-                      : selectedCard?.id === 'banking' && selectedSubtype?.value === 'credit_card' && mappedTransactions.length > 0 && !isExistingAccount
-                        ? handleCreateAccountAndImportTransactions
-                        : handleNext
+                    selectedCard?.id === 'banking' && selectedSubtype?.value === 'credit_card' && mappedTransactions.length > 0 && !isExistingAccount
+                      ? handleCreateAccountAndImportTransactions
+                      : handleNext
                   }
                   disabled={!canProceed() || isLoading}
                 >
                   {isLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                      {selectedCard?.id === 'budget' ? 'Saving...' : selectedCard?.id === 'banking' && selectedSubtype?.value === 'credit_card' && mappedTransactions.length > 0 && !isExistingAccount ? 'Creating Account & Importing...' : selectedCard?.id === 'banking' && isExistingAccount ? 'Importing...' : 'Processing...'}
-                    </>
-                  ) : selectedCard?.id === 'budget' ? (
-                    <>
-                      <Check className="w-4 h-4 mr-1" />
-                      {isDirty ? 'Save' : 'Finish'}
+                      {selectedCard?.id === 'banking' && selectedSubtype?.value === 'credit_card' && mappedTransactions.length > 0 && !isExistingAccount ? 'Creating Account & Importing...' : selectedCard?.id === 'banking' && isExistingAccount ? 'Importing...' : 'Processing...'}
                     </>
                   ) : selectedCard?.id === 'banking' && selectedSubtype?.value === 'credit_card' && mappedTransactions.length > 0 && !isExistingAccount ? (
                     <>
@@ -3855,3 +3348,4 @@ n                type="button"
     </>
   );
 }
+
