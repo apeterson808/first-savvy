@@ -3632,7 +3632,7 @@ n                type="button"
               {renderCurrentStep()}
             </div>
 
-            {currentStep !== 'select-type' && currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && (
+            {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && (
               <div className="flex justify-between gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
                 <Button
                   type="button"
@@ -3648,6 +3648,8 @@ n                type="button"
                 {currentStep === 'connect-bank' && <div />}
 
                 {currentStep === 'bank-search' && <div />}
+
+                {currentStep === 'select-type' && <div />}
 
                 {currentStep === 'select-subtype' && <div />}
 
