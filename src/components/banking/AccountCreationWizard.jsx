@@ -97,6 +97,23 @@ const PROPERTY_TYPES = [
   'Other',
 ];
 
+const MOCK_INSTITUTIONS = [
+  { id: 'chase', name: 'Chase', color: '#117ACA' },
+  { id: 'bofa', name: 'Bank of America', color: '#E31837' },
+  { id: 'wells', name: 'Wells Fargo', color: '#D71E28' },
+  { id: 'citi', name: 'Citibank', color: '#003B70' },
+  { id: 'capital', name: 'Capital One', color: '#D03027' },
+  { id: 'us', name: 'US Bank', color: '#0055A6' },
+  { id: 'pnc', name: 'PNC Bank', color: '#0055A6' },
+  { id: 'schwab', name: 'Charles Schwab', color: '#003087' },
+];
+
+const generateMockAccounts = (institutionName) => [
+  { id: 'mock-1', name: `${institutionName} Checking`, mask: '4821', type: 'depository', subtype: 'checking', current_balance: 5420.50, institution: institutionName },
+  { id: 'mock-2', name: `${institutionName} Savings`, mask: '9307', type: 'depository', subtype: 'savings', current_balance: 12850.00, institution: institutionName },
+  { id: 'mock-3', name: `${institutionName} Credit Card`, mask: '1158', type: 'credit', subtype: 'credit card', current_balance: -1850.25, institution: institutionName },
+];
+
 const buildAccountTypeCardsFromTemplates = (templates) => {
   if (!templates || templates.length === 0) {
     return [];
@@ -331,7 +348,12 @@ export default function AccountCreationWizard({
 }) {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
-  const [currentStep, setCurrentStep] = useState('select-type');
+  const [currentStep, setCurrentStep] = useState('choose-method');
+  const [plaidInstitution, setPlaidInstitution] = useState(null);
+  const [plaidDiscoveredAccounts, setPlaidDiscoveredAccounts] = useState([]);
+  const [plaidSelectedAccountIds, setPlaidSelectedAccountIds] = useState(new Set());
+  const [plaidSearchQuery, setPlaidSearchQuery] = useState('');
+  const [plaidSyncProgress, setPlaidSyncProgress] = useState(0);
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedSubtype, setSelectedSubtype] = useState(null);
   const [formData, setFormData] = useState({});
@@ -501,7 +523,12 @@ export default function AccountCreationWizard({
   }, [selectedCard?.id, currentStep, initialCategoryName, currentlyEditingCategoryId]);
 
   const resetWizard = () => {
-    setCurrentStep('select-type');
+    setCurrentStep('choose-method');
+    setPlaidInstitution(null);
+    setPlaidDiscoveredAccounts([]);
+    setPlaidSelectedAccountIds(new Set());
+    setPlaidSearchQuery('');
+    setPlaidSyncProgress(0);
     setSelectedCard(null);
     setSelectedSubtype(null);
     setFormData({});
@@ -632,10 +659,7 @@ export default function AccountCreationWizard({
     setSelectedCard(card);
 
     if (card.id === 'banking') {
-      const defaultSubtype = card.subtypes?.[0] || { value: 'checking', label: 'Checking Account' };
-      setSelectedSubtype(defaultSubtype);
-      setFormData({ subtype: defaultSubtype.value });
-      setCurrentStep('connect-bank');
+      setCurrentStep('select-subtype');
       return;
     }
 
@@ -656,7 +680,25 @@ export default function AccountCreationWizard({
   };
 
   const handleBack = () => {
-    if (currentStep === 'connect-bank') {
+    if (currentStep === 'choose-method') {
+      onOpenChange(false);
+    } else if (currentStep === 'select-type') {
+      setCurrentStep('choose-method');
+    } else if (currentStep === 'plaid-link') {
+      setCurrentStep('choose-method');
+      setPlaidSearchQuery('');
+    } else if (currentStep === 'plaid-connecting') {
+      setCurrentStep('plaid-link');
+      setPlaidInstitution(null);
+    } else if (currentStep === 'plaid-accounts') {
+      setCurrentStep('plaid-link');
+      setPlaidInstitution(null);
+      setPlaidDiscoveredAccounts([]);
+      setPlaidSelectedAccountIds(new Set());
+    } else if (currentStep === 'plaid-syncing') {
+      setCurrentStep('plaid-accounts');
+      setPlaidSyncProgress(0);
+    } else if (currentStep === 'connect-bank') {
       setCurrentStep('select-type');
       setSelectedCard(null);
     } else if (currentStep === 'csv-mapping') {
@@ -669,7 +711,7 @@ export default function AccountCreationWizard({
       setSelectedCard(null);
     } else if (currentStep === 'details') {
       if (selectedCard?.id === 'banking') {
-        setCurrentStep('connect-bank');
+        setCurrentStep('select-subtype');
         setSelectedCachedAccount(null);
         setSelectedStatements([]);
         setCacheImportMode(false);
@@ -1575,6 +1617,11 @@ export default function AccountCreationWizard({
     isCreatingAccount;
 
   const getTotalSteps = () => {
+    if (currentStep === 'choose-method') return 4;
+    if (currentStep === 'plaid-link') return 4;
+    if (currentStep === 'plaid-connecting') return 4;
+    if (currentStep === 'plaid-accounts') return 4;
+    if (currentStep === 'plaid-syncing') return 4;
     if (currentStep === 'select-type') return 5;
     if (!selectedCard) return 5;
     if (currentStep === 'bank-search') return 5;
@@ -1597,6 +1644,11 @@ export default function AccountCreationWizard({
   };
 
   const getCurrentStepNumber = () => {
+    if (currentStep === 'choose-method') return 0;
+    if (currentStep === 'plaid-link') return 1;
+    if (currentStep === 'plaid-connecting') return 2;
+    if (currentStep === 'plaid-accounts') return 2;
+    if (currentStep === 'plaid-syncing') return 3;
     if (selectedCard?.id === 'banking') {
       const bankingStepMap = {
         'select-type': 0,
@@ -1902,29 +1954,8 @@ export default function AccountCreationWizard({
   const renderConnectBankStep = () => {
     return (
       <div className="space-y-6">
-        <Card className="bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200">
-          <CardContent className="pt-4 pb-4">
-            <div className="flex items-center space-x-3">
-              <div className="flex-shrink-0">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Landmark className="w-5 h-5 text-white" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base font-semibold text-gray-900">
-                  Plaid Integration Coming Soon!
-                </h3>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-700 hover:bg-blue-100 mt-1">
-                  <Info className="w-3 h-3 mr-1" />
-                  In Development
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         <div className="text-center">
-          <p className="text-xs text-slate-500 mb-3">Add Manually</p>
+          <p className="text-xs text-slate-500 mb-3">Select Account Type</p>
           <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
             {selectedCard.subtypes.map(subtype => {
               const IconComponent = subtype.icon || selectedCard.icon;
@@ -1949,6 +1980,289 @@ export default function AccountCreationWizard({
               );
             })}
           </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderChooseMethod = () => {
+    return (
+      <div className="flex flex-col items-center justify-center h-full space-y-6">
+        <div className="text-center space-y-1">
+          <h3 className="text-lg font-semibold text-gray-900">Add an Account</h3>
+          <p className="text-sm text-slate-500">Connect your bank securely or enter details manually</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCurrentStep('plaid-link')}
+          className="w-full max-w-sm flex items-center gap-3 p-4 rounded-2xl bg-white border-2 border-blue-200 hover:border-blue-400 shadow-sm hover:shadow-md transition-all group"
+        >
+          <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center flex-shrink-0">
+            <Landmark className="w-6 h-6 text-white" />
+          </div>
+          <div className="flex-1 text-left">
+            <div className="font-semibold text-gray-900 text-sm">Link Your Bank</div>
+            <div className="text-xs text-slate-500">Securely connect via Plaid</div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCurrentStep('select-type')}
+          className="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-4 transition-colors"
+        >
+          Add Manually
+        </button>
+      </div>
+    );
+  };
+
+  const renderPlaidLink = () => {
+    const filteredInstitutions = MOCK_INSTITUTIONS.filter(inst =>
+      inst.name.toLowerCase().includes(plaidSearchQuery.toLowerCase())
+    );
+
+    const handleInstitutionSelect = (institution) => {
+      setPlaidInstitution(institution);
+      setCurrentStep('plaid-connecting');
+
+      setTimeout(() => {
+        setPlaidDiscoveredAccounts(generateMockAccounts(institution.name));
+        setPlaidSelectedAccountIds(new Set(['mock-1', 'mock-2', 'mock-3']));
+        setCurrentStep('plaid-accounts');
+      }, 2200);
+    };
+
+    return (
+      <div className="flex flex-col h-full">
+        <div className="text-center mb-4">
+          <div className="inline-flex items-center gap-1.5 mb-2">
+            <ShieldCheck className="w-4 h-4 text-blue-600" />
+            <span className="text-xs font-medium text-blue-600">Secured by Plaid</span>
+          </div>
+        </div>
+
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Input
+            type="text"
+            value={plaidSearchQuery}
+            onChange={(e) => setPlaidSearchQuery(e.target.value)}
+            placeholder="Search for your bank..."
+            className="pl-9 h-10"
+            autoFocus
+          />
+        </div>
+
+        <div className="flex-1 overflow-y-auto space-y-1">
+          {filteredInstitutions.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-sm text-slate-400 mb-2">No results found</p>
+              <button
+n                type="button"
+                onClick={() => setCurrentStep('select-type')}
+                className="text-xs text-blue-500 hover:text-blue-600 underline underline-offset-4"
+              >
+                Add account manually instead
+              </button>
+            </div>
+          ) : (
+            filteredInstitutions.map(inst => (
+              <button
+                key={inst.id}
+                type="button"
+                onClick={() => handleInstitutionSelect(inst)}
+                className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors text-left"
+              >
+                <div
+                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white font-bold text-sm"
+                  style={{ backgroundColor: inst.color }}
+                >
+                  {inst.name.charAt(0)}
+                </div>
+                <span className="text-sm font-medium text-gray-700">{inst.name}</span>
+                <ChevronRight className="w-4 h-4 text-slate-300 ml-auto" />
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderPlaidConnecting = () => {
+    return (
+      <div className="flex flex-col items-center justify-center h-full space-y-4">
+        <div className="relative">
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ backgroundColor: plaidInstitution?.color || '#3B82F6' }}>
+            <span className="text-white font-bold text-2xl">{plaidInstitution?.name?.charAt(0) || '?'}</span>
+          </div>
+          <div className="absolute -bottom-1 -right-1">
+            <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+          </div>
+        </div>
+        <div className="text-center space-y-1">
+          <p className="text-sm font-medium text-gray-900">Connecting to {plaidInstitution?.name}...</p>
+          <p className="text-xs text-slate-500">Authenticating your credentials</p>
+        </div>
+      </div>
+    );
+  };
+
+  const renderPlaidAccounts = () => {
+    const toggleAccount = (accountId) => {
+      setPlaidSelectedAccountIds(prev => {
+        const next = new Set(prev);
+        if (next.has(accountId)) {
+          next.delete(accountId);
+        } else {
+          next.add(accountId);
+        }
+        return next;
+      });
+    };
+
+    const handleSyncAccounts = () => {
+      setCurrentStep('plaid-syncing');
+      setPlaidSyncProgress(0);
+
+      const interval = setInterval(() => {
+        setPlaidSyncProgress(prev => {
+          if (prev >= 100) {
+            clearInterval(interval);
+            setTimeout(() => {
+              toast.success(`Successfully connected ${plaidSelectedAccountIds.size} account(s) from ${plaidInstitution?.name}!`);
+              onAccountCreated?.({ type: 'plaid', institution: plaidInstitution });
+              onOpenChange(false);
+            }, 400);
+            return 100;
+          }
+          return prev + 10;
+        });
+      }, 250);
+    };
+
+    const getSubtypeIcon = (subtype) => {
+      if (subtype === 'checking') return Wallet;
+      if (subtype === 'savings') return PiggyBank;
+      if (subtype === 'credit card') return CreditCard;
+      return Building2;
+    };
+
+    return (
+      <div className="flex flex-col h-full">
+        <div className="flex items-center gap-3 mb-4 pb-3 border-b">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white font-bold text-sm"
+            style={{ backgroundColor: plaidInstitution?.color || '#3B82F6' }}
+          >
+            {plaidInstitution?.name?.charAt(0) || '?'}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-gray-900">{plaidInstitution?.name}</p>
+            <p className="text-xs text-slate-500">Select accounts to add</p>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto space-y-2">
+          {plaidDiscoveredAccounts.map(account => {
+            const IconComponent = getSubtypeIcon(account.subtype);
+            const isSelected = plaidSelectedAccountIds.has(account.id);
+            return (
+              <button
+                key={account.id}
+                type="button"
+                onClick={() => toggleAccount(account.id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${
+                  isSelected ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                  <IconComponent className="w-5 h-5 text-slate-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{account.name}</p>
+                  <p className="text-xs text-slate-500">••{account.mask}</p>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <p className={`text-sm font-semibold ${account.current_balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                    {formatCurrency(Math.abs(account.current_balance))}
+                  </p>
+                  {account.current_balance < 0 && (
+                    <p className="text-[10px] text-slate-400">owed</p>
+                  )}
+                </div>
+                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                  isSelected ? 'bg-blue-600 border-blue-600' : 'border-slate-300'
+                }`}>
+                  {isSelected && <Check className="w-3 h-3 text-white" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pt-3 border-t">
+          <Button
+            type="button"
+            className="w-full bg-blue-600 hover:bg-blue-700 rounded-full"
+            onClick={handleSyncAccounts}
+            disabled={plaidSelectedAccountIds.size === 0}
+          >
+            <Check className="w-4 h-4 mr-1" />
+            Add {plaidSelectedAccountIds.size} Account{plaidSelectedAccountIds.size !== 1 ? 's' : ''}
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderPlaidSyncing = () => {
+    const syncSteps = [
+      { threshold: 20, label: 'Authenticating connection...' },
+      { threshold: 40, label: 'Fetching account balances...' },
+      { threshold: 60, label: 'Retrieving transaction history...' },
+      { threshold: 80, label: 'Categorizing transactions...' },
+      { threshold: 100, label: 'Finalizing...' },
+    ];
+
+    const currentSyncLabel = [...syncSteps].reverse().find(s => plaidSyncProgress >= s.threshold)?.label || 'Connecting...';
+
+    return (
+      <div className="flex flex-col items-center justify-center h-full space-y-6">
+        <div className="text-center space-y-2">
+          <div className="relative w-16 h-16 mx-auto">
+            <div className="absolute inset-0 rounded-full border-4 border-slate-200" />
+            <div
+              className="absolute inset-0 rounded-full border-4 border-blue-600 transition-all duration-300 ease-in-out"
+              style={{
+                clipPath: `inset(0 ${100 - plaidSyncProgress}% 0 0)`,
+              }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-sm font-bold text-blue-600">{plaidSyncProgress}%</span>
+            </div>
+          </div>
+          <p className="text-sm font-medium text-gray-900">{currentSyncLabel}</p>
+          <p className="text-xs text-slate-500">Syncing from {plaidInstitution?.name}</p>
+        </div>
+
+        <div className="w-full max-w-xs space-y-2">
+          {plaidDiscoveredAccounts
+            .filter(acc => plaidSelectedAccountIds.has(acc.id))
+            .map(account => (
+              <div key={account.id} className="flex items-center gap-2 text-xs">
+                {plaidSyncProgress >= 100 ? (
+                  <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
+                ) : (
+                  <Loader2 className="w-4 h-4 text-blue-500 animate-spin flex-shrink-0" />
+                )}
+                <span className="text-slate-600 truncate flex-1">{account.name}</span>
+                <span className="text-slate-400">••{account.mask}</span>
+              </div>
+            ))}
         </div>
       </div>
     );
@@ -3236,6 +3550,16 @@ export default function AccountCreationWizard({
 
   const renderCurrentStep = () => {
     switch (currentStep) {
+      case 'choose-method':
+        return renderChooseMethod();
+      case 'plaid-link':
+        return renderPlaidLink();
+      case 'plaid-connecting':
+        return renderPlaidConnecting();
+      case 'plaid-accounts':
+        return renderPlaidAccounts();
+      case 'plaid-syncing':
+        return renderPlaidSyncing();
       case 'select-type':
         return renderSelectType();
       case 'connect-bank':
@@ -3260,8 +3584,13 @@ export default function AccountCreationWizard({
   };
 
   const getStepTitle = () => {
+    if (currentStep === 'choose-method') return 'Add Account';
+    if (currentStep === 'plaid-link') return 'Link Your Bank';
+    if (currentStep === 'plaid-connecting') return 'Connecting...';
+    if (currentStep === 'plaid-accounts') return 'Select Accounts';
+    if (currentStep === 'plaid-syncing') return 'Syncing Accounts';
     if (currentStep === 'select-type') return 'Select Account Type';
-    if (currentStep === 'connect-bank') return 'Connect Your Bank';
+    if (currentStep === 'connect-bank') return 'Select Account Type';
     if (currentStep === 'select-subtype') return `Select ${selectedCard?.title} Type`;
     if (currentStep === 'csv-mapping') return 'Map CSV Columns';
     if (currentStep === 'bank-info') {
@@ -3293,17 +3622,17 @@ export default function AccountCreationWizard({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${currentStep === 'connect-bank' ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
-          <div className={`relative flex flex-col ${currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
+        <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
+          <div className={`relative flex flex-col ${currentStep === 'choose-method' ? 'h-[340px]' : currentStep === 'plaid-link' ? 'h-[480px]' : currentStep === 'plaid-connecting' ? 'h-[340px]' : currentStep === 'plaid-accounts' ? 'h-[520px]' : currentStep === 'plaid-syncing' ? 'h-[420px]' : currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
             <DialogHeader className="pt-2.5 px-4 flex-shrink-0">
               <DialogTitle className="text-center text-base">{getStepTitle()}</DialogTitle>
             </DialogHeader>
 
-            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'flex items-center justify-center' : ''}`}>
+            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank' || currentStep === 'plaid-connecting' || currentStep === 'plaid-syncing') ? 'flex items-center justify-center' : ''}`}>
               {renderCurrentStep()}
             </div>
 
-            {currentStep !== 'select-type' && (
+            {currentStep !== 'select-type' && currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && (
               <div className="flex justify-between gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
                 <Button
                   type="button"
@@ -3462,7 +3791,7 @@ export default function AccountCreationWizard({
             </div>
           )}
 
-          {renderProgressBar()}
+          {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && renderProgressBar()}
         </div>
       </DialogContent>
     </Dialog>
