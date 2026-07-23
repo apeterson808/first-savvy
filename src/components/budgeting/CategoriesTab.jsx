@@ -892,7 +892,7 @@ const CategoriesTab = forwardRef((props, ref) => {
           )}
         </div>
 
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div className="lg:sticky lg:top-4 lg:self-start lg:-mt-[52px]">
           <BudgetAllocationDonut
             budgets={expenseBudgets}
             groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
