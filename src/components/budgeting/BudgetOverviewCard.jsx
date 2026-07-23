@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Circle } from 'lucide-react';
+import { Circle, Receipt } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { formatCurrency } from '@/components/utils/formatters';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -121,12 +121,34 @@ export function BudgetOverviewCard({ budget, categoryAccount, childAccounts = []
 
   const [isActive, setIsActive] = useState(budget?.is_active ?? true);
   const [rolloverEnabled, setRolloverEnabled] = useState(budget?.rollover_enabled ?? false);
+  const [isNonTaxable, setIsNonTaxable] = useState(categoryAccount?.is_non_taxable ?? false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setIsActive(budget?.is_active ?? true);
     setRolloverEnabled(budget?.rollover_enabled ?? false);
-  }, [budget?.is_active, budget?.rollover_enabled]);
+    setIsNonTaxable(categoryAccount?.is_non_taxable ?? false);
+  }, [budget?.is_active, budget?.rollover_enabled, categoryAccount?.is_non_taxable]);
+
+  const isIncomeCategory = categoryAccount?.class === 'income' || categoryAccount?.account_class === 'income';
+
+  const handleNonTaxableToggle = async (checked) => {
+    setIsNonTaxable(checked);
+    try {
+      const { error } = await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_non_taxable: checked })
+        .eq('id', categoryAccount.id);
+      if (error) throw error;
+      queryClient.invalidateQueries(['account', categoryAccount.id]);
+      queryClient.invalidateQueries(['chartAccounts']);
+      queryClient.invalidateQueries(['chart-accounts']);
+      toast.success(checked ? 'Marked as non-taxable' : 'Marked as taxable');
+    } catch (err) {
+      setIsNonTaxable(!checked);
+      toast.error(`Failed to update: ${err.message}`);
+    }
+  };
 
   const updateBudgetMutation = useMutation({
     mutationFn: async (updates) => {
@@ -221,12 +243,15 @@ export function BudgetOverviewCard({ budget, categoryAccount, childAccounts = []
   };
 
   const hasChildren = childAccounts.length > 0;
+  const gridColumns = isIncomeCategory
+    ? '1fr max-content max-content max-content max-content'
+    : '1fr max-content max-content max-content';
 
   return (
     <Card>
       <CardContent className="pt-5 pb-5">
         <TooltipProvider>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr max-content max-content max-content', alignItems: 'center', columnGap: '24px', rowGap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: gridColumns, alignItems: 'center', columnGap: '24px', rowGap: '10px' }}>
 
             <div className="flex items-center gap-3">
               <div className="flex-shrink-0 w-5">
@@ -306,8 +331,30 @@ export function BudgetOverviewCard({ budget, categoryAccount, childAccounts = []
               </Tooltip>
             </div>
 
+            {isIncomeCategory && (
+              <div className="flex items-center justify-end gap-2">
+                <Label htmlFor="is_non_taxable_view" className="text-sm text-muted-foreground whitespace-nowrap">
+                  Non-Taxable
+                </Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Switch
+                        id="is_non_taxable_view"
+                        checked={isNonTaxable}
+                        onCheckedChange={handleNonTaxableToggle}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    <p>Mark this income category as non-taxable. It will be excluded from taxable income calculations.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            )}
+
             {hasChildren && (
-              <div className="col-span-4 border-t -mx-1" />
+              <div className="border-t -mx-1" style={{ gridColumn: '1 / -1' }} />
             )}
 
             {hasChildren && childAccounts.map((child) => {
