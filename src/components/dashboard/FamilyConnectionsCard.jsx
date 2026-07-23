@@ -96,9 +96,15 @@ export default function FamilyConnectionsCard() {
         .eq('connection_status', 'connected')
         .not('linked_user_id', 'is', null);
 
-      const filteredMembers = (members || []).filter(
-        m => !currentUser || m.linked_user_id !== currentUser.id
-      );
+      const seenUserIds = new Set();
+      const filteredMembers = (members || [])
+        .filter(m => !currentUser || m.linked_user_id !== currentUser.id)
+        .filter(m => {
+          if (!m.linked_user_id) return true;
+          if (seenUserIds.has(m.linked_user_id)) return false;
+          seenUserIds.add(m.linked_user_id);
+          return true;
+        });
 
       setHouseholdMembers(filteredMembers);
 
