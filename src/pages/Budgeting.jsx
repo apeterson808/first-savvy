@@ -128,40 +128,7 @@ export default function Budgeting() {
             },
           },
         }}
-        inlineActions={
-          activeTab === 'modify_budget' && (
-            <div className="flex items-center gap-1 ml-1">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs gap-1.5"
-                onClick={() => {
-                  const newValue = !categoryFilters.hideUnusedItems;
-                  setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
-                  if (categoriesTabRef.current?.setFilters) {
-                    categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
-                  }
-                }}
-              >
-                {categoryFilters.hideUnusedItems ? (
-                  <Eye className="h-3.5 w-3.5" />
-                ) : (
-                  <EyeOff className="h-3.5 w-3.5" />
-                )}
-                {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs gap-1.5"
-                onClick={() => categoriesTabRef.current?.openCategoryWizard()}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Category
-              </Button>
-            </div>
-          )
-        }
+
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -201,6 +168,36 @@ export default function Budgeting() {
         </TabsContent>
 
         <TabsContent value="modify_budget" className="mt-0">
+          <div className="flex items-center justify-end gap-2 mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => {
+                const newValue = !categoryFilters.hideUnusedItems;
+                setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                if (categoriesTabRef.current?.setFilters) {
+                  categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                }
+              }}
+            >
+              {categoryFilters.hideUnusedItems ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => categoriesTabRef.current?.openCategoryWizard()}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Category
+            </Button>
+          </div>
           <CategoriesTab ref={categoriesTabRef} />
         </TabsContent>
       </Tabs>
