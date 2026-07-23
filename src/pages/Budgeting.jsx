@@ -14,9 +14,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 
 import { useBudgetData } from '@/hooks/useBudgetData';
@@ -37,8 +34,7 @@ export default function Budgeting() {
   });
   const categoriesTabRef = useRef();
   const [categoryFilters, setCategoryFilters] = useState({
-    hideNotBudgeted: false,
-    hideSuggestedBudget: false
+    hideUnusedItems: false
   });
   const [hoveredCategory, setHoveredCategory] = useState(null);
 
@@ -147,7 +143,7 @@ export default function Budgeting() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-8 w-8 ml-1"
                 >
                   <Settings className="h-4 w-4" />
                 </Button>
@@ -158,45 +154,23 @@ export default function Budgeting() {
                 >
                   Add New Category
                 </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>View</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        const newValue = !categoryFilters.hideNotBudgeted;
-                        setCategoryFilters(prev => ({
-                          ...prev,
-                          hideNotBudgeted: newValue
-                        }));
-                        if (categoriesTabRef.current?.setFilters) {
-                          categoriesTabRef.current.setFilters(prev => ({
-                            ...prev,
-                            hideNotBudgeted: newValue
-                          }));
-                        }
-                      }}
-                    >
-                      {categoryFilters.hideNotBudgeted ? 'Show' : 'Hide'} Not Budgeted
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        const newValue = !categoryFilters.hideSuggestedBudget;
-                        setCategoryFilters(prev => ({
-                          ...prev,
-                          hideSuggestedBudget: newValue
-                        }));
-                        if (categoriesTabRef.current?.setFilters) {
-                          categoriesTabRef.current.setFilters(prev => ({
-                            ...prev,
-                            hideSuggestedBudget: newValue
-                          }));
-                        }
-                      }}
-                    >
-                      {categoryFilters.hideSuggestedBudget ? 'Show' : 'Hide'} Suggested Budget
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const newValue = !categoryFilters.hideUnusedItems;
+                    setCategoryFilters(prev => ({
+                      ...prev,
+                      hideUnusedItems: newValue
+                    }));
+                    if (categoriesTabRef.current?.setFilters) {
+                      categoriesTabRef.current.setFilters(prev => ({
+                        ...prev,
+                        hideUnusedItems: newValue
+                      }));
+                    }
+                  }}
+                >
+                  {categoryFilters.hideUnusedItems ? 'Show' : 'Hide'} Unused Items
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )

@@ -51,10 +51,11 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   const [filters, setFilters] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY_FILTERS);
-    return saved ? JSON.parse(saved) : {
-      hideNotBudgeted: false,
-      hideSuggestedBudget: false
-    };
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if ('hideUnusedItems' in parsed) return parsed;
+    }
+    return { hideUnusedItems: false };
   });
 
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
@@ -427,11 +428,7 @@ const CategoriesTab = forwardRef((props, ref) => {
     const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
     const hasSuggestion = budgetStatus === 'none' && suggestedAmount > 0;
 
-    if (filters.hideNotBudgeted && budgetStatus === 'none' && !hasSuggestion) {
-      return [];
-    }
-
-    if (filters.hideSuggestedBudget && hasSuggestion) {
+    if (filters.hideUnusedItems && budgetStatus === 'none') {
       return [];
     }
 
@@ -752,6 +749,20 @@ const CategoriesTab = forwardRef((props, ref) => {
 
                 let typeRowIndex = 0;
 
+                const visibleTypeRows = !isTypeCollapsed
+                  ? sortedTypeCategories.map((category) => {
+                      const rows = renderUnifiedCategoryRow(category, typeRowIndex, false, categories);
+                      typeRowIndex += rows.length;
+                      return rows;
+                    }).filter(rows => rows.length > 0)
+                  : [];
+
+                const hasVisibleRows = visibleTypeRows.length > 0;
+
+                if (filters.hideUnusedItems && !hasVisibleRows && !isTypeCollapsed) {
+                  return null;
+                }
+
                 return (
                   <tbody key={accountType}>
                     <tr className={`border-b border-slate-200`}>
@@ -796,11 +807,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                         <td colSpan={5}></td>
                       )}
                     </tr>
-                    {!isTypeCollapsed && sortedTypeCategories.map((category) => {
-                      const rows = renderUnifiedCategoryRow(category, typeRowIndex, false, categories);
-                      typeRowIndex += rows.length;
-                      return rows;
-                    })}
+                    {visibleTypeRows}
                   </tbody>
                 );
               })}
