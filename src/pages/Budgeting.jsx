@@ -110,8 +110,8 @@ export default function Budgeting() {
         </Alert>
       )}
 
-      {activeTab === 'modify_budget' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
+      <div className={activeTab === 'modify_budget' ? 'grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start' : ''}>
+        <div className="min-w-0">
           <PageTabs
             tabs={['overview', 'modify_budget']}
             dynamicTabConfig={{
@@ -131,7 +131,7 @@ export default function Budgeting() {
                 },
               },
             }}
-            actions={(
+            actions={activeTab === 'modify_budget' && (
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -160,39 +160,9 @@ export default function Budgeting() {
               </div>
             )}
           />
-          <div className="lg:sticky lg:top-4">
-            <BudgetAllocationDonut
-              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
-              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
-            />
-          </div>
-        </div>
-      ) : (
-        <PageTabs
-          tabs={['overview', 'modify_budget']}
-          dynamicTabConfig={{
-            overview: {
-              type: 'arrows',
-              label: format(selectedMonth, 'MMMM'),
-              currentValue: selectedMonth.toISOString(),
-              options: Array.from({ length: 12 }, (_, i) => {
-                const monthDate = subMonths(startOfMonth(new Date()), i);
-                return {
-                  value: monthDate.toISOString(),
-                  label: format(monthDate, 'MMMM yyyy'),
-                };
-              }),
-              onNavigate: (value) => {
-                setSelectedMonth(new Date(value));
-              },
-            },
-          }}
-        />
-      )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsContent value="overview" className="mt-0 space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsContent value="overview" className="mt-0 space-y-4">
           {hasSetupStarted && (
             <BudgetLinearBar
               budgets={budgets}
@@ -228,18 +198,21 @@ export default function Budgeting() {
         </TabsContent>
 
         <TabsContent value="modify_budget" className="mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
-            <CategoriesTab ref={categoriesTabRef} />
-            <div className="lg:hidden">
-              <BudgetAllocationDonut
-                budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
-                groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-                totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
-              />
-            </div>
-          </div>
+          <CategoriesTab ref={categoriesTabRef} />
         </TabsContent>
       </Tabs>
+        </div>
+
+        {activeTab === 'modify_budget' && (
+          <div className="lg:sticky lg:top-4">
+            <BudgetAllocationDonut
+              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
+              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
+              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
+            />
+          </div>
+        )}
+      </div>
 
       <AddBudgetItemSheet
         open={addSheetOpen}
