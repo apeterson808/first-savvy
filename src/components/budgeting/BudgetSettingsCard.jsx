@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Edit2, Save, X, Clock, Circle } from 'lucide-react';
+import { Edit2, Save, X, Clock, Circle, Receipt } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { formatCurrency } from '@/components/utils/formatters';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,6 +28,7 @@ export function BudgetSettingsCard({ budget, categoryAccount }) {
   const [isActive, setIsActive] = useState(budget?.is_active ?? true);
   const [rolloverEnabled, setRolloverEnabled] = useState(budget?.rollover_enabled ?? false);
   const [accumulatedRollover, setAccumulatedRollover] = useState(budget?.accumulated_rollover || 0);
+  const [isNonTaxable, setIsNonTaxable] = useState(categoryAccount?.is_non_taxable ?? false);
 
   const queryClient = useQueryClient();
 
@@ -35,7 +36,8 @@ export function BudgetSettingsCard({ budget, categoryAccount }) {
     setIsActive(budget?.is_active ?? true);
     setRolloverEnabled(budget?.rollover_enabled ?? false);
     setAccumulatedRollover(budget?.accumulated_rollover || 0);
-  }, [budget?.is_active, budget?.rollover_enabled, budget?.accumulated_rollover]);
+    setIsNonTaxable(categoryAccount?.is_non_taxable ?? false);
+  }, [budget?.is_active, budget?.rollover_enabled, budget?.accumulated_rollover, categoryAccount?.is_non_taxable]);
 
   const updateBudgetMutation = useMutation({
     mutationFn: async (updates) => {
@@ -83,6 +85,23 @@ export function BudgetSettingsCard({ budget, categoryAccount }) {
     updateBudgetMutation.mutate(updates);
   };
 
+  const handleNonTaxableToggle = async (checked) => {
+    setIsNonTaxable(checked);
+    try {
+      const { error } = await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_non_taxable: checked })
+        .eq('id', categoryAccount.id);
+      if (error) throw error;
+      queryClient.invalidateQueries(['category-account', categoryAccount.id]);
+      queryClient.invalidateQueries(['user-chart-of-accounts']);
+      toast.success(checked ? 'Marked as non-taxable' : 'Marked as taxable');
+    } catch (err) {
+      setIsNonTaxable(!checked);
+      toast.error(`Failed to update: ${err.message}`);
+    }
+  };
+
   const convertAmount = (amount, fromCadence, toCadence) => {
     if (fromCadence === toCadence) return amount;
 
@@ -108,6 +127,7 @@ export function BudgetSettingsCard({ budget, categoryAccount }) {
 
   const IconComponent = categoryAccount?.icon && Icons[categoryAccount.icon] ? Icons[categoryAccount.icon] : Circle;
   const iconColor = categoryAccount?.color || '#64748b';
+  const isIncomeCategory = categoryAccount?.class === 'income';
 
   return (
     <Card className="h-full flex flex-col">
@@ -270,6 +290,20 @@ export function BudgetSettingsCard({ budget, categoryAccount }) {
                   </div>
                 </TooltipProvider>
               </div>
+
+              {isIncomeCategory && (
+                <div className="flex items-center justify-between pt-2 border-t">
+                  <div className="flex items-center gap-2">
+                    <Receipt className="h-4 w-4 text-muted-foreground" />
+                    <Label htmlFor="is_non_taxable_view" className="text-sm text-muted-foreground">Non-Taxable Income</Label>
+                  </div>
+                  <Switch
+                    id="is_non_taxable_view"
+                    checked={isNonTaxable}
+                    onCheckedChange={handleNonTaxableToggle}
+                  />
+                </div>
+              )}
 
               {budget?.updated_at && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
