@@ -52,15 +52,16 @@ const CategoriesTab = forwardRef((props, ref) => {
     const saved = localStorage.getItem(STORAGE_KEY_FILTERS);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if ('hideUnusedItems' in parsed) return parsed;
+      if ('hideSuggested' in parsed) return parsed;
     }
-    return { hideUnusedItems: false };
+    return { hideSuggested: false };
   });
 
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
   const [togglingBudgetId, setTogglingBudgetId] = useState(null);
   const [showCategorySheet, setShowCategorySheet] = useState(false);
   const [categorySheetInitialClass, setCategorySheetInitialClass] = useState(null);
+  const [togglingCategoryId, setTogglingCategoryId] = useState(null);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
     open: false,
     parentCategory: null,
@@ -114,16 +115,27 @@ const CategoriesTab = forwardRef((props, ref) => {
     });
   };
 
-  const toggleBudgetActiveMutation = useMutation({
-    mutationFn: ({ id, is_active }) => firstsavvy.entities.Budget.update(id, { is_active }),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      setTogglingBudgetId(null);
-      toast.success(variables.is_active ? 'Budget activated' : 'Budget deactivated');
+  const toggleCategoryActiveMutation = useMutation({
+    mutationFn: async ({ categoryId, is_active }) => {
+      const { error } = await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_active })
+        .eq('id', categoryId);
+      if (error) throw error;
+    },
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+        queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
+      ]);
+      setTogglingCategoryId(null);
+      toast.success(variables.is_active ? 'Category added to budget' : 'Category removed from budget');
     },
     onError: (error) => {
-      setTogglingBudgetId(null);
-      toast.error('Failed to update budget');
+      setTogglingCategoryId(null);
+      toast.error('Failed to update category');
     }
   });
 
@@ -189,17 +201,13 @@ const CategoriesTab = forwardRef((props, ref) => {
     const { budget, budgetStatus } = categoryWithBudget;
 
     if (budgetStatus === 'active') {
-      setTogglingBudgetId(budget.id);
-      toggleBudgetActiveMutation.mutate({ id: budget.id, is_active: false });
+      setTogglingCategoryId(categoryWithBudget.id);
+      toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false });
     } else if (budgetStatus === 'inactive') {
-      setTogglingBudgetId(budget.id);
-      toggleBudgetActiveMutation.mutate({ id: budget.id, is_active: true });
+      setTogglingCategoryId(categoryWithBudget.id);
+      toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: true });
     } else {
       const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
-      if (suggestedAmount <= 0) {
-        toast.error('No historical data to create budget suggestion');
-        return;
-      }
 
       if (categoryWithBudget.parent_account_id) {
         const parentCategory = categories.find(c => c.id === categoryWithBudget.parent_account_id);
@@ -268,6 +276,17 @@ const CategoriesTab = forwardRef((props, ref) => {
       };
       createBudgetMutation.mutate(budgetData);
     }
+  };
+
+  const handleAddBudgetNoHistory = (categoryWithBudget) => {
+    setTogglingBudgetId(categoryWithBudget.id);
+    const budgetData = {
+      chart_account_id: categoryWithBudget.id,
+      allocated_amount: 0,
+      cadence: 'monthly',
+      is_active: true
+    };
+    createBudgetMutation.mutate(budgetData);
   };
 
   const handleEditCategory = (category) => {
@@ -427,7 +446,7 @@ const CategoriesTab = forwardRef((props, ref) => {
     const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
     const hasSuggestion = budgetStatus === 'none' && suggestedAmount > 0;
 
-    if (filters.hideUnusedItems && budgetStatus === 'none') {
+    if (filters.hideSuggested && budgetStatus === 'none') {
       return [];
     }
 
@@ -443,12 +462,11 @@ const CategoriesTab = forwardRef((props, ref) => {
 
     const rows = [];
 
-    const isInactive = budgetStatus === 'inactive';
     const isNoBudget = budgetStatus === 'none';
-    const isDisabled = isInactive || isNoBudget;
+    const isDisabled = isNoBudget;
 
-    const textColorClass = (isInactive || hasSuggestion || isNoBudget) ? 'text-slate-600 italic opacity-70' : 'text-slate-900';
-    const isToggling = togglingBudgetId === (budget?.id || categoryWithBudget.id);
+    const textColorClass = (hasSuggestion || isNoBudget) ? 'text-slate-600 italic opacity-70' : 'text-slate-900';
+    const isToggling = togglingBudgetId === (budget?.id || categoryWithBudget.id) || togglingCategoryId === categoryWithBudget.id;
 
     const cadence = budget?.cadence || 'monthly';
     const amount = budget?.allocated_amount || 0;
@@ -539,10 +557,47 @@ const CategoriesTab = forwardRef((props, ref) => {
           </>
         ) : isNoBudget ? (
           <>
-            <td className="px-4 py-0.5 text-center text-slate-600 italic opacity-70">-</td>
-            <td className="px-4 py-0.5 text-center text-slate-600 italic opacity-70">-</td>
-            <td className="px-4 py-0.5 text-center text-slate-600 italic opacity-70">-</td>
-            <td className="px-4 py-0.5 text-center text-slate-600 italic opacity-70">-</td>
+            <InlineEditableAmount
+              value={values.daily}
+              cadence="daily"
+              isActiveCadence={false}
+              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
+              isLoading={isUpdating}
+              disabled={true}
+              className="text-slate-600 italic opacity-70"
+              suppressTooltip={true}
+            />
+            <InlineEditableAmount
+              value={values.weekly}
+              cadence="weekly"
+              isActiveCadence={false}
+              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
+              isLoading={isUpdating}
+              disabled={true}
+              className="text-slate-600 italic opacity-70"
+              suppressTooltip={true}
+            />
+            <InlineEditableAmount
+              value={values.monthly}
+              cadence="monthly"
+              isActiveCadence={true}
+              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
+              isLoading={isUpdating}
+              isMonthlyColumn={true}
+              disabled={true}
+              className="text-slate-600 italic opacity-70"
+              suppressTooltip={true}
+            />
+            <InlineEditableAmount
+              value={values.yearly}
+              cadence="yearly"
+              isActiveCadence={false}
+              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
+              isLoading={isUpdating}
+              disabled={true}
+              className="text-slate-600 italic opacity-70"
+              suppressTooltip={true}
+            />
           </>
         ) : (
           <>
@@ -553,7 +608,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className={isInactive ? 'text-slate-500 italic opacity-40' : 'text-slate-900'}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.weekly}
@@ -562,7 +617,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className={isInactive ? 'text-slate-500 italic opacity-40' : 'text-slate-900'}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.monthly}
@@ -572,7 +627,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               isLoading={isUpdating}
               isMonthlyColumn={true}
               disabled={isDisabled}
-              className={isInactive ? 'text-slate-500 italic opacity-40' : 'text-slate-900'}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.yearly}
@@ -581,7 +636,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className={isInactive ? 'text-slate-500 italic opacity-40' : 'text-slate-900'}
+              className='text-slate-900'
             />
           </>
         )}
@@ -593,7 +648,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleToggleBudget(categoryWithBudget)}
+                    onClick={() => budgetStatus === 'none' && suggestedAmount <= 0 ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
                     className="h-7 w-7 p-0 hover:bg-slate-100"
                     disabled={isToggling}
                   >
@@ -758,7 +813,7 @@ const CategoriesTab = forwardRef((props, ref) => {
 
                 const hasVisibleRows = visibleTypeRows.length > 0;
 
-                if (filters.hideUnusedItems && !hasVisibleRows && !isTypeCollapsed) {
+                if (filters.hideSuggested && !hasVisibleRows && !isTypeCollapsed) {
                   return null;
                 }
 
@@ -873,13 +928,13 @@ const CategoriesTab = forwardRef((props, ref) => {
       <div className="space-y-6">
         {renderSection(
           'Income Categories',
-          allIncomeCategories,
+          allIncomeCategories.filter(c => c.budgetStatus !== 'inactive'),
           'income'
         )}
 
         {renderSection(
           'Expense Categories',
-          allExpenseCategories,
+          allExpenseCategories.filter(c => c.budgetStatus !== 'inactive'),
           'expense'
         )}
       </div>

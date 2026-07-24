@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
   DropdownMenu,
@@ -492,6 +493,28 @@ export default function AccountDetail() {
     },
     onError: (error) => {
       toast.error(`Failed to update transaction: ${error.message}`);
+    }
+  });
+
+  const toggleCategoryActiveMutation = useMutation({
+    mutationFn: async ({ categoryId, is_active }) => {
+      const { error } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update({ is_active })
+        .eq('id', categoryId);
+      if (error) throw error;
+    },
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['account-detail'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+      ]);
+      toast.success(variables.is_active ? 'Category added to budget' : 'Category removed from budget');
+    },
+    onError: (error) => {
+      toast.error(`Failed to update category: ${error.message}`);
     }
   });
 
@@ -1756,10 +1779,20 @@ export default function AccountDetail() {
                         ({account.account_number})
                       </span>
                     )}
-                    {isBudgetableAccount && budget && (
-                      <Badge variant={budget.is_active ? 'default' : 'secondary'} className="text-xs">
-                        {budget.is_active ? 'Budget Active' : 'Budget Inactive'}
-                      </Badge>
+                    {isBudgetableAccount && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">In Budget</span>
+                        <Switch
+                          checked={isActive}
+                          onCheckedChange={(checked) => {
+                            toggleCategoryActiveMutation.mutate({
+                              categoryId: account.id,
+                              is_active: checked,
+                            });
+                          }}
+                          disabled={toggleCategoryActiveMutation.isPending}
+                        />
+                      </div>
                     )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

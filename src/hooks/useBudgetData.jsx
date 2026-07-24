@@ -66,7 +66,6 @@ export function useBudgetData(selectedMonth = null) {
         .from('user_chart_of_accounts')
         .select('*')
         .eq('profile_id', profileIdForAccounts)
-        .eq('is_active', true)
         .in('class', ['income', 'expense'])
         .order('display_name', { ascending: true });
       if (error) throw error;
@@ -184,10 +183,11 @@ export function useBudgetData(selectedMonth = null) {
       .filter(c => c.class === 'income')
       .map(category => {
         const budget = budgetMap[category.id];
+        const categoryIsActive = category.is_active !== false;
         return {
           ...category,
           budget,
-          budgetStatus: budget ? (budget.is_active ? 'active' : 'inactive') : 'none'
+          budgetStatus: !categoryIsActive ? 'inactive' : (budget && budget.is_active ? 'active' : 'none')
         };
       })
       .sort((a, b) => {
@@ -206,10 +206,11 @@ export function useBudgetData(selectedMonth = null) {
       .filter(c => c.class === 'expense')
       .map(category => {
         const budget = budgetMap[category.id];
+        const categoryIsActive = category.is_active !== false;
         return {
           ...category,
           budget,
-          budgetStatus: budget ? (budget.is_active ? 'active' : 'inactive') : 'none'
+          budgetStatus: !categoryIsActive ? 'inactive' : (budget && budget.is_active ? 'active' : 'none')
         };
       })
       .sort((a, b) => {

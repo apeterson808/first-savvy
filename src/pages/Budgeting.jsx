@@ -27,7 +27,7 @@ export default function Budgeting() {
   });
   const categoriesTabRef = useRef();
   const [categoryFilters, setCategoryFilters] = useState({
-    hideUnusedItems: false
+    hideSuggested: false
   });
   const [hoveredCategory, setHoveredCategory] = useState(null);
 
@@ -138,15 +138,15 @@ export default function Budgeting() {
                   size="sm"
                   className="h-8 text-xs gap-1.5"
                   onClick={() => {
-                    const newValue = !categoryFilters.hideUnusedItems;
-                    setCategoryFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                    const newValue = !categoryFilters.hideSuggested;
+                    setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
                     if (categoriesTabRef.current?.setFilters) {
-                      categoriesTabRef.current.setFilters(prev => ({ ...prev, hideUnusedItems: newValue }));
+                      categoriesTabRef.current.setFilters(prev => ({ ...prev, hideSuggested: newValue }));
                     }
                   }}
                 >
-                  {categoryFilters.hideUnusedItems ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {categoryFilters.hideUnusedItems ? 'Show Hidden' : 'Hide Unused'}
+                  {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  {categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}
                 </Button>
                 <Button
                   variant="outline"
