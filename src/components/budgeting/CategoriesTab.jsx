@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } 
 import { useNavigate } from 'react-router-dom';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, Plus, Minus, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Trash2, Pencil } from 'lucide-react';
 import { formatAccountingAmount, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
 import InlineEditableAmount from './InlineEditableAmount';
@@ -727,7 +727,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                     disabled={isToggling}
                   >
                     {budgetStatus === 'active' ? (
-                      <Minus className="h-3.5 w-3.5 text-slate-600" />
+                      <Trash2 className="h-3.5 w-3.5 text-slate-600" />
                     ) : (
                       <Plus className="h-3.5 w-3.5 text-slate-600" />
                     )}
