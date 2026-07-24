@@ -116,7 +116,13 @@ const CategoriesTab = forwardRef((props, ref) => {
   };
 
   const toggleCategoryActiveMutation = useMutation({
-    mutationFn: async ({ categoryId, is_active }) => {
+    mutationFn: async ({ categoryId, is_active, budgetId }) => {
+      if (!is_active && budgetId) {
+        await firstsavvy.entities.Budget.update(budgetId, {
+          allocated_amount: 0,
+          is_active: false
+        });
+      }
       const { error } = await firstsavvy.supabase
         .from('user_chart_of_accounts')
         .update({ is_active })
@@ -202,7 +208,7 @@ const CategoriesTab = forwardRef((props, ref) => {
 
     if (budgetStatus === 'active') {
       setTogglingCategoryId(categoryWithBudget.id);
-      toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false });
+      toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false, budgetId: budget?.id });
     } else if (budgetStatus === 'suggestion') {
       setTogglingCategoryId(categoryWithBudget.id);
       const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
