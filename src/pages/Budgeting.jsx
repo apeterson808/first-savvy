@@ -136,7 +136,7 @@ export default function Budgeting() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
                   onClick={() => {
                     const newValue = !categoryFilters.hideSuggested;
                     setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
@@ -146,14 +146,16 @@ export default function Budgeting() {
                   }}
                 >
                   {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  <span className="hidden md:inline">{categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
                   onClick={() => categoriesTabRef.current?.openCategoryWizard()}
                 >
                   <Pencil className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Category Manager</span>
                 </Button>
               </div>
             )}
