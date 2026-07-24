@@ -155,7 +155,7 @@ export default function Budgeting() {
                   onClick={() => categoriesTabRef.current?.openCategoryWizard()}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add Category
+                  Category Manager
                 </Button>
               </div>
             )}
