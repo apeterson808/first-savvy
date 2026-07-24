@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
+import { convertCadence } from '@/utils/cadenceUtils';
 
 
 
@@ -94,14 +95,17 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
   // Filter to only parent expense budgets (exclude children)
   const parentExpenseBudgets = budgets.filter(b => !b.chartAccount?.parent_account_id && b.is_active && b.chartAccount?.is_active !== false);
 
-  // Calculate total allocated
-  const totalAllocated = parentExpenseBudgets.reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
+  // Calculate total allocated (convert all amounts to monthly for fair comparison)
+  const totalAllocated = parentExpenseBudgets.reduce((sum, b) => {
+    const monthlyAmount = convertCadence(parseFloat(b.allocated_amount || 0), b.cadence || 'monthly', 'monthly');
+    return sum + monthlyAmount;
+  }, 0);
   const remaining = Math.max(0, totalIncome - totalAllocated);
 
   // Build chart data
   const chartData = parentExpenseBudgets.map((budget) => ({
     name: budget.chartAccount?.display_name || budget.chartAccount?.account_detail || 'Unnamed',
-    value: budget.allocated_amount || 0,
+    value: convertCadence(parseFloat(budget.allocated_amount || 0), budget.cadence || 'monthly', 'monthly'),
     color: getBudgetColor(budget)
   }));
 
