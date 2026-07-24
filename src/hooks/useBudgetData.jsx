@@ -24,7 +24,8 @@ export function useBudgetData(selectedMonth = null) {
             account_detail,
             icon,
             color,
-            parent_account_id
+            parent_account_id,
+            is_active
           )
         `)
         .eq('profile_id', activeProfile.id)
