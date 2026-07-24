@@ -632,7 +632,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className="text-slate-600 italic opacity-70"
+              className="text-slate-600 italic opacity-70 hidden md:table-cell"
               isSuggested={true}
               suppressTooltip={true}
             />
@@ -670,7 +670,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className='text-slate-900'
+              className='text-slate-900 hidden md:table-cell'
             />
           </>
         ) : (
@@ -710,7 +710,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className='text-slate-900'
+              className='text-slate-900 hidden md:table-cell'
             />
           </>
         )}
@@ -836,14 +836,14 @@ const CategoriesTab = forwardRef((props, ref) => {
             <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className="py-2 px-4 text-left font-medium text-slate-700 w-[30%]">
+                  <th className="py-2 px-4 text-left font-medium text-slate-700 w-[50%] md:w-[30%]">
                     {categoryColumnLabel}
                   </th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%]">Monthly</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%]">Yearly</th>
-                  <th className="py-2 px-4 text-right font-medium text-slate-700 w-[14%]">Action</th>
+                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[30%] md:w-[14%]">Monthly</th>
+                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
+                  <th className="py-2 px-4 text-right font-medium text-slate-700 w-[20%] md:w-[14%]">Action</th>
                 </tr>
               </thead>
               {sortedTypes.map(accountType => {
@@ -923,7 +923,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                               <span>{typeMonthlyFormatted.amount}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-center">
+                          <td className="px-4 py-2 text-center hidden md:table-cell">
                             <div className="inline-flex items-center gap-1 tabular-nums text-slate-600 text-sm">
                               <span>{typeYearlyFormatted.sign}</span>
                               <span>{typeYearlyFormatted.amount}</span>
@@ -960,7 +960,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                       <span>{monthlyFormatted.amount}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-center">
+                  <td className="px-4 py-2 text-center hidden md:table-cell">
                     <div className="inline-flex items-center gap-1 tabular-nums text-slate-700">
                       <span>{yearlyFormatted.sign}</span>
                       <span>{yearlyFormatted.amount}</span>

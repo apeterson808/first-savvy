@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Plus, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Plus, AlertCircle, Eye, EyeOff, Pencil } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageTabs } from '@/components/common/PageTabs';
@@ -136,7 +136,7 @@ export default function Budgeting() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 w-8 p-0"
                   onClick={() => {
                     const newValue = !categoryFilters.hideSuggested;
                     setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
@@ -146,15 +146,14 @@ export default function Budgeting() {
                   }}
                 >
                   {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 text-xs gap-1.5"
+                  className="h-8 w-8 p-0"
                   onClick={() => categoriesTabRef.current?.openCategoryWizard()}
                 >
-                  Category Manager
+                  <Pencil className="h-3.5 w-3.5" />
                 </Button>
               </div>
             )}
