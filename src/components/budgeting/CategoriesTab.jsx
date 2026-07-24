@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { formatAccountingAmount, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
+import { formatAccountingAmount, formatAccountingAmountNoCents, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
 import InlineEditableAmount from './InlineEditableAmount';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -628,6 +628,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
+              mobileNoCents={true}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
@@ -668,6 +669,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
+              mobileNoCents={true}
               className='text-slate-900'
             />
             <InlineEditableAmount
@@ -706,6 +708,7 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               isMonthlyColumn={true}
+              mobileNoCents={true}
               disabled={isDisabled}
               className='text-slate-900'
             />
@@ -857,6 +860,7 @@ const CategoriesTab = forwardRef((props, ref) => {
     const dailyFormatted = formatAccountingAmount(totals.daily);
     const weeklyFormatted = formatAccountingAmount(totals.weekly);
     const monthlyFormatted = formatAccountingAmount(totals.monthly);
+    const monthlyFormattedNoCents = formatAccountingAmountNoCents(totals.monthly);
     const yearlyFormatted = formatAccountingAmount(totals.yearly);
 
     return (
@@ -870,14 +874,14 @@ const CategoriesTab = forwardRef((props, ref) => {
             <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className="py-2 px-4 text-left font-medium text-slate-700 w-[40%] md:w-[30%]">
+                  <th className="py-2 px-4 text-left font-medium text-slate-700 w-[54%] md:w-[30%]">
                     {categoryColumnLabel}
                   </th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[40%] md:w-[14%]">Monthly</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
-                  <th className="py-2 px-4 text-right font-medium text-slate-700 w-[10%] md:w-[14%]">Action</th>
+                  <th className="py-2 text-right font-medium text-slate-700 w-[6%] md:w-[14%] md:px-4"><span className="hidden md:inline">Action</span></th>
                 </tr>
               </thead>
               {sortedTypes.map(accountType => {
@@ -907,6 +911,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                 const typeDailyFormatted = formatAccountingAmount(typeTotals.daily);
                 const typeWeeklyFormatted = formatAccountingAmount(typeTotals.weekly);
                 const typeMonthlyFormatted = formatAccountingAmount(typeTotals.monthly);
+                const typeMonthlyFormattedNoCents = formatAccountingAmountNoCents(typeTotals.monthly);
                 const typeYearlyFormatted = formatAccountingAmount(typeTotals.yearly);
 
                 let typeRowIndex = 0;
@@ -954,7 +959,8 @@ const CategoriesTab = forwardRef((props, ref) => {
                           <td className="px-4 py-2 text-center">
                             <div className="inline-flex items-center gap-1 tabular-nums text-slate-700 text-sm font-medium">
                               <span>{typeMonthlyFormatted.sign}</span>
-                              <span>{typeMonthlyFormatted.amount}</span>
+                              <span className="md:hidden">{typeMonthlyFormattedNoCents.amount}</span>
+                              <span className="hidden md:inline">{typeMonthlyFormatted.amount}</span>
                             </div>
                           </td>
                           <td className="px-4 py-2 text-center hidden md:table-cell">
@@ -991,7 +997,8 @@ const CategoriesTab = forwardRef((props, ref) => {
                   <td className="px-4 py-2 text-center">
                     <div className="inline-flex items-center gap-1 tabular-nums font-medium text-slate-700">
                       <span>{monthlyFormatted.sign}</span>
-                      <span>{monthlyFormatted.amount}</span>
+                      <span className="md:hidden">{monthlyFormattedNoCents.amount}</span>
+                      <span className="hidden md:inline">{monthlyFormatted.amount}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2 text-center hidden md:table-cell">

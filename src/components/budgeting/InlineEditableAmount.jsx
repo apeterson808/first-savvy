@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { formatAccountingAmount } from '@/utils/cadenceUtils';
+import { formatAccountingAmount, formatAccountingAmountNoCents } from '@/utils/cadenceUtils';
 import { Loader2 } from 'lucide-react';
 import {
   Tooltip,
@@ -19,7 +19,8 @@ export default function InlineEditableAmount({
   disabled = false,
   className = '',
   isSuggested = false,
-  suppressTooltip = false
+  suppressTooltip = false,
+  mobileNoCents = false
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -145,6 +146,7 @@ export default function InlineEditableAmount({
 
   const isZero = value === 0;
   const formatted = formatAccountingAmount(value);
+  const formattedNoCents = formatAccountingAmountNoCents(value);
 
   if (isEditing) {
     return (
@@ -180,7 +182,14 @@ export default function InlineEditableAmount({
       ) : (
         <div className={`inline-flex items-center gap-1 tabular-nums text-sm ${isMonthlyColumn ? 'font-medium' : ''} ${className}`}>
           <span>{formatted.sign}</span>
-          <span>{formatted.amount}</span>
+          {mobileNoCents ? (
+            <>
+              <span className="md:hidden">{formattedNoCents.amount}</span>
+              <span className="hidden md:inline">{formatted.amount}</span>
+            </>
+          ) : (
+            <span>{formatted.amount}</span>
+          )}
         </div>
       )}
     </td>

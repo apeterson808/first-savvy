@@ -118,17 +118,29 @@ export function formatAccountingAmount(amount) {
     return { sign: '$', amount: '0.00' };
   }
 
-  // If the amount is 0, show "0.00" instead of "0"
   if (amount === 0) {
     return { sign: '$', amount: '0.00' };
   }
 
-  // Format with 2 decimal places and thousands separators
   const formattedNumber = amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 
+  return {
+    sign: '$',
+    amount: formattedNumber
+  };
+}
+
+export function formatAccountingAmountNoCents(amount) {
+  if (typeof amount !== 'number' || isNaN(amount)) {
+    return { sign: '$', amount: '0' };
+  }
+  if (amount === 0) {
+    return { sign: '$', amount: '0' };
+  }
+  const formattedNumber = Math.round(amount).toLocaleString('en-US');
   return {
     sign: '$',
     amount: formattedNumber
