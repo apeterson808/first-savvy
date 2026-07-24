@@ -444,13 +444,13 @@ const CategoriesTab = forwardRef((props, ref) => {
     const IconComponent = Icons[categoryWithBudget.icon] || Icons.Circle;
 
     const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
-    const hasSuggestion = budgetStatus === 'none' && suggestedAmount > 0;
+    const hasSuggestion = budgetStatus === 'suggestion';
 
-    if (filters.hideSuggested && budgetStatus === 'none') {
+    if (budgetStatus === 'inactive') {
       return [];
     }
 
-    if (budgetStatus === 'none' && suggestedAmount <= 0) {
+    if (filters.hideSuggested && budgetStatus === 'suggestion') {
       return [];
     }
 
@@ -466,10 +466,10 @@ const CategoriesTab = forwardRef((props, ref) => {
 
     const rows = [];
 
-    const isNoBudget = budgetStatus === 'none';
-    const isDisabled = isNoBudget;
+    const isNoBudget = !budget;
+    const isDisabled = hasSuggestion;
 
-    const textColorClass = (hasSuggestion || isNoBudget) ? 'text-slate-600 italic opacity-70' : 'text-slate-900';
+    const textColorClass = hasSuggestion ? 'text-slate-600 italic opacity-70' : 'text-slate-900';
     const isToggling = togglingBudgetId === (budget?.id || categoryWithBudget.id) || togglingCategoryId === categoryWithBudget.id;
 
     const cadence = budget?.cadence || 'monthly';
@@ -480,6 +480,29 @@ const CategoriesTab = forwardRef((props, ref) => {
     const values = budget ? getAllCadenceValues(effectiveAmount, cadence) :
       hasSuggestion ? getAllCadenceValues(suggestedAmount, 'monthly') :
       { daily: 0, weekly: 0, monthly: 0, yearly: 0 };
+
+    const handleCreateBudgetFromInput = (newAmount, editedCadence) => {
+      if (hasSuggestion) return;
+      if (categoryWithBudget.parent_account_id) {
+        const parentCategory = categories.find(c => c.id === categoryWithBudget.parent_account_id);
+        const parentBudget = budgets.find(b => b.chart_account_id === categoryWithBudget.parent_account_id);
+        const siblingBudgets = budgets
+          .filter(b => {
+            const siblingCategory = categories.find(c => c.id === b.chart_account_id);
+            return siblingCategory?.parent_account_id === categoryWithBudget.parent_account_id;
+          })
+          .map(b => {
+            const siblingCategory = categories.find(c => c.id === b.chart_account_id);
+            return { id: b.id, categoryName: siblingCategory?.display_name || 'Unknown', allocated_amount: b.allocated_amount, cadence: b.cadence };
+          });
+        const validation = validateChildBudgetAgainstParent(newAmount, editedCadence, parentBudget, budgets.filter(b => { const sc = categories.find(c => c.id === b.chart_account_id); return sc?.parent_account_id === categoryWithBudget.parent_account_id; }), null);
+        const totalSiblingsAmount = siblingBudgets.reduce((sum, b) => sum + convertCadence(b.allocated_amount || 0, b.cadence || 'monthly', editedCadence), 0);
+        setParentBudgetDialog({ open: true, parentCategory, parentBudget, childCategory: categoryWithBudget, requestedAmount: newAmount, requestedCadence: editedCadence, totalSiblingsAmount, overflow: validation.overflow, siblingBudgets, pendingUpdate: { isNewBudget: true, budgetData: { chart_account_id: categoryWithBudget.id, allocated_amount: newAmount, cadence: editedCadence, is_active: true } } });
+        return;
+      }
+      setTogglingBudgetId(categoryWithBudget.id);
+      createBudgetMutation.mutate({ chart_account_id: categoryWithBudget.id, allocated_amount: newAmount, cadence: editedCadence, is_active: true });
+    };
     const isUpdating = updatingBudgetId === budget?.id;
 
     const rowContent = (
@@ -565,42 +588,34 @@ const CategoriesTab = forwardRef((props, ref) => {
               value={values.daily}
               cadence="daily"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
-              className="text-slate-600 italic opacity-70"
-              suppressTooltip={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.weekly}
               cadence="weekly"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
-              className="text-slate-600 italic opacity-70"
-              suppressTooltip={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.monthly}
               cadence="monthly"
               isActiveCadence={true}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
-              disabled={true}
-              className="text-slate-600 italic opacity-70"
-              suppressTooltip={true}
+              className='text-slate-900'
             />
             <InlineEditableAmount
               value={values.yearly}
               cadence="yearly"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
-              className="text-slate-600 italic opacity-70"
-              suppressTooltip={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
+              className='text-slate-900'
             />
           </>
         ) : (
@@ -652,7 +667,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => budgetStatus === 'none' && suggestedAmount <= 0 ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
+                    onClick={() => isNoBudget ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
                     className="h-7 w-7 p-0 hover:bg-slate-100"
                     disabled={isToggling}
                   >

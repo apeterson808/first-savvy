@@ -187,14 +187,14 @@ export function useBudgetData(selectedMonth = null) {
         return {
           ...category,
           budget,
-          budgetStatus: !categoryIsActive ? 'inactive' : (budget && budget.is_active ? 'active' : 'none')
+          budgetStatus: !categoryIsActive
+            ? (categoryUsage[category.id]?.everUsed ? 'suggestion' : 'inactive')
+            : 'active'
         };
       })
       .sort((a, b) => {
-        if (a.budgetStatus === 'active' && b.budgetStatus !== 'active') return -1;
-        if (a.budgetStatus !== 'active' && b.budgetStatus === 'active') return 1;
-        if (a.budgetStatus === 'inactive' && b.budgetStatus === 'none') return -1;
-        if (a.budgetStatus === 'none' && b.budgetStatus === 'inactive') return 1;
+        const order = { active: 0, suggestion: 1, inactive: 2 };
+        if (order[a.budgetStatus] !== order[b.budgetStatus]) return order[a.budgetStatus] - order[b.budgetStatus];
         const aUsage = categoryUsage[a.id];
         const bUsage = categoryUsage[b.id];
         if (aUsage?.everUsed && !bUsage?.everUsed) return -1;
@@ -210,14 +210,14 @@ export function useBudgetData(selectedMonth = null) {
         return {
           ...category,
           budget,
-          budgetStatus: !categoryIsActive ? 'inactive' : (budget && budget.is_active ? 'active' : 'none')
+          budgetStatus: !categoryIsActive
+            ? (categoryUsage[category.id]?.everUsed ? 'suggestion' : 'inactive')
+            : 'active'
         };
       })
       .sort((a, b) => {
-        if (a.budgetStatus === 'active' && b.budgetStatus !== 'active') return -1;
-        if (a.budgetStatus !== 'active' && b.budgetStatus === 'active') return 1;
-        if (a.budgetStatus === 'inactive' && b.budgetStatus === 'none') return -1;
-        if (a.budgetStatus === 'none' && b.budgetStatus === 'inactive') return 1;
+        const order = { active: 0, suggestion: 1, inactive: 2 };
+        if (order[a.budgetStatus] !== order[b.budgetStatus]) return order[a.budgetStatus] - order[b.budgetStatus];
         const aUsage = categoryUsage[a.id];
         const bUsage = categoryUsage[b.id];
         if (aUsage?.everUsed && !bUsage?.everUsed) return -1;
