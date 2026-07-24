@@ -477,12 +477,22 @@ const CategoriesTab = forwardRef((props, ref) => {
     const rolloverAmount = budget?.accumulated_rollover || 0;
     const rolloverEnabled = budget?.rollover_enabled || false;
     const effectiveAmount = rolloverEnabled ? amount + rolloverAmount : amount;
-    const values = budget ? getAllCadenceValues(effectiveAmount, cadence) :
-      hasSuggestion ? getAllCadenceValues(suggestedAmount, 'monthly') :
+    const values = hasSuggestion ? getAllCadenceValues(suggestedAmount, 'monthly') :
+      budget ? getAllCadenceValues(effectiveAmount, cadence) :
       { daily: 0, weekly: 0, monthly: 0, yearly: 0 };
 
-    const handleCreateBudgetFromInput = (newAmount, editedCadence) => {
-      if (hasSuggestion) return;
+    const handleCreateBudgetFromInput = async (newAmount, editedCadence) => {
+      // For suggestion rows, first reactivate the category then create/update the budget
+      if (hasSuggestion) {
+        await firstsavvy.supabase
+          .from('user_chart_of_accounts')
+          .update({ is_active: true })
+          .eq('id', categoryWithBudget.id);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+        ]);
+      }
       if (categoryWithBudget.parent_account_id) {
         const parentCategory = categories.find(c => c.id === categoryWithBudget.parent_account_id);
         const parentBudget = budgets.find(b => b.chart_account_id === categoryWithBudget.parent_account_id);
@@ -501,7 +511,11 @@ const CategoriesTab = forwardRef((props, ref) => {
         return;
       }
       setTogglingBudgetId(categoryWithBudget.id);
-      createBudgetMutation.mutate({ chart_account_id: categoryWithBudget.id, allocated_amount: newAmount, cadence: editedCadence, is_active: true });
+      if (budget) {
+        updateBudgetMutation.mutate({ id: budget.id, data: { allocated_amount: newAmount, cadence: editedCadence } });
+      } else {
+        createBudgetMutation.mutate({ chart_account_id: categoryWithBudget.id, allocated_amount: newAmount, cadence: editedCadence, is_active: true });
+      }
     };
     const isUpdating = updatingBudgetId === budget?.id;
 
@@ -540,9 +554,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               value={values.daily}
               cadence="daily"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
@@ -551,9 +564,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               value={values.weekly}
               cadence="weekly"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
@@ -562,10 +574,9 @@ const CategoriesTab = forwardRef((props, ref) => {
               value={values.monthly}
               cadence="monthly"
               isActiveCadence={true}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
-              disabled={true}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
@@ -574,9 +585,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               value={values.yearly}
               cadence="yearly"
               isActiveCadence={false}
-              onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget?.id, newAmount, editedCadence)}
-              isLoading={isUpdating}
-              disabled={true}
+              onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
+              isLoading={isUpdating || createBudgetMutation.isPending}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
