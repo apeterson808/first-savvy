@@ -450,6 +450,10 @@ const CategoriesTab = forwardRef((props, ref) => {
       return [];
     }
 
+    if (budgetStatus === 'none' && suggestedAmount <= 0) {
+      return [];
+    }
+
     const children = allCategories
       .filter(c => c.parent_account_id === categoryWithBudget.id)
       .sort((a, b) => {
@@ -813,7 +817,7 @@ const CategoriesTab = forwardRef((props, ref) => {
 
                 const hasVisibleRows = visibleTypeRows.length > 0;
 
-                if (filters.hideSuggested && !hasVisibleRows && !isTypeCollapsed) {
+                if (!hasVisibleRows && !isTypeCollapsed) {
                   return null;
                 }
 
