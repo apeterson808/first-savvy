@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { formatAccountingAmount, formatAccountingAmountNoCents, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
+import { formatAccountingAmountNoCents, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
 import InlineEditableAmount from './InlineEditableAmount';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -628,7 +628,6 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
-              mobileNoCents={true}
               className="text-slate-600 italic opacity-70"
               isSuggested={true}
               suppressTooltip={true}
@@ -669,7 +668,6 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
               isMonthlyColumn={true}
-              mobileNoCents={true}
               className='text-slate-900'
             />
             <InlineEditableAmount
@@ -708,7 +706,6 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               isMonthlyColumn={true}
-              mobileNoCents={true}
               disabled={isDisabled}
               className='text-slate-900'
             />
@@ -859,9 +856,8 @@ const CategoriesTab = forwardRef((props, ref) => {
 
     const dailyFormatted = formatAccountingAmount(totals.daily);
     const weeklyFormatted = formatAccountingAmount(totals.weekly);
-    const monthlyFormatted = formatAccountingAmount(totals.monthly);
-    const monthlyFormattedNoCents = formatAccountingAmountNoCents(totals.monthly);
-    const yearlyFormatted = formatAccountingAmount(totals.yearly);
+    const monthlyFormatted = formatAccountingAmountNoCents(totals.monthly);
+    const yearlyFormatted = formatAccountingAmountNoCents(totals.yearly);
 
     return (
       <div className="mb-6">
@@ -910,9 +906,8 @@ const CategoriesTab = forwardRef((props, ref) => {
 
                 const typeDailyFormatted = formatAccountingAmount(typeTotals.daily);
                 const typeWeeklyFormatted = formatAccountingAmount(typeTotals.weekly);
-                const typeMonthlyFormatted = formatAccountingAmount(typeTotals.monthly);
-                const typeMonthlyFormattedNoCents = formatAccountingAmountNoCents(typeTotals.monthly);
-                const typeYearlyFormatted = formatAccountingAmount(typeTotals.yearly);
+                const typeMonthlyFormatted = formatAccountingAmountNoCents(typeTotals.monthly);
+                const typeYearlyFormatted = formatAccountingAmountNoCents(typeTotals.yearly);
 
                 let typeRowIndex = 0;
 
@@ -959,8 +954,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                           <td className="px-4 py-2 text-center">
                             <div className="inline-flex items-center gap-1 tabular-nums text-slate-700 text-sm font-medium">
                               <span>{typeMonthlyFormatted.sign}</span>
-                              <span className="md:hidden">{typeMonthlyFormattedNoCents.amount}</span>
-                              <span className="hidden md:inline">{typeMonthlyFormatted.amount}</span>
+                              <span>{typeMonthlyFormatted.amount}</span>
                             </div>
                           </td>
                           <td className="px-4 py-2 text-center hidden md:table-cell">
@@ -997,8 +991,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                   <td className="px-4 py-2 text-center">
                     <div className="inline-flex items-center gap-1 tabular-nums font-medium text-slate-700">
                       <span>{monthlyFormatted.sign}</span>
-                      <span className="md:hidden">{monthlyFormattedNoCents.amount}</span>
-                      <span className="hidden md:inline">{monthlyFormatted.amount}</span>
+                      <span>{monthlyFormatted.amount}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2 text-center hidden md:table-cell">
