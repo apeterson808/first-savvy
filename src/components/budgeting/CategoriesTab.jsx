@@ -206,29 +206,42 @@ const CategoriesTab = forwardRef((props, ref) => {
     } else if (budgetStatus === 'suggestion') {
       setTogglingCategoryId(categoryWithBudget.id);
       const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
-      toggleCategoryActiveMutation.mutate(
-        { categoryId: categoryWithBudget.id, is_active: true },
-        {
-          onSuccess: async () => {
-            if (budget) {
-              await firstsavvy.entities.Budget.update(budget.id, {
-                allocated_amount: suggestedAmount,
-                cadence: 'monthly',
-                is_active: true
-              });
-            } else {
-              await firstsavvy.entities.Budget.create({
-                chart_account_id: categoryWithBudget.id,
-                allocated_amount: suggestedAmount,
-                cadence: 'monthly',
-                is_active: true
-              });
-            }
-            await queryClient.invalidateQueries({ queryKey: ['budgets'] });
-            setTogglingCategoryId(null);
+      (async () => {
+        try {
+          if (budget) {
+            await firstsavvy.entities.Budget.update(budget.id, {
+              allocated_amount: suggestedAmount,
+              cadence: 'monthly',
+              is_active: true
+            });
+          } else {
+            await firstsavvy.entities.Budget.create({
+              chart_account_id: categoryWithBudget.id,
+              allocated_amount: suggestedAmount,
+              cadence: 'monthly',
+              is_active: true
+            });
           }
+
+          const { error: catError } = await firstsavvy.supabase
+            .from('user_chart_of_accounts')
+            .update({ is_active: true })
+            .eq('id', categoryWithBudget.id);
+          if (catError) throw catError;
+
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+            queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+            queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+            queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
+          ]);
+          toast.success('Category added to budget');
+        } catch (err) {
+          toast.error('Failed to update category');
+        } finally {
+          setTogglingCategoryId(null);
         }
-      );
+      })();
     } else if (budgetStatus === 'inactive') {
       setTogglingCategoryId(categoryWithBudget.id);
       toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: true });
