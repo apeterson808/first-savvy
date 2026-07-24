@@ -404,11 +404,9 @@ export default function CategoryManagementSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl flex flex-col p-0">
+      <SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0">
         <SheetHeader className="px-6 pt-6 pb-3 border-b">
-          <SheetTitle>
-            {currentlyEditingCategoryId ? 'Edit Category' : 'Create Category'}
-          </SheetTitle>
+          <SheetTitle>Category Manager</SheetTitle>
         </SheetHeader>
 
         <div className="flex flex-1 min-h-0">
@@ -567,3 +565,6 @@ export default function CategoryManagementSheet({
     </Sheet>
   );
 }
+
+
+export default CategoryManagementSheet
