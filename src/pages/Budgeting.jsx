@@ -205,9 +205,9 @@ export default function Budgeting() {
         {activeTab === 'modify_budget' && (
           <div className="lg:sticky lg:top-4">
             <BudgetAllocationDonut
-              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active)}
+              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active && b.chartAccount?.is_active !== false)}
               groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
+              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active && b.chartAccount?.is_active !== false).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
             />
           </div>
         )}

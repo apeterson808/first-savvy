@@ -150,11 +150,11 @@ export function useBudgetData(selectedMonth = null) {
     const totalSpent = Object.values(spendingByCategory).reduce((sum, amt) => sum + amt, 0);
 
     const budgetedIncome = budgets
-      .filter(b => b.chartAccount?.class === 'income' && b.is_active === true)
+      .filter(b => b.chartAccount?.class === 'income' && b.is_active === true && b.chartAccount?.is_active !== false)
       .reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
 
     const totalBudgeted = budgets
-      .filter(b => b.chartAccount?.class === 'expense' && b.is_active === true)
+      .filter(b => b.chartAccount?.class === 'expense' && b.is_active === true && b.chartAccount?.is_active !== false)
       .reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
 
     const categoryUsage = transactions.reduce((acc, t) => {

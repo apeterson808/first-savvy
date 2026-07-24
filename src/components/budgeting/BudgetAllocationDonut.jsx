@@ -92,7 +92,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
   };
 
   // Filter to only parent expense budgets (exclude children)
-  const parentExpenseBudgets = budgets.filter(b => !b.chartAccount?.parent_account_id);
+  const parentExpenseBudgets = budgets.filter(b => !b.chartAccount?.parent_account_id && b.is_active && b.chartAccount?.is_active !== false);
 
   // Calculate total allocated
   const totalAllocated = parentExpenseBudgets.reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
