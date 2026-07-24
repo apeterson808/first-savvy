@@ -470,10 +470,9 @@ export default function CategoryManagementSheet({
                 <button
                   type="button"
                   onClick={handleCreateNew}
-                  className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                  className="text-xs text-slate-500 hover:text-slate-700"
                 >
-                  <Plus className="w-3 h-3" />
-                  New
+                  Cancel
                 </button>
               </div>
             ) : (
