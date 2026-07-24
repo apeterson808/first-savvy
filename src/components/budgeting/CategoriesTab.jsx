@@ -2,7 +2,13 @@ import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } 
 import { useNavigate } from 'react-router-dom';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, Plus, Trash2, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Trash2, Pencil, MoreHorizontal } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatAccountingAmount, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
 import InlineEditableAmount from './InlineEditableAmount';
@@ -714,8 +720,36 @@ const CategoriesTab = forwardRef((props, ref) => {
             />
           </>
         )}
-        <td className="px-4 py-0.5 text-right">
-          <div className="flex items-center justify-end gap-1">
+        <td className="px-2 py-0.5 text-right">
+          {/* Mobile: three-dot dropdown */}
+          <div className="flex items-center justify-end md:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 hover:bg-slate-100">
+                  <MoreHorizontal className="h-4 w-4 text-slate-600" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleEditCategory(categoryWithBudget)}>
+                  <Pencil className="h-3.5 w-3.5 mr-2" />
+                  Edit category
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => isNoBudget ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
+                  disabled={isToggling}
+                  className={budgetStatus === 'active' ? 'text-red-600 focus:text-red-600' : ''}
+                >
+                  {budgetStatus === 'active' ? (
+                    <><Trash2 className="h-3.5 w-3.5 mr-2" />Remove from budget</>
+                  ) : (
+                    <><Plus className="h-3.5 w-3.5 mr-2" />Add to budget</>
+                  )}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {/* Desktop: individual icon buttons */}
+          <div className="hidden md:flex items-center justify-end gap-1">
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -841,9 +875,9 @@ const CategoriesTab = forwardRef((props, ref) => {
                   </th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[30%] md:w-[14%]">Monthly</th>
+                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[40%] md:w-[14%]">Monthly</th>
                   <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
-                  <th className="py-2 px-4 text-right font-medium text-slate-700 w-[30%] md:w-[14%]">Action</th>
+                  <th className="py-2 px-4 text-right font-medium text-slate-700 w-[10%] md:w-[14%]">Action</th>
                 </tr>
               </thead>
               {sortedTypes.map(accountType => {
