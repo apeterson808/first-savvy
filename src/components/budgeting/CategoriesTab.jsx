@@ -854,8 +854,8 @@ const CategoriesTab = forwardRef((props, ref) => {
     const categoryColumnLabel = title;
     const totalLabel = title.includes('Income') ? 'Income Total' : 'Expense Total';
 
-    const dailyFormatted = formatAccountingAmount(totals.daily);
-    const weeklyFormatted = formatAccountingAmount(totals.weekly);
+    const dailyFormatted = formatAccountingAmountNoCents(totals.daily);
+    const weeklyFormatted = formatAccountingAmountNoCents(totals.weekly);
     const monthlyFormatted = formatAccountingAmountNoCents(totals.monthly);
     const yearlyFormatted = formatAccountingAmountNoCents(totals.yearly);
 
@@ -904,8 +904,8 @@ const CategoriesTab = forwardRef((props, ref) => {
                   };
                 }, { daily: 0, weekly: 0, monthly: 0, yearly: 0 });
 
-                const typeDailyFormatted = formatAccountingAmount(typeTotals.daily);
-                const typeWeeklyFormatted = formatAccountingAmount(typeTotals.weekly);
+                const typeDailyFormatted = formatAccountingAmountNoCents(typeTotals.daily);
+                const typeWeeklyFormatted = formatAccountingAmountNoCents(typeTotals.weekly);
                 const typeMonthlyFormatted = formatAccountingAmountNoCents(typeTotals.monthly);
                 const typeYearlyFormatted = formatAccountingAmountNoCents(typeTotals.yearly);
 
