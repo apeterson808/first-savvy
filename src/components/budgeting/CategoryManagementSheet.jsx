@@ -464,17 +464,22 @@ export default function CategoryManagementSheet({
 
         <div className="flex flex-1 min-h-0">
           <div className="w-[240px] flex-shrink-0 space-y-2 p-4 border-r overflow-y-auto">
-            {currentlyEditingCategoryId && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCreateNew}
-                className="w-full h-7 text-xs"
-              >
-                <Plus className="w-3 h-3 mr-1" />
-                Create New Category
-              </Button>
+            {currentlyEditingCategoryId ? (
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-slate-500">Editing category</span>
+                <button
+                  type="button"
+                  onClick={handleCreateNew}
+                  className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-0.5"
+                >
+                  <Plus className="w-3 h-3" />
+                  New
+                </button>
+              </div>
+            ) : (
+              <div className="mb-1">
+                <span className="text-xs font-medium text-slate-500">New category</span>
+              </div>
             )}
             <div>
               <Label htmlFor="cat-name" className="text-xs mb-0.5">Category Name*</Label>
