@@ -508,7 +508,6 @@ export default function CategoryManagementSheet({
                 }}
                 placeholder="Select Income or Expense"
                 triggerClassName="h-8 text-sm"
-                enableSearch={true}
               >
                 {CLASS_OPTIONS.map((opt) => (
                   <ClickThroughSelectItem key={opt.value} value={opt.value}>
@@ -525,7 +524,6 @@ export default function CategoryManagementSheet({
                 onValueChange={(val) => updateFormData('accountDetail', val)}
                 placeholder="Select type"
                 triggerClassName="h-8 text-sm"
-                enableSearch={true}
                 disabled={!selectedClass}
               >
                 {categoryTypes.map((type) => (
@@ -543,7 +541,6 @@ export default function CategoryManagementSheet({
                 onValueChange={(val) => updateFormData('parentAccountId', val || null)}
                 placeholder="Select Parent"
                 triggerClassName="h-8 text-sm"
-                enableSearch={true}
                 disabled={!selectedClass}
               >
                 {parentCategories.map((cat) => (
