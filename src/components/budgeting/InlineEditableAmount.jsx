@@ -148,7 +148,7 @@ export default function InlineEditableAmount({
 
   if (isEditing) {
     return (
-      <td className={`text-center ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
+      <td className={`px-4 py-2 text-center ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
         <input
           ref={inputRef}
           type="text"
@@ -156,7 +156,7 @@ export default function InlineEditableAmount({
           onChange={handleInputChange}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
-          className="w-full text-center bg-transparent px-4 py-0 focus:outline-none tabular-nums border-0"
+          className="w-full text-center bg-transparent px-0 py-0 focus:outline-none tabular-nums border-0"
         />
       </td>
     );
@@ -164,7 +164,7 @@ export default function InlineEditableAmount({
 
   const cellContent = (
     <td
-      className={`text-center ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-slate-50/70'} transition-colors ${
+      className={`px-4 py-2 text-center ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-slate-50/70'} transition-colors ${
         isLoading ? 'opacity-50' : ''
       } ${isMonthlyColumn ? 'bg-slate-50/50' : ''} ${className}`}
       onClick={handleClick}
