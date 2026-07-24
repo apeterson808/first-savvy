@@ -154,7 +154,6 @@ export default function Budgeting() {
                   className="h-8 text-xs gap-1.5"
                   onClick={() => categoriesTabRef.current?.openCategoryWizard()}
                 >
-                  <Plus className="h-3.5 w-3.5" />
                   Category Manager
                 </Button>
               </div>
