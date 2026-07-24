@@ -203,6 +203,32 @@ const CategoriesTab = forwardRef((props, ref) => {
     if (budgetStatus === 'active') {
       setTogglingCategoryId(categoryWithBudget.id);
       toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false });
+    } else if (budgetStatus === 'suggestion') {
+      setTogglingCategoryId(categoryWithBudget.id);
+      const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
+      toggleCategoryActiveMutation.mutate(
+        { categoryId: categoryWithBudget.id, is_active: true },
+        {
+          onSuccess: async () => {
+            if (budget) {
+              await firstsavvy.entities.Budget.update(budget.id, {
+                allocated_amount: suggestedAmount,
+                cadence: 'monthly',
+                is_active: true
+              });
+            } else {
+              await firstsavvy.entities.Budget.create({
+                chart_account_id: categoryWithBudget.id,
+                allocated_amount: suggestedAmount,
+                cadence: 'monthly',
+                is_active: true
+              });
+            }
+            await queryClient.invalidateQueries({ queryKey: ['budgets'] });
+            setTogglingCategoryId(null);
+          }
+        }
+      );
     } else if (budgetStatus === 'inactive') {
       setTogglingCategoryId(categoryWithBudget.id);
       toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: true });
