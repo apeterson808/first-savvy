@@ -870,14 +870,14 @@ const CategoriesTab = forwardRef((props, ref) => {
             <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className="py-2 px-4 text-left font-medium text-slate-700 w-[54%] md:w-[30%]">
+                  <th className="py-2 px-3 text-left font-medium text-slate-700 w-[54%] md:w-[30%]">
                     {categoryColumnLabel}
                   </th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[40%] md:w-[14%]">Monthly</th>
-                  <th className="py-2 px-4 text-center font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
-                  <th className="py-2 text-right font-medium text-slate-700 w-[6%] md:w-[14%] md:px-4"><span className="hidden md:inline">Action</span></th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[40%] md:w-[14%]">Monthly</th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[6%] md:w-[14%]"><span className="hidden md:inline">Action</span></th>
                 </tr>
               </thead>
               {sortedTypes.map(accountType => {
@@ -929,7 +929,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                   <tbody key={accountType}>
                     <tr className={`border-b border-slate-200`}>
                       <td
-                        className="px-4 py-2 cursor-pointer hover:bg-slate-50 transition-colors"
+                        className="px-3 py-2 cursor-pointer hover:bg-slate-50 transition-colors"
                         onClick={() => toggleType(typeKey)}
                       >
                         <div className="flex items-center gap-2">
@@ -939,31 +939,31 @@ const CategoriesTab = forwardRef((props, ref) => {
                       </td>
                       {isTypeCollapsed ? (
                         <>
-                          <td className="px-4 py-2 text-center hidden md:table-cell">
-                            <div className="inline-flex items-center gap-1 tabular-nums text-slate-600 text-sm">
-                              <span>{typeDailyFormatted.sign}</span>
-                              <span>{typeDailyFormatted.amount}</span>
+                          <td className="px-3 py-2 hidden md:table-cell">
+                            <div className="flex w-full items-center tabular-nums text-slate-600 text-sm">
+                              <span className="text-slate-400 select-none">$</span>
+                              <span className="flex-1 text-right">{typeDailyFormatted.amount}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-center hidden md:table-cell">
-                            <div className="inline-flex items-center gap-1 tabular-nums text-slate-600 text-sm">
-                              <span>{typeWeeklyFormatted.sign}</span>
-                              <span>{typeWeeklyFormatted.amount}</span>
+                          <td className="px-3 py-2 hidden md:table-cell">
+                            <div className="flex w-full items-center tabular-nums text-slate-600 text-sm">
+                              <span className="text-slate-400 select-none">$</span>
+                              <span className="flex-1 text-right">{typeWeeklyFormatted.amount}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-center">
-                            <div className="inline-flex items-center gap-1 tabular-nums text-slate-700 text-sm font-medium">
-                              <span>{typeMonthlyFormatted.sign}</span>
-                              <span>{typeMonthlyFormatted.amount}</span>
+                          <td className="px-3 py-2 bg-slate-50/50">
+                            <div className="flex w-full items-center tabular-nums text-slate-700 text-sm font-medium">
+                              <span className="text-slate-400 select-none">$</span>
+                              <span className="flex-1 text-right">{typeMonthlyFormatted.amount}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2 text-center hidden md:table-cell">
-                            <div className="inline-flex items-center gap-1 tabular-nums text-slate-600 text-sm">
-                              <span>{typeYearlyFormatted.sign}</span>
-                              <span>{typeYearlyFormatted.amount}</span>
+                          <td className="px-3 py-2 hidden md:table-cell">
+                            <div className="flex w-full items-center tabular-nums text-slate-600 text-sm">
+                              <span className="text-slate-400 select-none">$</span>
+                              <span className="flex-1 text-right">{typeYearlyFormatted.amount}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-2"></td>
+                          <td className="px-3 py-2"></td>
                         </>
                       ) : (
                         <td colSpan={5}></td>
@@ -975,29 +975,29 @@ const CategoriesTab = forwardRef((props, ref) => {
               })}
               <tbody>
                 <tr className="border-t border-slate-200">
-                  <td className="px-4 py-2 font-medium text-slate-700">{totalLabel}</td>
-                  <td className="px-4 py-2 text-center hidden md:table-cell">
-                    <div className="inline-flex items-center gap-1 tabular-nums text-slate-700">
-                      <span>{dailyFormatted.sign}</span>
-                      <span>{dailyFormatted.amount}</span>
+                  <td className="px-3 py-2 font-medium text-slate-700">{totalLabel}</td>
+                  <td className="px-3 py-2 hidden md:table-cell">
+                    <div className="flex w-full items-center tabular-nums text-slate-700">
+                      <span className="text-slate-400 select-none">$</span>
+                      <span className="flex-1 text-right">{dailyFormatted.amount}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-center hidden md:table-cell">
-                    <div className="inline-flex items-center gap-1 tabular-nums text-slate-700">
-                      <span>{weeklyFormatted.sign}</span>
-                      <span>{weeklyFormatted.amount}</span>
+                  <td className="px-3 py-2 hidden md:table-cell">
+                    <div className="flex w-full items-center tabular-nums text-slate-700">
+                      <span className="text-slate-400 select-none">$</span>
+                      <span className="flex-1 text-right">{weeklyFormatted.amount}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-center">
-                    <div className="inline-flex items-center gap-1 tabular-nums font-medium text-slate-700">
-                      <span>{monthlyFormatted.sign}</span>
-                      <span>{monthlyFormatted.amount}</span>
+                  <td className="px-3 py-2 bg-slate-50/50">
+                    <div className="flex w-full items-center tabular-nums font-medium text-slate-700">
+                      <span className="text-slate-400 select-none">$</span>
+                      <span className="flex-1 text-right">{monthlyFormatted.amount}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-center hidden md:table-cell">
-                    <div className="inline-flex items-center gap-1 tabular-nums text-slate-700">
-                      <span>{yearlyFormatted.sign}</span>
-                      <span>{yearlyFormatted.amount}</span>
+                  <td className="px-3 py-2 hidden md:table-cell">
+                    <div className="flex w-full items-center tabular-nums text-slate-700">
+                      <span className="text-slate-400 select-none">$</span>
+                      <span className="flex-1 text-right">{yearlyFormatted.amount}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2"></td>

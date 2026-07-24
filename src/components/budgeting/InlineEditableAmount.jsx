@@ -28,19 +28,13 @@ export default function InlineEditableAmount({
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();
-      // Always select all text
       inputRef.current.select();
     }
   }, [isEditing, value]);
 
   const handleClick = () => {
     if (isLoading || disabled) return;
-    // Start with the current value, formatted
-    const formatted = value.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-    setInputValue(formatted);
+    setInputValue(Math.round(value).toLocaleString('en-US'));
     setIsEditing(true);
   };
 
@@ -49,51 +43,26 @@ export default function InlineEditableAmount({
   };
 
   const handleKeyDown = (e) => {
-    // Check if text is selected
     const input = inputRef.current;
     const hasSelection = input && input.selectionStart !== input.selectionEnd;
 
-    // If text is selected and user types a digit, replace the selection
     if (hasSelection && /^\d$/.test(e.key)) {
       e.preventDefault();
-      const digit = parseInt(e.key);
-      const newAmount = digit / 100;
-      const formatted = newAmount.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-      setInputValue(formatted);
+      setInputValue(parseInt(e.key).toLocaleString('en-US'));
       return;
     }
 
-    // Handle backspace to remove last digit
     if (e.key === 'Backspace') {
       e.preventDefault();
-      const cleanValue = inputValue.replace(/,/g, '');
-      const cents = Math.round(parseFloat(cleanValue) * 100);
-      const newCents = Math.floor(cents / 10);
-      const newAmount = newCents / 100;
-      const formatted = newAmount.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-      setInputValue(formatted);
+      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
+      setInputValue(Math.floor(current / 10).toLocaleString('en-US'));
       return;
     }
 
-    // Handle numeric input (0-9)
     if (/^\d$/.test(e.key)) {
       e.preventDefault();
-      const digit = parseInt(e.key);
-      const cleanValue = inputValue.replace(/,/g, '');
-      const cents = Math.round(parseFloat(cleanValue) * 100);
-      const newCents = (cents * 10) + digit;
-      const newAmount = newCents / 100;
-      const formatted = newAmount.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-      setInputValue(formatted);
+      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
+      setInputValue(((current * 10) + parseInt(e.key)).toLocaleString('en-US'));
       return;
     }
 
@@ -107,16 +76,15 @@ export default function InlineEditableAmount({
   };
 
   const handleSave = async () => {
-    const cleanValue = inputValue.replace(/,/g, '');
-    const numericValue = parseFloat(cleanValue);
+    const numericValue = parseInt(inputValue.replace(/,/g, '')) || 0;
 
-    if (isNaN(numericValue) || numericValue < 0) {
+    if (numericValue < 0) {
       setIsEditing(false);
       setInputValue('');
       return;
     }
 
-    if (Math.abs(numericValue - value) < 0.01) {
+    if (numericValue === Math.round(value)) {
       setIsEditing(false);
       setInputValue('');
       return;
@@ -128,59 +96,52 @@ export default function InlineEditableAmount({
   };
 
   const handleInputChange = (e) => {
-    // Calculator-style input is handled in keyDown
-    // This is just for paste/other input events
-    const value = e.target.value;
-    const cleanValue = value.replace(/,/g, '');
-
-    if (cleanValue === '' || /^\d*\.?\d{0,2}$/.test(cleanValue)) {
-      const numericValue = parseFloat(cleanValue) || 0;
-      const formatted = numericValue.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-      setInputValue(formatted);
-    }
+    const clean = e.target.value.replace(/[^\d]/g, '');
+    setInputValue(clean === '' ? '' : parseInt(clean).toLocaleString('en-US'));
   };
 
-  const isZero = value === 0;
   const formatted = formatAccountingAmountNoCents(value);
 
   if (isEditing) {
     return (
-      <td className={`px-4 py-2 text-center ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          className="w-full text-center bg-transparent px-0 py-0 focus:outline-none tabular-nums border-0"
-        />
+      <td className={`py-2 px-3 ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
+        <div className="flex w-full items-center">
+          <span className="text-slate-400 text-sm select-none">$</span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={handleInputChange}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            className="flex-1 text-right bg-transparent focus:outline-none tabular-nums text-sm border-0 min-w-0"
+          />
+        </div>
       </td>
     );
   }
 
   const cellContent = (
     <td
-      className={`px-4 py-2 text-center ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-slate-50/70'} transition-colors ${
+      className={`py-2 px-3 ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-slate-50/70'} transition-colors ${
         isLoading ? 'opacity-50' : ''
-      } ${isMonthlyColumn ? 'bg-slate-50/50' : ''} ${className}`}
+      } ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}
       onClick={handleClick}
     >
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 px-4">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          <div className={`inline-flex items-center gap-1 tabular-nums ${isMonthlyColumn ? 'font-medium' : ''} ${className}`}>
-            <span>{formatted.sign}</span>
-            <span>{formatted.amount}</span>
-          </div>
+        <div className="flex w-full items-center">
+          <Loader2 className="h-3 w-3 animate-spin mr-1" />
+          <span className="text-slate-400 text-sm select-none">$</span>
+          <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+            {formatted.amount}
+          </span>
         </div>
       ) : (
-        <div className={`inline-flex items-center gap-1 tabular-nums text-sm ${isMonthlyColumn ? 'font-medium' : ''} ${className}`}>
-          <span>{formatted.sign}</span>
-          <span>{formatted.amount}</span>
+        <div className="flex w-full items-center">
+          <span className={`text-sm select-none ${className.includes('text-slate') ? '' : 'text-slate-400'}`}>$</span>
+          <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+            {formatted.amount}
+          </span>
         </div>
       )}
     </td>
