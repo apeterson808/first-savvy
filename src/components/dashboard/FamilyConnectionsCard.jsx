@@ -270,7 +270,6 @@ export default function FamilyConnectionsCard() {
                     last_name: c.last_name,
                     role: 'child',
                   });
-                  navigate('/Dashboard');
                 },
               })),
           ]
