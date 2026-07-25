@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowLeft, TrendingUp, Award, CheckCircle, Clock, Plane, MapPin, CalendarDays, Star } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Award, CheckCircle, Clock, Plane, MapPin, CalendarDays, Star, Sparkles } from 'lucide-react';
 import { SimpleProfileHeader } from '@/components/children/SimpleProfileHeader';
 import { CashInStarsDialog } from '@/components/children/CashInStarsDialog';
 import { AdultFamilyMemberView } from '@/components/children/AdultFamilyMemberView';
@@ -23,6 +23,7 @@ import { ActivityTab } from '@/components/children/ActivityTab';
 import { SettingsTab } from '@/components/children/SettingsTab';
 import TripDetailSheet from '@/components/calendar/TripDetailSheet';
 import TaskManagerSheet from '@/components/calendar/TaskManagerSheet';
+import { BeginnerProfileView } from '@/components/children/BeginnerProfileView';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 
@@ -68,6 +69,7 @@ export default function ConnectionDetail() {
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [cashInOpen, setCashInOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('parent');
   const isFirstLoad = useRef(true);
 
   useEffect(() => {
@@ -292,8 +294,42 @@ export default function ConnectionDetail() {
     );
   }
 
+  if (viewMode === 'child') {
+    return (
+      <div className="h-full flex flex-col">
+        <div className="flex items-center justify-between p-3 md:p-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setViewMode('parent')}
+            className="gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Parent View
+          </Button>
+          <Badge variant="secondary" className="gap-1.5 text-xs">
+            <Sparkles className="w-3 h-3 text-amber-500" />
+            Viewing as {child.display_name || child.child_name}
+          </Badge>
+        </div>
+        <BeginnerProfileView childProfile={child} isParentView={true} />
+      </div>
+    );
+  }
+
   return (
     <div className="h-full flex flex-col pb-6 p-4 md:p-6">
+      <div className="flex justify-end mb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setViewMode('child')}
+          className="gap-2"
+        >
+          <Sparkles className="w-4 h-4 text-amber-500" />
+          View as Child
+        </Button>
+      </div>
       <SimpleProfileHeader
         child={child}
         starsBalance={child.stars_balance || 0}
