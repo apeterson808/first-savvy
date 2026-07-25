@@ -25,75 +25,14 @@ function getAvatarColorForChild(avatarUrl) {
   return AVATAR_COLORS.find(c => c.id === 'slate');
 }
 
-function ChildAvatarCircle({ child, isActive = false, onClick, pendingCount = 0 }) {
-  const isImage = child.avatar_url && !child.avatar_url.startsWith('color:');
-  const color = getAvatarColorForChild(child.avatar_url);
-  const first = child.first_name?.[0] || child.display_name?.[0] || child.child_name?.[0] || '?';
-  const last = child.last_name?.[0] || '';
-  const initials = `${first}${last}`.toUpperCase();
-  const displayName = child.display_name || child.first_name || child.child_name || '';
-
-  return (
-    <div className="relative flex-shrink-0">
-      <button
-        onClick={onClick}
-        disabled={!onClick}
-        className={cn(
-          'flex-shrink-0 transition-opacity rounded-full p-0.5 block',
-          onClick ? 'cursor-pointer' : 'cursor-default',
-          !isActive && onClick ? 'opacity-50 hover:opacity-80' : 'opacity-100',
-          isActive ? 'bg-slate-800' : 'bg-transparent'
-        )}
-      >
-        <div className="w-10 h-10 rounded-full overflow-hidden">
-          {isImage ? (
-            <img
-              src={child.avatar_url}
-              alt={displayName}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className={cn('w-full h-full flex items-center justify-center', color.bg, color.text)}>
-              <span className="text-sm font-bold">{initials}</span>
-            </div>
-          )}
-        </div>
-      </button>
-      {pendingCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1 leading-none ring-2 ring-white pointer-events-none">
-          {pendingCount > 9 ? '9+' : pendingCount}
-        </span>
-      )}
-    </div>
-  );
-}
-
-export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn, siblings = [], onSwitch, siblingPendingCounts = {} }) {
-  const hasMultiple = siblings.length > 1;
-
+export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn }) {
   return (
     <div className="mb-5">
-      {/* Avatar strip */}
-      {hasMultiple && (
-        <div className="flex gap-3 mb-4 overflow-x-auto pb-1 pt-2 scrollbar-hide">
-          {siblings.map(sibling => (
-            <ChildAvatarCircle
-              key={sibling.id}
-              child={sibling}
-              isActive={sibling.id === child.id}
-              onClick={sibling.id !== child.id ? () => onSwitch?.(sibling.id) : undefined}
-              pendingCount={siblingPendingCounts[sibling.id] || 0}
-            />
-          ))}
-        </div>
-      )}
-
       {/* Name + details + star balance */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          {/* Single-child avatar shown inline with name when no strip */}
-          {!hasMultiple && (
-            <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0">
+          {/* Avatar shown inline with name */}
+          <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0">
               {child.avatar_url && !child.avatar_url.startsWith('color:') ? (
                 <img
                   src={child.avatar_url}
@@ -113,7 +52,6 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
                 </div>
               )}
             </div>
-          )}
           <div className="min-w-0">
             <h2 className="text-2xl font-semibold text-slate-900 leading-tight">
               {child.display_name || `${child.first_name} ${child.last_name}`}

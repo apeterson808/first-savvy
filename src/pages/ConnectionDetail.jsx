@@ -335,9 +335,6 @@ export default function ConnectionDetail() {
         starsBalance={child.stars_balance || 0}
         starsPending={child.stars_pending || 0}
         onCashIn={() => setCashInOpen(true)}
-        siblings={siblings}
-        onSwitch={handleSwitch}
-        siblingPendingCounts={siblingPendingCounts}
       />
 
       {contentLoading && (
