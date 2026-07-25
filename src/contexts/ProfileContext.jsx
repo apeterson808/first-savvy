@@ -187,7 +187,7 @@ export const ProfileProvider = ({ children }) => {
           allChildProfiles = childProfiles.map(child => ({
             id: child.owned_by_profile_id,
             child_profile_id: child.id,
-            display_name: child.child_name,
+            display_name: child.display_name || child.first_name || child.child_name,
             profile_type: 'child',
             is_child_profile: true,
             parent_profile_id: child.parent_profile_id,
@@ -224,7 +224,7 @@ export const ProfileProvider = ({ children }) => {
             return {
               id: child.owned_by_profile_id,
               child_profile_id: child.id,
-              display_name: child.child_name,
+              display_name: child.display_name || child.first_name || child.child_name,
               profile_type: 'child',
               is_child_profile: true,
               parent_profile_id: child.parent_profile_id,
