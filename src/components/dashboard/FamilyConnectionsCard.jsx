@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 export default function FamilyConnectionsCard() {
   const navigate = useNavigate();
-  const { activeProfile } = useProfile();
+  const { activeProfile, selectChildAsParent, availableChildProfiles } = useProfile();
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
   const [householdName, setHouseholdName] = useState('');
@@ -249,7 +249,15 @@ export default function FamilyConnectionsCard() {
                 avatarUrl: c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:') ? c.avatar_url : null,
                 score: activityScores[c.id] || 0,
                 pendingCount: pendingCounts[c.id] || 0,
-                onClick: () => navigate(`/Contacts/family/${c.id}`),
+                onClick: () => {
+                  const childAvail = availableChildProfiles.find(p => p.child_profile_id === c.id);
+                  if (childAvail) {
+                    selectChildAsParent(childAvail);
+                    navigate('/Dashboard');
+                  } else {
+                    navigate(`/Contacts/family/${c.id}`);
+                  }
+                },
               })),
           ]
             .sort((a, b) => b.score - a.score)
