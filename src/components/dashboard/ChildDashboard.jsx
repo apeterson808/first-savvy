@@ -1,17 +1,15 @@
-import React, { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useProfile } from '@/contexts/ProfileContext';
-import { tripsAPI } from '@/api/trips';
-import { TripStarsCelebration } from '@/components/children/TripStarsCelebration';
 import { BeginnerProfileView } from '@/components/children/BeginnerProfileView';
 
 export default function ChildDashboard() {
   const { activeProfile, viewingChildProfile } = useProfile();
-  const queryClient = useQueryClient();
-  const [unclaimedTripStars, setUnclaimedTripStars] = useState([]);
-  const claimedTripIds = useRef(new Set());
+  const navigate = useNavigate();
 
+  const isParentViewing = viewingChildProfile?.loginType === 'parent-selected';
   const childProfileId = viewingChildProfile?.childProfileId || activeProfile?.child_profile_id;
 
   const { data: childProfile } = useQuery({
@@ -25,35 +23,22 @@ export default function ChildDashboard() {
       if (error) throw error;
       return data;
     },
-    enabled: !!childProfileId
-  });
-
-  useQuery({
-    queryKey: ['unclaimed-trip-stars', childProfileId],
-    queryFn: async () => {
-      const data = await tripsAPI.getUnclaimedTripStarsForChild(childProfileId);
-      setUnclaimedTripStars((data || []).filter(t => !claimedTripIds.current.has(t.trip?.id)));
-      return data;
-    },
     enabled: !!childProfileId,
   });
 
+  // When a parent selects a child's profile tab, send them straight to the
+  // parent management page (ConnectionDetail), which has all the tabs, the
+  // "View as Child" toggle, and the full management experience.
+  React.useEffect(() => {
+    if (isParentViewing && childProfileId) {
+      navigate(`/Contacts/family/${childProfileId}`, { replace: true });
+    }
+  }, [isParentViewing, childProfileId]);
+
+  if (isParentViewing) return null;
+
+  // Child is logged in as themselves — show their own view
   if (!childProfile) return null;
 
-  return (
-    <div className="relative min-h-screen">
-      {unclaimedTripStars.length > 0 && (
-        <TripStarsCelebration
-          unclaimedTrips={unclaimedTripStars}
-          childProfileId={childProfileId}
-          onClaimed={() => {
-            unclaimedTripStars.forEach(t => { if (t.trip?.id) claimedTripIds.current.add(t.trip.id); });
-            setUnclaimedTripStars([]);
-            queryClient.invalidateQueries(['child-profile', childProfileId]);
-          }}
-        />
-      )}
-      <BeginnerProfileView childProfile={childProfile} />
-    </div>
-  );
+  return <BeginnerProfileView childProfile={childProfile} />;
 }
