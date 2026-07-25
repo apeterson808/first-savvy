@@ -390,8 +390,14 @@ export default function Contacts() {
       }
     });
 
-    // Add child_profiles as household contacts
+    // Add child_profiles as household contacts, but only if they don't already
+    // have a real contact row (children with their own login get a real contact
+    // created automatically, so they appear as normal contacts and open the
+    // standard contact detail page instead of the child management page).
+    const contactUserIds = new Set(contacts.map(c => c.linked_user_id).filter(Boolean));
     householdChildren.forEach(child => {
+      if (child.user_id && contactUserIds.has(child.user_id)) return;
+
       const matchesSearch = searchTerm === '' || (child.display_name || `${child.first_name} ${child.last_name}`).toLowerCase().includes(searchTerm.toLowerCase());
       if (!matchesSearch) return;
 
