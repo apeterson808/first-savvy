@@ -58,6 +58,14 @@ export default function FamilyConnectionsCard() {
       if (childrenError) throw childrenError;
       setChildProfiles(children || []);
 
+      // Build a fallback avatar lookup for children who also appear as household contacts
+      const childAvatarByUserId = {};
+      (children || []).forEach(c => {
+        if (c.user_id && c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:')) {
+          childAvatarByUserId[c.user_id] = c.avatar_url;
+        }
+      });
+
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
       const counts = {};
@@ -118,8 +126,15 @@ export default function FamilyConnectionsCard() {
           .in('id', linkedUserIds);
         const avatarMap = {};
         (settingsRows || []).forEach(row => {
-          if (row.avatar_url && !row.avatar_url.startsWith('color:') && !row.avatar_url.startsWith('icon:')) {
-            avatarMap[row.id] = row.avatar_url;
+          const url = (row.avatar_url && !row.avatar_url.startsWith('color:') && !row.avatar_url.startsWith('icon:'))
+            ? row.avatar_url
+            : childAvatarByUserId[row.id];
+          if (url) avatarMap[row.id] = url;
+        });
+        // Also add any children whose user_id wasn't returned in user_settings rows
+        linkedUserIds.forEach(uid => {
+          if (!avatarMap[uid] && childAvatarByUserId[uid]) {
+            avatarMap[uid] = childAvatarByUserId[uid];
           }
         });
         setMemberAvatars(avatarMap);
@@ -231,7 +246,7 @@ export default function FamilyConnectionsCard() {
                 key: c.id,
                 name: (c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()).split(' ')[0],
                 fullName: c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
-                avatarUrl: c.avatar?.imageUrl || (c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:') ? c.avatar_url : null),
+                avatarUrl: c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:') ? c.avatar_url : null,
                 score: activityScores[c.id] || 0,
                 pendingCount: pendingCounts[c.id] || 0,
                 onClick: () => navigate(`/Contacts/family/${c.id}`),
