@@ -118,7 +118,7 @@ export default function FamilyConnectionsCard() {
           .in('id', linkedUserIds);
         const avatarMap = {};
         (settingsRows || []).forEach(row => {
-          if (row.avatar_url && !row.avatar_url.startsWith('color:')) {
+          if (row.avatar_url && !row.avatar_url.startsWith('color:') && !row.avatar_url.startsWith('icon:')) {
             avatarMap[row.id] = row.avatar_url;
           }
         });
@@ -231,7 +231,7 @@ export default function FamilyConnectionsCard() {
                 key: c.id,
                 name: (c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()).split(' ')[0],
                 fullName: c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
-                avatarUrl: c.avatar_url,
+                avatarUrl: c.avatar?.imageUrl || (c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:') ? c.avatar_url : null),
                 score: activityScores[c.id] || 0,
                 pendingCount: pendingCounts[c.id] || 0,
                 onClick: () => navigate(`/Contacts/family/${c.id}`),
