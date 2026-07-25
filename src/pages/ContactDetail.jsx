@@ -853,13 +853,15 @@ export default function ContactDetail() {
                                 {contact.status}
                               </Badge>
                             )}
-                            <Badge
-                              variant="outline"
-                              className="font-medium"
-                              style={{ backgroundColor: contact.color ? `${contact.color}20` : undefined, borderColor: contact.color }}
-                            >
-                              {contact.group_name || 'General Contact'}
-                            </Badge>
+                            {contact.group_name && (
+                              <Badge
+                                variant="outline"
+                                className="font-medium"
+                                style={{ backgroundColor: contact.color ? `${contact.color}20` : undefined, borderColor: contact.color }}
+                              >
+                                {contact.group_name}
+                              </Badge>
+                            )}
                             {(contact.tags && contact.tags.length > 0) && (
                               <>
                               {contact.tags && contact.tags.map((tag, idx) => (
