@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { formatCurrency } from '@/components/utils/formatters';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip as RechartsTooltip } from 'recharts';
 import ColorPicker from '@/components/common/ColorPicker';
+import ChildAvatar from '@/components/children/ChildAvatar';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getDisplayName } from '@/api/chartOfAccounts';
 import CategoryDropdown from '@/components/common/CategoryDropdown';
@@ -123,6 +124,22 @@ export default function ContactDetail() {
       return data || null;
     },
     enabled: !!contact?.linked_user_id
+  });
+
+  const { data: childProfile } = useQuery({
+    queryKey: ['child-profile-by-user', contact?.linked_user_id],
+    queryFn: async () => {
+      if (!contact?.linked_user_id || contact?.family_role !== 'child') return null;
+      const { data, error } = await firstsavvy.supabase
+        .from('child_profiles')
+        .select('*')
+        .eq('user_id', contact.linked_user_id)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (error) throw error;
+      return data || null;
+    },
+    enabled: !!contact?.linked_user_id && contact?.family_role === 'child'
   });
 
   const linkedAvatar = linkedUserData?.avatar_url || null;
@@ -608,17 +625,21 @@ export default function ContactDetail() {
             <Card className="shadow-sm flex-1">
             <CardContent className="p-6">
                 <div className="flex items-start gap-6 mb-6">
-                  <Avatar className="w-20 h-20" style={contact.linked_user_id ? undefined : (contact.color ? { backgroundColor: contact.color } : undefined)}>
-                    {linkedAvatar && (
-                      <AvatarImage src={linkedAvatar} alt={legalName || contact.name} className="object-cover" />
-                    )}
-                    <AvatarFallback
-                      className={`text-xl font-semibold ${contact.linked_user_id ? 'bg-blue-100 text-blue-700' : ''}`}
-                      style={contact.linked_user_id ? undefined : (contact.color ? { color: '#fff' } : undefined)}
-                    >
-                      {getInitials(legalName || contact.name)}
-                    </AvatarFallback>
-                  </Avatar>
+                  {childProfile ? (
+                    <ChildAvatar child={childProfile} size="lg" />
+                  ) : (
+                    <Avatar className="w-20 h-20" style={contact.linked_user_id ? undefined : (contact.color ? { backgroundColor: contact.color } : undefined)}>
+                      {linkedAvatar && (
+                        <AvatarImage src={linkedAvatar} alt={legalName || contact.name} className="object-cover" />
+                      )}
+                      <AvatarFallback
+                        className={`text-xl font-semibold ${contact.linked_user_id ? 'bg-blue-100 text-blue-700' : ''}`}
+                        style={contact.linked_user_id ? undefined : (contact.color ? { color: '#fff' } : undefined)}
+                      >
+                        {getInitials(legalName || contact.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                  )}
                   <div className="flex-1">
                     {isEditMode ? (
                       <div className="space-y-4">
