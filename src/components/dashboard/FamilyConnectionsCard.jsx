@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 export default function FamilyConnectionsCard() {
   const navigate = useNavigate();
-  const { activeProfile, selectChildAsParent, availableChildProfiles } = useProfile();
+  const { activeProfile, selectChildAsParent } = useProfile();
   const [childProfiles, setChildProfiles] = useState([]);
   const [householdMembers, setHouseholdMembers] = useState([]);
   const [householdName, setHouseholdName] = useState('');
@@ -250,13 +250,27 @@ export default function FamilyConnectionsCard() {
                 score: activityScores[c.id] || 0,
                 pendingCount: pendingCounts[c.id] || 0,
                 onClick: () => {
-                  const childAvail = availableChildProfiles.find(p => p.child_profile_id === c.id);
-                  if (childAvail) {
-                    selectChildAsParent(childAvail);
-                    navigate('/Dashboard');
-                  } else {
-                    navigate(`/Contacts/family/${c.id}`);
-                  }
+                  selectChildAsParent({
+                    id: c.owned_by_profile_id || c.parent_profile_id,
+                    child_profile_id: c.id,
+                    is_child_profile: true,
+                    child_name: c.child_name,
+                    display_name: c.display_name || c.child_name,
+                    parent_profile_id: c.parent_profile_id,
+                    owned_by_profile_id: c.owned_by_profile_id,
+                    points_balance: c.points_balance || 0,
+                    stars_balance: c.stars_balance || 0,
+                    cash_balance: c.cash_balance || 0,
+                    daily_spending_limit: c.daily_spending_limit,
+                    weekly_spending_limit: c.weekly_spending_limit,
+                    monthly_spending_limit: c.monthly_spending_limit,
+                    date_of_birth: c.date_of_birth,
+                    avatar_url: c.avatar_url,
+                    first_name: c.first_name,
+                    last_name: c.last_name,
+                    role: 'child',
+                  });
+                  navigate('/Dashboard');
                 },
               })),
           ]
