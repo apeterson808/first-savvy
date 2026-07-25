@@ -197,6 +197,10 @@ export default function FamilyConnectionsCard() {
     );
   }
 
+  const seenMemberUserIds = new Set(
+    householdMembers.map(m => m.linked_user_id).filter(Boolean)
+  );
+
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-3 px-3">
@@ -220,16 +224,18 @@ export default function FamilyConnectionsCard() {
               pendingCount: 0,
               onClick: () => navigate(`/Contacts/${m.id}`),
             })),
-            ...childProfiles.map(c => ({
-              type: 'child',
-              key: c.id,
-              name: (c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()).split(' ')[0],
-              fullName: c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
-              avatarUrl: c.avatar_url,
-              score: activityScores[c.id] || 0,
-              pendingCount: pendingCounts[c.id] || 0,
-              onClick: () => navigate(`/Contacts/family/${c.id}`),
-            })),
+            ...childProfiles
+              .filter(c => !c.user_id || !seenMemberUserIds.has(c.user_id))
+              .map(c => ({
+                type: 'child',
+                key: c.id,
+                name: (c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim()).split(' ')[0],
+                fullName: c.display_name || c.child_name || `${c.first_name || ''} ${c.last_name || ''}`.trim(),
+                avatarUrl: c.avatar_url,
+                score: activityScores[c.id] || 0,
+                pendingCount: pendingCounts[c.id] || 0,
+                onClick: () => navigate(`/Contacts/family/${c.id}`),
+              })),
           ]
             .sort((a, b) => b.score - a.score)
             .slice(0, 6)
