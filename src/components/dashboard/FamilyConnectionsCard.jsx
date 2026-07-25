@@ -104,11 +104,14 @@ export default function FamilyConnectionsCard() {
         .eq('connection_status', 'connected')
         .not('linked_user_id', 'is', null);
 
+      const childUserIds = new Set((children || []).map(c => c.user_id).filter(Boolean));
       const seenUserIds = new Set();
       const filteredMembers = (members || [])
         .filter(m => !currentUser || m.linked_user_id !== currentUser.id)
         .filter(m => {
           if (!m.linked_user_id) return true;
+          // If this contact is actually a child profile, exclude from members list
+          if (childUserIds.has(m.linked_user_id)) return false;
           if (seenUserIds.has(m.linked_user_id)) return false;
           seenUserIds.add(m.linked_user_id);
           return true;
