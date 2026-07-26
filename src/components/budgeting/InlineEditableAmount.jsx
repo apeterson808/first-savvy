@@ -18,6 +18,7 @@ export default function InlineEditableAmount({
   isMonthlyColumn = false,
   disabled = false,
   className = '',
+  cellClassName = '',
   isSuggested = false,
   suppressTooltip = false
 }) {
@@ -104,7 +105,7 @@ export default function InlineEditableAmount({
 
   if (isEditing) {
     return (
-      <td className={`py-2 px-3 ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
+      <td className={`py-2 px-3 ${isMonthlyColumn ? 'bg-slate-50/50' : ''} ${cellClassName}`}>
         <div className="flex w-full items-center">
           <span className="text-slate-400 text-sm select-none hidden md:inline">$</span>
           <input
@@ -125,7 +126,7 @@ export default function InlineEditableAmount({
     <td
       className={`py-2 px-3 ${disabled ? 'cursor-default' : 'cursor-pointer hover:bg-slate-50/70'} transition-colors ${
         isLoading ? 'opacity-50' : ''
-      } ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}
+      } ${isMonthlyColumn ? 'bg-slate-50/50' : ''} ${cellClassName}`}
       onClick={handleClick}
     >
       {isLoading ? (

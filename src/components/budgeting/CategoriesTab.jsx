@@ -607,7 +607,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className="text-slate-600 italic opacity-70 hidden md:table-cell"
+              className="text-slate-600 italic opacity-70"
+              cellClassName="hidden md:table-cell"
               isSuggested={true}
               suppressTooltip={true}
             />
@@ -617,7 +618,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className="text-slate-600 italic opacity-70 hidden md:table-cell"
+              className="text-slate-600 italic opacity-70"
+              cellClassName="hidden md:table-cell"
               isSuggested={true}
               suppressTooltip={true}
             />
@@ -638,7 +640,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className="text-slate-600 italic opacity-70 hidden md:table-cell"
+              className="text-slate-600 italic opacity-70"
+              cellClassName="hidden md:table-cell"
               isSuggested={true}
               suppressTooltip={true}
             />
@@ -651,7 +654,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
             <InlineEditableAmount
               value={values.weekly}
@@ -659,7 +663,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
             <InlineEditableAmount
               value={values.monthly}
@@ -676,7 +681,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               isActiveCadence={false}
               onUpdate={(newAmount, editedCadence) => handleCreateBudgetFromInput(newAmount, editedCadence)}
               isLoading={isUpdating || createBudgetMutation.isPending}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
           </>
         ) : (
@@ -688,7 +694,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
             <InlineEditableAmount
               value={values.weekly}
@@ -697,7 +704,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
             <InlineEditableAmount
               value={values.monthly}
@@ -716,7 +724,8 @@ const CategoriesTab = forwardRef((props, ref) => {
               onUpdate={(newAmount, editedCadence) => handleUpdateBudgetAmount(budget.id, newAmount, editedCadence)}
               isLoading={isUpdating}
               disabled={isDisabled}
-              className='text-slate-900 hidden md:table-cell'
+              className='text-slate-900'
+              cellClassName='hidden md:table-cell'
             />
           </>
         )}
