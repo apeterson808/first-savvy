@@ -870,14 +870,14 @@ const CategoriesTab = forwardRef((props, ref) => {
             <table className="w-full table-fixed">
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className="py-2 px-3 text-left font-medium text-slate-700 w-[54%] md:w-[30%]">
+                  <th className="py-2 px-3 text-left font-medium text-slate-700 w-[55%] md:w-[30%]">
                     {categoryColumnLabel}
                   </th>
                   <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
                   <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
-                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[40%] md:w-[14%]">Monthly</th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[36%] md:w-[14%]">Monthly</th>
                   <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Yearly</th>
-                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[6%] md:w-[14%]"><span className="hidden md:inline">Action</span></th>
+                  <th className="py-2 px-3 text-right font-medium text-slate-700 w-[9%] md:w-[14%]"><span className="hidden md:inline">Action</span></th>
                 </tr>
               </thead>
               {sortedTypes.map(accountType => {
