@@ -952,7 +952,8 @@ const CategoriesTab = forwardRef((props, ref) => {
                             </div>
                           </td>
                           <td className="px-3 py-2 bg-slate-50/50">
-                            <div className="flex w-full items-center tabular-nums text-slate-700 text-sm font-medium">
+                            <span className="block md:hidden text-right tabular-nums text-sm font-medium text-slate-700">${typeMonthlyFormatted.amount}</span>
+                            <div className="hidden md:flex w-full items-center tabular-nums text-slate-700 text-sm font-medium">
                               <span className="text-slate-400 select-none">$</span>
                               <span className="flex-1 text-right">{typeMonthlyFormatted.amount}</span>
                             </div>
@@ -989,7 +990,8 @@ const CategoriesTab = forwardRef((props, ref) => {
                     </div>
                   </td>
                   <td className="px-3 py-2 bg-slate-50/50">
-                    <div className="flex w-full items-center tabular-nums font-medium text-slate-700">
+                    <span className="block md:hidden text-right tabular-nums font-semibold text-slate-700">${monthlyFormatted.amount}</span>
+                    <div className="hidden md:flex w-full items-center tabular-nums font-medium text-slate-700">
                       <span className="text-slate-400 select-none">$</span>
                       <span className="flex-1 text-right">{monthlyFormatted.amount}</span>
                     </div>

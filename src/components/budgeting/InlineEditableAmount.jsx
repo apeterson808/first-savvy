@@ -106,7 +106,7 @@ export default function InlineEditableAmount({
     return (
       <td className={`py-2 px-3 ${isMonthlyColumn ? 'bg-slate-50/50' : ''}`}>
         <div className="flex w-full items-center">
-          <span className="text-slate-400 text-sm select-none hidden sm:inline">$</span>
+          <span className="text-slate-400 text-sm select-none hidden md:inline">$</span>
           <input
             ref={inputRef}
             type="text"
@@ -129,20 +129,30 @@ export default function InlineEditableAmount({
       onClick={handleClick}
     >
       {isLoading ? (
-        <div className="flex w-full items-center">
-          <Loader2 className="h-3 w-3 animate-spin mr-1 hidden sm:inline" />
-          <span className="text-slate-400 text-sm select-none hidden sm:inline">$</span>
-          <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
-            {formatted.amount}
+        <>
+          <span className={`block md:hidden text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+            ${formatted.amount}
           </span>
-        </div>
+          <div className="hidden md:flex w-full items-center">
+            <Loader2 className="h-3 w-3 animate-spin mr-1" />
+            <span className="text-slate-400 text-sm select-none">$</span>
+            <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+              {formatted.amount}
+            </span>
+          </div>
+        </>
       ) : (
-        <div className="flex w-full items-center">
-          <span className={`text-sm select-none hidden sm:inline ${className.includes('text-slate') ? '' : 'text-slate-400'}`}>$</span>
-          <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
-            {formatted.amount}
+        <>
+          <span className={`block md:hidden text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+            ${formatted.amount}
           </span>
-        </div>
+          <div className="hidden md:flex w-full items-center">
+            <span className={`text-sm select-none ${className.includes('text-slate') ? '' : 'text-slate-400'}`}>$</span>
+            <span className={`flex-1 text-right tabular-nums text-sm ${isMonthlyColumn ? 'font-semibold' : ''} ${className}`}>
+              {formatted.amount}
+            </span>
+          </div>
+        </>
       )}
     </td>
   );
