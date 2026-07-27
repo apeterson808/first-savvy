@@ -482,7 +482,7 @@ export default function NetWorthChart({
     const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep).filter(v => v >= 0);
 
     const seen = new Set();
-    const todayMonth = today.getMonth();
+    const todayMonth = new Date().getMonth();
     const histTickDates = rawHist.filter(d => {
       if (!d.fullDate) return false;
       const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
