@@ -415,8 +415,8 @@ export default function NetWorthChart({
   const CHART_H = height;
   const MT = 10;
   const MB = isMobile ? 10 : 5;
-  const HIST_LEFT = isMobile ? 32 : 36;
-  const PROJ_RIGHT = isMobile ? 0 : 36;
+  const HIST_LEFT = isMobile ? 30 : 36;
+  const PROJ_RIGHT = isMobile ? 30 : 36;
 
   const renderProjectionChart = () => {
     const todayPoint = chartData.find(d => d.isToday);
@@ -470,6 +470,9 @@ export default function NetWorthChart({
     const histYTicks = [];
     for (let v = histDomainMin; v <= histDomainMax + niceStep * 0.01; v += niceStep) histYTicks.push(Math.round(v));
     const histYDomain = [histYTicks[0], histYTicks[histYTicks.length - 1]];
+    const histYTicksMobile = histYTicks.length > 3
+      ? [histYTicks[0], histYTicks[Math.floor(histYTicks.length / 2)], histYTicks[histYTicks.length - 1]]
+      : histYTicks;
 
     const projMax = chartYTicks[chartYTicks.length - 1];
     const todayFrac = (histYDomain[1] - histYDomain[0]) > 0
@@ -480,6 +483,9 @@ export default function NetWorthChart({
     const projYTickCount = Math.max(chartYTicks.length, 4);
     const projYStep = (projMax - projMin) / (projYTickCount - 1);
     const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep).filter(v => v >= 0);
+    const projYTicksMobile = projYTicks.length > 3
+      ? [projYTicks[0], projYTicks[Math.floor(projYTicks.length / 2)], projYTicks[projYTicks.length - 1]]
+      : projYTicks;
 
     const seen = new Set();
     const todayMonth = new Date().getMonth();
@@ -579,22 +585,22 @@ export default function NetWorthChart({
             const bottom = top + (chartOffset?.height ?? 0);
             return (
               <g>
-                {histYTicks.map(tick => {
+                {(isMobile ? histYTicksMobile : histYTicks).map(tick => {
                   const y = histAxis.scale(tick);
                   if (y == null || y < top - 1 || y > bottom + 1) return null;
-                  return <line key={`hg-${tick}`} x1={left} y1={y} x2={todayX} y2={y} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />;
+                  return <line key={`hg-${tick}`} x1={left} y1={y} x2={todayX} y2={y} stroke="#e2e8f0" strokeWidth={isMobile ? 0.75 : 1} strokeDasharray={isMobile ? "2 4" : "3 3"} />;
                 })}
-                {projYTicks.map(tick => {
+                {(isMobile ? projYTicksMobile : projYTicks).map(tick => {
                   const y = projAxis.scale(tick);
                   if (y == null || y < top - 1 || y > bottom + 1) return null;
-                  return <line key={`pg-${tick}`} x1={todayX} y1={y} x2={right} y2={y} stroke="#e2e8f0" strokeWidth={1} strokeDasharray="3 3" />;
+                  return <line key={`pg-${tick}`} x1={todayX} y1={y} x2={right} y2={y} stroke="#e2e8f0" strokeWidth={isMobile ? 0.75 : 1} strokeDasharray={isMobile ? "2 4" : "3 3"} />;
                 })}
               </g>
             );
           }} />
           <XAxis dataKey="_xi" type="number" domain={[0, SLOTS * 2]} axisLine={false} tickLine={false} ticks={allTicks} interval={0} tick={<UnifiedAxisTick />} height={isMobile ? 28 : 34} />
-          <YAxis yAxisId="hist" orientation="left" width={HIST_LEFT} ticks={histYTicks} domain={histYDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
-          <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={isMobile ? [] : projYTicks} domain={yDomain} tickFormatter={yFmt} tick={isMobile ? false : { fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
+          <YAxis yAxisId="hist" orientation="left" width={HIST_LEFT} ticks={isMobile ? histYTicksMobile : histYTicks} domain={histYDomain} tickFormatter={yFmt} tick={{ fontSize: isMobile ? 9 : 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
+          <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={isMobile ? projYTicksMobile : projYTicks} domain={yDomain} tickFormatter={yFmt} tick={{ fontSize: isMobile ? 9 : 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
           <Tooltip position={{ y: 0 }} offset={16} cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={<UnifiedTooltip />} />
           <ReferenceLine yAxisId="hist" x={TODAY_XI} stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 3" />
           <Area yAxisId="hist" type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwHistGrad)" connectNulls={false} dot={false} baseValue={0} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
