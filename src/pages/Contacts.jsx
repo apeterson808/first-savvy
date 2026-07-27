@@ -83,7 +83,7 @@ function ContactRow({ contact, onContactClick, isCurrentUser }) {
             {FAMILY_ROLE_LABELS[contact.family_role]}
           </span>
         )}
-        {contact.linked_user_id && (
+        {contact.linked_user_id && !contact.family_role && (
           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
             <Link2 className="w-2.5 h-2.5" />
             Platform
@@ -199,7 +199,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                           {FAMILY_ROLE_LABELS[contact.family_role]}
                         </span>
                       )}
-                      {contact.linked_user_id && (
+                      {contact.linked_user_id && !contact.family_role && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
                           <Link2 className="w-2.5 h-2.5" />
                           On platform
