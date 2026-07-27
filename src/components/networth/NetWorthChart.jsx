@@ -449,15 +449,9 @@ export default function NetWorthChart({
     const SLOTS = 100;
     const TODAY_XI = SLOTS;
 
-    // Slot historical points by time (not index) so months with more days
-    // don't appear wider than months with fewer days.
-    const histTimes = rawHist.map(d => (d.fullDate ? d.fullDate.getTime() : (d._ts ?? 0)));
-    const histTimeMin = histTimes[0] ?? 0;
-    const histTimeMax = histTimes[histTimes.length - 1] ?? 0;
-    const histTimeRange = histTimeMax - histTimeMin || 1;
     const histSlotted = rawHist.map((d, i) => ({
       ...d,
-      _xi: rawHist.length === 1 ? 0 : Math.round(((histTimes[i] - histTimeMin) / histTimeRange) * (SLOTS - 1)),
+      _xi: rawHist.length === 1 ? 0 : Math.round(i * (SLOTS - 1) / (rawHist.length - 1)),
     }));
     const projSlotted = rawProj.map((d, i) => ({
       ...d,
@@ -516,20 +510,29 @@ export default function NetWorthChart({
       : projYTicks;
 
     const seen = new Set();
-    const todayMonth = new Date().getMonth();
-    // In the projection chart the hist side occupies only ~50% of the width,
-    // so use at least interval=2 to avoid labels colliding on short ranges.
+    const now = new Date();
+    const todayMonth = now.getMonth();
+    const todayYear = now.getFullYear();
+    // projHistInterval: on the projection chart the hist side is ~50% of the
+    // width, so use at least 2 to avoid crowding on short ranges.
     const projHistInterval = Math.max(xTickInterval, 2);
+    // rangeStartDate: used to skip partial first months so tick spacing is even.
+    const rangeStartDate = rawHist[0]?.fullDate;
     const histTickDates = rawHist.filter(d => {
       if (!d.fullDate) return false;
       const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
       if (seen.has(key)) return false;
       seen.add(key);
+      // Skip today's month — the "Today" label covers that position.
+      if (d.fullDate.getMonth() === todayMonth && d.fullDate.getFullYear() === todayYear) return false;
+      // Skip the opening partial month so the first visible tick is a full
+      // calendar month, keeping equal visual gaps between all labels.
+      if (rangeStartDate &&
+          d.fullDate.getFullYear() === rangeStartDate.getFullYear() &&
+          d.fullDate.getMonth() === rangeStartDate.getMonth() &&
+          rangeStartDate.getDate() > 1) return false;
       return true;
     }).filter((d, i, arr) => {
-      // skip the current month (Today label covers it)
-      if (d.fullDate.getMonth() === todayMonth) return false;
-      // thin by interval on both mobile and desktop
       if (i === 0 || i === arr.length - 1) return true;
       return i % projHistInterval === 0;
     }).map(d => d.date);
