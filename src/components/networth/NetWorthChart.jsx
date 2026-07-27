@@ -415,8 +415,8 @@ export default function NetWorthChart({
   const CHART_H = height;
   const MT = 10;
   const MB = isMobile ? 10 : 5;
-  const HIST_LEFT = isMobile ? 26 : 36;
-  const PROJ_RIGHT = isMobile ? 26 : 36;
+  const HIST_LEFT = isMobile ? 24 : 36;
+  const PROJ_RIGHT = isMobile ? 24 : 36;
 
   const renderProjectionChart = () => {
     const todayPoint = chartData.find(d => d.isToday);
@@ -561,7 +561,7 @@ export default function NetWorthChart({
 
     return (
       <ResponsiveContainer width="100%" height={CHART_H}>
-        <ComposedChart data={mergedData} margin={{ top: MT, right: PROJ_RIGHT, left: HIST_LEFT, bottom: MB }}>
+        <ComposedChart data={mergedData} margin={{ top: MT, right: 0, left: 0, bottom: MB }}>
           <defs>
             <linearGradient id="nwHistGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
