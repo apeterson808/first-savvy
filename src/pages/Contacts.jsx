@@ -77,7 +77,7 @@ function ContactRow({ contact, onContactClick, isCurrentUser }) {
         )}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
-        {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && (
+        {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && !isCurrentUser && (
           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
             <Heart className="w-2.5 h-2.5" />
             {FAMILY_ROLE_LABELS[contact.family_role]}
@@ -193,7 +193,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                           You
                         </span>
                       )}
-                      {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && (
+                      {contact.family_role && FAMILY_ROLE_LABELS[contact.family_role] && contact.linked_user_id !== currentUserId && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
                           <Heart className="w-2.5 h-2.5" />
                           {FAMILY_ROLE_LABELS[contact.family_role]}
