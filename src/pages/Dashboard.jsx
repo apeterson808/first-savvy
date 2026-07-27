@@ -199,7 +199,7 @@ export default function Dashboard() {
         <div className="flex-[2] space-y-3">
           {/* Main Chart Card */}
           <Card className="shadow-sm border-slate-200">
-            <CardContent className="pt-2 pb-2 px-2">
+            <CardContent className="pt-2 pb-2 px-3">
               <NetWorthChart visibilityCount={visibilityCount} showViewToggle linkToNetWorth height={298} />
             </CardContent>
           </Card>
