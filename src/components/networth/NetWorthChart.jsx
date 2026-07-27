@@ -415,8 +415,8 @@ export default function NetWorthChart({
   const CHART_H = height;
   const MT = 10;
   const MB = isMobile ? 10 : 5;
-  const HIST_LEFT = isMobile ? 28 : 36;
-  const PROJ_RIGHT = isMobile ? 28 : 36;
+  const HIST_LEFT = isMobile ? 32 : 36;
+  const PROJ_RIGHT = isMobile ? 0 : 36;
 
   const renderProjectionChart = () => {
     const todayPoint = chartData.find(d => d.isToday);
@@ -482,13 +482,19 @@ export default function NetWorthChart({
     const projYTicks = Array.from({ length: projYTickCount }, (_, i) => projMin + i * projYStep).filter(v => v >= 0);
 
     const seen = new Set();
+    const todayMonth = today.getMonth();
     const histTickDates = rawHist.filter(d => {
       if (!d.fullDate) return false;
       const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).filter((d, _, arr) => !isMobile || d.fullDate.getMonth() % 3 === 0).map(d => d.date);
+    }).filter(d => {
+      if (!isMobile) return true;
+      // skip the current month (Today label covers it) and show quarterly only
+      if (d.fullDate.getMonth() === todayMonth) return false;
+      return d.fullDate.getMonth() % 3 === 0;
+    }).map(d => d.date);
     const histTickXi = histTickDates.map(date => histSlotted.find(d => d.date === date)?._xi).filter(v => v != null);
 
     const lastProjPoint = projSlotted.filter(d => !d.isToday).slice(-1)[0];
@@ -588,7 +594,7 @@ export default function NetWorthChart({
           }} />
           <XAxis dataKey="_xi" type="number" domain={[0, SLOTS * 2]} axisLine={false} tickLine={false} ticks={allTicks} interval={0} tick={<UnifiedAxisTick />} height={isMobile ? 28 : 34} />
           <YAxis yAxisId="hist" orientation="left" width={HIST_LEFT} ticks={histYTicks} domain={histYDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
-          <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={projYTicks} domain={yDomain} tickFormatter={yFmt} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
+          <YAxis yAxisId="proj" orientation="right" width={PROJ_RIGHT} ticks={isMobile ? [] : projYTicks} domain={yDomain} tickFormatter={yFmt} tick={isMobile ? false : { fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDataOverflow={true} />
           <Tooltip position={{ y: 0 }} offset={16} cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={<UnifiedTooltip />} />
           <ReferenceLine yAxisId="hist" x={TODAY_XI} stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 3" />
           <Area yAxisId="hist" type="monotone" dataKey="networth" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#nwHistGrad)" connectNulls={false} dot={false} baseValue={0} activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }} />
@@ -796,7 +802,7 @@ export default function NetWorthChart({
           </div>
         ) : (
           /* Stat row — showViewToggle mode (Dashboard) */
-          <div className="flex items-center gap-2 text-xs pb-1 h-5 px-1">
+          <div className={`flex items-center gap-2 text-xs pb-1 px-1 ${isMobile ? 'flex-wrap min-h-5 gap-y-0.5' : 'h-5'}`}>
             {chartView === 'networth' && (
               <>
                 <span className="font-bold text-sm text-slate-800">
