@@ -511,6 +511,9 @@ export default function NetWorthChart({
 
     const seen = new Set();
     const todayMonth = new Date().getMonth();
+    // In the projection chart the hist side occupies only ~50% of the width,
+    // so use at least interval=2 to avoid labels colliding on short ranges.
+    const projHistInterval = Math.max(xTickInterval, 2);
     const histTickDates = rawHist.filter(d => {
       if (!d.fullDate) return false;
       const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
@@ -518,12 +521,11 @@ export default function NetWorthChart({
       seen.add(key);
       return true;
     }).filter((d, i, arr) => {
-      if (!isMobile) return true;
       // skip the current month (Today label covers it)
       if (d.fullDate.getMonth() === todayMonth) return false;
-      // thin by the same interval used for the simple chart
+      // thin by interval on both mobile and desktop
       if (i === 0 || i === arr.length - 1) return true;
-      return i % xTickInterval === 0;
+      return i % projHistInterval === 0;
     }).map(d => d.date);
     const histTickXi = histTickDates.map(date => histSlotted.find(d => d.date === date)?._xi).filter(v => v != null);
 
