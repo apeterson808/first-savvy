@@ -561,7 +561,7 @@ export default function NetWorthChart({
 
     return (
       <ResponsiveContainer width="100%" height={CHART_H}>
-        <ComposedChart data={mergedData} margin={{ top: MT, right: 0, left: 0, bottom: MB }}>
+        <ComposedChart data={mergedData} margin={{ top: MT, right: 6, left: 6, bottom: MB }}>
           <defs>
             <linearGradient id="nwHistGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
