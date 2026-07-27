@@ -415,8 +415,8 @@ export default function NetWorthChart({
   const CHART_H = height;
   const MT = 10;
   const MB = isMobile ? 10 : 5;
-  const HIST_LEFT = isMobile ? 24 : 36;
-  const PROJ_RIGHT = isMobile ? 24 : 36;
+  const HIST_LEFT = isMobile ? 40 : 44;
+  const PROJ_RIGHT = isMobile ? 40 : 44;
 
   const renderProjectionChart = () => {
     const todayPoint = chartData.find(d => d.isToday);
