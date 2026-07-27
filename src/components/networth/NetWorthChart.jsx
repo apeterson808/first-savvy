@@ -415,8 +415,8 @@ export default function NetWorthChart({
   const CHART_H = height;
   const MT = 10;
   const MB = isMobile ? 10 : 5;
-  const HIST_LEFT = isMobile ? 30 : 36;
-  const PROJ_RIGHT = isMobile ? 30 : 36;
+  const HIST_LEFT = isMobile ? 26 : 36;
+  const PROJ_RIGHT = isMobile ? 26 : 36;
 
   const renderProjectionChart = () => {
     const todayPoint = chartData.find(d => d.isToday);
@@ -763,7 +763,7 @@ export default function NetWorthChart({
 
   return (
     <>
-      <div className="pb-1 pt-1 px-1">
+      <div className="pb-1 pt-1 px-0">
         {showViewToggle && (
           isMobile ? (
             <div className="flex flex-col gap-1.5 mb-2">
@@ -791,7 +791,7 @@ export default function NetWorthChart({
         )}
 
         {!showViewToggle ? (
-          <div className="flex items-center justify-end mb-2 px-1">
+          <div className="flex items-center justify-end mb-2 px-0">
             {chartView === 'networth' && (
               <div className="flex items-center gap-2">
                 {netWorthChange.hasData && (
@@ -808,7 +808,7 @@ export default function NetWorthChart({
           </div>
         ) : (
           /* Stat row — showViewToggle mode (Dashboard) */
-          <div className={`flex items-center gap-2 text-xs pb-1 px-1 ${isMobile ? 'flex-wrap min-h-5 gap-y-0.5' : 'h-5'}`}>
+          <div className={`flex items-center gap-2 text-xs pb-1 px-0 ${isMobile ? 'flex-wrap min-h-5 gap-y-0.5' : 'h-5'}`}>
             {chartView === 'networth' && (
               <>
                 <span className="font-bold text-sm text-slate-800">
@@ -856,7 +856,7 @@ export default function NetWorthChart({
         )}
       </div>
 
-      <div key={chartRenderKey} className={isMobile ? 'px-0' : 'px-1'}>
+      <div key={chartRenderKey} className="px-0">
         {chartView === 'spending'
           ? renderSimpleSpendingChart()
           : chartView === 'income'
