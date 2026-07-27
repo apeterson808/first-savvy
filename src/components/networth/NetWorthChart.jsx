@@ -250,7 +250,7 @@ export default function NetWorthChart({
             }
           }
         });
-        data.push({ date: format(currentDayDate, 'MMM d'), fullDate: currentDayDate, ts: currentDayDate.getTime(), networth: networthAtDay, balance: 0, spending: 0, income: 0 });
+        data.push({ date: format(currentDayDate, 'MMM d'), fullDate: currentDayDate, networth: networthAtDay, balance: 0, spending: 0, income: 0 });
       });
 
       // Forward projection
@@ -274,7 +274,7 @@ export default function NetWorthChart({
         ageMilestones.push(retirementAge);
         ageMilestones.sort((a, b) => a - b);
       }
-      data.push({ date: 'Today', fullDate: today, ts: today.getTime(), networth: netWorth, projected: netWorth, needed: null, isToday: true, isProjection: false, balance: 0, spending: 0, income: 0 });
+      data.push({ date: 'Today', fullDate: today, networth: netWorth, projected: netWorth, needed: null, isToday: true, isProjection: false, balance: 0, spending: 0, income: 0 });
       ageMilestones.forEach(age => {
         const yearsFromNow = age - currentAge;
         const months = yearsFromNow * 12;
@@ -411,7 +411,7 @@ export default function NetWorthChart({
         const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
         if (seen.has(key)) return;
         seen.add(key);
-        allMonths.push({ date: d.date, label: format(d.fullDate, 'MMM'), ts: d.fullDate.getTime(), monthIndex: d.fullDate.getMonth(), year: d.fullDate.getFullYear() });
+        allMonths.push({ date: d.date, label: format(d.fullDate, 'MMM'), monthIndex: d.fullDate.getMonth(), year: d.fullDate.getFullYear() });
       } else if (d.date) {
         if (seen.has(d.date)) return;
         seen.add(d.date);
@@ -671,8 +671,8 @@ export default function NetWorthChart({
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-        <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.ts)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.ts === val)?.label ?? ''} padding={{ left: 0, right: 0 }} />
-        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={simpleNwTicks ?? chartYTicks} domain={simpleNwTicks ? [simpleNwTicks[0], simpleNwTicks[simpleNwTicks.length - 1]] : ['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `${(v/1000).toFixed(v%1000===0?0:1)}k` : `${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={simpleNwTicks ?? chartYTicks} domain={simpleNwTicks ? [simpleNwTicks[0], simpleNwTicks[simpleNwTicks.length - 1]] : ['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
         <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const d = payload[0]?.payload;
@@ -694,7 +694,7 @@ export default function NetWorthChart({
     <ResponsiveContainer width="100%" height={CHART_H}>
       <BarChart data={chartData} margin={{ top: MT, right: isMobile ? 28 : 10, left: isMobile ? 8 : 8, bottom: 0 }} barCategoryGap="20%" barGap={2}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-        <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.ts)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.ts === val)?.label ?? ''} padding={{ left: 0, right: 0 }} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
         <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={[0, chartYTicks[chartYTicks.length - 1] ?? 'auto']} tickFormatter={v => v >= 1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
         <Tooltip cursor={{ fill: 'rgba(148,163,184,0.08)' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
@@ -731,8 +731,8 @@ export default function NetWorthChart({
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-        <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.ts)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.ts === val)?.label ?? ''} padding={{ left: 0, right: 0 }} />
-        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `${(v/1000).toFixed(v%1000===0?0:1)}k` : `${v}`} orientation="right" axisLine={false} tickLine={false} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
+        <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={['auto', 'auto']} tickFormatter={v => v >= 1000 || v <= -1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
         <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#3b82f6', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const d = payload[0]?.payload;
@@ -760,7 +760,7 @@ export default function NetWorthChart({
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-        <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.ts)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.ts === val)?.label ?? ''} padding={{ left: 0, right: 0 }} />
+        <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} axisLine={false} tickLine={false} ticks={chartXTicks.map(t => t.date)} interval="preserveStartEnd" tickFormatter={val => chartXTicks.find(t => t.date === val)?.label ?? val} padding={{ left: 0, right: 0 }} />
         <YAxis stroke="#64748b" tick={{ fontSize: isMobile ? 10 : 11 }} width={isMobile ? 28 : 50} ticks={chartYTicks} domain={[0, chartYTicks[chartYTicks.length - 1] ?? 'auto']} tickFormatter={v => v >= 1000 ? `$${(v/1000).toFixed(v%1000===0?0:1)}k` : `$${v}`} orientation="right" axisLine={false} tickLine={false} />
         <Tooltip position={{ y: 0 }} offset={20} cursor={{ stroke: '#f59e0b', strokeWidth: 1, strokeDasharray: '3 3' }} wrapperStyle={{ pointerEvents: 'none' }} content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
@@ -887,7 +887,7 @@ export default function NetWorthChart({
           ? renderIncomeChart()
           : chartView === 'balance'
           ? renderBalanceChart()
-          : (hasProjection && timeRange === 'all') ? renderProjectionChart() : renderSimpleChart()
+          : hasProjection ? renderProjectionChart() : renderSimpleChart()
         }
       </div>
 
