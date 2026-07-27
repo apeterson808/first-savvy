@@ -449,9 +449,15 @@ export default function NetWorthChart({
     const SLOTS = 100;
     const TODAY_XI = SLOTS;
 
+    // Slot historical points by time (not index) so months with more days
+    // don't appear wider than months with fewer days.
+    const histTimes = rawHist.map(d => (d.fullDate ? d.fullDate.getTime() : (d._ts ?? 0)));
+    const histTimeMin = histTimes[0] ?? 0;
+    const histTimeMax = histTimes[histTimes.length - 1] ?? 0;
+    const histTimeRange = histTimeMax - histTimeMin || 1;
     const histSlotted = rawHist.map((d, i) => ({
       ...d,
-      _xi: rawHist.length === 1 ? 0 : Math.round(i * (SLOTS - 1) / (rawHist.length - 1)),
+      _xi: rawHist.length === 1 ? 0 : Math.round(((histTimes[i] - histTimeMin) / histTimeRange) * (SLOTS - 1)),
     }));
     const projSlotted = rawProj.map((d, i) => ({
       ...d,
