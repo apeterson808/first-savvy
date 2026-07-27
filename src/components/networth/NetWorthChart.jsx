@@ -385,21 +385,43 @@ export default function NetWorthChart({
     return ticks;
   })();
 
+  // How many months apart each X-axis tick should be, based on the selected range
+  const xTickInterval = (() => {
+    if (timeRange === 'mtd' || timeRange === '7d' || timeRange === '30d') return 1;
+    if (timeRange === '3') return 1;
+    if (timeRange === '6') return 2;
+    if (timeRange === 'ytd') {
+      const mo = new Date().getMonth() + 1; // 1–12
+      if (mo <= 4) return 1;
+      if (mo <= 8) return 2;
+      return 3;
+    }
+    if (timeRange === '12') return 3;
+    if (timeRange === 'lastYear') return 3;
+    // 'all' — adaptive
+    return 4;
+  })();
+
   const chartXTicks = (() => {
     const seen = new Set();
-    const ticks = [];
+    const allMonths = [];
     chartData.forEach(d => {
-      if (d.isProjection || d.isToday) { ticks.push({ date: d.date, label: d.isToday ? 'Today' : d.date }); return; }
+      if (d.isProjection || d.isToday) return;
       if (d.fullDate) {
         const key = `${d.fullDate.getFullYear()}-${d.fullDate.getMonth()}`;
         if (seen.has(key)) return;
         seen.add(key);
-        ticks.push({ date: d.date, label: format(d.fullDate, 'MMM') });
+        allMonths.push({ date: d.date, label: format(d.fullDate, 'MMM'), monthIndex: d.fullDate.getMonth(), year: d.fullDate.getFullYear() });
       } else if (d.date) {
         if (seen.has(d.date)) return;
         seen.add(d.date);
-        ticks.push({ date: d.date, label: d.date });
+        allMonths.push({ date: d.date, label: d.date, monthIndex: -1, year: -1 });
       }
+    });
+    // Thin by interval: always include first and last, then every xTickInterval months in between
+    const ticks = allMonths.filter((m, i) => {
+      if (i === 0 || i === allMonths.length - 1) return true;
+      return i % xTickInterval === 0;
     });
     return ticks;
   })();
@@ -495,11 +517,13 @@ export default function NetWorthChart({
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).filter(d => {
+    }).filter((d, i, arr) => {
       if (!isMobile) return true;
-      // skip the current month (Today label covers it) and show quarterly only
+      // skip the current month (Today label covers it)
       if (d.fullDate.getMonth() === todayMonth) return false;
-      return d.fullDate.getMonth() % 3 === 0;
+      // thin by the same interval used for the simple chart
+      if (i === 0 || i === arr.length - 1) return true;
+      return i % xTickInterval === 0;
     }).map(d => d.date);
     const histTickXi = histTickDates.map(date => histSlotted.find(d => d.date === date)?._xi).filter(v => v != null);
 
