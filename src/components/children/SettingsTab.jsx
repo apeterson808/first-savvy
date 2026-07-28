@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Lock, LockOpen, Shield, Trash2, Check, User, Calendar, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Camera } from 'lucide-react';
+import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Camera } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PROFILE_COLORS, AvatarPreview } from './AvatarSelector';
@@ -291,11 +291,11 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
         </div>
       )}
 
-      {/* ── Profile Identity Card ────────────────────────────────────────── */}
+      {/* ── Personal Details Card ────────────────────────────────────────── */}
       <SectionCard
         icon={User}
-        title="Profile Identity"
-        description="Avatar, name, and how this profile is displayed"
+        title="Personal Details"
+        description="Avatar, name, date of birth, gender, and notes"
       >
         <div className="space-y-6">
           {/* Avatar with edit button + identity */}
@@ -357,17 +357,9 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               />
             </div>
           </div>
-        </div>
-      </SectionCard>
 
-      {/* ── Personal Details Card ────────────────────────────────────────── */}
-      <div className="mt-4">
-        <SectionCard
-          icon={Calendar}
-          title="Personal Details"
-          description="Date of birth, gender, and private notes"
-        >
-          <div className="grid grid-cols-2 gap-4">
+          {/* Birth, gender, notes */}
+          <div className="border-t pt-5 grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-slate-600">Date of Birth</Label>
               <BirthdatePicker
@@ -401,8 +393,8 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               />
             </div>
           </div>
-        </SectionCard>
-      </div>
+        </div>
+      </SectionCard>
 
       {/* ── Account & Login Card ─────────────────────────────────────────── */}
       <div className="mt-4">
