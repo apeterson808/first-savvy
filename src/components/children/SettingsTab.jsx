@@ -51,6 +51,7 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [iconSearch, setIconSearch] = useState('');
+  const [showIcons, setShowIcons] = useState(false);
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -139,37 +140,67 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
                   </button>
                 )}
               </div>
-              <div className="relative mb-2">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input
-                  placeholder="Search icons..."
-                  value={iconSearch}
-                  onChange={(e) => setIconSearch(e.target.value)}
-                  className="h-8 pl-8 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-8 gap-1 max-h-32 overflow-y-auto pr-1">
-                {filteredIcons.map((name) => {
-                  const Icon = ICON_MAP[name];
-                  if (!Icon) return null;
-                  const selected = iconName === name;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      title={name}
-                      onClick={() => { onIconSelect(name); setOpen(false); }}
-                      className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all border ${
-                        selected
-                          ? 'border-slate-900 bg-slate-100'
-                          : 'border-transparent hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 text-slate-600" />
-                    </button>
-                  );
-                })}
-              </div>
+              {!showIcons ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => setShowIcons(true)}
+                  >
+                    <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                    {iconName ? 'Change icon' : 'Choose icon'}
+                  </Button>
+                  {iconName && (
+                    <div className="flex items-center gap-1.5 text-sm text-slate-500">
+                      <span className="text-slate-400">Current:</span>
+                      {(() => { const I = ICON_MAP[iconName]; return I ? <I className="h-4 w-4" /> : null; })()}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="relative mb-2">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input
+                      placeholder="Search icons..."
+                      value={iconSearch}
+                      onChange={(e) => setIconSearch(e.target.value)}
+                      className="h-8 pl-8 text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-8 gap-1 max-h-32 overflow-y-auto pr-1">
+                    {filteredIcons.map((name) => {
+                      const Icon = ICON_MAP[name];
+                      if (!Icon) return null;
+                      const selected = iconName === name;
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          title={name}
+                          onClick={() => { onIconSelect(name); setOpen(false); }}
+                          className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all border ${
+                            selected
+                              ? 'border-slate-900 bg-slate-100'
+                              : 'border-transparent hover:border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 text-slate-600" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowIcons(false)}
+                    className="text-xs text-slate-400 hover:text-slate-600 transition-colors mt-1.5"
+                  >
+                    Hide icons
+                  </button>
+                </>
+              )}
               <p className="text-xs text-slate-400 mt-1.5">Shown over the profile color when no photo is set</p>
             </div>
 
