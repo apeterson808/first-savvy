@@ -276,7 +276,7 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
     'Unnamed Profile';
 
   return (
-    <div className="max-w-2xl pb-28">
+    <div className="max-w-5xl pb-28">
       {/* Locked account banner */}
       {child.account_locked && (
         <div className="mb-4 flex items-center justify-between bg-red-50 border border-red-200 rounded-xl px-4 py-3">
@@ -291,12 +291,14 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
         </div>
       )}
 
-      {/* ── Personal Details Card ────────────────────────────────────────── */}
-      <SectionCard
-        icon={User}
-        title="Personal Details"
-        description="Avatar, name, date of birth, gender, and notes"
-      >
+      {/* ── Two-column layout on desktop, stacked on mobile ──────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {/* ── Personal Details Card ────────────────────────────────────────── */}
+        <SectionCard
+          icon={User}
+          title="Personal Details"
+          description="Avatar, name, date of birth, gender, and notes"
+        >
         <div className="space-y-6">
           {/* Avatar with edit button + identity */}
           <div className="flex items-center gap-5">
@@ -398,7 +400,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
       </SectionCard>
 
       {/* ── Account & Login Card ─────────────────────────────────────────── */}
-      <div className="mt-4">
         <SectionCard
           icon={Shield}
           title="Account & Login"
