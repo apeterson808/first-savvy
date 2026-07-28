@@ -319,17 +319,6 @@ export default function ConnectionDetail() {
 
   return (
     <div className="h-full flex flex-col pb-6 p-4 md:p-6">
-      <div className="flex justify-end mb-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setViewMode('child')}
-          className="gap-2"
-        >
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          View as Child
-        </Button>
-      </div>
       <SimpleProfileHeader
         child={child}
         starsBalance={child.stars_balance || 0}
@@ -386,7 +375,20 @@ export default function ConnectionDetail() {
         </div>
       )}
 
-      <PageTabs tabs={['tasks', 'goals', 'activity', 'settings']} defaultTab="tasks" tabBadges={{ activity: pendingApprovalCount }} />
+      <PageTabs
+        tabs={['tasks', 'goals', 'activity', 'settings']}
+        defaultTab="tasks"
+        tabBadges={{ activity: pendingApprovalCount }}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setViewMode('child')}
+          >
+            View as Child
+          </Button>
+        }
+      />
 
       {!contentLoading && <Tabs value={activeTab} className="flex-1 flex flex-col">
         <TabsContent value="tasks" className="flex-1 mt-0 pb-6">
