@@ -382,15 +382,7 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Activity</h3>
-        {child && (
-          <div className="flex items-center gap-1.5 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-1.5">
-            <Star className="h-4 w-4 fill-yellow-400 text-yellow-500" />
-            <span className="text-sm font-semibold text-yellow-800">{child.stars_balance ?? 0} stars</span>
-          </div>
-        )}
-      </div>
+      <h3 className="text-lg font-semibold">Activity</h3>
 
       {rows.length === 0 ? (
         <Card>
@@ -462,6 +454,12 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                         )}
                       </div>
                     </div>
+                    {!isPending && (
+                      <div className="flex items-center justify-end gap-1 mt-1.5 text-xs text-slate-500">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span className="font-medium text-slate-600">{row.balanceAfter}</span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
