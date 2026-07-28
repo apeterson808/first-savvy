@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { calendarPreferencesAPI } from '@/api/calendarPreferences';
 import { supabase } from '@/api/supabaseClient';
@@ -9,9 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Lock, LockOpen, Shield, Trash2, Check, User, Calendar, KeyRound, AlertTriangle, Save, X } from 'lucide-react';
+import { Lock, LockOpen, Shield, Trash2, Check, User, Calendar, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Camera } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
-import AvatarSelector, { PROFILE_COLORS, AvatarPreview } from './AvatarSelector';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { PROFILE_COLORS, AvatarPreview } from './AvatarSelector';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -43,6 +44,109 @@ function SectionCard({ icon: Icon, title, description, children }) {
       </div>
       <CardContent className="p-5">{children}</CardContent>
     </Card>
+  );
+}
+
+function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPhoto, onUpload, onRemovePhoto, colors, selectedColor, onColorChange }) {
+  const fileRef = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      onUpload(file, ev.target.result);
+      setOpen(false);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="relative shrink-0">
+      <div
+        className="p-1 rounded-full"
+        style={{ background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}99)` }}
+      >
+        <div className="p-0.5 bg-white rounded-full">
+          <AvatarPreview
+            imageUrl={imageUrl}
+            iconName={iconName}
+            color={selectedColor}
+            firstName={firstName}
+            lastName={lastName}
+            size="lg"
+          />
+        </div>
+      </div>
+
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border-2 border-slate-200 shadow-md flex items-center justify-center hover:bg-slate-50 hover:border-slate-300 transition-colors"
+            title="Edit avatar"
+          >
+            <Camera className="h-3.5 w-3.5 text-slate-600" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64" align="start">
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Photo</p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <Upload className="h-3.5 w-3.5 mr-1.5" />
+                  {hasPhoto ? 'Replace' : 'Upload'}
+                </Button>
+                {hasPhoto && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-red-500 hover:text-red-600"
+                    onClick={() => { onRemovePhoto(); setOpen(false); }}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+            </div>
+
+            <div className="border-t pt-3">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Profile Color</p>
+              <div className="grid grid-cols-6 gap-2">
+                {colors.map(({ hex, label }) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    title={label}
+                    onClick={() => onColorChange(hex)}
+                    className="w-8 h-8 rounded-full border-2 transition-all hover:scale-110 flex items-center justify-center"
+                    style={{
+                      backgroundColor: hex,
+                      borderColor: selectedColor === hex ? 'white' : 'transparent',
+                      boxShadow: selectedColor === hex ? `0 0 0 2px ${hex}` : 'none',
+                    }}
+                  >
+                    {selectedColor === hex && <Check className="h-3 w-3 text-white stroke-[3]" />}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-slate-400 mt-2">Used as avatar background and calendar color</p>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 
@@ -194,25 +298,21 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
         description="Avatar, name, and how this profile is displayed"
       >
         <div className="space-y-6">
-          {/* Avatar preview + color ring */}
+          {/* Avatar with edit button + identity */}
           <div className="flex items-center gap-5">
-            <div className="relative shrink-0">
-              <div
-                className="p-1 rounded-full"
-                style={{ background: `linear-gradient(135deg, ${calendarColor}, ${calendarColor}99)` }}
-              >
-                <div className="p-0.5 bg-white rounded-full">
-                  <AvatarPreview
-                    imageUrl={resolvedImageUrl}
-                    iconName={resolvedIconName}
-                    color={calendarColor}
-                    firstName={formData.first_name}
-                    lastName={formData.last_name}
-                    size="lg"
-                  />
-                </div>
-              </div>
-            </div>
+            <AvatarWithEdit
+              imageUrl={resolvedImageUrl}
+              iconName={resolvedIconName}
+              color={calendarColor}
+              firstName={formData.first_name}
+              lastName={formData.last_name}
+              hasPhoto={!!(resolvedImageUrl || pendingAvatar?.type === 'upload')}
+              onUpload={(file, previewUrl) => setPendingAvatar({ type: 'upload', file, previewUrl })}
+              onRemovePhoto={() => setPendingAvatar({ type: 'remove-photo' })}
+              colors={PROFILE_COLORS}
+              selectedColor={calendarColor}
+              onColorChange={setCalendarColor}
+            />
             <div className="min-w-0">
               <p className="text-base font-semibold text-slate-900 truncate">{displayName}</p>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -228,42 +328,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
                 )}
               </div>
             </div>
-          </div>
-
-          {/* Avatar editor */}
-          <div className="border-t pt-5">
-            <AvatarSelector
-              pending={pendingAvatar}
-              onPendingChange={setPendingAvatar}
-              firstName={formData.first_name}
-              lastName={formData.last_name}
-              currentAvatar={child.avatar_url}
-              currentColor={calendarColor}
-            />
-          </div>
-
-          {/* Profile color */}
-          <div className="border-t pt-5">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2.5">Profile Color</p>
-            <div className="flex items-center gap-2 flex-wrap">
-              {PROFILE_COLORS.map(({ hex, label }) => (
-                <button
-                  key={hex}
-                  type="button"
-                  title={label}
-                  onClick={() => setCalendarColor(hex)}
-                  className="w-7 h-7 rounded-full border-2 transition-all hover:scale-110 flex items-center justify-center"
-                  style={{
-                    backgroundColor: hex,
-                    borderColor: calendarColor === hex ? 'white' : 'transparent',
-                    boxShadow: calendarColor === hex ? `0 0 0 2.5px ${hex}` : 'none',
-                  }}
-                >
-                  {calendarColor === hex && <Check className="h-3 w-3 text-white stroke-[3]" />}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-slate-400 mt-2">Used as avatar background and calendar event color</p>
           </div>
 
           {/* Name fields */}
