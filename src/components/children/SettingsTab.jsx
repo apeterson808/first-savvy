@@ -313,8 +313,13 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               selectedColor={calendarColor}
               onColorChange={setCalendarColor}
             />
-            <div className="min-w-0">
-              <p className="text-base font-semibold text-slate-900 truncate">{displayName}</p>
+            <div className="min-w-0 flex-1">
+              <Input
+                value={formData.display_name}
+                onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
+                placeholder={`${formData.first_name} ${formData.last_name}`.trim() || 'Display name'}
+                className="text-base font-semibold h-9 border-0 shadow-none focus-visible:ring-1 px-0 max-w-[220px]"
+              />
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 {child.user_id ? (
                   <Badge variant="default" className="text-xs">Connected</Badge>
@@ -346,14 +351,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
                 value={formData.last_name}
                 onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
                 placeholder="Last name"
-              />
-            </div>
-            <div className="col-span-2 space-y-1.5">
-              <Label className="text-xs font-medium text-slate-600">Display Name</Label>
-              <Input
-                value={formData.display_name}
-                onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
-                placeholder={`${formData.first_name} ${formData.last_name}`.trim() || 'Display name'}
               />
             </div>
           </div>
