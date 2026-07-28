@@ -355,7 +355,6 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
                 onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
                 placeholder={`${formData.first_name} ${formData.last_name}`.trim() || 'Display name'}
               />
-              <p className="text-xs text-slate-400">Leave blank to use first and last name</p>
             </div>
           </div>
         </div>
