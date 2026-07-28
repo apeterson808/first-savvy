@@ -146,10 +146,9 @@ export function AwardStarsDialog({ open, onOpenChange, onAward, task = null, chi
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={handleOpenChange}>
-        <SheetContent side="bottom" className="rounded-t-2xl px-4 pb-8 pt-5 max-h-[90dvh] overflow-y-auto">
+        <SheetContent side="bottom" className="rounded-t-2xl px-4 pb-8 pt-3 max-h-[90dvh] overflow-y-auto">
           <SheetHeader className="mb-4 text-left">
             <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>{description}</SheetDescription>
           </SheetHeader>
 
           {body}
