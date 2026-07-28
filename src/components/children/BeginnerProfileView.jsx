@@ -282,32 +282,26 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         {/* Header */}
         <div className="flex items-center gap-3 sm:gap-5">
           <ChildAvatar child={childProfile} size="lg" />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Hi, {childProfile.display_name || childProfile.child_name}!
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
+          <div className="flex-1 min-w-0 flex items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                Hi, {childProfile.display_name || childProfile.child_name}!
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 mt-1">Ready to earn some stars?</p>
+            </div>
+            <button
+              className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-4 gap-2 shrink-0 cursor-pointer hover:bg-amber-400 active:scale-95 transition-all group"
+              onClick={() => setCashInOpen(true)}
+              title="Cash in stars"
+            >
+              <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
+              <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{displayBalance}</p>
+              {/* Cash-in pip */}
+              <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
+                <Gift className="w-3.5 h-3.5 text-white" />
+              </span>
+            </button>
           </div>
-          <button
-            className="relative flex items-center bg-amber-500 rounded-2xl shadow-xl border-2 border-amber-600 px-3 py-4 gap-2 shrink-0 cursor-pointer hover:bg-amber-400 active:scale-95 transition-all group"
-            onClick={() => setCashInOpen(true)}
-            title="Cash in stars"
-          >
-            <Star className="w-6 h-6 text-white fill-white drop-shadow-md shrink-0" />
-            <p className="text-2xl font-black text-white leading-none" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>{displayBalance}</p>
-            {/* Cash-in pip */}
-            <span className="absolute -bottom-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center shadow-md group-hover:bg-rose-600 transition-colors">
-              <Gift className="w-3.5 h-3.5 text-white" />
-            </span>
-          </button>
-        </div>
-        {/* Star running Total - Mobile */}
-        <div className="sm:hidden flex items-center justify-between bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-2.5">
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
-            <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-            Star Balance
-          </span>
-          <span className="text-xl font-black text-amber-600">{displayBalance}</span>
         </div>
 
         {/* Active Trip Banner */}

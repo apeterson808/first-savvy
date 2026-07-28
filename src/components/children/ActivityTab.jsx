@@ -447,6 +447,13 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                           </Badge>
                         </div>
 
+                        {!isPending && (
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                            <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                            <span className="font-medium">{row.balanceAfter} stars</span>
+                          </div>
+                        )}
+
                         {row.note && (
                           <p className="text-[11px] text-slate-500 italic">"{row.note}"</p>
                         )}
