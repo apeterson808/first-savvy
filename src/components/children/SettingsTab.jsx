@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Search } from 'lucide-react';
+import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Search, FileImage } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PROFILE_COLORS, AvatarPreview, ICON_MAP, ICON_NAMES } from './AvatarSelector';
@@ -47,7 +47,7 @@ function SectionCard({ icon: Icon, title, description, children }) {
   );
 }
 
-function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPhoto, onUpload, onRemovePhoto, onIconSelect, onRemoveIcon, colors, selectedColor, onColorChange }) {
+function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, photoFileName, onUpload, onIconSelect, onRemoveIcon, colors, selectedColor, onColorChange }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [iconSearch, setIconSearch] = useState('');
@@ -100,29 +100,24 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
             {/* Photo section */}
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Photo</p>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <Upload className="h-3.5 w-3.5 mr-1.5" />
-                  {hasPhoto ? 'Replace' : 'Upload'}
-                </Button>
-                {hasPhoto && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-500 hover:text-red-600"
-                    onClick={() => { onRemovePhoto(); setOpen(false); }}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
+              {photoFileName ? (
+                <div className="flex items-center gap-2 mb-2 px-2.5 py-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <FileImage className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span className="text-xs text-slate-600 truncate flex-1">{photoFileName}</span>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 mb-2">No photo uploaded</p>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => fileRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                Upload image
+              </Button>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
             </div>
 
@@ -392,9 +387,8 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               color={calendarColor}
               firstName={formData.first_name}
               lastName={formData.last_name}
-              hasPhoto={!!(resolvedImageUrl || pendingAvatar?.type === 'upload')}
+              photoFileName={pendingAvatar?.type === 'upload' ? pendingAvatar.file.name : resolvedImageUrl ? (() => { try { return decodeURIComponent(new URL(resolvedImageUrl).pathname.split('/').pop()); } catch { return 'avatar'; } })() : null}
               onUpload={(file, previewUrl) => setPendingAvatar({ type: 'upload', file, previewUrl })}
-              onRemovePhoto={() => setPendingAvatar({ type: 'remove-photo' })}
               onIconSelect={(name) => setPendingAvatar({ type: 'icon', iconName: name })}
               onRemoveIcon={() => setPendingAvatar({ type: 'remove-icon' })}
               colors={PROFILE_COLORS}
