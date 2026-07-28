@@ -324,6 +324,7 @@ export default function ConnectionDetail() {
         starsBalance={child.stars_balance || 0}
         starsPending={child.stars_pending || 0}
         onCashIn={() => setCashInOpen(true)}
+        onViewAsChild={() => setViewMode('child')}
       />
 
       {contentLoading && (
@@ -379,15 +380,6 @@ export default function ConnectionDetail() {
         tabs={['tasks', 'goals', 'activity', 'settings']}
         defaultTab="tasks"
         tabBadges={{ activity: pendingApprovalCount }}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setViewMode('child')}
-          >
-            View as Child
-          </Button>
-        }
       />
 
       {!contentLoading && <Tabs value={activeTab} className="flex-1 flex flex-col">

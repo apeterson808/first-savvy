@@ -25,7 +25,7 @@ function getAvatarColorForChild(avatarUrl) {
   return AVATAR_COLORS.find(c => c.id === 'slate');
 }
 
-export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn }) {
+export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0, onCashIn, onViewAsChild }) {
   return (
     <div className="mb-5">
       {/* Name + details + star balance */}
@@ -60,6 +60,14 @@ export function SimpleProfileHeader({ child, starsBalance = 0, starsPending = 0,
               <Badge variant="secondary" className="text-xs font-normal">
                 Beginner
               </Badge>
+              {onViewAsChild && (
+                <button
+                  onClick={onViewAsChild}
+                  className="text-xs text-slate-400 hover:text-slate-600 underline-offset-2 hover:underline transition-colors"
+                >
+                  View as Child
+                </button>
+              )}
             </div>
           </div>
         </div>
