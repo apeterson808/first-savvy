@@ -437,6 +437,12 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                           <Badge variant="outline" className={`text-[10px] px-1.5 py-0 font-medium leading-5 ${cfg.badgeClass}`}>
                             {rowLabel(row)}
                           </Badge>
+                          {!isPending && (
+                            <span className="ml-auto flex items-center gap-1 text-[11px] text-slate-500">
+                              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                              <span className="font-medium text-slate-600">{row.balanceAfter}</span>
+                            </span>
+                          )}
                         </div>
 
                         {row.note && (
@@ -454,12 +460,6 @@ export function ActivityTab({ childId, child, onUpdate, isChildView = false }) {
                         )}
                       </div>
                     </div>
-                    {!isPending && (
-                      <div className="flex items-center justify-end gap-1 mt-1.5 text-xs text-slate-500">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span className="font-medium text-slate-600">{row.balanceAfter}</span>
-                      </div>
-                    )}
                   </div>
                 );
               })}
