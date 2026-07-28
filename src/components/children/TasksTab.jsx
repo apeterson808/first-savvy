@@ -34,8 +34,8 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const weekStart = format(startOfWeek(new Date(), { weekStartsOn: 0 }), 'yyyy-MM-dd');
-      const weekEnd = format(endOfWeek(new Date(), { weekStartsOn: 0 }), 'yyyy-MM-dd');
+      const weekStartISO = startOfWeek(new Date(), { weekStartsOn: 0 }).toISOString();
+      const weekEndISO = endOfWeek(new Date(), { weekStartsOn: 0 }).toISOString();
 
       const [allTasks, recentCompletions] = await Promise.all([
         tasksAPI.getAllTasks(profileId),
@@ -45,8 +45,8 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
               .select('id, task_id, status, submitted_at')
               .eq('child_profile_id', childId)
               .in('status', ['pending', 'approved'])
-              .gte('submitted_at', weekStart + 'T00:00:00')
-              .lte('submitted_at', weekEnd + 'T23:59:59')
+              .gte('submitted_at', weekStartISO)
+              .lte('submitted_at', weekEndISO)
               .order('submitted_at', { ascending: false })
               .then(({ data }) => data || [])
           : Promise.resolve([]),
@@ -73,7 +73,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
 
       // For daily tasks, only count today's completions as "awarded"
       // We'll filter at render time using task.reset_mode
-      setTodayCompletionMap({ map, todayStr, weekStart, weekEnd, allCompletions: recentCompletions });
+      setTodayCompletionMap({ map, todayStr, weekStart: weekStartISO, weekEnd: weekEndISO, allCompletions: recentCompletions });
     } catch (error) {
       console.error('Error loading tasks:', error);
       toast.error('Failed to load tasks');
@@ -91,9 +91,9 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
       return map[task.id] || null;
     }
 
-    // For daily/always_available tasks, only check today
+    // For daily/always_available tasks, only check today (convert UTC timestamp to local date)
     const todayCompletion = (allCompletions || [])
-      .filter(c => c.task_id === task.id && c.submitted_at?.slice(0, 10) === todayStr)
+      .filter(c => c.task_id === task.id && c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === todayStr)
       .sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))[0];
     return todayCompletion ? { status: todayCompletion.status, completionId: todayCompletion.id } : null;
   };
