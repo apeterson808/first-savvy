@@ -450,12 +450,10 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
             </div>
           </div>
         </SectionCard>
-      </div>
 
-      {/* ── Danger Zone Card ─────────────────────────────────────────────── */}
-      {onDelete && (
-        <div className="mt-4">
-          <Card className="overflow-hidden border-red-100">
+        {/* ── Danger Zone Card ─────────────────────────────────────────────── */}
+        {onDelete && (
+          <Card className="overflow-hidden border-red-100 mt-4">
             <div className="px-5 py-4 border-b bg-red-50/60 flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-white border border-red-200 flex items-center justify-center shrink-0">
                 <AlertTriangle className="h-4 w-4 text-red-500" />
@@ -475,8 +473,8 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               </Button>
             </CardContent>
           </Card>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* ── Sticky Save Bar ──────────────────────────────────────────────── */}
       <AnimatePresence>
