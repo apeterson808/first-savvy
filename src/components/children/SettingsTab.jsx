@@ -9,10 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Camera } from 'lucide-react';
+import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Search } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { PROFILE_COLORS, AvatarPreview } from './AvatarSelector';
+import { PROFILE_COLORS, AvatarPreview, ICON_MAP, ICON_NAMES } from './AvatarSelector';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -47,9 +47,10 @@ function SectionCard({ icon: Icon, title, description, children }) {
   );
 }
 
-function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPhoto, onUpload, onRemovePhoto, colors, selectedColor, onColorChange }) {
+function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPhoto, onUpload, onRemovePhoto, onIconSelect, onRemoveIcon, colors, selectedColor, onColorChange }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [iconSearch, setIconSearch] = useState('');
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -62,6 +63,8 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
     reader.readAsDataURL(file);
     e.target.value = '';
   };
+
+  const filteredIcons = ICON_NAMES.filter(n => n.toLowerCase().includes(iconSearch.toLowerCase()));
 
   return (
     <div className="relative shrink-0">
@@ -88,11 +91,12 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
             className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border-2 border-slate-200 shadow-md flex items-center justify-center hover:bg-slate-50 hover:border-slate-300 transition-colors"
             title="Edit avatar"
           >
-            <Camera className="h-3.5 w-3.5 text-slate-600" />
+            <Pencil className="h-3.5 w-3.5 text-slate-600" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-64" align="start">
+        <PopoverContent className="w-80" align="start">
           <div className="space-y-4">
+            {/* Photo section */}
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Photo</p>
               <div className="flex items-center gap-2">
@@ -121,6 +125,55 @@ function AvatarWithEdit({ imageUrl, iconName, color, firstName, lastName, hasPho
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
             </div>
 
+            {/* Icon section */}
+            <div className="border-t pt-3">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Icon</p>
+                {iconName && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveIcon()}
+                    className="text-xs text-slate-400 hover:text-red-500 transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="relative mb-2">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Input
+                  placeholder="Search icons..."
+                  value={iconSearch}
+                  onChange={(e) => setIconSearch(e.target.value)}
+                  className="h-8 pl-8 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-8 gap-1 max-h-32 overflow-y-auto pr-1">
+                {filteredIcons.map((name) => {
+                  const Icon = ICON_MAP[name];
+                  if (!Icon) return null;
+                  const selected = iconName === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      title={name}
+                      onClick={() => { onIconSelect(name); setOpen(false); }}
+                      className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all border ${
+                        selected
+                          ? 'border-slate-900 bg-slate-100'
+                          : 'border-transparent hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 text-slate-600" />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-slate-400 mt-1.5">Shown over the profile color when no photo is set</p>
+            </div>
+
+            {/* Color section */}
             <div className="border-t pt-3">
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Profile Color</p>
               <div className="grid grid-cols-6 gap-2">
@@ -311,6 +364,8 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               hasPhoto={!!(resolvedImageUrl || pendingAvatar?.type === 'upload')}
               onUpload={(file, previewUrl) => setPendingAvatar({ type: 'upload', file, previewUrl })}
               onRemovePhoto={() => setPendingAvatar({ type: 'remove-photo' })}
+              onIconSelect={(name) => setPendingAvatar({ type: 'icon', iconName: name })}
+              onRemoveIcon={() => setPendingAvatar({ type: 'remove-icon' })}
               colors={PROFILE_COLORS}
               selectedColor={calendarColor}
               onColorChange={setCalendarColor}

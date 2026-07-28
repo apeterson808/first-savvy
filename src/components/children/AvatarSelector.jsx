@@ -84,6 +84,8 @@ const ICON_MAP = {
 
 const ICON_NAMES = Object.keys(ICON_MAP);
 
+export { ICON_MAP, ICON_NAMES };
+
 // Shared color palette — single source of truth for both avatar bg and calendar color
 export const PROFILE_COLORS = [
   { hex: '#3b82f6', label: 'Blue' },
