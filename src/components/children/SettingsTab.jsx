@@ -314,13 +314,17 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               onColorChange={setCalendarColor}
             />
             <div className="min-w-0 flex-1">
+              <Label className="text-xs font-medium text-slate-500 flex items-center gap-1.5 mb-1">
+                <Pencil className="h-3 w-3" />
+                Display Name
+              </Label>
               <Input
                 value={formData.display_name}
                 onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
                 placeholder={`${formData.first_name} ${formData.last_name}`.trim() || 'Display name'}
-                className="text-base font-semibold h-9 border-0 shadow-none focus-visible:ring-1 px-0 max-w-[220px]"
+                className="text-base font-semibold h-9 max-w-[240px]"
               />
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                 {child.user_id ? (
                   <Badge variant="default" className="text-xs">Connected</Badge>
                 ) : (
