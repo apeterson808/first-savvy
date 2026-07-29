@@ -148,11 +148,9 @@ export function ProfileTabBar({ onAddProfileClick }) {
                   borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
                   borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
                   borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderBottom: isActive ? '2px solid #f1f5f9' : 'none',
+                  borderBottom: 'none',
                   borderTopLeftRadius: '12px',
                   borderTopRightRadius: '12px',
-                  marginBottom: isActive ? '-2px' : '0',
-                  paddingBottom: isActive ? 'calc(0.25rem + 2px)' : '0.25rem',
                   transition: 'opacity 0.15s',
                 }}
               >
