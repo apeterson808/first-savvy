@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-
+import AccountCreationWizard from './AccountCreationWizard';
 import EditAccountSheet from './EditAccountSheet';
 import AmazonOrderImporter from './AmazonOrderImporter';
 import { getGroupedAccountsForTable } from './accountSortUtils';
@@ -38,10 +38,11 @@ const getAccountTypeDisplayName = (type) => {
 };
 
 
-export default function AccountsTable({ wizardOpen, setWizardOpen }) {
+export default function AccountsTable() {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
   const [amazonImporterOpen, setAmazonImporterOpen] = useState(false);
   const [showCreateJE, setShowCreateJE] = useState(false);
@@ -834,7 +835,12 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
         onSuccess={handleSuccess}
       />
 
-      {/* Account Creation Wizard is now rendered at the Banking page level */}
+      {/* Account Creation Wizard */}
+      <AccountCreationWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onAccountCreated={handleSuccess}
+      />
 
       {/* Amazon Order Importer */}
       <AmazonOrderImporter
