@@ -22,7 +22,7 @@ export default function SpendingChartCard({
 }) {
   const isMobile = useIsMobile();
   const [hoveredPoint, setHoveredPoint] = useState(null);
-  const generateChartData = () => {
+  const generateChartData = useCallback(() => {
     const today = new Date();
     const targetDate = subMonths(today, parseInt(selectedMonth));
     const monthStart = startOfMonth(targetDate);
@@ -116,9 +116,11 @@ export default function SpendingChartCard({
     }
 
     return data;
-  };
+  }, [transactions, selectedMonth, selectedPastMonth, selectedAccount, accounts]);
 
   const chartData = generateChartData();
+  const defaultPoint = chartData.filter(d => d.spending !== null).pop() || null;
+  const displayedPoint = hoveredPoint || defaultPoint;
 
   const controls = (
     <>
@@ -160,6 +162,7 @@ export default function SpendingChartCard({
       <AreaChart
         data={chartData}
         margin={{ top: 10, right: 5, left: 5, bottom: 0 }}
+        onMouseLeave={() => setHoveredPoint(null)}
       >
         <defs>
           <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
@@ -188,7 +191,10 @@ export default function SpendingChartCard({
         <Tooltip
           contentStyle={{ display: 'none' }}
           content={({ active, payload }) => {
-            if (!active || !payload || !payload.length) return null;
+            if (!active || !payload || !payload.length) {
+              setHoveredPoint(null);
+              return null;
+            }
             const d = payload[0]?.payload;
             if (!d || d.spending === null) return null;
             setHoveredPoint(d);
@@ -238,8 +244,8 @@ export default function SpendingChartCard({
     </ResponsiveContainer>
   );
 
-  const hoveredInfo = hoveredPoint ? (() => {
-    const d = hoveredPoint;
+  const hoveredInfo = displayedPoint ? (() => {
+    const d = displayedPoint;
     const dayNum = d.day;
     const currentLabel = parseInt(selectedMonth) === 0
       ? `${format(new Date(), 'MMMM')} ${dayNum}`
