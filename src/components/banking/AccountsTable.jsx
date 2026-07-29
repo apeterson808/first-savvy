@@ -422,18 +422,15 @@ export default function AccountsTable() {
     <>
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-4 px-4">
-          <div className="flex items-center gap-1 mb-3">
+          <div className="flex items-center justify-between mb-3">
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Accounts</p>
             <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-                queryClient.invalidateQueries({ queryKey: ['transactions'] });
-              }}
-              className="h-6 w-6"
+              size="sm"
+              onClick={() => setWizardOpen(true)}
+              className="h-7"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+              <Plus className="w-4 h-4 mr-1" />
+              Add Account
             </Button>
           </div>
 
@@ -454,15 +451,6 @@ export default function AccountsTable() {
                 </ClickThroughSelectItem>
               ))}
             </ClickThroughSelect>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setWizardOpen(true)}
-              title="Add Account"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
             <Button
               variant="ghost"
               size="icon"
