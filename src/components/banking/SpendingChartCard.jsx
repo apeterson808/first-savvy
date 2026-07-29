@@ -186,58 +186,13 @@ export default function SpendingChartCard({
           tickLine={false}
         />
         <Tooltip
-          contentStyle={{ fontSize: 12, borderRadius: '8px', border: '1px solid #e2e8f0' }}
-          {...(isMobile ? { position: { x: 0, y: 0 } } : {})}
+          contentStyle={{ display: 'none' }}
           content={({ active, payload }) => {
             if (!active || !payload || !payload.length) return null;
             const d = payload[0]?.payload;
             if (!d || d.spending === null) return null;
-
-            // Capture hovered point for mobile footer
-            if (isMobile) {
-              setHoveredPoint(d);
-              return null;
-            }
-
-            const dayNum = d.day;
-            const currentLabel = parseInt(selectedMonth) === 0
-              ? `${format(new Date(), 'MMMM')} ${dayNum}`
-              : `${format(subMonths(new Date(), parseInt(selectedMonth)), 'MMMM')} ${dayNum}`;
-            const pastLabel = selectedPastMonth === 'avg3' ? 'Avg (3 mo)'
-              : selectedPastMonth === 'avg6' ? 'Avg (6 mo)'
-              : selectedPastMonth === 'avg12' ? 'Avg (12 mo)'
-              : selectedPastMonth === 'avgAll' ? 'Avg (All time)'
-              : format(subMonths(new Date(), parseInt(selectedPastMonth)), 'MMMM');
-
-            const diff = d.spending - d.pastSpending;
-            const isOver = diff >= 0;
-
-            return (
-              <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm text-xs">
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div></div>
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wide">Today</div>
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wide">MTD</div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 items-center mt-1">
-                  <span className="text-slate-600">{currentLabel}</span>
-                  <span className="font-medium text-blue-600 text-center">${(d.dailySpending || 0).toFixed(2)}</span>
-                  <span className="font-medium text-blue-600 text-center">${d.spending.toFixed(2)}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-3 items-center mt-1">
-                  <span className="text-slate-600">{pastLabel}</span>
-                  <span className="font-medium text-slate-400 text-center">${(d.dailyPastSpending || 0).toFixed(2)}</span>
-                  <span className="font-medium text-slate-400 text-center">${d.pastSpending.toFixed(2)}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-3 items-center mt-1 pt-1 border-t border-slate-100">
-                  <span className="text-slate-600">{isOver ? 'Over' : 'Under'}</span>
-                  <span></span>
-                  <span className={`font-medium text-center ${isOver ? 'text-red-600' : 'text-green-600'}`}>
-                    ${Math.abs(diff).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            );
+            setHoveredPoint(d);
+            return null;
           }}
         />
         <Area
@@ -283,7 +238,7 @@ export default function SpendingChartCard({
     </ResponsiveContainer>
   );
 
-  const mobileFooter = isMobile && hoveredPoint ? (() => {
+  const footer = hoveredPoint ? (() => {
     const d = hoveredPoint;
     const dayNum = d.day;
     const currentLabel = parseInt(selectedMonth) === 0
@@ -296,14 +251,44 @@ export default function SpendingChartCard({
       : format(subMonths(new Date(), parseInt(selectedPastMonth)), 'MMMM');
     const diff = d.spending - d.pastSpending;
     const isOver = diff >= 0;
+
+    if (isMobile) {
+      return (
+        <div className="mt-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
+          <span className="text-slate-500">{currentLabel}</span>
+          <div className="flex items-center gap-3">
+            <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
+            <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
+            <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
+              {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className="mt-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
-        <span className="text-slate-500">{currentLabel}</span>
-        <div className="flex items-center gap-3">
-          <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
-          <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
-          <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
-            {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+      <div className="mt-2 px-3 py-2 rounded-md bg-slate-50 border border-slate-200">
+        <div className="grid grid-cols-3 gap-4 text-center">
+          <div></div>
+          <div className="text-[10px] text-slate-400 uppercase tracking-wide">Today</div>
+          <div className="text-[10px] text-slate-400 uppercase tracking-wide">MTD</div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 items-center mt-1 text-xs">
+          <span className="text-slate-600">{currentLabel}</span>
+          <span className="font-medium text-blue-600 text-center">${(d.dailySpending || 0).toFixed(2)}</span>
+          <span className="font-medium text-blue-600 text-center">${d.spending.toFixed(2)}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-4 items-center mt-1 text-xs">
+          <span className="text-slate-600">{pastLabel}</span>
+          <span className="font-medium text-slate-400 text-center">${(d.dailyPastSpending || 0).toFixed(2)}</span>
+          <span className="font-medium text-slate-400 text-center">${d.pastSpending.toFixed(2)}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-4 items-center mt-1 pt-1 border-t border-slate-200 text-xs">
+          <span className="text-slate-600">{isOver ? 'Over' : 'Under'}</span>
+          <span></span>
+          <span className={`font-medium text-center ${isOver ? 'text-red-600' : 'text-green-600'}`}>
+            ${Math.abs(diff).toFixed(2)}
           </span>
         </div>
       </div>
@@ -315,7 +300,7 @@ export default function SpendingChartCard({
       <div>
         <div className="pb-2">{controls}</div>
         {chart}
-        {mobileFooter}
+        {footer}
       </div>
     );
   }
@@ -327,7 +312,7 @@ export default function SpendingChartCard({
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-2">
         {chart}
-        {mobileFooter}
+        {footer}
       </CardContent>
     </Card>
   );
