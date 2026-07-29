@@ -145,10 +145,6 @@ export function ProfileTabBar({ onAddProfileClick }) {
                     : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 } ${isDragging ? 'opacity-50' : 'opacity-100'}`}
                 style={{
-                  borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderBottom: 'none',
                   borderTopLeftRadius: '12px',
                   borderTopRightRadius: '12px',
                   transition: 'opacity 0.15s',
