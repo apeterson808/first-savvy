@@ -268,27 +268,27 @@ export default function SpendingChartCard({
   ) : null;
 
   const desktopHoverPanel = !isMobile && hoveredInfo ? (
-    <div className="text-right text-xs leading-tight">
-      <div className="flex items-center justify-end gap-4">
-        <div className="text-[10px] text-slate-400 uppercase tracking-wide w-16 text-center">Today</div>
-        <div className="text-[10px] text-slate-400 uppercase tracking-wide w-16 text-center">MTD</div>
+    <div className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-[10px] leading-tight">
+      <div className="flex items-center justify-end gap-3">
+        <div className="text-slate-400 uppercase tracking-wide w-12 text-center">Today</div>
+        <div className="text-slate-400 uppercase tracking-wide w-12 text-center">MTD</div>
       </div>
-      <div className="flex items-center justify-end gap-4 mt-0.5">
+      <div className="flex items-center justify-end gap-3 mt-0.5">
         <span className="text-slate-500 mr-auto">{hoveredInfo.currentLabel}</span>
-        <span className="font-medium text-blue-600 w-16 text-center">${(hoveredInfo.d.dailySpending || 0).toFixed(2)}</span>
-        <span className="font-medium text-blue-600 w-16 text-center">${hoveredInfo.d.spending.toFixed(2)}</span>
+        <span className="font-medium text-blue-600 w-12 text-center">${(hoveredInfo.d.dailySpending || 0).toFixed(2)}</span>
+        <span className="font-medium text-blue-600 w-12 text-center">${hoveredInfo.d.spending.toFixed(2)}</span>
       </div>
-      <div className="flex items-center justify-end gap-4 mt-0.5">
+      <div className="flex items-center justify-end gap-3 mt-0.5">
         <span className="text-slate-400 mr-auto">{hoveredInfo.pastLabel}</span>
-        <span className="font-medium text-slate-400 w-16 text-center">${(hoveredInfo.d.dailyPastSpending || 0).toFixed(2)}</span>
-        <span className="font-medium text-slate-400 w-16 text-center">${hoveredInfo.d.pastSpending.toFixed(2)}</span>
+        <span className="font-medium text-slate-400 w-12 text-center">${(hoveredInfo.d.dailyPastSpending || 0).toFixed(2)}</span>
+        <span className="font-medium text-slate-400 w-12 text-center">${hoveredInfo.d.pastSpending.toFixed(2)}</span>
       </div>
-      <div className="flex items-center justify-end gap-4 mt-0.5 pt-1 border-t border-slate-100">
+      <div className="flex items-center justify-end gap-3 mt-0.5 pt-1 border-t border-slate-200">
         <span className={`font-medium mr-auto ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
           {hoveredInfo.isOver ? 'Over' : 'Under'}
         </span>
         <span></span>
-        <span className={`font-medium w-16 text-center ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
+        <span className={`font-medium w-12 text-center ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
           ${Math.abs(hoveredInfo.diff).toFixed(2)}
         </span>
       </div>
