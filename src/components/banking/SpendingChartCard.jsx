@@ -186,6 +186,7 @@ export default function SpendingChartCard({
         />
         <Tooltip
           contentStyle={{ fontSize: 12, borderRadius: '8px', border: '1px solid #e2e8f0' }}
+          {...(isMobile ? { position: { x: 0, y: 0 } } : {})}
           content={({ active, payload }) => {
             if (!active || !payload || !payload.length) return null;
             const d = payload[0]?.payload;
@@ -203,6 +204,19 @@ export default function SpendingChartCard({
 
             const diff = d.spending - d.pastSpending;
             const isOver = diff >= 0;
+
+            if (isMobile) {
+              return (
+                <div className="bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-sm flex items-center gap-3 text-xs whitespace-nowrap">
+                  <span className="text-slate-500">{currentLabel}</span>
+                  <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
+                  <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
+                  <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
+                    {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+                  </span>
+                </div>
+              );
+            }
 
             return (
               <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm text-xs">
