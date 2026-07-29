@@ -422,16 +422,8 @@ export default function AccountsTable() {
     <>
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-4 px-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="mb-3">
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Accounts</p>
-            <Button
-              size="sm"
-              onClick={() => setWizardOpen(true)}
-              className="h-7"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              Add Account
-            </Button>
           </div>
 
           {/* Filter Dropdown */}

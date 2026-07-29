@@ -13,6 +13,9 @@ import useAllAccounts from '../components/hooks/useAllAccounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
+import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
 
 export default function Banking() {
   const { activeProfile } = useProfile();
@@ -21,6 +24,7 @@ export default function Banking() {
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [selectedMonth, setSelectedMonth] = useState('0');
   const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
+  const [wizardOpen, setWizardOpen] = useState(false);
   const queryClient = useQueryClient();
 
   // State for filtered transactions table on spending tab
@@ -126,7 +130,17 @@ export default function Banking() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 overflow-x-hidden">
-      <PageTabs tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']} defaultTab="spending" />
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <PageTabs tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']} defaultTab="spending" />
+        <Button
+          size="sm"
+          onClick={() => setWizardOpen(true)}
+          className="h-8 shrink-0"
+        >
+          <Plus className="w-4 h-4 md:mr-1" />
+          <span className="hidden sm:inline">Add Account</span>
+        </Button>
+      </div>
       <Tabs value={activeTab} className="w-full">
 
         <TabsContent value="spending" className="space-y-4">
@@ -205,6 +219,10 @@ export default function Banking() {
           <AccountsTable />
         </TabsContent>
       </Tabs>
+      <AccountCreationWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+      />
     </div>
   );
 }
