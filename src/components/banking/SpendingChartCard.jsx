@@ -164,6 +164,16 @@ export default function SpendingChartCard({
         data={chartData}
         margin={{ top: 10, right: 5, left: 5, bottom: 0 }}
         onMouseLeave={() => setHoveredPoint(null)}
+        onClick={(e) => {
+          if (!onPointClick || !e || !e.activePayload || !e.activePayload.length) return;
+          const d = e.activePayload[0]?.payload;
+          if (!d || d.spending === null) return;
+          const day = parseInt(d.day);
+          const today = new Date();
+          const targetDate = subMonths(today, parseInt(selectedMonth));
+          const clickedDate = format(new Date(targetDate.getFullYear(), targetDate.getMonth(), day), 'yyyy-MM-dd');
+          onPointClick({ date: clickedDate, account: selectedAccount });
+        }}
       >
         <defs>
           <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
