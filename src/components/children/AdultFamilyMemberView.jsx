@@ -95,7 +95,7 @@ export function AdultFamilyMemberView({ child, onUpdate, onDelete }) {
   const handleDelete = async () => {
     try {
       setDeleting(true);
-      await childProfilesAPI.deleteChildProfile(child.id);
+      await childProfilesAPI.deleteChildProfile(child.id, { preserveProfile: false });
       toast.success('Profile removed');
       navigate('/Contacts');
     } catch (error) {

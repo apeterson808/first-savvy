@@ -13,6 +13,7 @@ import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { US_STATES } from '@/utils/communityPropertyRules';
 import ChildLogin from '@/components/children/ChildLogin';
+import { Link } from 'react-router-dom';
 
 const FILING_STATUSES = [
   { value: 'single', label: 'Single' },
@@ -780,6 +781,15 @@ export default function Login() {
                 >
                   Signing in as a kid? Use kid login
                 </button>
+              </div>
+
+              <div className="text-center pt-2 border-t border-slate-100">
+                <Link
+                  to="/privacy"
+                  className="text-xs text-slate-500 hover:text-teal-600 transition-colors"
+                >
+                  Privacy Policy
+                </Link>
               </div>
             </>
           )}

@@ -117,15 +117,6 @@ export const childProfilesAPI = {
     return data;
   },
 
-  async deleteChildProfile(childId) {
-    const { error } = await supabase
-      .from('child_profiles')
-      .delete()
-      .eq('id', childId);
-
-    if (error) throw error;
-  },
-
   async checkUsernameAvailability(username) {
     if (!username || username.length < 3) {
       return { available: false, message: 'Username must be at least 3 characters' };
@@ -310,6 +301,63 @@ export const childProfilesAPI = {
     }
 
     return true;
+  },
+
+  async recordConsent(childProfileId, policyVersion, consentText) {
+    const { data, error } = await supabase
+      .from('parental_consent_records')
+      .insert({
+        child_profile_id: childProfileId,
+        policy_version: policyVersion,
+        consent_text: consentText,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  async getConsentRecords() {
+    const { data, error } = await supabase
+      .from('parental_consent_records')
+      .select('id, child_profile_id, policy_version, consent_text, consented_at')
+      .order('consented_at', { ascending: false });
+
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteChildProfile(childId, { preserveProfile = false } = {}) {
+    if (preserveProfile) {
+      const { error } = await supabase
+        .from('child_profiles')
+        .update({
+          first_name: null,
+          last_name: null,
+          child_name: 'Deleted Child',
+          display_name: null,
+          date_of_birth: null,
+          email: null,
+          pin_hash: null,
+          pin_plaintext: null,
+          avatar_url: null,
+          login_enabled: false,
+          username: null,
+          is_active: false,
+        })
+        .eq('id', childId);
+
+      if (error) throw error;
+      return;
+    }
+
+    const { error } = await supabase
+      .from('child_profiles')
+      .delete()
+      .eq('id', childId);
+
+    if (error) throw error;
   },
 
   async recordSuccessfulLogin(childId) {

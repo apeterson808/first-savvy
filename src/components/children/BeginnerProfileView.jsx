@@ -16,6 +16,40 @@ import { CashInStarsDialog } from './CashInStarsDialog';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '@/api/supabaseClient';
+import { Shield } from 'lucide-react';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+
+function PrivacyNoticeButton({ childProfileId }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1.5 text-xs text-teal-700 hover:bg-teal-100 transition-colors shadow-sm"
+      >
+        <Shield className="w-3.5 h-3.5" />
+        My Privacy
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="text-center space-y-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-teal-100 mx-auto">
+              <Shield className="w-6 h-6 text-teal-600" />
+            </div>
+            <DialogTitle className="text-lg">Your Privacy</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              Your parent or guardian manages your information in First Savvy. They can see and change what's
+              stored about you. If you have any questions, just ask them!
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 function isTaskLocked(task, lastCompletion) {
   if (!lastCompletion) return false;
@@ -458,6 +492,9 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
       tripStars={tripStars}
       onSuccess={loadData}
     />
+
+    {/* Privacy notice for kids */}
+    <PrivacyNoticeButton childProfileId={childProfile.id} />
     </div>
     </>
   );

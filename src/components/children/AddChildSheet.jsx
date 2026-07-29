@@ -14,7 +14,8 @@ import { toast } from 'sonner';
 import { differenceInYears } from 'date-fns';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
-import { Circle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { POLICY_VERSION, CONSENT_TEXT } from '@/pages/Privacy';
 import {
   Home, ShoppingCart, Coffee, Utensils, Car, Plane, Hotel,
   Smartphone, Laptop, Tv, Music, Gamepad, Book, GraduationCap,
@@ -128,6 +129,7 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
   });
   const [loading, setLoading] = useState(false);
   const [age, setAge] = useState(null);
+  const [consented, setConsented] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('icon');
   const [iconSearch, setIconSearch] = useState('');
@@ -173,9 +175,14 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
       return;
     }
 
+    if (!consented) {
+      toast.error('Please confirm parental consent to continue');
+      return;
+    }
+
     try {
       setLoading(true);
-      await childProfilesAPI.createChildProfile(profileId, {
+      const childProfile = await childProfilesAPI.createChildProfile(profileId, {
         first_name: formData.first_name,
         last_name: formData.last_name,
         child_name: `${formData.first_name} ${formData.last_name}`,
@@ -186,6 +193,12 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
         avatar_color: formData.avatar_color,
         notes: formData.notes || null,
       });
+
+      try {
+        await childProfilesAPI.recordConsent(childProfile.id, POLICY_VERSION, CONSENT_TEXT);
+      } catch (consentErr) {
+        console.error('Failed to record consent:', consentErr);
+      }
 
       setFormData({
         first_name: '',
@@ -198,6 +211,7 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
         notes: '',
       });
       setAge(null);
+      setConsented(false);
 
       onChildAdded();
     } catch (error) {
@@ -381,6 +395,30 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
             />
           </div>
 
+          <Separator />
+
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <h3 className="text-sm font-semibold text-slate-700">Parental Consent (COPPA)</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              We collect limited information for children under 13, including name, birthdate, and activity data
+              like tasks and stars. We never sell child data or use it for advertising. See our{' '}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-teal-600 hover:underline font-medium">
+                Privacy Policy
+              </a>{' '}
+              for full details.
+            </p>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <Checkbox
+                checked={consented}
+                onCheckedChange={(checked) => setConsented(checked === true)}
+                className="mt-0.5"
+              />
+              <span className="text-xs text-slate-600 leading-relaxed">
+                {CONSENT_TEXT}
+              </span>
+            </label>
+          </div>
+
           <div className="flex justify-end space-x-2 pt-4">
             <Button
               type="button"
@@ -390,7 +428,7 @@ export function AddChildSheet({ open, onOpenChange, onChildAdded, profileId }) {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading || !consented}>
               {loading ? 'Creating...' : 'Create Child Profile'}
             </Button>
           </div>

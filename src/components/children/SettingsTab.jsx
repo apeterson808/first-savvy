@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Lock, LockOpen, Shield, Trash2, Check, User, KeyRound, AlertTriangle, Save, X, Pencil, Upload, Search, FileImage } from 'lucide-react';
 import { BirthdatePicker } from '@/components/common/BirthdatePicker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -16,6 +17,9 @@ import { PROFILE_COLORS, AvatarPreview, ICON_MAP, ICON_NAMES } from './AvatarSel
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog';
 
 function buildInitialForm(child) {
   return {
@@ -237,6 +241,10 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
   const [calendarColor, setCalendarColor] = useState('#3b82f6');
   const [savedCalendarColor, setSavedCalendarColor] = useState('#3b82f6');
   const [isSaving, setIsSaving] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteOption, setDeleteOption] = useState('wipe');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const form = buildInitialForm(child);
@@ -547,13 +555,100 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
               <p className="text-sm text-slate-600 mb-4">
                 Deleting this profile is permanent. All tasks, rewards, and activity history will be lost.
               </p>
-              <Button variant="destructive" size="sm" onClick={onDelete}>
+              <Button variant="destructive" size="sm" onClick={() => setShowDeleteDialog(true)}>
                 <Trash2 className="h-3.5 w-3.5 mr-2" />
                 Delete Profile
               </Button>
             </CardContent>
           </Card>
         )}
+
+        <Dialog open={showDeleteDialog} onOpenChange={(open) => {
+          setShowDeleteDialog(open);
+          if (!open) {
+            setDeleteOption('wipe');
+            setDeleteConfirmText('');
+          }
+        }}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-red-700">Delete {displayName}?</DialogTitle>
+              <DialogDescription>
+                Choose how you want to handle this child's data. This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-2">
+              <RadioGroup value={deleteOption} onValueChange={setDeleteOption} className="space-y-3">
+                <label className={`flex items-start gap-3 rounded-lg border p-4 cursor-pointer transition-colors ${deleteOption === 'wipe' ? 'border-red-300 bg-red-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                  <RadioGroupItem value="wipe" className="mt-1" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-800">Completely wipe all data (recommended)</p>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Permanently removes the profile and everything tied to it: name, birthdate, email, PIN, avatar,
+                      tasks, stars, rewards, trips, login account, and audit records.
+                    </p>
+                  </div>
+                </label>
+                <label className={`flex items-start gap-3 rounded-lg border p-4 cursor-pointer transition-colors ${deleteOption === 'preserve' ? 'border-amber-300 bg-amber-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                  <RadioGroupItem value="preserve" className="mt-1" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-800">Preserve profile but remove personal data</p>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      Removes name, birthdate, email, PIN, and avatar, replacing them with a generic label.
+                      Shared records like calendar events remain but no longer identify the child. The child can no
+                      longer log in.
+                    </p>
+                  </div>
+                </label>
+              </RadioGroup>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-slate-600">
+                  Type <span className="font-semibold text-slate-800">{displayName}</span> to confirm
+                </Label>
+                <Input
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder={displayName}
+                  className="max-w-xs"
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="ghost"
+                onClick={() => setShowDeleteDialog(false)}
+                disabled={isDeleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={isDeleting || deleteConfirmText !== displayName}
+                onClick={async () => {
+                  try {
+                    setIsDeleting(true);
+                    await childProfilesAPI.deleteChildProfile(child.id, {
+                      preserveProfile: deleteOption === 'preserve',
+                    });
+                    toast.success(deleteOption === 'preserve' ? 'Personal data removed' : 'Profile deleted');
+                    setShowDeleteDialog(false);
+                    onDelete();
+                  } catch (err) {
+                    console.error('Delete error:', err);
+                    toast.error('Failed to delete profile');
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }}
+              >
+                {isDeleting ? 'Deleting...' : deleteOption === 'preserve' ? 'Remove Personal Data' : 'Delete Permanently'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* ── Sticky Save Bar ──────────────────────────────────────────────── */}

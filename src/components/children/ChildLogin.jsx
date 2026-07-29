@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { firstsavvy } from '@/api/firstsavvyClient';
@@ -7,13 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { AlertCircle, Loader2, ArrowLeft, Shield, Sparkles } from 'lucide-react';
 
 export default function ChildLogin({ onBackToParentLogin }) {
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showFirstLoginNotice, setShowFirstLoginNotice] = useState(false);
+  const [childName, setChildName] = useState('');
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -51,6 +53,19 @@ export default function ChildLogin({ onBackToParentLogin }) {
 
       if (authError) {
         throw new Error('Invalid username or PIN');
+      }
+
+      // Check if this is the child's first login
+      const noticeKey = `first_login_notice_shown_${childProfile.id}`;
+      const hasSeenNotice = localStorage.getItem(noticeKey) === 'true';
+      const childDisplay = childProfile.display_name || childProfile.first_name || childProfile.child_name || 'there';
+
+      if (!hasSeenNotice) {
+        setChildName(childDisplay);
+        setShowFirstLoginNotice(true);
+        localStorage.setItem(noticeKey, 'true');
+        setLoading(false);
+        return;
       }
 
       navigate('/Dashboard');
@@ -143,6 +158,36 @@ export default function ChildLogin({ onBackToParentLogin }) {
           </div>
         </CardContent>
       </Card>
+
+      {/* First-login notice */}
+      {showFirstLoginNotice && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md shadow-2xl">
+            <CardHeader className="text-center space-y-3">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-teal-100 mx-auto">
+                <Shield className="w-7 h-7 text-teal-600" />
+              </div>
+              <CardTitle className="text-xl">Hi {childName}!</CardTitle>
+              <CardDescription className="text-sm leading-relaxed">
+                Your parent or guardian manages your information in First Savvy. They can see and change what's
+                stored about you. If you have any questions, just ask them!
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  setShowFirstLoginNotice(false);
+                  navigate('/Dashboard');
+                }}
+              >
+                <Sparkles className="w-4 h-4 mr-2" />
+                Let's Go!
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

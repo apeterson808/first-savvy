@@ -20,6 +20,7 @@ import PasswordVault from "./PasswordVault";
 import Integrations from "./Integrations";
 import Affiliate from "./Affiliate";
 import EstatePlanning from "./EstatePlanning";
+import Privacy from "./Privacy";
 import ConnectionDetail from "./ConnectionDetail";
 import MyCard from "./MyCard";
 import Profiles from "./Profiles";
@@ -98,7 +99,8 @@ export default function Pages() {
     const isAuthRoute = location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname === '/select-child-profile' ||
-                        location.pathname === '/profiles';
+                        location.pathname === '/profiles' ||
+                        location.pathname === '/privacy';
 
     const isFullScreenRoute = location.pathname === '/UserSettings';
 
@@ -120,6 +122,7 @@ export default function Pages() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />
                 <Route path="/profiles" element={<ProtectedRoute><><Profiles /><FixedAvatar /></></ProtectedRoute>} />
+                <Route path="/privacy" element={<Privacy />} />
             </Routes>
         );
     }
