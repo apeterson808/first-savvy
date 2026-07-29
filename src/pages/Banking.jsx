@@ -130,17 +130,19 @@ export default function Banking() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 overflow-x-hidden">
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <PageTabs tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']} defaultTab="spending" />
-        <Button
-          size="sm"
-          onClick={() => setWizardOpen(true)}
-          className="h-8 shrink-0"
-        >
-          <Plus className="w-4 h-4 md:mr-1" />
-          <span className="hidden sm:inline">Add Account</span>
-        </Button>
-      </div>
+      <PageTabs
+        tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']}
+        defaultTab="spending"
+        actions={
+          <button
+            onClick={() => setWizardOpen(true)}
+            className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 gap-1.5 hover:bg-primary/90 transition-colors shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Add Account</span>
+          </button>
+        }
+      />
       <Tabs value={activeTab} className="w-full">
 
         <TabsContent value="spending" className="space-y-4">
