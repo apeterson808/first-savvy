@@ -1102,100 +1102,41 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         <CardContent className="p-0">
           {/* Tabs & Top Actions */}
           <div className="border-b border-slate-200 px-4 pt-4">
-            <div className="flex items-center gap-2 mb-3 min-w-0">
-                <AccountDropdown
-                  value={selectedAccount}
-                  onValueChange={setSelectedAccount}
-                  showPendingCounts={true}
-                  transactions={fullPendingTransactions}
-                  accounts={accounts}
-                  className="flex-1 min-w-0"
-                  triggerClassName="w-full h-9 hover:bg-slate-50"
-                />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9"
-                  onClick={() => setAddAccountSheetOpen(true)}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-                {/* Mobile filter button — shown only on mobile, between + and overflow */}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9 relative sm:hidden shrink-0"
-                  onClick={() => setFilterPanelOpen(true)}
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                  {getActiveFilterCount() > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
-                      {getActiveFilterCount()}
-                    </span>
-                  )}
-                </Button>
-                {/* Mobile overflow menu — shown only on mobile */}
-                <ClickThroughDropdownMenu>
-                  <ClickThroughDropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-9 w-9 sm:hidden">
-                      <MoreHorizontal className="w-4 h-4" />
-                    </Button>
-                  </ClickThroughDropdownMenuTrigger>
-                  <ClickThroughDropdownMenuContent align="end">
-                    <ClickThroughDropdownMenuItem
-                      onClick={async () => {
-                        if (!activeProfile?.id) return;
-                        try {
-                          await transferMatchingService.refreshMatches(activeProfile.id);
-                          queryClient.invalidateQueries(['fullPendingTransactions']);
-                        } catch (error) {
-                          toast.error('Failed to run auto-match: ' + error.message);
-                        }
-                      }}
-                    >
-                      <Link2 className="w-4 h-4 mr-2" />
-                      Auto-Match Transfers
-                    </ClickThroughDropdownMenuItem>
-                    <ClickThroughDropdownMenuItem>
-                      <Printer className="w-4 h-4 mr-2" />
-                      Print
-                    </ClickThroughDropdownMenuItem>
-                    <ClickThroughDropdownMenuItem>
-                      <Download className="w-4 h-4 mr-2" />
-                      Download
-                    </ClickThroughDropdownMenuItem>
-                    <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
-                      <Settings className="w-4 h-4 mr-2" />
-                      Reset View Settings
-                    </ClickThroughDropdownMenuItem>
-                  </ClickThroughDropdownMenuContent>
-                </ClickThroughDropdownMenu>
-            </div>
 
-            {/* Search & Filters — desktop */}
-            <div className="hidden sm:flex items-center gap-2 pb-4">
-              <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-                <TabsList>
-                  <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-                  <TabsTrigger value="posted">Posted</TabsTrigger>
-                  <TabsTrigger value="excluded">Excluded</TabsTrigger>
-                </TabsList>
-              </Tabs>
+            {/* Row 1: all controls — desktop */}
+            <div className="hidden sm:flex items-center gap-2 mb-3">
+              <AccountDropdown
+                value={selectedAccount}
+                onValueChange={setSelectedAccount}
+                showPendingCounts={true}
+                transactions={fullPendingTransactions}
+                accounts={accounts}
+                className="w-48 shrink-0"
+                triggerClassName="w-full h-9 hover:bg-slate-50"
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                onClick={() => setAddAccountSheetOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
 
-              <div className="relative w-64">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   placeholder="Search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9"
+                  className="pl-9 h-9 w-full"
                 />
               </div>
 
               <Button
                 variant="outline"
                 size="icon"
-                className="h-9 w-9 relative"
+                className="h-9 w-9 relative shrink-0"
                 onClick={() => setFilterPanelOpen(true)}
               >
                 <SlidersHorizontal className="w-4 h-4" />
@@ -1212,7 +1153,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9"
+                      className="h-9 w-9 shrink-0"
                       onClick={async () => {
                         if (!activeProfile?.id) return;
                         try {
@@ -1232,9 +1173,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 </Tooltip>
               </TooltipProvider>
 
-              <div className="flex-1"></div>
-
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 ml-auto shrink-0">
                 <Button variant="ghost" size="icon" className="h-8 w-8">
                   <Printer className="w-4 h-4" />
                 </Button>
@@ -1254,6 +1193,86 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                   </ClickThroughDropdownMenuContent>
                 </ClickThroughDropdownMenu>
               </div>
+            </div>
+
+            {/* Row 2: status tabs only — desktop */}
+            <div className="hidden sm:flex items-center pb-3">
+              <Tabs value={statusFilter} onValueChange={setStatusFilter}>
+                <TabsList>
+                  <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
+                  <TabsTrigger value="posted">Posted</TabsTrigger>
+                  <TabsTrigger value="excluded">Excluded</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
+            {/* Row 1: account + actions — mobile */}
+            <div className="flex sm:hidden items-center gap-2 mb-3 min-w-0">
+              <AccountDropdown
+                value={selectedAccount}
+                onValueChange={setSelectedAccount}
+                showPendingCounts={true}
+                transactions={fullPendingTransactions}
+                accounts={accounts}
+                className="flex-1 min-w-0"
+                triggerClassName="w-full h-9 hover:bg-slate-50"
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9"
+                onClick={() => setAddAccountSheetOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 relative shrink-0"
+                onClick={() => setFilterPanelOpen(true)}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                {getActiveFilterCount() > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
+                    {getActiveFilterCount()}
+                  </span>
+                )}
+              </Button>
+              <ClickThroughDropdownMenu>
+                <ClickThroughDropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="h-9 w-9">
+                    <MoreHorizontal className="w-4 h-4" />
+                  </Button>
+                </ClickThroughDropdownMenuTrigger>
+                <ClickThroughDropdownMenuContent align="end">
+                  <ClickThroughDropdownMenuItem
+                    onClick={async () => {
+                      if (!activeProfile?.id) return;
+                      try {
+                        await transferMatchingService.refreshMatches(activeProfile.id);
+                        queryClient.invalidateQueries(['fullPendingTransactions']);
+                      } catch (error) {
+                        toast.error('Failed to run auto-match: ' + error.message);
+                      }
+                    }}
+                  >
+                    <Link2 className="w-4 h-4 mr-2" />
+                    Auto-Match Transfers
+                  </ClickThroughDropdownMenuItem>
+                  <ClickThroughDropdownMenuItem>
+                    <Printer className="w-4 h-4 mr-2" />
+                    Print
+                  </ClickThroughDropdownMenuItem>
+                  <ClickThroughDropdownMenuItem>
+                    <Download className="w-4 h-4 mr-2" />
+                    Download
+                  </ClickThroughDropdownMenuItem>
+                  <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Reset View Settings
+                  </ClickThroughDropdownMenuItem>
+                </ClickThroughDropdownMenuContent>
+              </ClickThroughDropdownMenu>
             </div>
 
             {/* Search & Filters — mobile */}
