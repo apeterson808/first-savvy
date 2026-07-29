@@ -136,7 +136,7 @@ export default function Banking() {
         actions={
           <Button size="sm" onClick={() => setWizardOpen(true)} className="gap-1.5">
             <Plus className="w-4 h-4" />
-            Add Account
+            <span className="hidden sm:inline">Add Account</span>
           </Button>
         }
       />
