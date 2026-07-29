@@ -18,6 +18,7 @@ import ProfileTab from '../components/settings/ProfileTab';
 import SecurityTab from '../components/settings/SecurityTab';
 import PreferencesTab from '../components/settings/PreferencesTab';
 import NotificationsTab from '../components/settings/NotificationsTab';
+import PrivacySafetyTab from '../components/settings/PrivacySafetyTab';
 
 export default function UserSettings() {
   const navigate = useNavigate();
@@ -83,7 +84,7 @@ export default function UserSettings() {
       </div>
 
       <div className="flex-1 max-w-4xl mx-auto w-full px-4 md:px-6 pt-6 pb-24">
-        <PageTabs tabs={['account', 'security', 'preferences', 'notifications']} defaultTab="account" />
+        <PageTabs tabs={['account', 'security', 'preferences', 'notifications', 'privacy']} defaultTab="account" />
 
         <Tabs value={activeTab} className="w-full">
           <TabsContent value="account" className="mt-4">
@@ -116,6 +117,10 @@ export default function UserSettings() {
               onSavingChange={setIsSaving}
               registerSaveHandler={registerSaveHandler}
             />
+          </TabsContent>
+
+          <TabsContent value="privacy" className="mt-4">
+            <PrivacySafetyTab />
           </TabsContent>
         </Tabs>
       </div>

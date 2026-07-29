@@ -3,7 +3,6 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
 import ProtectedConfigurationsTab from '../components/settings/ProtectedConfigurationsTab';
-import PrivacySafetyTab from '../components/settings/PrivacySafetyTab';
 import HouseholdActivityFeed from '../components/dashboard/HouseholdActivityFeed';
 import AccountingPeriodsTab from '../components/settings/AccountingPeriodsTab';
 import HouseholdSettingsSheet from '../components/common/HouseholdSettingsSheet';
@@ -39,7 +38,7 @@ export default function Settings() {
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <h1 className="text-3xl font-bold mb-6">Profile Settings</h1>
 
-      <PageTabs tabs={['periods', 'household', 'protected', 'privacy']} defaultTab="periods" />
+      <PageTabs tabs={['periods', 'household', 'protected']} defaultTab="periods" />
 
       <Tabs value={activeTab} className="w-full">
         <TabsContent value="periods" className="mt-4">
@@ -72,10 +71,6 @@ export default function Settings() {
 
         <TabsContent value="protected" className="mt-4">
           <ProtectedConfigurationsTab />
-        </TabsContent>
-
-        <TabsContent value="privacy" className="mt-4">
-          <PrivacySafetyTab />
         </TabsContent>
       </Tabs>
 
