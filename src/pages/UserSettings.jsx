@@ -30,6 +30,7 @@ export default function UserSettings() {
   const [isSaving, setIsSaving] = useState(false);
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const saveHandlerRef = useRef(null);
+  const referrerRef = useRef(localStorage.getItem('lastVisitedPage') || '/Dashboard');
 
   React.useEffect(() => {
     const handleUrlChange = () => {
@@ -57,18 +58,22 @@ export default function UserSettings() {
     }
   }, []);
 
+  const goBack = useCallback(() => {
+    navigate(referrerRef.current, { replace: true });
+  }, [navigate]);
+
   const handleClose = useCallback(() => {
     if (isDirty) {
       setShowDiscardDialog(true);
     } else {
-      navigate(-1);
+      goBack();
     }
-  }, [isDirty, navigate]);
+  }, [isDirty, goBack]);
 
   const handleDiscardAndClose = useCallback(() => {
     setShowDiscardDialog(false);
-    navigate(-1);
-  }, [navigate]);
+    goBack();
+  }, [goBack]);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
