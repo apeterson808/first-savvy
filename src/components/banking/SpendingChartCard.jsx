@@ -238,7 +238,7 @@ export default function SpendingChartCard({
     </ResponsiveContainer>
   );
 
-  const footer = hoveredPoint ? (() => {
+  const hoveredInfo = hoveredPoint ? (() => {
     const d = hoveredPoint;
     const dayNum = d.day;
     const currentLabel = parseInt(selectedMonth) === 0
@@ -251,56 +251,59 @@ export default function SpendingChartCard({
       : format(subMonths(new Date(), parseInt(selectedPastMonth)), 'MMMM');
     const diff = d.spending - d.pastSpending;
     const isOver = diff >= 0;
-
-    if (isMobile) {
-      return (
-        <div className="mt-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
-          <span className="text-slate-500">{currentLabel}</span>
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
-            <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
-            <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
-              {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-            </span>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="mt-2 px-3 py-2 rounded-md bg-slate-50 border border-slate-200">
-        <div className="grid grid-cols-3 gap-4 text-center">
-          <div></div>
-          <div className="text-[10px] text-slate-400 uppercase tracking-wide">Today</div>
-          <div className="text-[10px] text-slate-400 uppercase tracking-wide">MTD</div>
-        </div>
-        <div className="grid grid-cols-3 gap-4 items-center mt-1 text-xs">
-          <span className="text-slate-600">{currentLabel}</span>
-          <span className="font-medium text-blue-600 text-center">${(d.dailySpending || 0).toFixed(2)}</span>
-          <span className="font-medium text-blue-600 text-center">${d.spending.toFixed(2)}</span>
-        </div>
-        <div className="grid grid-cols-3 gap-4 items-center mt-1 text-xs">
-          <span className="text-slate-600">{pastLabel}</span>
-          <span className="font-medium text-slate-400 text-center">${(d.dailyPastSpending || 0).toFixed(2)}</span>
-          <span className="font-medium text-slate-400 text-center">${d.pastSpending.toFixed(2)}</span>
-        </div>
-        <div className="grid grid-cols-3 gap-4 items-center mt-1 pt-1 border-t border-slate-200 text-xs">
-          <span className="text-slate-600">{isOver ? 'Over' : 'Under'}</span>
-          <span></span>
-          <span className={`font-medium text-center ${isOver ? 'text-red-600' : 'text-green-600'}`}>
-            ${Math.abs(diff).toFixed(2)}
-          </span>
-        </div>
-      </div>
-    );
+    return { d, currentLabel, pastLabel, diff, isOver };
   })() : null;
+
+  const mobileFooter = isMobile && hoveredInfo ? (
+    <div className="mt-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
+      <span className="text-slate-500">{hoveredInfo.currentLabel}</span>
+      <div className="flex items-center gap-3">
+        <span className="font-semibold text-blue-600">${hoveredInfo.d.spending.toFixed(2)}</span>
+        <span className="text-slate-400">{hoveredInfo.pastLabel}: ${hoveredInfo.d.pastSpending.toFixed(2)}</span>
+        <span className={`font-medium ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
+          {hoveredInfo.isOver ? '+' : '-'}${Math.abs(hoveredInfo.diff).toFixed(2)}
+        </span>
+      </div>
+    </div>
+  ) : null;
+
+  const desktopHoverPanel = !isMobile && hoveredInfo ? (
+    <div className="text-right text-xs leading-tight">
+      <div className="flex items-center justify-end gap-4">
+        <div className="text-[10px] text-slate-400 uppercase tracking-wide w-16 text-center">Today</div>
+        <div className="text-[10px] text-slate-400 uppercase tracking-wide w-16 text-center">MTD</div>
+      </div>
+      <div className="flex items-center justify-end gap-4 mt-0.5">
+        <span className="text-slate-500 mr-auto">{hoveredInfo.currentLabel}</span>
+        <span className="font-medium text-blue-600 w-16 text-center">${(hoveredInfo.d.dailySpending || 0).toFixed(2)}</span>
+        <span className="font-medium text-blue-600 w-16 text-center">${hoveredInfo.d.spending.toFixed(2)}</span>
+      </div>
+      <div className="flex items-center justify-end gap-4 mt-0.5">
+        <span className="text-slate-400 mr-auto">{hoveredInfo.pastLabel}</span>
+        <span className="font-medium text-slate-400 w-16 text-center">${(hoveredInfo.d.dailyPastSpending || 0).toFixed(2)}</span>
+        <span className="font-medium text-slate-400 w-16 text-center">${hoveredInfo.d.pastSpending.toFixed(2)}</span>
+      </div>
+      <div className="flex items-center justify-end gap-4 mt-0.5 pt-1 border-t border-slate-100">
+        <span className={`font-medium mr-auto ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
+          {hoveredInfo.isOver ? 'Over' : 'Under'}
+        </span>
+        <span></span>
+        <span className={`font-medium w-16 text-center ${hoveredInfo.isOver ? 'text-red-500' : 'text-green-600'}`}>
+          ${Math.abs(hoveredInfo.diff).toFixed(2)}
+        </span>
+      </div>
+    </div>
+  ) : null;
 
   if (naked) {
     return (
       <div>
-        <div className="pb-2">{controls}</div>
+        <div className="pb-2 flex items-start justify-between gap-4">
+          {controls}
+          {desktopHoverPanel}
+        </div>
         {chart}
-        {footer}
+        {mobileFooter}
       </div>
     );
   }
@@ -308,11 +311,14 @@ export default function SpendingChartCard({
   return (
     <Card className="shadow-sm border-slate-200 lg:col-span-2">
       <CardHeader className="pb-2 pt-4 px-4">
-        {controls}
+        <div className="flex items-start justify-between gap-4">
+          {controls}
+          {desktopHoverPanel}
+        </div>
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-2">
         {chart}
-        {footer}
+        {mobileFooter}
       </CardContent>
     </Card>
   );
