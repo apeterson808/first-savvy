@@ -8,10 +8,13 @@ import RulesTab from '../components/banking/RulesTab';
 import CategoryBreakdownDonut from '../components/banking/CategoryBreakdownDonut';
 import SpendingChartCard from '../components/banking/SpendingChartCard';
 import AccountsTable from '../components/banking/AccountsTable';
+import AccountCreationWizard from '../components/banking/AccountCreationWizard';
 import FilteredTransactionsTable from '../components/banking/FilteredTransactionsTable';
 import useAllAccounts from '../components/hooks/useAllAccounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 import { PageTabs } from '@/components/common/PageTabs';
 
 export default function Banking() {
@@ -25,6 +28,7 @@ export default function Banking() {
 
   // State for filtered transactions table on spending tab
   const [spendingTableFilters, setSpendingTableFilters] = useState(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   // Check for date param from Dashboard chart click - use a ref to track initial URL params
   const initialUrlDate = React.useRef(urlParams.get('date'));
@@ -126,7 +130,16 @@ export default function Banking() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 overflow-x-hidden">
-      <PageTabs tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']} defaultTab="spending" />
+      <PageTabs
+        tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']}
+        defaultTab="spending"
+        actions={
+          <Button size="sm" onClick={() => setWizardOpen(true)} className="gap-1.5">
+            <Plus className="w-4 h-4" />
+            Add Account
+          </Button>
+        }
+      />
       <Tabs value={activeTab} className="w-full">
 
         <TabsContent value="spending" className="space-y-4">
@@ -202,9 +215,18 @@ export default function Banking() {
         </TabsContent>
 
         <TabsContent value="accounts" className="space-y-4">
-          <AccountsTable />
+          <AccountsTable wizardOpen={wizardOpen} setWizardOpen={setWizardOpen} />
         </TabsContent>
       </Tabs>
+
+      <AccountCreationWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onAccountCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+          queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        }}
+      />
     </div>
   );
 }
