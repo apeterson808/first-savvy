@@ -145,8 +145,14 @@ export function ProfileTabBar({ onAddProfileClick }) {
                     : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 } ${isDragging ? 'opacity-50' : 'opacity-100'}`}
                 style={{
+                  borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                  borderBottom: isActive ? '2px solid #f1f5f9' : 'none',
                   borderTopLeftRadius: '12px',
                   borderTopRightRadius: '12px',
+                  marginBottom: isActive ? '-2px' : '0',
+                  paddingBottom: isActive ? 'calc(0.25rem + 2px)' : '0.25rem',
                   transition: 'opacity 0.15s',
                 }}
               >
