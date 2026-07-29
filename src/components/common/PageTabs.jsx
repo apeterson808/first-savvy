@@ -160,7 +160,7 @@ export function PageTabs({ tabs, defaultTab = 'overview', disabledTabs = [], act
           window.history.pushState({}, '', newUrl);
           window.dispatchEvent(new PopStateEvent('popstate'));
         }}
-        className={`relative shrink-0 inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium capitalize transition-all ${
+        className={`relative flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap rounded-md px-1.5 sm:px-3 py-1 text-xs font-medium capitalize transition-all ${
           isActive
             ? 'bg-background text-foreground shadow-sm'
             : isDisabled
@@ -182,7 +182,7 @@ export function PageTabs({ tabs, defaultTab = 'overview', disabledTabs = [], act
     <div className="flex items-center justify-between mb-4 min-w-0">
       <div className="flex items-center gap-1 min-w-0">
         <div className="min-w-0">
-          <div className="inline-flex h-8 items-center rounded-lg bg-muted p-1 gap-0.5 sm:w-auto w-full overflow-x-auto border border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="inline-flex h-8 items-center rounded-lg bg-muted p-1 gap-0.5 w-full sm:w-auto border border-slate-200">
             {tabs.map((tab) => renderTab(tab))}
           </div>
         </div>
