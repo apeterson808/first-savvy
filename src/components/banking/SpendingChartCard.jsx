@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import MonthSelectorArrows from '../common/MonthSelectorArrows';
@@ -22,7 +22,8 @@ export default function SpendingChartCard({
 }) {
   const isMobile = useIsMobile();
   const [hoveredPoint, setHoveredPoint] = useState(null);
-  const generateChartData = useCallback(() => {
+  const hoveredDayRef = useRef(null);
+  const generateChartData = () => {
     const today = new Date();
     const targetDate = subMonths(today, parseInt(selectedMonth));
     const monthStart = startOfMonth(targetDate);
@@ -116,9 +117,9 @@ export default function SpendingChartCard({
     }
 
     return data;
-  }, [transactions, selectedMonth, selectedPastMonth, selectedAccount, accounts]);
+  };
 
-  const chartData = generateChartData();
+  const chartData = useMemo(generateChartData, [transactions, selectedMonth, selectedPastMonth, selectedAccount, accounts]);
   const defaultPoint = chartData.filter(d => d.spending !== null).pop() || null;
   const displayedPoint = hoveredPoint || defaultPoint;
 
@@ -192,12 +193,18 @@ export default function SpendingChartCard({
           contentStyle={{ display: 'none' }}
           content={({ active, payload }) => {
             if (!active || !payload || !payload.length) {
-              setHoveredPoint(null);
+              if (hoveredDayRef.current !== null) {
+                hoveredDayRef.current = null;
+                setHoveredPoint(null);
+              }
               return null;
             }
             const d = payload[0]?.payload;
             if (!d || d.spending === null) return null;
-            setHoveredPoint(d);
+            if (hoveredDayRef.current !== d.day) {
+              hoveredDayRef.current = d.day;
+              setHoveredPoint(d);
+            }
             return null;
           }}
         />
