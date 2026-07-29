@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import MonthSelectorArrows from '../common/MonthSelectorArrows';
@@ -21,6 +21,7 @@ export default function SpendingChartCard({
   naked = false,
 }) {
   const isMobile = useIsMobile();
+  const [hoveredPoint, setHoveredPoint] = useState(null);
   const generateChartData = () => {
     const today = new Date();
     const targetDate = subMonths(today, parseInt(selectedMonth));
@@ -192,6 +193,12 @@ export default function SpendingChartCard({
             const d = payload[0]?.payload;
             if (!d || d.spending === null) return null;
 
+            // Capture hovered point for mobile footer
+            if (isMobile) {
+              setHoveredPoint(d);
+              return null;
+            }
+
             const dayNum = d.day;
             const currentLabel = parseInt(selectedMonth) === 0
               ? `${format(new Date(), 'MMMM')} ${dayNum}`
@@ -204,19 +211,6 @@ export default function SpendingChartCard({
 
             const diff = d.spending - d.pastSpending;
             const isOver = diff >= 0;
-
-            if (isMobile) {
-              return (
-                <div className="bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-sm flex items-center gap-3 text-xs whitespace-nowrap">
-                  <span className="text-slate-500">{currentLabel}</span>
-                  <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
-                  <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
-                  <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
-                    {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
-                  </span>
-                </div>
-              );
-            }
 
             return (
               <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm text-xs">
@@ -289,11 +283,39 @@ export default function SpendingChartCard({
     </ResponsiveContainer>
   );
 
+  const mobileFooter = isMobile && hoveredPoint ? (() => {
+    const d = hoveredPoint;
+    const dayNum = d.day;
+    const currentLabel = parseInt(selectedMonth) === 0
+      ? `${format(new Date(), 'MMMM')} ${dayNum}`
+      : `${format(subMonths(new Date(), parseInt(selectedMonth)), 'MMMM')} ${dayNum}`;
+    const pastLabel = selectedPastMonth === 'avg3' ? 'Avg (3 mo)'
+      : selectedPastMonth === 'avg6' ? 'Avg (6 mo)'
+      : selectedPastMonth === 'avg12' ? 'Avg (12 mo)'
+      : selectedPastMonth === 'avgAll' ? 'Avg (All time)'
+      : format(subMonths(new Date(), parseInt(selectedPastMonth)), 'MMMM');
+    const diff = d.spending - d.pastSpending;
+    const isOver = diff >= 0;
+    return (
+      <div className="mt-2 px-2 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
+        <span className="text-slate-500">{currentLabel}</span>
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-blue-600">${d.spending.toFixed(2)}</span>
+          <span className="text-slate-400">{pastLabel}: ${d.pastSpending.toFixed(2)}</span>
+          <span className={`font-medium ${isOver ? 'text-red-500' : 'text-green-600'}`}>
+            {isOver ? '+' : '-'}${Math.abs(diff).toFixed(2)}
+          </span>
+        </div>
+      </div>
+    );
+  })() : null;
+
   if (naked) {
     return (
       <div>
         <div className="pb-2">{controls}</div>
         {chart}
+        {mobileFooter}
       </div>
     );
   }
@@ -305,6 +327,7 @@ export default function SpendingChartCard({
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-2">
         {chart}
+        {mobileFooter}
       </CardContent>
     </Card>
   );
