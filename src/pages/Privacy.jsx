@@ -86,8 +86,8 @@ export default function Privacy() {
         {/* Intro */}
         <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8 mb-6 shadow-sm">
           <p className="text-sm text-slate-600 leading-relaxed">
-            This Privacy Policy describes how First Savvy ("we," "us," or "our") collects, uses, stores, and
-            protects information for you and your family, with special protections for children under 13 in
+            This Privacy Policy describes how we collect, use, store, and
+            protect information for you and your family, with special protections for children under 13 in
             compliance with the Children's Online Privacy Protection Act (COPPA). By creating an account or
             adding a child profile, you agree to the practices described here.
           </p>
