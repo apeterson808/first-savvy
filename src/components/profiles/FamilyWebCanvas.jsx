@@ -185,7 +185,9 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   const bizStartX = 0;
   businessProfiles.forEach((biz, i) => {
     const bizOwnerships = ownerships.filter(o => o.business_profile_id === biz.id);
-    const effectivePct = effectiveMap?.[biz.id] ?? null;
+    const profileOwners = bizOwnerships.filter(o => o.owner_type === 'profile' && o.household_profile_id === selfProfile.id);
+    const householdPct = profileOwners.reduce((sum, o) => sum + parseFloat(o.ownership_percentage || 0), 0);
+    const effectivePct = householdPct > 0 ? householdPct : (effectiveMap?.[biz.id] ?? null);
     nodes.push({
       id: `biz-${biz.id}`,
       type: 'business',
@@ -195,14 +197,13 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       w: NODE_W_BUSINESS,
       h: NODE_H,
     });
-    const selfOwns = bizOwnerships.find(o => o.owner_type === 'profile' && o.household_profile_id === selfProfile.id);
-    if (selfOwns) {
+    if (profileOwners.length > 0) {
       edges.push({
         id: `owns-${selfProfile.id}-${biz.id}`,
         type: 'ownership',
         from: selfNode.id,
         to: `biz-${biz.id}`,
-        label: `${parseFloat(selfOwns.ownership_percentage).toFixed(0)}%`,
+        label: `${householdPct.toFixed(0)}%`,
       });
     }
   });

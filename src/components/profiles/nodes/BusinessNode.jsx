@@ -101,7 +101,7 @@ export default function BusinessNode({ node, canManage = true, onClick, onDelete
 
       {effectivePct != null && effectivePct > 0 && (
         <div className="text-[9px] bg-slate-50 text-slate-600 px-1.5 py-0.5 rounded-full font-medium">
-          Your effective: {effectivePct.toFixed(1)}%
+          Household: {effectivePct.toFixed(1)}%
         </div>
       )}
 
