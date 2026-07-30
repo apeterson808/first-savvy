@@ -20,7 +20,7 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
-  Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
+  Users, Baby, UserCheck, ChevronLeft, ChevronRight,
   Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet, Shield, Building2,
   Info, Lock, ChevronsUpDown,
 } from 'lucide-react';
@@ -176,15 +176,6 @@ const PROFILE_TYPES = [
     borderHover: 'hover:border-teal-300 hover:bg-teal-50/40',
     title: 'Adult Family Member',
     desc: 'Spouse, parent, sibling, or anyone you share finances with or help manage',
-  },
-  {
-    key: 'business',
-    icon: Briefcase,
-    bgColor: 'bg-orange-100',
-    iconColor: 'text-orange-500',
-    borderHover: 'hover:border-orange-300 hover:bg-orange-50/40',
-    title: 'Business Profile',
-    desc: 'LLC, S-Corp, sole proprietorship, or other business entity',
   },
 ];
 

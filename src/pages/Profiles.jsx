@@ -682,61 +682,14 @@ export default function Profiles() {
                   <Briefcase className="w-4 h-4 text-orange-500" />
                   <SectionLabel>Business</SectionLabel>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setAddProfileOpen(true)}
-                  className="text-xs text-slate-500 gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Business
-                </Button>
               </div>
-              {businessProfiles.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
-                  <div className="w-12 h-12 bg-orange-50 rounded-full flex items-center justify-center mb-3">
-                    <Briefcase className="w-6 h-6 text-orange-400" />
-                  </div>
-                  <p className="text-sm font-medium text-slate-500 mb-1">No business profiles yet</p>
-                  <p className="text-xs text-slate-400 mb-4">Add your LLC, S-Corp, or other business entity</p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setAddProfileOpen(true)}
-                    className="gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Business
-                  </Button>
+              <div className="flex flex-col items-center justify-center py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                <div className="w-12 h-12 bg-orange-50 rounded-full flex items-center justify-center mb-3">
+                  <Briefcase className="w-6 h-6 text-orange-400" />
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {businessProfiles.map((biz) => (
-                    <ProfileCard key={biz.id} onClick={() => setBusinessSheetOpen(true)}>
-                      <Avatar className="w-16 h-16">
-                        <AvatarFallback className="bg-orange-100 text-orange-600 text-lg font-semibold">
-                          {getInitials(biz.display_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="space-y-1 w-full">
-                        <p className="font-semibold text-sm text-slate-900 truncate">{biz.display_name}</p>
-                        <span className="inline-block px-2 py-0.5 text-[10px] rounded-full bg-orange-50 text-orange-700 font-medium">
-                          Business
-                        </span>
-                      </div>
-                    </ProfileCard>
-                  ))}
-                  <button
-                    onClick={() => setAddProfileOpen(true)}
-                    className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 hover:border-orange-300 hover:text-orange-500 hover:bg-orange-50/50 transition-all"
-                  >
-                    <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">
-                      <Plus className="w-5 h-5" />
-                    </div>
-                    <span className="text-xs font-medium">Add Business</span>
-                  </button>
-                </div>
-              )}
+                <p className="text-sm font-medium text-slate-500 mb-1">Coming Soon</p>
+                <p className="text-xs text-slate-400 max-w-xs">Business profiles are on the way. Focus on your household and family for now.</p>
+              </div>
             </section>
           </>
         )}
@@ -835,7 +788,7 @@ export default function Profiles() {
               return [...withRole, ...householdMembers.filter(m => !m.linked_user_id || !seenUserIds.has(m.linked_user_id))];
             })()}
             childProfiles={childProfiles}
-            businessProfiles={businessProfiles}
+            businessProfiles={[]}
             ownerships={ownerships}
             effectiveMap={effectiveMap}
             activeProfileId={activeProfile?.id}
