@@ -20,7 +20,7 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import {
-  Users, Baby, UserCheck, ChevronLeft, ChevronRight,
+  Users, Baby, UserCheck, Briefcase, ChevronLeft, ChevronRight,
   Check, Loader2, Pencil, X, Plus, Trash2, Eye, EyeOff, Send, User, Wallet, Shield, Building2,
   Info, Lock, ChevronsUpDown,
 } from 'lucide-react';
@@ -1199,6 +1199,18 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
                   <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" />
                 </button>
               ))}
+              <div
+                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-slate-200 bg-slate-50/60 cursor-not-allowed opacity-70 text-left"
+              >
+                <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-6 h-6 text-orange-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm text-slate-500">Business Profile</p>
+                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">LLC, S-Corp, sole proprietorship, or other business entity</p>
+                </div>
+                <span className="px-2 py-0.5 text-[10px] rounded-full bg-orange-100 text-orange-600 font-medium shrink-0">Coming Soon</span>
+              </div>
             </div>
           )}
 
