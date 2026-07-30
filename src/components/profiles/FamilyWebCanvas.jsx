@@ -248,9 +248,9 @@ function CurvedEdge({ fromNode, toNode, type, label }) {
   let strokeDash = '';
 
   if (type === 'ownership') {
-    strokeColor = '#f97316';
-    strokeWidth = 1.5;
-    strokeDash = '5,3';
+    strokeColor = '#94a3b8';
+    strokeWidth = 2;
+    strokeDash = '';
   }
 
   const midX = (from.x + to.x) / 2;
