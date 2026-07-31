@@ -115,11 +115,15 @@ const generateMockAccounts = (institutionName) => [
 
 const buildAccountTypeCardsFromTemplates = (templates) => {
   if (!templates || templates.length === 0) {
-    return [];
+    return { asset: [], liability: [] };
   }
 
-  const cards = [];
+  const assetCards = [];
+  const liabilityCards = [];
 
+  // --- ASSET CARDS ---
+
+  // Banking (checking + savings)
   const bankingSubtypes = [];
   const checkingTemplate = templates.find(t => t.account_detail === 'checking_account');
   if (checkingTemplate) {
@@ -130,7 +134,6 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
       templateId: checkingTemplate.id
     });
   }
-
   const savingsTemplate = templates.find(t => t.account_detail === 'savings_account');
   if (savingsTemplate) {
     bankingSubtypes.push({
@@ -140,19 +143,8 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
       templateId: savingsTemplate.id
     });
   }
-
-  const creditCardTemplate = templates.find(t => t.account_detail === 'personal_credit_card');
-  if (creditCardTemplate) {
-    bankingSubtypes.push({
-      value: 'credit_card',
-      label: creditCardTemplate.display_name,
-      icon: CreditCard,
-      templateId: creditCardTemplate.id
-    });
-  }
-
   if (bankingSubtypes.length > 0) {
-    cards.push({
+    assetCards.push({
       id: 'banking',
       title: 'Banking',
       icon: Building2,
@@ -162,9 +154,9 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasVehicles = templates.some(t => t.account_type === 'vehicle');
-  if (hasVehicles) {
-    cards.push({
+  // Vehicle
+  if (templates.some(t => t.account_type === 'vehicle')) {
+    assetCards.push({
       id: 'vehicle',
       title: 'Vehicle',
       icon: Car,
@@ -174,9 +166,9 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasRealEstate = templates.some(t => t.account_type === 'real_estate');
-  if (hasRealEstate) {
-    cards.push({
+  // Property
+  if (templates.some(t => t.account_type === 'real_estate')) {
+    assetCards.push({
       id: 'property',
       title: 'Property',
       icon: Home,
@@ -186,12 +178,12 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
+  // Investments
   const investmentSubtypes = [];
   const investmentTemplates = templates.filter(t =>
     t.account_type === 'investments' &&
     !['primary_residence', 'secondary_residence', 'land', 'other_real_estate'].includes(t.account_detail)
   );
-
   investmentTemplates.forEach(template => {
     if (template.account_detail === 'account_401k' ||
         template.account_detail === 'traditional_ira' ||
@@ -229,9 +221,8 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
       });
     }
   });
-
   if (investmentSubtypes.length > 0) {
-    cards.push({
+    assetCards.push({
       id: 'investments',
       title: 'Investments',
       icon: TrendingUp,
@@ -241,48 +232,65 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const loanSubtypes = [];
+  // --- LIABILITY CARDS ---
+
+  // Credit Card
+  const creditCardTemplate = templates.find(t => t.account_detail === 'personal_credit_card');
+  if (creditCardTemplate) {
+    liabilityCards.push({
+      id: 'credit_card',
+      title: 'Credit Card',
+      icon: CreditCard,
+      bgColor: '#6D1F42',
+      iconColor: 'text-white',
+      subtypes: [],
+      templateId: creditCardTemplate.id
+    });
+  }
+
+  // Auto Loan
+  if (templates.some(t => t.account_detail === 'auto_loan')) {
+    liabilityCards.push({
+      id: 'auto_loan',
+      title: 'Auto Loan',
+      icon: Car,
+      bgColor: '#B45309',
+      iconColor: 'text-white',
+      subtypes: []
+    });
+  }
+
+  // Mortgage
+  if (templates.some(t => t.account_detail === 'mortgage_primary' || t.account_detail === 'mortgage_secondary' || t.account_detail === 'mortgage')) {
+    liabilityCards.push({
+      id: 'mortgage',
+      title: 'Mortgage',
+      icon: Home,
+      bgColor: '#DC2626',
+      iconColor: 'text-white',
+      subtypes: []
+    });
+  }
+
+  // Personal Loan, Student Loan, Medical Debt, etc.
   const loanTemplates = templates.filter(t =>
     t.account_type === 'loans' &&
     !['mortgage_primary', 'mortgage_secondary', 'auto_loan', 'rv_loan'].includes(t.account_detail)
   );
-
   loanTemplates.forEach(template => {
-    let icon = FileText;
-    let value = template.account_detail;
-
-    if (template.account_detail === 'personal_loan') {
-      icon = FileText;
-      value = 'personal_loan';
-    } else if (template.account_detail === 'student_loan') {
-      icon = FileText;
-      value = 'student_loan';
-    } else if (template.account_detail === 'medical_debt') {
-      icon = FileText;
-      value = 'medical_debt';
-    }
-
-    loanSubtypes.push({
-      value,
-      label: template.display_name,
-      icon,
+    liabilityCards.push({
+      id: template.account_detail,
+      title: template.display_name,
+      icon: FileText,
+      bgColor: '#7C2D12',
+      iconColor: 'text-white',
+      subtypes: [],
       templateId: template.id,
       accountDetail: template.account_detail
     });
   });
 
-  if (loanSubtypes.length > 0) {
-    cards.push({
-      id: 'loans',
-      title: 'Loans & Debts',
-      icon: FileText,
-      bgColor: '#6D1F42',
-      iconColor: 'text-white',
-      subtypes: loanSubtypes
-    });
-  }
-
-  return cards;
+  return { asset: assetCards, liability: liabilityCards };
 };
 
 const formatAccountDisplayLabel = (displayName, last4, showSuffix) => {
@@ -334,8 +342,10 @@ export default function AccountCreationWizard({
   const [plaidInstitution, setPlaidInstitution] = useState(null);
   const [plaidDiscoveredAccounts, setPlaidDiscoveredAccounts] = useState([]);
   const [plaidSelectedAccountIds, setPlaidSelectedAccountIds] = useState(new Set());
+  const [plaidLinkDecisions, setPlaidLinkDecisions] = useState({});
   const [plaidSearchQuery, setPlaidSearchQuery] = useState('');
   const [plaidSyncProgress, setPlaidSyncProgress] = useState(0);
+  const [selectedClass, setSelectedClass] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedSubtype, setSelectedSubtype] = useState(null);
   const [formData, setFormData] = useState({});
@@ -388,7 +398,7 @@ export default function AccountCreationWizard({
     gcTime: 10 * 60 * 1000
   });
 
-  const accountTypeCards = React.useMemo(() => {
+  const accountTypeCardsByClass = React.useMemo(() => {
     return buildAccountTypeCardsFromTemplates(chartAccounts);
   }, [chartAccounts]);
 
@@ -449,9 +459,11 @@ export default function AccountCreationWizard({
       return;
     }
 
-    if (initialAccountType && accountTypeCards.length > 0) {
-      const card = accountTypeCards.find(c => c.id === initialAccountType);
+    if (initialAccountType) {
+      const allCards = [...(accountTypeCardsByClass.asset || []), ...(accountTypeCardsByClass.liability || [])];
+      const card = allCards.find(c => c.id === initialAccountType);
       if (!card) return;
+      setSelectedClass(accountTypeCardsByClass.asset?.some(c => c.id === card.id) ? 'asset' : 'liability');
 
       setSelectedCard(card);
 
@@ -471,7 +483,7 @@ export default function AccountCreationWizard({
         }
       }
     }
-  }, [open, initialAccountType, initialSubtype, accountTypeCards.length]);
+  }, [open, initialAccountType, initialSubtype, accountTypeCardsByClass]);
 
   const resetWizard = () => {
     setCurrentStep('choose-method');
@@ -590,6 +602,11 @@ export default function AccountCreationWizard({
     }
   }, [formData.endingBalance, formData.beginningBalanceDate, formData.endingBalanceDate, formData.asOfDate, formData.endingDate, currentStep, selectedSubtype?.value, mappedTransactions]);
 
+  const handleClassSelect = (cls) => {
+    setSelectedClass(cls);
+    setCurrentStep('select-type');
+  };
+
   const handleCardSelect = (card) => {
     setSelectedCard(card);
 
@@ -617,8 +634,11 @@ export default function AccountCreationWizard({
   const handleBack = () => {
     if (currentStep === 'choose-method') {
       onOpenChange(false);
-    } else if (currentStep === 'select-type') {
+    } else if (currentStep === 'select-class') {
       setCurrentStep('choose-method');
+    } else if (currentStep === 'select-type') {
+      setCurrentStep('select-class');
+      setSelectedCard(null);
     } else if (currentStep === 'plaid-link') {
       setCurrentStep('choose-method');
       setPlaidSearchQuery('');
@@ -633,6 +653,9 @@ export default function AccountCreationWizard({
     } else if (currentStep === 'plaid-syncing') {
       setCurrentStep('plaid-accounts');
       setPlaidSyncProgress(0);
+    } else if (currentStep === 'plaid-connect-accounts') {
+      setCurrentStep('plaid-syncing');
+      setPlaidSyncProgress(100);
     } else if (currentStep === 'connect-bank') {
       setCurrentStep('select-type');
       setSelectedCard(null);
@@ -840,7 +863,7 @@ export default function AccountCreationWizard({
   const handleBalanceCsvMapping = async (mappingConfig) => {
     const { columnMappings, amountType, debitColumn, creditColumn } = mappingConfig;
 
-    const accountClass = (selectedSubtype?.value === 'credit_card' || selectedCard?.id === 'loans') ? 'liability' : 'asset';
+    const accountClass = (selectedSubtype?.value === 'credit_card' || ['credit_card','auto_loan','mortgage','personal_loan','student_loan','medical_debt'].includes(selectedCard?.id)) ? 'liability' : 'asset';
 
     const transactions = mapCsvToTransactions(
       balanceProcessedData,
@@ -915,7 +938,7 @@ export default function AccountCreationWizard({
   const handleCsvMapping = async (mappingConfig) => {
     const { columnMappings, amountType, debitColumn, creditColumn, balanceColumn } = mappingConfig;
 
-    const accountClass = (selectedSubtype?.value === 'credit_card' || selectedCard?.id === 'loans') ? 'liability' : 'asset';
+    const accountClass = (selectedSubtype?.value === 'credit_card' || ['credit_card','auto_loan','mortgage','personal_loan','student_loan','medical_debt'].includes(selectedCard?.id)) ? 'liability' : 'asset';
 
     const transactions = mapCsvToTransactions(
       processedData,
@@ -1412,7 +1435,70 @@ export default function AccountCreationWizard({
           institution: formData.institutionName || null,
           is_active: true
         });
-      } else if (selectedCard.id === 'loans') {
+      } else if (selectedCard.id === 'credit_card') {
+        const balanceValidation = validateAmount(formData.currentBalance || '0', {
+          allowZero: true,
+          allowNegative: true
+        });
+        if (!balanceValidation.valid) {
+          toast.error(balanceValidation.error);
+          return;
+        }
+
+        await createAccountMutation.mutateAsync({
+          account_name: formData.name,
+          account_type: 'credit_card',
+          current_balance: Math.abs(balanceValidation.value),
+          institution_name: formData.institutionName || null,
+          account_number_last4: formData.last4 || null,
+          as_of_date: formData.asOfDate || new Date().toISOString().split('T')[0],
+          is_active: true,
+          owner_tag: formData.owner_tag || 'household',
+          acquired_before_marriage: formData.acquired_before_marriage || false,
+          is_custodial: formData.is_custodial || false,
+        });
+      } else if (selectedCard.id === 'auto_loan' || selectedCard.id === 'mortgage') {
+        const balanceValidation = validateAmount(formData.currentBalance || '0', {
+          allowZero: false,
+          allowNegative: false
+        });
+        if (!balanceValidation.valid) {
+          toast.error(balanceValidation.error);
+          return;
+        }
+
+        const loanData = {
+          name: formData.name,
+          lenderName: formData.lenderName || null,
+          currentBalance: balanceValidation.value,
+          originalAmount: formData.originalLoanAmount ? parseFloat(formData.originalLoanAmount) : balanceValidation.value,
+          interestRate: formData.interestRate ? parseFloat(formData.interestRate) : null,
+          monthlyPayment: formData.monthlyPayment ? parseFloat(formData.monthlyPayment) : null,
+          paymentDueDate: formData.paymentDueDate ? parseInt(formData.paymentDueDate) : null,
+          startDate: formData.loanStartDate || null,
+        };
+
+        if (selectedCard.id === 'auto_loan') {
+          const newLoan = await createAutoLoan(loanData, activeProfile.id);
+          queryClient.invalidateQueries({ queryKey: ['liabilities'] });
+          toast.success('Auto loan created successfully!');
+          onAccountCreated?.({ type: 'liability', account: newLoan });
+          onOpenChange(false);
+          setTimeout(() => {
+            navigate(`/Banking/account/${newLoan.id}`);
+          }, 100);
+        } else {
+          const newMortgage = await createMortgage(loanData, activeProfile.id);
+          queryClient.invalidateQueries({ queryKey: ['liabilities'] });
+          toast.success('Mortgage created successfully!');
+          onAccountCreated?.({ type: 'liability', account: newMortgage });
+          onOpenChange(false);
+          setTimeout(() => {
+            navigate(`/Banking/account/${newMortgage.id}`);
+          }, 100);
+        }
+        return;
+      } else if (selectedCard.id === 'personal_loan' || selectedCard.id === 'student_loan' || selectedCard.id === 'medical_debt') {
         const balanceValidation = validateAmount(formData.currentBalance || '0', {
           allowZero: false,
           allowNegative: false
@@ -1462,7 +1548,7 @@ export default function AccountCreationWizard({
       return formData.skipMortgageDetails ? 2 : 3;
     }
     if (selectedCard.id === 'investments') return 4;
-    if (selectedCard.id === 'loans') return 4;
+    if (['credit_card', 'auto_loan', 'mortgage', 'personal_loan', 'student_loan', 'medical_debt'].includes(selectedCard.id)) return 4;
 
     return 5;
   };
@@ -1541,8 +1627,8 @@ export default function AccountCreationWizard({
       if (selectedCard.id === 'investments') {
         return formData.name && formData.name.trim() && formData.institutionName;
       }
-      if (selectedCard.id === 'loans') {
-        return formData.name && formData.name.trim() && formData.currentBalance && formData.lenderName;
+      if (['credit_card', 'auto_loan', 'mortgage', 'personal_loan', 'student_loan', 'medical_debt'].includes(selectedCard.id)) {
+        return formData.name && formData.name.trim() && formData.currentBalance;
       }
     }
     if (currentStep === 'balance') {
@@ -1746,7 +1832,7 @@ export default function AccountCreationWizard({
       } else if (currentStep === 'loan-details') {
         await handleSubmit();
       }
-    } else if (selectedCard.id === 'investments' || selectedCard.id === 'loans') {
+    } else if (selectedCard.id === 'investments' || ['credit_card', 'auto_loan', 'mortgage', 'personal_loan', 'student_loan', 'medical_debt'].includes(selectedCard.id)) {
       if (currentStep === 'details') {
         await handleSubmit();
       }
@@ -1827,7 +1913,7 @@ export default function AccountCreationWizard({
 
         <button
           type="button"
-          onClick={() => setCurrentStep('select-type')}
+          onClick={() => setCurrentStep('select-class')}
           className="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-4 transition-colors"
         >
           Add Manually
@@ -1879,7 +1965,7 @@ export default function AccountCreationWizard({
               <p className="text-sm text-slate-400 mb-2">No results found</p>
               <button
 n                type="button"
-                onClick={() => setCurrentStep('select-type')}
+                onClick={() => setCurrentStep('select-class')}
                 className="text-xs text-blue-500 hover:text-blue-600 underline underline-offset-4"
               >
                 Add account manually instead
@@ -1950,9 +2036,7 @@ n                type="button"
           if (prev >= 100) {
             clearInterval(interval);
             setTimeout(() => {
-              toast.success(`Successfully connected ${plaidSelectedAccountIds.size} account(s) from ${plaidInstitution?.name}!`);
-              onAccountCreated?.({ type: 'plaid', institution: plaidInstitution });
-              onOpenChange(false);
+              setCurrentStep('plaid-connect-accounts');
             }, 400);
             return 100;
           }
@@ -2086,6 +2170,150 @@ n                type="button"
   };
 
 
+  const renderPlaidConnectAccounts = () => {
+    const selectedAccounts = plaidDiscoveredAccounts.filter(a => plaidSelectedAccountIds.has(a.id));
+
+    const handleFinishPlaidSetup = async () => {
+      try {
+        const results = [];
+        for (const acc of selectedAccounts) {
+          const decision = plaidLinkDecisions[acc.id] || 'create';
+          const classType = acc.type === 'credit' ? 'liability' : 'asset';
+          const accountDetail = acc.type === 'credit' ? 'personal_credit_card' :
+            acc.subtype === 'savings' ? 'savings_account' : 'checking_account';
+
+          if (decision === 'create') {
+            const acctNum = accountDetail === 'personal_credit_card'
+              ? 2300 + Math.floor(Math.random() * 100)
+              : accountDetail === 'savings_account'
+              ? 1120 + Math.floor(Math.random() * 30)
+              : 1100 + Math.floor(Math.random() * 20);
+
+            const { data: newAcc, error } = await supabase
+              .from('user_chart_of_accounts')
+              .insert([{
+                user_id: (await supabase.auth.getUser()).data.user?.id,
+                profile_id: activeProfile.id,
+                display_name: acc.name,
+                class: classType,
+                account_detail: accountDetail,
+                account_type: acc.type === 'credit' ? 'credit_card' : 'bank_account',
+                current_balance: Math.abs(acc.balance || 0),
+                institution_name: plaidInstitution?.name || null,
+                owner_tag: 'household',
+                is_active: true,
+                is_user_created: true,
+                account_number: acctNum,
+              }])
+              .select()
+              .single();
+            if (!error && newAcc) results.push(newAcc);
+          }
+        }
+
+        queryClient.invalidateQueries({ queryKey: ['assets'] });
+        queryClient.invalidateQueries({ queryKey: ['liabilities'] });
+        queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+
+        toast.success(`${selectedAccounts.length} account(s) connected from ${plaidInstitution?.name}!`);
+        onAccountCreated?.({ type: 'plaid', institution: plaidInstitution, accounts: results });
+        onOpenChange(false);
+        if (results.length === 1) {
+          setTimeout(() => navigate(`/Banking/account/${results[0].id}`), 100);
+        }
+      } catch (err) {
+        toast.error('Failed to create accounts. Please try again.');
+      }
+    };
+
+    return (
+      <div className="space-y-4 max-w-lg mx-auto">
+        <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div
+            className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-bold text-lg"
+            style={{ backgroundColor: plaidInstitution?.color || '#3B82F6' }}
+          >
+            {plaidInstitution?.name?.charAt(0) || '?'}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{plaidInstitution?.name}</p>
+            <p className="text-xs text-slate-500">{selectedAccounts.length} account{selectedAccounts.length !== 1 ? 's' : ''} ready</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {selectedAccounts.map(acc => {
+            const isLiability = acc.type === 'credit';
+            const decision = plaidLinkDecisions[acc.id] || 'create';
+            return (
+              <div key={acc.id} className="border border-slate-200 rounded-xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">{acc.name}</p>
+                    <p className="text-xs text-slate-500 capitalize">
+                      {isLiability ? 'Credit Card' : acc.subtype || acc.type} · ${Math.abs(acc.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isLiability ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                    {isLiability ? 'Liability' : 'Asset'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlaidLinkDecisions(d => ({ ...d, [acc.id]: 'create' }))}
+                    className={`flex-1 text-xs py-1.5 rounded-lg border font-medium transition-all ${decision === 'create' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
+                  >
+                    Create new account
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleFinishPlaidSetup}
+          className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+        >
+          Add {selectedAccounts.length} Account{selectedAccounts.length !== 1 ? 's' : ''}
+        </button>
+      </div>
+    );
+  };
+
+  const renderSelectClass = () => {
+    const classCards = [
+      { id: 'asset', title: 'Assets', icon: TrendingUp, bgColor: '#059669', iconColor: 'text-white', subtitle: 'Things you own' },
+      { id: 'liability', title: 'Liabilities', icon: FileText, bgColor: '#DC2626', iconColor: 'text-white', subtitle: 'Things you owe' },
+    ];
+
+    return (
+      <div className="grid grid-cols-2 gap-6 max-w-md mx-auto">
+        {classCards.map(card => {
+          const IconComponent = card.icon;
+          return (
+            <div
+              key={card.id}
+              className="flex flex-col items-center cursor-pointer transition-all hover:scale-105"
+              onClick={() => handleClassSelect(card.id)}
+            >
+              <div
+                className="rounded-[22%] w-20 h-20 flex items-center justify-center shadow-lg hover:shadow-xl transition-all mb-2"
+                style={{ backgroundColor: card.bgColor }}
+              >
+                <IconComponent className={`w-10 h-10 ${card.iconColor}`} strokeWidth={2} />
+              </div>
+              <span className="text-sm font-semibold text-gray-900 text-center">{card.title}</span>
+              <span className="text-xs text-slate-500 text-center mt-0.5">{card.subtitle}</span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   const renderSelectType = () => {
     if (isLoadingTemplates) {
       return (
@@ -2095,7 +2323,9 @@ n                type="button"
       );
     }
 
-    if (accountTypeCards.length === 0) {
+    const cards = selectedClass === 'asset' ? accountTypeCardsByClass.asset : accountTypeCardsByClass.liability;
+
+    if (!cards || cards.length === 0) {
       return (
         <div className="text-center py-12 text-muted-foreground">
           No account types available. Please contact support.
@@ -2105,7 +2335,7 @@ n                type="button"
 
     return (
       <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-        {accountTypeCards.map(card => {
+        {cards.map(card => {
           const IconComponent = card.icon;
           return (
             <div
@@ -2645,16 +2875,16 @@ n                type="button"
           </div>
         </div>
       );
-    } else if (selectedCard.id === 'loans') {
+    } else if (['credit_card', 'auto_loan', 'mortgage', 'personal_loan', 'student_loan', 'medical_debt'].includes(selectedCard.id)) {
       return (
         <div className="space-y-5 max-w-lg mx-auto">
           <div>
-            <Label htmlFor="name">Loan Name*</Label>
+            <Label htmlFor="name">Account Name*</Label>
             <Input
               id="name"
               value={formData.name || ''}
               onChange={(e) => updateFormData('name', e.target.value)}
-              placeholder="e.g., Student Loan - Navient, Personal Loan - Wells Fargo"
+              placeholder={selectedCard.id === 'credit_card' ? 'e.g., Chase Sapphire Reserve' : selectedCard.id === 'auto_loan' ? 'e.g., Toyota Auto Loan' : selectedCard.id === 'mortgage' ? 'e.g., Main Residence Mortgage' : 'e.g., Student Loan - Navient'}
               required
             />
           </div>
@@ -2667,15 +2897,62 @@ n                type="button"
             />
           </div>
           <div>
-            <Label htmlFor="lenderName">Lender/Creditor Name*</Label>
+            <Label htmlFor="lenderName">Lender/Creditor Name</Label>
             <Input
               id="lenderName"
               value={formData.lenderName || ''}
               onChange={(e) => updateFormData('lenderName', e.target.value)}
-              placeholder="e.g., Navient, Wells Fargo"
-              required
+              placeholder="e.g., Navient, Wells Fargo, Chase"
             />
           </div>
+          {selectedCard.id !== 'credit_card' && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="originalLoanAmount">Original Amount</Label>
+                  <CalculatorAmountInput
+                    value={parseFloat(formData.originalLoanAmount) || 0}
+                    onChange={(value) => updateFormData('originalLoanAmount', value.toFixed(2))}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="interestRate">Interest Rate (%)</Label>
+                  <div className="relative">
+                    <Input
+                      id="interestRate"
+                      type="text"
+                      value={formData.interestRate || ''}
+                      onChange={(e) => updateFormData('interestRate', e.target.value.replace(/[^0-9.]/g, ''))}
+                      placeholder="0.00"
+                      className="pr-7"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">%</span>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="monthlyPayment">Monthly Payment</Label>
+                  <CalculatorAmountInput
+                    value={parseFloat(formData.monthlyPayment) || 0}
+                    onChange={(value) => updateFormData('monthlyPayment', value.toFixed(2))}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="loanStartDate">Loan Start Date</Label>
+                  <Input
+                    id="loanStartDate"
+                    type="date"
+                    value={formData.loanStartDate || ''}
+                    onChange={(e) => updateFormData('loanStartDate', e.target.value)}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+          {renderOwnershipSection()}
         </div>
       );
     }
@@ -3062,6 +3339,8 @@ n                type="button"
     switch (currentStep) {
       case 'choose-method':
         return renderChooseMethod();
+      case 'select-class':
+        return renderSelectClass();
       case 'plaid-link':
         return renderPlaidLink();
       case 'plaid-connecting':
@@ -3070,6 +3349,8 @@ n                type="button"
         return renderPlaidAccounts();
       case 'plaid-syncing':
         return renderPlaidSyncing();
+      case 'plaid-connect-accounts':
+        return renderPlaidConnectAccounts();
       case 'select-type':
         return renderSelectType();
       case 'connect-bank':
@@ -3095,11 +3376,13 @@ n                type="button"
 
   const getStepTitle = () => {
     if (currentStep === 'choose-method') return 'Add Account';
+    if (currentStep === 'select-class') return 'What are you adding?';
     if (currentStep === 'plaid-link') return 'Link Your Bank';
     if (currentStep === 'plaid-connecting') return 'Connecting...';
     if (currentStep === 'plaid-accounts') return 'Select Accounts';
     if (currentStep === 'plaid-syncing') return 'Syncing Accounts';
-    if (currentStep === 'select-type') return 'Select Account Type';
+    if (currentStep === 'plaid-connect-accounts') return 'Set Up Linked Accounts';
+    if (currentStep === 'select-type') return selectedClass === 'asset' ? 'Select Asset Type' : 'Select Liability Type';
     if (currentStep === 'connect-bank') return 'Select Account Type';
     if (currentStep === 'select-subtype') return `Select ${selectedCard?.title} Type`;
     if (currentStep === 'csv-mapping') return 'Map CSV Columns';
@@ -3117,7 +3400,13 @@ n                type="button"
       if (selectedCard?.id === 'vehicle') return 'Vehicle Details';
       if (selectedCard?.id === 'property') return 'Property Details';
       if (selectedCard?.id === 'investments') return 'Investment Details';
-      if (selectedCard?.id === 'loans') return 'Loan Details';
+      if (selectedCard?.id === 'credit_card') return 'Credit Card Details';
+      if (selectedCard?.id === 'auto_loan') return 'Auto Loan Details';
+      if (selectedCard?.id === 'mortgage') return 'Mortgage Details';
+      if (selectedCard?.id === 'personal_loan') return 'Personal Loan Details';
+      if (selectedCard?.id === 'student_loan') return 'Student Loan Details';
+      if (selectedCard?.id === 'medical_debt') return 'Medical Debt Details';
+      if (['credit_card','auto_loan','mortgage','personal_loan','student_loan','medical_debt'].includes(selectedCard?.id)) return 'Account Details';
     }
     if (currentStep === 'balance') return 'Starting Balance';
     if (currentStep === 'loan-search') return 'Connect Lender';
@@ -3131,10 +3420,10 @@ n                type="button"
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
-          <div className={`relative flex flex-col ${currentStep === 'choose-method' ? 'h-[340px]' : currentStep === 'plaid-link' ? 'h-[480px]' : currentStep === 'plaid-connecting' ? 'h-[340px]' : currentStep === 'plaid-accounts' ? 'h-[520px]' : currentStep === 'plaid-syncing' ? 'h-[420px]' : currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
+        <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'select-class' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-class' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
+          <div className={`relative flex flex-col ${currentStep === 'choose-method' ? 'h-[340px]' : currentStep === 'select-class' ? 'h-[320px]' : currentStep === 'plaid-link' ? 'h-[480px]' : currentStep === 'plaid-connecting' ? 'h-[340px]' : currentStep === 'plaid-accounts' ? 'h-[520px]' : currentStep === 'plaid-syncing' ? 'h-[420px]' : currentStep === 'plaid-connect-accounts' ? 'h-[560px]' : currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
             <DialogHeader className="pt-2.5 px-4 flex-shrink-0 relative">
-              {currentStep !== 'choose-method' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-syncing' && (
+              {currentStep !== 'choose-method' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-syncing' && currentStep !== 'select-class' && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -3149,11 +3438,11 @@ n                type="button"
               <DialogTitle className="text-center text-base">{getStepTitle()}</DialogTitle>
             </DialogHeader>
 
-            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank' || currentStep === 'plaid-connecting' || currentStep === 'plaid-syncing') ? 'flex items-center justify-center' : ''}`}>
+            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'choose-method' || currentStep === 'select-class' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank' || currentStep === 'plaid-connecting' || currentStep === 'plaid-syncing') ? 'flex items-center justify-center' : ''}`}>
               {renderCurrentStep()}
             </div>
 
-            {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && currentStep !== 'select-type' && currentStep !== 'connect-bank' && currentStep !== 'select-subtype' && currentStep !== 'loan-search' && (
+            {currentStep !== 'choose-method' && currentStep !== 'select-class' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && currentStep !== 'select-type' && currentStep !== 'connect-bank' && currentStep !== 'select-subtype' && currentStep !== 'loan-search' && currentStep !== 'plaid-connect-accounts' && (
               <div className="flex justify-end gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
 
                 {currentStep === 'bank-info' && (
@@ -3235,10 +3524,10 @@ n                type="button"
                       <Check className="w-4 h-4 mr-1" />
                       {`Import to ${selectedAccountName}`}
                     </>
-                  ) : (selectedCard?.id === 'vehicle' && formData.skipLoanDetails) ||
-                    (selectedCard?.id === 'property' && formData.skipMortgageDetails) ||
-                    selectedCard?.id === 'investments' ||
-                    selectedCard?.id === 'loans' ? (
+                  ) : selectedCard?.id === 'investments' ||
+                    ['credit_card','auto_loan','mortgage','personal_loan','student_loan','medical_debt'].includes(selectedCard?.id) ||
+                    (selectedCard?.id === 'vehicle' && formData.skipLoanDetails) ||
+                    (selectedCard?.id === 'property' && formData.skipMortgageDetails) ? (
                     <>
                       <Check className="w-4 h-4 mr-1" />
                       Finish
@@ -3278,7 +3567,7 @@ n                type="button"
             </div>
           )}
 
-          {currentStep !== 'choose-method' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && renderProgressBar()}
+          {currentStep !== 'choose-method' && currentStep !== 'select-class' && currentStep !== 'plaid-link' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-accounts' && currentStep !== 'plaid-syncing' && renderProgressBar()}
         </div>
       </DialogContent>
     </Dialog>
