@@ -471,14 +471,16 @@ export default function AccountsTable() {
                 <TrendingUp className="w-4 h-4" />
                 Income & Expenses
               </button>
-              {(accountTypeFilter === 'balance_sheet' || accountTypeFilter === 'income_expense') && (
-                <button
-                  onClick={() => handleFilterChange('all')}
-                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-sm font-medium transition-all"
-                >
-                  All Accounts
-                </button>
-              )}
+              <button
+                onClick={() => handleFilterChange('all')}
+                className={`px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
+                  accountTypeFilter === 'all'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                All Accounts
+              </button>
             </div>
 
             {/* Mobile dropdown */}
