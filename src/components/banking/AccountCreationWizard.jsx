@@ -342,7 +342,6 @@ export default function AccountCreationWizard({
   const [plaidInstitution, setPlaidInstitution] = useState(null);
   const [plaidDiscoveredAccounts, setPlaidDiscoveredAccounts] = useState([]);
   const [plaidSelectedAccountIds, setPlaidSelectedAccountIds] = useState(new Set());
-  const [plaidLinkDecisions, setPlaidLinkDecisions] = useState({});
   const [plaidSearchQuery, setPlaidSearchQuery] = useState('');
   const [plaidSyncProgress, setPlaidSyncProgress] = useState(0);
   const [selectedClass, setSelectedClass] = useState(null);
@@ -2177,45 +2176,65 @@ n                type="button"
       try {
         const results = [];
         for (const acc of selectedAccounts) {
-          const decision = plaidLinkDecisions[acc.id] || 'create';
-          const classType = acc.type === 'credit' ? 'liability' : 'asset';
           const accountDetail = acc.type === 'credit' ? 'personal_credit_card' :
             acc.subtype === 'savings' ? 'savings_account' : 'checking_account';
 
-          if (decision === 'create') {
-            const acctNum = accountDetail === 'personal_credit_card'
-              ? 2300 + Math.floor(Math.random() * 100)
-              : accountDetail === 'savings_account'
-              ? 1120 + Math.floor(Math.random() * 30)
-              : 1100 + Math.floor(Math.random() * 20);
+          const templateAccount = chartAccounts.find(a => a.account_detail === accountDetail);
+          if (!templateAccount) continue;
 
-            const { data: newAcc, error } = await supabase
+          const existingAccount = userChartAccounts.find(
+            a => a.template_account_number === templateAccount.account_number && a.is_active
+          );
+
+          let newAccountId;
+          if (!existingAccount) {
+            newAccountId = await activateTemplateAccount(activeProfile.id, templateAccount.account_number, {
+              customDisplayName: acc.name,
+              initialBalance: Math.abs(acc.balance || 0),
+              institutionName: plaidInstitution?.name || null,
+              openingBalanceDate: new Date().toISOString().split('T')[0]
+            });
+          } else {
+            const accountNumber = await getNextAccountNumber(activeProfile.id, templateAccount.account_number);
+            const { data: inserted, error } = await firstsavvy
               .from('user_chart_of_accounts')
-              .insert([{
-                user_id: (await supabase.auth.getUser()).data.user?.id,
+              .insert({
                 profile_id: activeProfile.id,
+                template_account_number: templateAccount.account_number,
+                account_number: accountNumber,
                 display_name: acc.name,
-                class: classType,
-                account_detail: accountDetail,
-                account_type: acc.type === 'credit' ? 'credit_card' : 'bank_account',
+                class: templateAccount.class,
+                account_detail: templateAccount.account_detail,
+                account_type: templateAccount.account_type,
+                icon: templateAccount.icon,
+                color: templateAccount.color,
                 current_balance: Math.abs(acc.balance || 0),
                 institution_name: plaidInstitution?.name || null,
-                owner_tag: 'household',
                 is_active: true,
                 is_user_created: true,
-                account_number: acctNum,
-              }])
+                owner_tag: 'household',
+              })
               .select()
               .single();
-            if (!error && newAcc) results.push(newAcc);
+            if (error) throw error;
+            newAccountId = inserted.id;
           }
+
+          const { data: newAcc, error: fetchError } = await firstsavvy
+            .from('user_chart_of_accounts')
+            .select()
+            .eq('id', newAccountId)
+            .single();
+          if (!fetchError && newAcc) results.push(newAcc);
         }
 
+        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
         queryClient.invalidateQueries({ queryKey: ['assets'] });
         queryClient.invalidateQueries({ queryKey: ['liabilities'] });
-        queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+        queryClient.invalidateQueries({ queryKey: ['activeAccounts'] });
 
-        toast.success(`${selectedAccounts.length} account(s) connected from ${plaidInstitution?.name}!`);
+        toast.success(`${results.length} account(s) connected from ${plaidInstitution?.name}!`);
         onAccountCreated?.({ type: 'plaid', institution: plaidInstitution, accounts: results });
         onOpenChange(false);
         if (results.length === 1) {
@@ -2244,7 +2263,6 @@ n                type="button"
         <div className="space-y-3">
           {selectedAccounts.map(acc => {
             const isLiability = acc.type === 'credit';
-            const decision = plaidLinkDecisions[acc.id] || 'create';
             return (
               <div key={acc.id} className="border border-slate-200 rounded-xl p-3 space-y-2">
                 <div className="flex items-center justify-between">
@@ -2257,15 +2275,6 @@ n                type="button"
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isLiability ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>
                     {isLiability ? 'Liability' : 'Asset'}
                   </span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPlaidLinkDecisions(d => ({ ...d, [acc.id]: 'create' }))}
-                    className={`flex-1 text-xs py-1.5 rounded-lg border font-medium transition-all ${decision === 'create' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
-                  >
-                    Create new account
-                  </button>
                 </div>
               </div>
             );
