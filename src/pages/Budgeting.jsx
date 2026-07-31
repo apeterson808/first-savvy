@@ -131,7 +131,16 @@ export default function Budgeting() {
                 },
               },
             }}
-            actions={activeTab === 'modify_budget' && (
+            actions={activeTab === 'overview' ? (
+              <Button
+                size="sm"
+                className="h-8 gap-1.5"
+                onClick={() => setAddSheetOpen(true)}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Budget Item</span>
+              </Button>
+            ) : activeTab === 'modify_budget' && (
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
