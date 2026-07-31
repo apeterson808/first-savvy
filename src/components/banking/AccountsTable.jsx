@@ -52,7 +52,6 @@ export default function AccountsTable() {
 
   const [accountTypeFilter, setAccountTypeFilter] = useState(initialFilter);
   const [showInactive, setShowInactive] = useState(false);
-  const [showUnusedCategories, setShowUnusedCategories] = useState(false);
   const [sortColumn, setSortColumn] = useState('accountNumber');
   const [sortDirection, setSortDirection] = useState('asc');
   const queryClient = useQueryClient();
@@ -106,25 +105,6 @@ export default function AccountsTable() {
     gcTime: 300000
   });
 
-  // Fetch budget account IDs to determine which categories are "in the budget"
-  const { data: budgetAccountIds = [] } = useQuery({
-    queryKey: ['budget-account-ids', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id) return [];
-      const { data, error } = await firstsavvy.supabase
-        .from('budgets')
-        .select('chart_account_id')
-        .eq('profile_id', activeProfile.id);
-      if (error) throw error;
-      return (data || []).map(b => b.chart_account_id);
-    },
-    enabled: !!activeProfile?.id,
-    staleTime: 30000,
-    gcTime: 300000
-  });
-
-  const budgetAccountIdSet = React.useMemo(() => new Set(budgetAccountIds), [budgetAccountIds]);
-
   // Calculate current month spending/income by category
   const today = new Date();
   const monthStart = startOfMonth(today);
@@ -141,23 +121,6 @@ export default function AccountsTable() {
       }
       return acc;
     }, {});
-
-  // Build transaction count mapping for all transactions (not filtered by date)
-  const transactionCountMap = React.useMemo(() => {
-    const countMap = new Map();
-
-    transactions.forEach(t => {
-      if (t.bank_account_id) {
-        countMap.set(t.bank_account_id, (countMap.get(t.bank_account_id) || 0) + 1);
-      }
-      if (t.category_account_id) {
-        countMap.set(t.category_account_id, (countMap.get(t.category_account_id) || 0) + 1);
-      }
-    });
-
-    return countMap;
-  }, [transactions]);
-
 
   const handleSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
@@ -181,27 +144,6 @@ export default function AccountsTable() {
     }
   });
 
-  // Helper function to check if an account is "used" (has transactions or non-zero balance)
-  const isAccountUsed = React.useCallback((account) => {
-    // Check if account has non-zero balance
-    if (account.current_balance && Math.abs(account.current_balance) > 0.01) {
-      return true;
-    }
-
-    // Check if account has any transactions (using account_id or chart_account_id)
-    if (transactionCountMap.get(account.id) > 0) {
-      return true;
-    }
-
-    // For parent accounts, recursively check if any child account is used
-    const childAccounts = accounts.filter(a => a.parent_bank_account_id === account.id);
-    if (childAccounts.length > 0) {
-      return childAccounts.some(child => isAccountUsed(child));
-    }
-
-    return false;
-  }, [accounts, transactionCountMap]);
-
   // Filter accounts based on selected type
   const filteredAccounts = accounts.filter(acc => {
     let matchesType = accountTypeFilter === 'all' || !accountTypeFilter || acc.entityType === accountTypeFilter;
@@ -211,18 +153,6 @@ export default function AccountsTable() {
       matchesType = ['Income', 'Expense'].includes(acc.entityType);
     }
     if (!matchesType) return false;
-
-    // Hide unused Income/Expense categories unless toggle is on.
-    // When viewing inactive accounts, bypass this filter for inactive accounts
-    // so all deactivated income/expense categories are visible.
-    if (!showUnusedCategories && (acc.entityType === 'Income' || acc.entityType === 'Expense')) {
-      const isInactive = acc.is_active === false;
-      if (!(showInactive && isInactive)) {
-        const hasBudget = budgetAccountIdSet.has(acc.id);
-        const used = isAccountUsed(acc);
-        if (!hasBudget && !used) return false;
-      }
-    }
 
     return true;
   });
@@ -532,12 +462,6 @@ export default function AccountsTable() {
                       {showInactive && <Check className="w-3 h-3 text-white" />}
                     </div>
                     Show inactive accounts
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowUnusedCategories(!showUnusedCategories)}>
-                    <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${showUnusedCategories ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
-                      {showUnusedCategories && <Check className="w-3 h-3 text-white" />}
-                    </div>
-                    Show unused categories
                   </DropdownMenuItem>
                   <div className="h-px bg-slate-200 my-1" />
                   <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 uppercase">Columns</div>
