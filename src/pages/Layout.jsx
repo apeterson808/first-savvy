@@ -164,10 +164,7 @@ export default function Layout({ children, currentPageName }) {
                     onClick={() => {
                       if (isDisabled) return;
                       setSidebarOpen(false);
-                      const basePath = createPageUrl(item.page).split('?')[0];
-                      navigate(basePath);
-                      window.history.replaceState({}, '', basePath);
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate(createPageUrl(item.page).split('?')[0]);
                     }}
                     disabled={isDisabled}
                     className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
