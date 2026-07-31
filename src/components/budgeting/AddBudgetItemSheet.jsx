@@ -57,6 +57,7 @@ export default function AddBudgetItemSheet({
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
 
+  const [budgetType, setBudgetType] = useState('expense');
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [limitAmount, setLimitAmount] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
@@ -82,6 +83,7 @@ export default function AddBudgetItemSheet({
   useEffect(() => {
     if (editingBudget && open) {
       setSelectedCategoryId(editingBudget.chart_account_id || '');
+      setBudgetType(editingBudget.chartAccount?.class || 'expense');
       const amount = editingBudget.allocated_amount?.toString() || '';
       setLimitAmount(amount ? formatCurrency(amount) : '');
       setSelectedColor(editingBudget.chartAccount?.color || '');
@@ -175,6 +177,7 @@ export default function AddBudgetItemSheet({
   });
 
   const resetForm = () => {
+    setBudgetType('expense');
     setSelectedCategoryId('');
     setLimitAmount('');
     setSelectedColor('');
@@ -377,6 +380,8 @@ export default function AddBudgetItemSheet({
     }
   };
 
+  const filteredCategories = availableCategories.filter(c => c.class === budgetType);
+
   const selectedCategory = availableCategories.find(c => c.id === selectedCategoryId);
 
   const categoryClass = isEditMode && editingBudget?.chartAccount?.class
@@ -402,6 +407,37 @@ export default function AddBudgetItemSheet({
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4 px-1 flex-1 overflow-y-auto flex flex-col">
+          {!isEditMode && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={budgetType === 'expense' ? 'default' : 'outline'}
+                onClick={() => {
+                  setBudgetType('expense');
+                  setSelectedCategoryId('');
+                  setHasParentCategory(false);
+                  setSelectedParentCategoryId('');
+                }}
+                className="h-10"
+              >
+                Expense
+              </Button>
+              <Button
+                type="button"
+                variant={budgetType === 'income' ? 'default' : 'outline'}
+                onClick={() => {
+                  setBudgetType('income');
+                  setSelectedCategoryId('');
+                  setHasParentCategory(false);
+                  setSelectedParentCategoryId('');
+                }}
+                className="h-10"
+              >
+                Income
+              </Button>
+            </div>
+          )}
+
           <div>
             <Label htmlFor="category">Category*</Label>
             <div className="flex gap-2">
@@ -429,7 +465,7 @@ export default function AddBudgetItemSheet({
                     <Plus className="w-3 h-3 mr-1" />
                     {searchTerm ? `Add New: "${searchTerm}"` : 'Add New Category'}
                   </ClickThroughSelectItem>
-                  {availableCategories.map((cat) => (
+                  {filteredCategories.map((cat) => (
                     <ClickThroughSelectItem
                       key={cat.id}
                       value={cat.id}
@@ -572,7 +608,7 @@ export default function AddBudgetItemSheet({
     <CategoryManagementSheet
       open={showAddCategorySheet}
       onOpenChange={handleCategorySheetClose}
-      initialClass={editingCategory ? editingCategory.class : "expense"}
+      initialClass={editingCategory ? editingCategory.class : budgetType}
       initialCategoryName={searchTerm}
       editingCategory={editingCategory}
       onCategoryCreated={(result) => {
