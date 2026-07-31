@@ -351,7 +351,7 @@ export default function CategoryManagementSheet({
   });
 
   const toggleCategoryActiveMutation = useMutation({
-    mutationFn: async ({ categoryId, is_active }) => {
+    mutationFn: async ({ categoryId, is_active, category }) => {
       const { error } = await firstsavvy
         .from('user_chart_of_accounts')
         .update({ is_active })
@@ -367,6 +367,9 @@ export default function CategoryManagementSheet({
         queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
         queryClient.invalidateQueries({ queryKey: ['budgets'] }),
       ]);
+      if (variables.is_active && variables.category) {
+        handleCategoryClick(variables.category);
+      }
       toast.success(
         variables.is_active ? 'Category added to budget' : 'Category removed from budget'
       );
@@ -760,6 +763,7 @@ export default function CategoryManagementSheet({
                 toggleCategoryActiveMutation.mutate({
                   categoryId: category.id,
                   is_active: !isActiveList,
+                  category: { ...category, displayName: category.displayName || getDisplayName(category) },
                 });
               }}
               disabled={toggleCategoryActiveMutation.isPending}
