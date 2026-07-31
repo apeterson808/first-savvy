@@ -152,9 +152,28 @@ const CategoriesTab = forwardRef((props, ref) => {
   });
 
   const updateBudgetMutation = useMutation({
-    mutationFn: ({ id, data }) => firstsavvy.entities.Budget.update(id, data),
+    mutationFn: async ({ id, data }) => {
+      const result = await firstsavvy.entities.Budget.update(id, data);
+      if (data.is_active && data.chart_account_id) {
+        await firstsavvy.supabase
+          .from('user_chart_of_accounts')
+          .update({ is_active: true })
+          .eq('id', data.chart_account_id);
+        const category = categories.find(c => c.id === data.chart_account_id);
+        if (category?.parent_account_id) {
+          await firstsavvy.supabase
+            .from('user_chart_of_accounts')
+            .update({ is_active: true })
+            .eq('id', category.parent_account_id);
+        }
+      }
+      return result;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+      queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
       setUpdatingBudgetId(null);
       toast.success('Budget updated successfully');
     },
@@ -165,9 +184,26 @@ const CategoriesTab = forwardRef((props, ref) => {
   });
 
   const createBudgetMutation = useMutation({
-    mutationFn: (data) => firstsavvy.entities.Budget.create(data),
+    mutationFn: async (data) => {
+      const result = await firstsavvy.entities.Budget.create(data);
+      await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_active: true })
+        .eq('id', data.chart_account_id);
+      const category = categories.find(c => c.id === data.chart_account_id);
+      if (category?.parent_account_id) {
+        await firstsavvy.supabase
+          .from('user_chart_of_accounts')
+          .update({ is_active: true })
+          .eq('id', category.parent_account_id);
+      }
+      return result;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+      queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
       setTogglingBudgetId(null);
       toast.success('Budget created successfully');
     },
@@ -213,6 +249,14 @@ const CategoriesTab = forwardRef((props, ref) => {
     const { budget, budgetStatus } = categoryWithBudget;
 
     if (budgetStatus === 'active') {
+      const activeChildBudgets = budgets.filter(b => {
+        const childCategory = categories.find(c => c.id === b.chart_account_id);
+        return childCategory?.parent_account_id === categoryWithBudget.id && b.is_active;
+      });
+      if (activeChildBudgets.length > 0) {
+        toast.error('Cannot remove this category while it has active sub-categories. Remove the sub-categories first.');
+        return;
+      }
       setTogglingCategoryId(categoryWithBudget.id);
       toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false, budgetId: budget?.id });
     } else if (budgetStatus === 'suggestion') {
@@ -240,6 +284,14 @@ const CategoriesTab = forwardRef((props, ref) => {
             .update({ is_active: true })
             .eq('id', categoryWithBudget.id);
           if (catError) throw catError;
+
+          if (categoryWithBudget.parent_account_id) {
+            const { error: parentError } = await firstsavvy.supabase
+              .from('user_chart_of_accounts')
+              .update({ is_active: true })
+              .eq('id', categoryWithBudget.parent_account_id);
+            if (parentError) throw parentError;
+          }
 
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: ['budgets'] }),
@@ -431,6 +483,11 @@ const CategoriesTab = forwardRef((props, ref) => {
           is_active: true
         });
       }
+
+      await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_active: true })
+        .eq('id', parentCategory.id);
 
       for (const siblingBudget of siblingBudgets || []) {
         const editedAmount = parseFloat(siblingAmounts[siblingBudget.id]);

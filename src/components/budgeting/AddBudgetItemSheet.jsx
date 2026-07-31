@@ -218,7 +218,7 @@ export default function AddBudgetItemSheet({
       }
     }
 
-    const updates = {};
+    const updates = { is_active: true };
     if (selectedIcon && selectedIcon !== selectedAccount?.icon) {
       updates.icon = selectedIcon;
     }
@@ -231,12 +231,19 @@ export default function AddBudgetItemSheet({
       updates.parent_account_id = newParentId;
     }
 
-    if (Object.keys(updates).length > 0) {
+    await firstsavvy.supabase.from('user_chart_of_accounts')
+      .update(updates)
+      .eq('id', selectedCategoryId);
+
+    if (hasParentCategory && selectedParentCategoryId) {
       await firstsavvy.supabase.from('user_chart_of_accounts')
-        .update(updates)
-        .eq('id', selectedCategoryId);
-      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+        .update({ is_active: true })
+        .eq('id', selectedParentCategoryId);
     }
+
+    queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+    queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+    queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
 
     const budgetData = {
       chart_account_id: selectedCategoryId,
@@ -328,7 +335,7 @@ export default function AddBudgetItemSheet({
           allocated_amount: editedAmount
         });
         const cadenceLabel = getCadenceLabel(parentBudget.cadence);
-        toast.success(`Increased ${parentCategory.display_name || parentCategory.account_detail} budget to $${Math.round(editedAmount).toLocaleString()}${cadenceLabel}`);
+        toast.success(`Increased ${parentCategory.display_name || parentCategory.account_detail} budget to ${Math.round(editedAmount).toLocaleString()}${cadenceLabel}`);
       } else {
         await firstsavvy.entities.Budget.create({
           chart_account_id: parentCategory.id,
@@ -336,10 +343,19 @@ export default function AddBudgetItemSheet({
           cadence: 'monthly',
           is_active: true
         });
-        toast.success(`Created parent budget for ${parentCategory.display_name || parentCategory.account_detail} at $${Math.round(editedAmount).toLocaleString()}/mo`);
+        toast.success(`Created parent budget for ${parentCategory.display_name || parentCategory.account_detail} at ${Math.round(editedAmount).toLocaleString()}/mo`);
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      await firstsavvy.supabase.from('user_chart_of_accounts')
+        .update({ is_active: true })
+        .eq('id', parentCategory.id);
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+        queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
+      ]);
 
       const selectedAccount = availableCategories.find(a => a.id === selectedCategoryId);
       const newAmount = parseFloat(parseCurrency(limitAmount)) || 0;
