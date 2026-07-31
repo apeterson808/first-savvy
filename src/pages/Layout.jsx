@@ -30,6 +30,7 @@ export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles, profiles, loading: profilesLoading } = useProfile();
   const { user, userProfile } = useAuth();
+  const profilesLoadedRef = React.useRef(false);
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
 
@@ -70,6 +71,10 @@ export default function Layout({ children, currentPageName }) {
   }, []);
 
   useEffect(() => {
+    if (!profilesLoading && profiles.length > 0) {
+      profilesLoadedRef.current = true;
+    }
+    if (profilesLoadedRef.current) return;
     if (!profilesLoading && profiles.length === 0 && location.pathname !== '/profiles') {
       navigate('/profiles', { replace: true });
     }
