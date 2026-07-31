@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Plus, AlertCircle, Eye, EyeOff, Pencil } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Pencil } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageTabs } from '@/components/common/PageTabs';
@@ -132,12 +132,13 @@ export default function Budgeting() {
             }}
             actions={activeTab === 'overview' ? (
               <Button
+                variant="outline"
                 size="sm"
                 className="h-8 gap-1.5"
                 onClick={openCategoryManager}
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Budget Item</span>
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Category Manager</span>
               </Button>
             ) : activeTab === 'modify_budget' && (
               <div className="flex items-center gap-2">
@@ -185,11 +186,11 @@ export default function Budgeting() {
               <div className="text-center max-w-xl px-6">
                 <h2 className="text-2xl font-semibold text-slate-900 mb-3">No Budget Setup Yet</h2>
                 <p className="text-slate-600 mb-8 leading-relaxed">
-                  Start by creating your first budget item to begin tracking your finances.
+                  Start by creating your first category to begin tracking your finances.
                 </p>
                 <Button onClick={openCategoryManager} size="lg" className="bg-primary hover:bg-primary/90">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Budget Item
+                  <Pencil className="w-4 h-4 mr-2" />
+                  Open Category Manager
                 </Button>
               </div>
             </div>
