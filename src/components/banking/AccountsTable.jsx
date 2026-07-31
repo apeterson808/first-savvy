@@ -51,7 +51,7 @@ export default function AccountsTable() {
   const initialFilter = urlParams.get('filter') || 'all';
 
   const [accountTypeFilter, setAccountTypeFilter] = useState(initialFilter);
-  const [showInactive, setShowInactive] = useState(true);
+  const [showInactive, setShowInactive] = useState(false);
   const [showUnusedCategories, setShowUnusedCategories] = useState(false);
   const [sortColumn, setSortColumn] = useState('accountNumber');
   const [sortDirection, setSortDirection] = useState('asc');
@@ -212,11 +212,16 @@ export default function AccountsTable() {
     }
     if (!matchesType) return false;
 
-    // Hide unused Income/Expense categories unless toggle is on
+    // Hide unused Income/Expense categories unless toggle is on.
+    // When viewing inactive accounts, bypass this filter for inactive accounts
+    // so all deactivated income/expense categories are visible.
     if (!showUnusedCategories && (acc.entityType === 'Income' || acc.entityType === 'Expense')) {
-      const hasBudget = budgetAccountIdSet.has(acc.id);
-      const used = isAccountUsed(acc);
-      if (!hasBudget && !used) return false;
+      const isInactive = acc.is_active === false;
+      if (!(showInactive && isInactive)) {
+        const hasBudget = budgetAccountIdSet.has(acc.id);
+        const used = isAccountUsed(acc);
+        if (!hasBudget && !used) return false;
+      }
     }
 
     return true;
