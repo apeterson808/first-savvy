@@ -25,7 +25,6 @@ import {
 } from '@/components/ui/tooltip';
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import ParentBudgetDialog from './ParentBudgetDialog';
-import CategoryManagementSheet from '@/components/budgeting/CategoryManagementSheet';
 
 const STORAGE_KEY_PREFIX = 'categoriesTab_collapsed_';
 const STORAGE_KEY_FILTERS = 'categoriesTab_filters';
@@ -65,7 +64,6 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
   const [togglingBudgetId, setTogglingBudgetId] = useState(null);
-  const [showCategorySheet, setShowCategorySheet] = useState(false);
   const [categorySheetInitialClass, setCategorySheetInitialClass] = useState(null);
   const [togglingCategoryId, setTogglingCategoryId] = useState(null);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
@@ -82,10 +80,6 @@ const CategoriesTab = forwardRef((props, ref) => {
   });
 
   useImperativeHandle(ref, () => ({
-    openCategoryWizard: () => {
-      setCategorySheetInitialClass(null);
-      setShowCategorySheet(true);
-    },
     filters,
     setFilters
   }));
@@ -1130,15 +1124,6 @@ const CategoriesTab = forwardRef((props, ref) => {
         onCancel={() => setParentBudgetDialog(prev => ({ ...prev, open: false }))}
       />
 
-      <CategoryManagementSheet
-        open={showCategorySheet}
-        onOpenChange={setShowCategorySheet}
-        initialClass={categorySheetInitialClass}
-        onCategoryCreated={() => {
-          queryClient.invalidateQueries(['chartAccounts']);
-          queryClient.invalidateQueries(['budgets']);
-        }}
-      />
     </div>
   );
 });
