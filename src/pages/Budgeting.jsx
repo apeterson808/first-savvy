@@ -10,7 +10,6 @@ import { format, subMonths, startOfMonth } from 'date-fns';
 
 import { useBudgetData } from '@/hooks/useBudgetData';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
-import AddBudgetItemSheet from '../components/budgeting/AddBudgetItemSheet';
 import CategoriesTab from '../components/budgeting/CategoriesTab';
 import BudgetAllocationDonut from '../components/budgeting/BudgetAllocationDonut';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
@@ -18,8 +17,6 @@ import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
 export default function Budgeting() {
   const queryClient = useQueryClient();
   const { user, connectionError } = useAuth();
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [editingBudget, setEditingBudget] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()));
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -71,11 +68,6 @@ export default function Budgeting() {
     allExpenseCategories
   } = useBudgetData(selectedMonth);
 
-  const availableCategories = categories.filter(c =>
-    !allIncomeCategories.some(ic => ic.id === c.id && ic.budgetStatus === 'active') &&
-    !allExpenseCategories.some(ec => ec.id === c.id && ec.budgetStatus === 'active')
-  );
-
   if (isLoading) {
     return (
       <div className="p-3 mx-auto">
@@ -86,6 +78,13 @@ export default function Budgeting() {
       </div>
     );
   }
+
+  const openCategoryManager = () => {
+    setActiveTab('modify_budget');
+    setTimeout(() => {
+      categoriesTabRef.current?.openCategoryWizard();
+    }, 50);
+  };
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
@@ -135,7 +134,7 @@ export default function Budgeting() {
               <Button
                 size="sm"
                 className="h-8 gap-1.5"
-                onClick={() => setAddSheetOpen(true)}
+                onClick={openCategoryManager}
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Budget Item</span>
@@ -188,7 +187,7 @@ export default function Budgeting() {
                 <p className="text-slate-600 mb-8 leading-relaxed">
                   Start by creating your first budget item to begin tracking your finances.
                 </p>
-                <Button onClick={() => setAddSheetOpen(true)} size="lg" className="bg-primary hover:bg-primary/90">
+                <Button onClick={openCategoryManager} size="lg" className="bg-primary hover:bg-primary/90">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Budget Item
                 </Button>
@@ -222,21 +221,6 @@ export default function Budgeting() {
           </div>
         )}
       </div>
-
-      <AddBudgetItemSheet
-        open={addSheetOpen}
-        onOpenChange={setAddSheetOpen}
-        availableCategories={availableCategories}
-      />
-
-      {editingBudget && (
-        <AddBudgetItemSheet
-          open={!!editingBudget}
-          onOpenChange={(open) => !open && setEditingBudget(null)}
-          availableCategories={availableCategories}
-          editingBudget={editingBudget}
-        />
-      )}
     </div>
   );
 }
