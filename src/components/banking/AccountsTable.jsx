@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText } from 'lucide-react';
+import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 import AccountCreationWizard from './AccountCreationWizard';
 import EditAccountSheet from './EditAccountSheet';
@@ -204,7 +204,12 @@ export default function AccountsTable() {
 
   // Filter accounts based on selected type
   const filteredAccounts = accounts.filter(acc => {
-    const matchesType = accountTypeFilter === 'all' || !accountTypeFilter || acc.entityType === accountTypeFilter;
+    let matchesType = accountTypeFilter === 'all' || !accountTypeFilter || acc.entityType === accountTypeFilter;
+    if (accountTypeFilter === 'balance_sheet') {
+      matchesType = ['Asset', 'Liability', 'Equity'].includes(acc.entityType);
+    } else if (accountTypeFilter === 'income_expense') {
+      matchesType = ['Income', 'Expense'].includes(acc.entityType);
+    }
     if (!matchesType) return false;
 
     // Hide unused Income/Expense categories unless toggle is on
@@ -224,9 +229,18 @@ export default function AccountsTable() {
     });
   }, [accounts]);
 
+  const hasBalanceSheetAccounts = React.useMemo(() =>
+    accounts.some(a => ['Asset', 'Liability', 'Equity'].includes(a.entityType)),
+  [accounts]);
+
+  const hasIncomeExpenseAccounts = React.useMemo(() =>
+    accounts.some(a => ['Income', 'Expense'].includes(a.entityType)),
+  [accounts]);
+
   React.useEffect(() => {
     if (availableEntityTypes.length > 0) {
-      if (accountTypeFilter && accountTypeFilter !== 'all' && !availableEntityTypes.includes(accountTypeFilter)) {
+      const validFilters = [...availableEntityTypes, 'all', 'balance_sheet', 'income_expense'];
+      if (accountTypeFilter && !validFilters.includes(accountTypeFilter)) {
         setAccountTypeFilter('all');
         updateUrlFilter('all');
       }
@@ -245,7 +259,7 @@ export default function AccountsTable() {
   };
 
   React.useEffect(() => {
-    if (accountTypeFilter === 'all') {
+    if (accountTypeFilter === 'all' || accountTypeFilter === 'balance_sheet' || accountTypeFilter === 'income_expense') {
       setVisibleColumns(v => ({
         ...v,
         type: true,
@@ -426,23 +440,66 @@ export default function AccountsTable() {
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Accounts</p>
           </div>
 
-          {/* Filter Dropdown */}
+          {/* Filter: Two cards on desktop, dropdown on mobile */}
           <div className="flex items-center gap-2">
-            <ClickThroughSelect
-              value={accountTypeFilter}
-              onValueChange={handleFilterChange}
-              placeholder="Select account type"
-              triggerClassName="h-9 w-48"
-            >
-              <ClickThroughSelectItem value="all">
-                All Accounts
-              </ClickThroughSelectItem>
-              {availableEntityTypes.map(entityType => (
-                <ClickThroughSelectItem key={entityType} value={entityType}>
-                  {entityTypeLabels[entityType] || entityType}
+            {/* Desktop cards */}
+            <div className="hidden md:flex items-center gap-2">
+              <button
+                onClick={() => handleFilterChange(accountTypeFilter === 'balance_sheet' ? 'all' : 'balance_sheet')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
+                  accountTypeFilter === 'balance_sheet'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <BarChart2 className="w-4 h-4" />
+                Assets, Liabilities & Equity
+              </button>
+              <button
+                onClick={() => handleFilterChange(accountTypeFilter === 'income_expense' ? 'all' : 'income_expense')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
+                  accountTypeFilter === 'income_expense'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" />
+                Income & Expenses
+              </button>
+              {(accountTypeFilter === 'balance_sheet' || accountTypeFilter === 'income_expense') && (
+                <button
+                  onClick={() => handleFilterChange('all')}
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 text-sm font-medium transition-all"
+                >
+                  All Accounts
+                </button>
+              )}
+            </div>
+
+            {/* Mobile dropdown */}
+            <div className="md:hidden">
+              <ClickThroughSelect
+                value={accountTypeFilter}
+                onValueChange={handleFilterChange}
+                placeholder="Select account type"
+                triggerClassName="h-9 w-48"
+              >
+                <ClickThroughSelectItem value="all">
+                  All Accounts
                 </ClickThroughSelectItem>
-              ))}
-            </ClickThroughSelect>
+                <ClickThroughSelectItem value="balance_sheet">
+                  Assets, Liabilities & Equity
+                </ClickThroughSelectItem>
+                <ClickThroughSelectItem value="income_expense">
+                  Income & Expenses
+                </ClickThroughSelectItem>
+                {availableEntityTypes.map(entityType => (
+                  <ClickThroughSelectItem key={entityType} value={entityType}>
+                    {entityTypeLabels[entityType] || entityType}
+                  </ClickThroughSelectItem>
+                ))}
+              </ClickThroughSelect>
+            </div>
             <Button
               variant="ghost"
               size="icon"
