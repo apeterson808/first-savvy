@@ -7,7 +7,7 @@ import { Loader2, AlertCircle } from 'lucide-react';
 
 export const ProtectedRoute = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
-  const { profiles, loading: profileLoading, error: profileError, retryLoadProfiles } = useProfile();
+  const { profiles, loading: profileLoading } = useProfile();
   const location = useLocation();
   const [isChild, setIsChild] = useState(false);
   const [checkingChild, setCheckingChild] = useState(true);
@@ -45,24 +45,6 @@ export const ProtectedRoute = ({ children }) => {
         <div className="text-center space-y-4">
           <Loader2 className="w-12 h-12 animate-spin mx-auto text-slate-600" />
           <div className="text-slate-600">Loading...</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (profileError && !profileLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center space-y-4 max-w-sm px-4">
-          <AlertCircle className="w-12 h-12 mx-auto text-red-400" />
-          <p className="text-slate-700 font-medium">Couldn't connect to the server</p>
-          <p className="text-slate-500 text-sm">Check your internet connection and try again.</p>
-          <button
-            onClick={retryLoadProfiles}
-            className="mt-2 px-5 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition-colors"
-          >
-            Retry
-          </button>
         </div>
       </div>
     );

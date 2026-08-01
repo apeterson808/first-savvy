@@ -47,7 +47,7 @@ export const ProfileProvider = ({ children }) => {
   const [viewingChildProfile, setViewingChildProfile] = useState(null);
   const [availableChildProfiles, setAvailableChildProfiles] = useState([]);
 
-  const loadProfiles = useCallback(async (attempt = 1) => {
+  const loadProfiles = useCallback(async () => {
     if (!user) {
       setProfiles([]);
       setActiveProfile(null);
@@ -331,10 +331,6 @@ export const ProfileProvider = ({ children }) => {
 
       setLoading(false);
     } catch (err) {
-      if (attempt < 3) {
-        await new Promise(r => setTimeout(r, attempt * 1500));
-        return loadProfiles(attempt + 1);
-      }
       setError(err.message);
       setLoading(false);
     }
@@ -463,8 +459,6 @@ export const ProfileProvider = ({ children }) => {
     setActiveProfile(childProfile);
   }, []);
 
-  const retryLoadProfiles = useCallback(() => loadProfiles(1), [loadProfiles]);
-
   const value = React.useMemo(() => ({
     profiles,
     activeProfile,
@@ -472,12 +466,11 @@ export const ProfileProvider = ({ children }) => {
     error,
     switchProfile,
     refreshProfiles,
-    retryLoadProfiles,
     viewingChildProfile,
     exitChildView,
     selectChildAsParent,
     availableChildProfiles,
-  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, retryLoadProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles]);
+  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, loadProfiles]);
 
   return (
     <ProfileContext.Provider value={value}>

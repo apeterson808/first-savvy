@@ -30,7 +30,6 @@ export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles, profiles, loading: profilesLoading } = useProfile();
   const { user, userProfile } = useAuth();
-  const profilesLoadedRef = React.useRef(false);
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
 
@@ -71,10 +70,6 @@ export default function Layout({ children, currentPageName }) {
   }, []);
 
   useEffect(() => {
-    if (!profilesLoading && profiles.length > 0) {
-      profilesLoadedRef.current = true;
-    }
-    if (profilesLoadedRef.current) return;
     if (!profilesLoading && profiles.length === 0 && location.pathname !== '/profiles') {
       navigate('/profiles', { replace: true });
     }
@@ -169,7 +164,10 @@ export default function Layout({ children, currentPageName }) {
                     onClick={() => {
                       if (isDisabled) return;
                       setSidebarOpen(false);
-                      navigate(createPageUrl(item.page).split('?')[0]);
+                      const basePath = createPageUrl(item.page).split('?')[0];
+                      navigate(basePath);
+                      window.history.replaceState({}, '', basePath);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
                     }}
                     disabled={isDisabled}
                     className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
