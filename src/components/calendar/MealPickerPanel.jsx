@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Search, X, Check, ChefHat } from 'lucide-react';
+import { Search, X, Check, ChefHat, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -68,8 +68,7 @@ export default function MealPickerPanel({
   const [selectedEntrees, setSelectedEntrees] = useState(initEntrees);
   const [selectedSides, setSelectedSides] = useState(initSides);
 
-  const [customInput, setCustomInput] = useState('');
-  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const scrollRef = useRef(null);
 
@@ -94,6 +93,30 @@ export default function MealPickerPanel({
     setSelectedSides(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
     );
+  };
+
+  const handleQuickAdd = async () => {
+    const name = search.trim();
+    if (!name || !onAddRecipe) return;
+    setAdding(true);
+    try {
+      const recipe = await onAddRecipe({
+        name,
+        description: '',
+        meal_type: isEntreeTab ? 'entree' : 'side',
+        prep_time_minutes: 0,
+        tags: [],
+        ingredients: [],
+      });
+      if (isEntreeTab) {
+        setSelectedEntrees(prev => [...prev, recipe.id]);
+      } else {
+        setSelectedSides(prev => [...prev, recipe.id]);
+      }
+      setSearches(prev => ({ ...prev, [activeTab]: '' }));
+    } finally {
+      setAdding(false);
+    }
   };
 
   const handleDone = () => {
@@ -233,15 +256,29 @@ export default function MealPickerPanel({
 
       {/* Recipe list — capped at 7 rows (~336px) */}
       <div className="overflow-y-auto" style={{ maxHeight: '336px' }} ref={scrollRef}>
-        {filteredRecipes.length === 0 ? (
+        {filteredRecipes.length === 0 && !search ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-4">
             <ChefHat className="w-8 h-8 mb-2 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">
-              {search ? 'No matches' : `No ${tab.label.toLowerCase()} yet`}
+              {`No ${tab.label.toLowerCase()} yet`}
             </p>
           </div>
         ) : (
           <div>
+            {search.trim() && filteredRecipes.every(r => r.name.toLowerCase() !== search.trim().toLowerCase()) && onAddRecipe && (
+              <button
+                onClick={handleQuickAdd}
+                disabled={adding}
+                className="w-full flex items-center gap-2.5 px-4 py-3 border-b bg-primary/5 hover:bg-primary/10 transition-colors text-left"
+              >
+                <div className="w-5 h-5 rounded-full border-2 border-primary bg-primary flex items-center justify-center shrink-0">
+                  <Plus className="w-3 h-3 text-white" strokeWidth={3} />
+                </div>
+                <span className="text-sm font-medium text-primary">
+                  {adding ? 'Adding...' : `Add "${search.trim()}"`}
+                </span>
+              </button>
+            )}
             {filteredRecipes.map(recipe => {
               const checked = isEntreeTab
                 ? selectedEntrees.includes(recipe.id)

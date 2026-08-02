@@ -415,7 +415,7 @@ export default function DayDetailPanel({
           onCustom={(data) => handleMealSelect(mealPickerState, data)}
           onRemove={async (id) => { await onRemoveMealEntry(id); }}
           onClose={() => setMealPickerState(null)}
-          onAddRecipe={() => {/* handled in parent */}}
+          onAddRecipe={onCreateRecipe}
         />
       ) : (
         <div>

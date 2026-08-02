@@ -282,6 +282,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
           onAddMealEntry={(data) => addMealEntry.mutateAsync(data)}
           onUpdateMealEntry={(id, data) => updateMealEntry.mutateAsync({ id, data })}
           onRemoveMealEntry={(id) => removeMealEntry.mutateAsync(id)}
+          onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
           onCreateEvent={(data) => createEvent.mutateAsync(data)}
           onUpdateEvent={(id, data) => updateEvent.mutateAsync({ id, data })}
           onDeleteEvent={(id) => deleteEvent.mutateAsync(id)}
