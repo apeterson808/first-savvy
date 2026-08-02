@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
+import RecipeDialog from './RecipeDialog';
 
 const MEAL_TYPE_LABELS = {
   breakfast: 'Breakfast',
@@ -69,6 +70,8 @@ export default function MealPickerPanel({
   const [selectedSides, setSelectedSides] = useState(initSides);
 
   const [adding, setAdding] = useState(false);
+  const [recipeDialogOpen, setRecipeDialogOpen] = useState(false);
+  const [prefillRecipe, setPrefillRecipe] = useState(null);
 
   const scrollRef = useRef(null);
 
@@ -95,28 +98,26 @@ export default function MealPickerPanel({
     );
   };
 
-  const handleQuickAdd = async () => {
+  const handleQuickAdd = () => {
     const name = search.trim();
     if (!name || !onAddRecipe) return;
-    setAdding(true);
-    try {
-      const recipe = await onAddRecipe({
-        name,
-        description: '',
-        meal_type: isEntreeTab ? 'entree' : 'side',
-        prep_time_minutes: 0,
-        tags: [],
-        ingredients: [],
-      });
-      if (isEntreeTab) {
-        setSelectedEntrees(prev => [...prev, recipe.id]);
-      } else {
-        setSelectedSides(prev => [...prev, recipe.id]);
-      }
-      setSearches(prev => ({ ...prev, [activeTab]: '' }));
-    } finally {
-      setAdding(false);
+    setPrefillRecipe({
+      name,
+      meal_type: isEntreeTab ? 'entree' : 'side',
+    });
+    setRecipeDialogOpen(true);
+  };
+
+  const handleRecipeSave = async (data) => {
+    const recipe = await onAddRecipe(data);
+    if (isEntreeTab) {
+      setSelectedEntrees(prev => [...prev, recipe.id]);
+    } else {
+      setSelectedSides(prev => [...prev, recipe.id]);
     }
+    setSearches(prev => ({ ...prev, [activeTab]: '' }));
+    setRecipeDialogOpen(false);
+    setPrefillRecipe(null);
   };
 
   const handleDone = () => {
@@ -296,6 +297,13 @@ export default function MealPickerPanel({
         )}
 
       </div>
+
+      <RecipeDialog
+        open={recipeDialogOpen}
+        onOpenChange={(v) => { setRecipeDialogOpen(v); if (!v) setPrefillRecipe(null); }}
+        recipe={prefillRecipe}
+        onSave={handleRecipeSave}
+      />
     </div>
   );
 }
