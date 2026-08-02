@@ -448,11 +448,20 @@ export default function DayDetailPanel({
                   const mealName = entry?.meal_recipes?.name || entry?.custom_meal_name;
                   const sides = entry?.sides || [];
                   return (
-                    <button
+                    <div
                       key={mealType}
+                      className="relative flex flex-col items-start gap-1 p-2.5 rounded-lg border hover:border-primary hover:bg-primary/5 transition-all text-left group cursor-pointer"
                       onClick={() => setMealPickerState(mealType)}
-                      className="flex flex-col items-start gap-1 p-2.5 rounded-lg border hover:border-primary hover:bg-primary/5 transition-all text-left group"
                     >
+                      {entry && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                          title="Remove meal"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
                       <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
                         {MEAL_TYPE_LABELS[mealType]}
                       </span>
@@ -468,7 +477,7 @@ export default function DayDetailPanel({
                       ) : (
                         <span className="text-xs text-muted-foreground/60 italic">Not planned</span>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
