@@ -163,7 +163,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
   });
 
   const createRecipe = useMutation({
-    mutationFn: (data) => mealRecipesAPI.createRecipe({ ...data, profile_id: profileId }),
+    mutationFn: (data) => mealRecipesAPI.createRecipe(profileId, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mealRecipes', profileId] }),
   });
 
