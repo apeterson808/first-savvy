@@ -256,7 +256,7 @@ export default function CategoryManagementSheet({
           template.account_number
         );
 
-        const hasBudget = data.budgetAmount && parseFloat(data.budgetAmount) > 0;
+        const hasBudget = !!(data.budgetAmount && parseFloat(data.budgetAmount) > 0);
 
         const { data: newCategory, error } = await firstsavvy
           .from('user_chart_of_accounts')
