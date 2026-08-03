@@ -2856,7 +2856,7 @@ export default function AccountDetail() {
                     disabled={isImporting}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
-                    {isImporting ? 'Importing...' : `Import ${mappedTransactions.length} Transactions`}
+                    {isImporting ? 'Processing...' : 'Finish Mapping'}
                   </Button>
                 </div>
               </div>
