@@ -194,7 +194,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
           )}
           <Button size="sm" variant="outline" onClick={() => onManageTasks ? onManageTasks() : navigate('/Tasks')}>
             <ListTodo className="h-4 w-4 shrink-0" />
-            Manage Tasks
+            Task Manager
           </Button>
         </div>
       </div>
@@ -208,7 +208,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
               <p className="text-slate-400 text-sm mt-1">Create tasks using the task manager</p>
               <Button className="mt-4" size="sm" variant="outline" onClick={() => onManageTasks ? onManageTasks() : navigate('/Tasks')}>
                 <ListTodo className="mr-2 h-4 w-4" />
-                Manage Tasks
+                Task Manager
               </Button>
             </div>
           </CardContent>
