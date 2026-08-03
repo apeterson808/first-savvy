@@ -664,18 +664,23 @@ export default function CategoryManagementSheet({
   const incomeHierarchy = buildSectionHierarchy(allIncomeCategories, 'income');
   const expenseHierarchy = buildSectionHierarchy(allExpenseCategories, 'expense');
 
+  const budgetedAccountIds = new Set(
+    existingBudgets
+      .filter((b) => b.is_active && parseFloat(b.allocated_amount || 0) > 0)
+      .map((b) => b.chart_account_id)
+  );
   const activeCategories = userChartAccounts
     .filter(
       (acc) =>
         (acc.class === 'income' || acc.class === 'expense') &&
-        acc.is_active !== false
+        budgetedAccountIds.has(acc.id)
     )
     .map((acc) => ({ ...acc, displayName: getDisplayName(acc) }));
   const inactiveCategories = userChartAccounts
     .filter(
       (acc) =>
         (acc.class === 'income' || acc.class === 'expense') &&
-        acc.is_active === false
+        !budgetedAccountIds.has(acc.id)
     )
     .map((acc) => ({ ...acc, displayName: getDisplayName(acc) }));
   const activeIncome = activeCategories.filter((acc) => acc.class === 'income');
