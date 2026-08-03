@@ -1,0 +1,2 @@
+GRANT EXECUTE ON FUNCTION public.activate_template_account(uuid, integer, text, numeric, text, text, date) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.validate_journal_entry_balance(uuid) TO authenticated;
