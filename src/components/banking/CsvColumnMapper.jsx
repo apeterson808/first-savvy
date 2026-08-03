@@ -560,7 +560,7 @@ const CsvColumnMapper = forwardRef(function CsvColumnMapper({ csvData, onMap, on
           >
             {isBalanceExtraction
               ? (isImporting ? 'Processing...' : 'Done')
-              : (isImporting ? 'Importing...' : `Import ${csvData.rows?.length || 0} Transactions`)
+              : (isImporting ? 'Processing...' : 'Finish Mapping')
             }
           </Button>
         </div>
