@@ -185,12 +185,17 @@ export function useBudgetData(selectedMonth = null) {
       .map(category => {
         const budget = budgetMap[category.id];
         const categoryIsActive = category.is_active !== false;
+        const hasNoAmount = !budget || !budget.allocated_amount || parseFloat(budget.allocated_amount) === 0;
+        const hasTransactions = !!categoryUsage[category.id]?.everUsed;
+        const isSuggestion = !categoryIsActive
+          ? hasTransactions
+          : (hasNoAmount && hasTransactions);
         return {
           ...category,
           budget,
           budgetStatus: !categoryIsActive
-            ? (categoryUsage[category.id]?.everUsed ? 'suggestion' : 'inactive')
-            : 'active'
+            ? (hasTransactions ? 'suggestion' : 'inactive')
+            : (isSuggestion ? 'suggestion' : 'active')
         };
       })
       .sort((a, b) => {
@@ -208,12 +213,17 @@ export function useBudgetData(selectedMonth = null) {
       .map(category => {
         const budget = budgetMap[category.id];
         const categoryIsActive = category.is_active !== false;
+        const hasNoAmount = !budget || !budget.allocated_amount || parseFloat(budget.allocated_amount) === 0;
+        const hasTransactions = !!categoryUsage[category.id]?.everUsed;
+        const isSuggestion = !categoryIsActive
+          ? hasTransactions
+          : (hasNoAmount && hasTransactions);
         return {
           ...category,
           budget,
           budgetStatus: !categoryIsActive
-            ? (categoryUsage[category.id]?.everUsed ? 'suggestion' : 'inactive')
-            : 'active'
+            ? (hasTransactions ? 'suggestion' : 'inactive')
+            : (isSuggestion ? 'suggestion' : 'active')
         };
       })
       .sort((a, b) => {
