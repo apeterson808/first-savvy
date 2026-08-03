@@ -9,7 +9,7 @@ import { AlertCircle, CheckCircle2, Sparkles, RotateCcw } from 'lucide-react';
 import { parseDate, mapCsvToTransactions } from './StatementProcessor';
 import { getCsvMappingConfig, saveCsvMappingConfig } from '@/api/csvMappingConfigs';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 const DETECTION_PATTERNS = {
   date: ['date', 'trans date', 'transaction date', 'posted date', 'post date', 'posting date', 'value date', 'entry date'],
@@ -465,8 +465,8 @@ const CsvColumnMapper = forwardRef(function CsvColumnMapper({ csvData, onMap, on
                   previewTransactions.map((transaction, idx) => (
                     <tr key={idx} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} h-8`}>
                       <td className="text-sm border-r border-slate-200 py-1 pl-2 pr-1">
-                        {transaction.date && !isNaN(new Date(transaction.date).getTime())
-                          ? format(new Date(transaction.date), 'MM/dd/yy')
+                        {transaction.date && !isNaN(parseISO(transaction.date).getTime())
+                          ? format(parseISO(transaction.date), 'MM/dd/yy')
                           : 'Invalid'}
                       </td>
                       <td className="text-sm border-r border-slate-200 py-1 px-4 pl-2">
