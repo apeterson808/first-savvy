@@ -63,7 +63,7 @@ import {
   Circle,
   RefreshCw
 } from 'lucide-react';
-import { processStatementFile, mapCsvToTransactions, calculateBeginningBalanceFromCurrent, parseDate } from './StatementProcessor';
+import { processStatementFile, mapCsvToTransactions, calculateBeginningBalanceFromCurrent, parseDate, trimAccountNumberLast4 } from './StatementProcessor';
 import CsvColumnMapper from './CsvColumnMapper';
 import AccountCombobox from '../common/AccountCombobox';
 import { getTransactionDateRange } from '@/api/duplicateDetection';
@@ -809,7 +809,7 @@ export default function AccountCreationWizard({
           }
 
           if (result.accountNumber) {
-            updateFormData('accountNumberLast4', result.accountNumber);
+            updateFormData('last4', trimAccountNumberLast4(result.accountNumber));
           }
 
           const extractedFields = [];
@@ -937,7 +937,7 @@ export default function AccountCreationWizard({
           }
 
           if (result.accountNumber) {
-            updateFormData('accountNumberLast4', result.accountNumber);
+            updateFormData('last4', trimAccountNumberLast4(result.accountNumber));
           }
 
           const endingBalance = result.endingBalance || 0;
