@@ -611,7 +611,11 @@ export default function AccountCreationWizard({
   const handleSubtypeSelect = (subtype) => {
     setSelectedSubtype(subtype);
     setFormData({ subtype: subtype.value });
-    setCurrentStep('details');
+    if (selectedCard?.id === 'banking') {
+      setCurrentStep('upload-statement');
+    } else {
+      setCurrentStep('details');
+    }
   };
 
   const handleBack = () => {
@@ -644,12 +648,26 @@ export default function AccountCreationWizard({
     } else if (currentStep === 'select-subtype') {
       setCurrentStep('select-type');
       setSelectedCard(null);
+    } else if (currentStep === 'upload-statement') {
+      setCurrentStep('select-subtype');
+      setSelectedSubtype(null);
+      setFormData({});
+      setUploadedFile(null);
+      setProcessedData(null);
+      setMappedTransactions([]);
+      setProcessingStatus(null);
+      setShowMappingSuccess(false);
     } else if (currentStep === 'details') {
       if (selectedCard?.id === 'banking') {
-        setCurrentStep('select-subtype');
+        setCurrentStep('upload-statement');
         setSelectedCachedAccount(null);
         setSelectedStatements([]);
         setCacheImportMode(false);
+        setUploadedFile(null);
+        setProcessedData(null);
+        setMappedTransactions([]);
+        setProcessingStatus(null);
+        setShowMappingSuccess(false);
       } else if (selectedCard?.subtypes && selectedCard.subtypes.length > 0) {
         setCurrentStep('select-subtype');
         setSelectedSubtype(null);
@@ -1515,10 +1533,11 @@ export default function AccountCreationWizard({
     if (!selectedCard) return 5;
     if (currentStep === 'bank-search') return 5;
     if (currentStep === 'select-subtype' || !selectedSubtype) {
-      return selectedCard.id === 'banking' ? 5 : 5;
+      return selectedCard.id === 'banking' ? 6 : 5;
     }
+    if (currentStep === 'upload-statement') return 6;
 
-    if (selectedCard.id === 'banking') return 5;
+    if (selectedCard.id === 'banking') return 6;
     if (selectedCard.id === 'vehicle') {
       return formData.skipLoanDetails ? 2 : 3;
     }
@@ -1544,9 +1563,10 @@ export default function AccountCreationWizard({
         'manual-entry': 2,
         'bank-search': 1,
         'select-subtype': 2,
-        'details': 3,
-        'balance': 4,
-        'review': 5
+        'upload-statement': 3,
+        'details': 4,
+        'balance': 5,
+        'review': 6
       };
       return bankingStepMap[currentStep] || 0;
     }
@@ -1589,6 +1609,9 @@ export default function AccountCreationWizard({
   };
 
   const canProceed = () => {
+    if (currentStep === 'upload-statement') {
+      return uploadedFile && mappedTransactions.length > 0 && processingStatus === 'success';
+    }
     if (currentStep === 'details') {
       if (selectedCard.id === 'banking') {
         return (formData.displayName && formData.displayName.trim() &&
@@ -1769,6 +1792,12 @@ export default function AccountCreationWizard({
   const handleNext = async () => {
     if (selectedCard.id === 'banking') {
       if (currentStep === 'bank-search') {
+        setCurrentStep('details');
+      } else if (currentStep === 'upload-statement') {
+        if (!uploadedFile || mappedTransactions.length === 0) {
+          toast.error('Please upload a bank statement to continue');
+          return;
+        }
         setCurrentStep('details');
       } else if (currentStep === 'details') {
         if (!selectedAccountName || !uploadedFile || mappedTransactions.length === 0) {
@@ -2216,18 +2245,152 @@ n                type="button"
     );
   };
 
+  const renderUploadStatementStep = () => {
+    const handleDrop = (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file) handleFileUpload(file);
+    };
+
+    const handleDragOver = (e) => {
+      e.preventDefault();
+    };
+
+    return (
+      <div className="space-y-4 max-w-lg mx-auto">
+        <div className="text-center mb-2">
+          <p className="text-sm text-muted-foreground">
+            Upload your bank statement file and we'll automatically detect the format and extract your account details.
+          </p>
+        </div>
+
+        <div
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onClick={() => !uploadedFile && document.getElementById('file-upload-statement')?.click()}
+          className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition-colors cursor-pointer"
+        >
+          {processingStatus === 'processing' || processingStatus === 'uploading' || processingStatus === 'extracting' ? (
+            <div className="space-y-2">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto" />
+              <div className="text-sm text-muted-foreground">
+                {processingStatus === 'uploading' && 'Uploading file...'}
+                {processingStatus === 'extracting' && 'Extracting transactions...'}
+                {processingStatus === 'processing' && 'Processing file...'}
+              </div>
+            </div>
+          ) : uploadedFile ? (
+            <div className="flex items-center justify-between gap-2 py-1">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                {showMappingSuccess ? (
+                  <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
+                ) : (
+                  <FileUp className="w-5 h-5 text-green-600 flex-shrink-0" />
+                )}
+                <div className="flex-1 min-w-0 text-left">
+                  <div className="text-sm font-medium truncate">{uploadedFile.name}</div>
+                  {showMappingSuccess && mappedTransactions.length > 0 && (
+                    <div className="text-xs text-green-600">
+                      {mappedTransactions.length} transactions • {getTransactionDateRange(mappedTransactions).startDate} to {getTransactionDateRange(mappedTransactions).endDate}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setUploadedFile(null);
+                  setProcessingStatus(null);
+                  setProcessedData(null);
+                  setMappedTransactions([]);
+                  setShowMappingSuccess(false);
+                  setCsvHadBalanceColumn(false);
+                  setCsvMappingConfig(null);
+                }}
+                className="h-7 px-2 text-xs hover:bg-red-50 hover:text-red-600 flex-shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          ) : (
+            <>
+              <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
+              <p className="text-sm font-medium mb-1">Upload Bank Statement</p>
+              <p className="text-xs text-muted-foreground">
+                Drag and drop or click to upload CSV, OFX, QBO, or QFX
+              </p>
+              <input
+                type="file"
+                accept=".csv,.ofx,.qbo,.qfx"
+                className="hidden"
+                id="file-upload-statement"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileUpload(file);
+                }}
+              />
+            </>
+          )}
+        </div>
+
+        {showMappingSuccess && processedData && (processedData.institutionName || processedData.statementStartDate || processedData.statementEndDate || processedData.endingBalance != null) && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-blue-700 font-medium text-xs">
+              <FileUp className="w-3.5 h-3.5" />
+              Extracted from OFX/QFX
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              {processedData.institutionName && (
+                <div>
+                  <span className="text-muted-foreground">Institution:</span>{' '}
+                  <span className="font-medium">{processedData.institutionName}</span>
+                </div>
+              )}
+              {processedData.accountNumber && (
+                <div>
+                  <span className="text-muted-foreground">Account:</span>{' '}
+                  <span className="font-medium">****{trimAccountNumberLast4(processedData.accountNumber)}</span>
+                </div>
+              )}
+              {processedData.statementStartDate && (
+                <div>
+                  <span className="text-muted-foreground">Statement start:</span>{' '}
+                  <span className="font-medium">{processedData.statementStartDate}</span>
+                </div>
+              )}
+              {processedData.statementEndDate && (
+                <div>
+                  <span className="text-muted-foreground">Statement end:</span>{' '}
+                  <span className="font-medium">{processedData.statementEndDate}</span>
+                </div>
+              )}
+              {processedData.endingBalance != null && (
+                <div>
+                  <span className="text-muted-foreground">Ending balance:</span>{' '}
+                  <span className="font-medium">{formatCurrency(normalizeOfxBalance(processedData.endingBalance, processedData.accountType))}</span>
+                </div>
+              )}
+              {formData.beginningBalance && (
+                <div>
+                  <span className="text-muted-foreground">Calculated beginning:</span>{' '}
+                  <span className="font-medium">{formatCurrency(parseFloat(formData.beginningBalance))}</span>
+                </div>
+              )}
+            </div>
+            <div className="text-[10px] text-blue-600 pt-0.5">
+              Verify these values against your statement. You can edit any field on the next step to override.
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderDetailsStep = () => {
     if (selectedCard.id === 'banking') {
-      const handleDrop = (e) => {
-        e.preventDefault();
-        const file = e.dataTransfer.files[0];
-        if (file) handleFileUpload(file);
-      };
-
-      const handleDragOver = (e) => {
-        e.preventDefault();
-      };
-
       const existingAccounts = userChartAccounts?.filter(acc =>
         acc.account_detail === (selectedSubtype?.value === 'checking' ? 'checking_account' :
                                 selectedSubtype?.value === 'savings' ? 'savings_account' :
@@ -2331,7 +2494,7 @@ n                type="button"
             <div>
               <Label>Beginning Balance</Label>
               <div className="text-sm text-muted-foreground mt-2">
-                ${formData.beginningBalance || '0.00'}
+                {formData.beginningBalance || '0.00'}
               </div>
             </div>
             <div>
@@ -2345,128 +2508,6 @@ n                type="button"
               />
             </div>
           </div>
-
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onClick={() => !uploadedFile && document.getElementById('file-upload-details')?.click()}
-            className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center hover:border-blue-500 transition-colors cursor-pointer"
-          >
-            {processingStatus === 'processing' || processingStatus === 'uploading' || processingStatus === 'extracting' ? (
-              <div className="space-y-1.5">
-                <Loader2 className="w-5 h-5 animate-spin text-blue-600 mx-auto" />
-                <div className="text-xs text-muted-foreground">
-                  {processingStatus === 'uploading' && 'Uploading file...'}
-                  {processingStatus === 'extracting' && 'Extracting transactions...'}
-                  {processingStatus === 'processing' && 'Processing file...'}
-                </div>
-              </div>
-            ) : uploadedFile ? (
-              <div className="flex items-center justify-between gap-2 py-1">
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  {showMappingSuccess ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
-                  ) : (
-                    <FileUp className="w-4 h-4 text-green-600 flex-shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0 text-left">
-                    <div className="text-xs font-medium truncate">{uploadedFile.name}</div>
-                    {showMappingSuccess && mappedTransactions.length > 0 && (
-                      <div className="text-[10px] text-green-600">
-                        {mappedTransactions.length} transactions • {getTransactionDateRange(mappedTransactions).startDate} to {getTransactionDateRange(mappedTransactions).endDate}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setUploadedFile(null);
-                    setProcessingStatus(null);
-                    setProcessedData(null);
-                    setMappedTransactions([]);
-                    setShowMappingSuccess(false);
-                    setCsvHadBalanceColumn(false);
-                    setCsvMappingConfig(null);
-                  }}
-                  className="h-6 px-2 text-xs hover:bg-red-50 hover:text-red-600 flex-shrink-0"
-                >
-                  <X className="w-3 h-3" />
-                </Button>
-              </div>
-            ) : (
-              <>
-                <Upload className="w-5 h-5 text-gray-400 mx-auto mb-1.5" />
-                <p className="text-xs font-medium mb-0.5">Upload Bank Statement</p>
-                <p className="text-xs text-muted-foreground">
-                  Drag and drop or click to upload CSV, OFX, QBO, or QFX
-                </p>
-                <input
-                  type="file"
-                  accept=".csv,.ofx,.qbo,.qfx"
-                  className="hidden"
-                  id="file-upload-details"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFileUpload(file);
-                  }}
-                />
-              </>
-            )}
-          </div>
-
-          {showMappingSuccess && processedData && (processedData.institutionName || processedData.statementStartDate || processedData.statementEndDate || processedData.endingBalance != null) && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-blue-700 font-medium text-xs">
-                <FileUp className="w-3.5 h-3.5" />
-                Extracted from OFX/QFX
-              </div>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                {processedData.institutionName && (
-                  <div>
-                    <span className="text-muted-foreground">Institution:</span>{' '}
-                    <span className="font-medium">{processedData.institutionName}</span>
-                  </div>
-                )}
-                {processedData.accountNumber && (
-                  <div>
-                    <span className="text-muted-foreground">Account:</span>{' '}
-                    <span className="font-medium">****{trimAccountNumberLast4(processedData.accountNumber)}</span>
-                  </div>
-                )}
-                {processedData.statementStartDate && (
-                  <div>
-                    <span className="text-muted-foreground">Statement start:</span>{' '}
-                    <span className="font-medium">{processedData.statementStartDate}</span>
-                  </div>
-                )}
-                {processedData.statementEndDate && (
-                  <div>
-                    <span className="text-muted-foreground">Statement end:</span>{' '}
-                    <span className="font-medium">{processedData.statementEndDate}</span>
-                  </div>
-                )}
-                {processedData.endingBalance != null && (
-                  <div>
-                    <span className="text-muted-foreground">Ending balance:</span>{' '}
-                    <span className="font-medium">{formatCurrency(normalizeOfxBalance(processedData.endingBalance, processedData.accountType))}</span>
-                  </div>
-                )}
-                {formData.beginningBalance && (
-                  <div>
-                    <span className="text-muted-foreground">Calculated beginning:</span>{' '}
-                    <span className="font-medium">{formatCurrency(parseFloat(formData.beginningBalance))}</span>
-                  </div>
-                )}
-              </div>
-              <div className="text-[10px] text-blue-600 pt-0.5">
-                Verify these values against your statement. Edit any field above to override.
-              </div>
-            </div>
-          )}
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -3190,6 +3231,8 @@ n                type="button"
         return renderConnectBankStep();
       case 'select-subtype':
         return renderSelectSubtype();
+      case 'upload-statement':
+        return renderUploadStatementStep();
       case 'details':
         return renderDetailsStep();
       case 'csv-mapping':
@@ -3216,6 +3259,7 @@ n                type="button"
     if (currentStep === 'select-type') return 'Select Account Type';
     if (currentStep === 'connect-bank') return 'Select Account Type';
     if (currentStep === 'select-subtype') return `Select ${selectedCard?.title} Type`;
+    if (currentStep === 'upload-statement') return 'Upload Bank Statement';
     if (currentStep === 'csv-mapping') return 'Map CSV Columns';
     if (currentStep === 'bank-info') {
       if (selectedSubtype?.value === 'credit_card') return 'Credit Card Details';
@@ -3242,11 +3286,23 @@ n                type="button"
     return '';
   };
 
+  const dialogHeight = currentStep === 'choose-method' ? 'h-[340px]'
+    : currentStep === 'plaid-link' ? 'h-[480px]'
+    : currentStep === 'plaid-connecting' ? 'h-[340px]'
+    : currentStep === 'plaid-accounts' ? 'h-[520px]'
+    : currentStep === 'plaid-syncing' ? 'h-[420px]'
+    : currentStep === 'connect-bank' ? 'h-[380px]'
+    : currentStep === 'bank-info' ? 'h-[480px]'
+    : currentStep === 'upload-statement' ? 'h-[440px]'
+    : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]'
+    : currentStep === 'details' ? 'h-[560px]'
+    : 'h-[400px]';
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
-          <div className={`relative flex flex-col ${currentStep === 'choose-method' ? 'h-[340px]' : currentStep === 'plaid-link' ? 'h-[480px]' : currentStep === 'plaid-connecting' ? 'h-[340px]' : currentStep === 'plaid-accounts' ? 'h-[520px]' : currentStep === 'plaid-syncing' ? 'h-[420px]' : currentStep === 'connect-bank' ? 'h-[380px]' : currentStep === 'bank-info' ? 'h-[480px]' : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]' : currentStep === 'details' ? 'h-[560px]' : 'h-[400px]'}`}>
+        <DialogContent className={`${(currentStep === 'choose-method' || currentStep === 'plaid-link' || currentStep === 'plaid-accounts' || currentStep === 'connect-bank') ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
+          <div className={`relative flex flex-col ${dialogHeight}`}>
             <DialogHeader className="pt-2.5 px-4 flex-shrink-0 relative">
               {currentStep !== 'choose-method' && currentStep !== 'plaid-connecting' && currentStep !== 'plaid-syncing' && (
                 <Button
@@ -3263,7 +3319,7 @@ n                type="button"
               <DialogTitle className="text-center text-base">{getStepTitle()}</DialogTitle>
             </DialogHeader>
 
-            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'connect-bank' || currentStep === 'plaid-connecting' || currentStep === 'plaid-syncing') ? 'flex items-center justify-center' : ''}`}>
+            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'choose-method' || currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank' || currentStep === 'plaid-connecting' || currentStep === 'plaid-syncing') ? 'flex items-center justify-center' : ''}`}>
               {renderCurrentStep()}
             </div>
 
@@ -3322,6 +3378,18 @@ n                type="button"
                     )}
                   </Button>
                 )}
+
+              {currentStep === 'upload-statement' && (
+                <Button
+                  type="button"
+                  className="ml-auto bg-blue-600 hover:bg-blue-700 rounded-full px-6"
+                  onClick={handleNext}
+                  disabled={!canProceed() || isLoading}
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              )}
 
               {currentStep === 'details' && (
                 <Button
