@@ -471,6 +471,15 @@ export const calculateOpeningBalanceFromPreCutoff = (beforeCutoff, endingBalance
   return opening;
 };
 
+export const normalizeOfxBalance = (rawBalance, accountType) => {
+  if (rawBalance === null || rawBalance === undefined) return null;
+  const isLiability = accountType === 'CREDITCARD' || accountType === 'credit_card';
+  if (isLiability && rawBalance > 0) {
+    return -Math.abs(rawBalance);
+  }
+  return rawBalance;
+};
+
 export const trimAccountNumberLast4 = (accountNumber) => {
   if (!accountNumber) return null;
   const digits = accountNumber.replace(/\D/g, '');

@@ -63,7 +63,7 @@ import {
   Circle,
   RefreshCw
 } from 'lucide-react';
-import { processStatementFile, mapCsvToTransactions, calculateBeginningBalanceFromCurrent, parseDate, trimAccountNumberLast4 } from './StatementProcessor';
+import { processStatementFile, mapCsvToTransactions, calculateBeginningBalanceFromCurrent, parseDate, trimAccountNumberLast4, normalizeOfxBalance } from './StatementProcessor';
 import CsvColumnMapper from './CsvColumnMapper';
 import AccountCombobox from '../common/AccountCombobox';
 import { getTransactionDateRange } from '@/api/duplicateDetection';
@@ -787,7 +787,7 @@ export default function AccountCreationWizard({
           const lastTxn = transactions[transactions.length - 1];
 
           const beginningBal = result.beginningBalance ?? 0;
-          const endingBal = result.endingBalance ?? result.newBalance ?? 0;
+          const endingBal = normalizeOfxBalance(result.endingBalance ?? result.newBalance ?? 0, result.accountType);
           const startDate = result.statementStartDate ?? parseDate(firstTxn.date);
           const endDate = result.statementEndDate ?? parseDate(lastTxn.date);
 
@@ -929,10 +929,7 @@ export default function AccountCreationWizard({
           updateFormData('endingDate', endDate);
 
           if (result.endingBalance !== null && result.endingBalance !== undefined) {
-            // OFX credit card balances are positive (amount owed). Negate for liability convention.
-            const signedEndingBalance = selectedSubtype?.value === 'credit_card'
-              ? -Math.abs(result.endingBalance)
-              : result.endingBalance;
+            const signedEndingBalance = normalizeOfxBalance(result.endingBalance, result.accountType);
             updateFormData('endingBalance', signedEndingBalance.toFixed(2));
           }
 
@@ -945,9 +942,8 @@ export default function AccountCreationWizard({
             updateFormData('last4', trimAccountNumberLast4(result.accountNumber));
           }
 
-          // Use the correctly-signed ending balance for back-calculation.
           const endingBalance = (result.endingBalance != null)
-            ? (selectedSubtype?.value === 'credit_card' ? -Math.abs(result.endingBalance) : result.endingBalance)
+            ? normalizeOfxBalance(result.endingBalance, result.accountType)
             : 0;
           let totalIncome = 0;
           let totalExpenses = 0;
@@ -2421,6 +2417,56 @@ n                type="button"
               </>
             )}
           </div>
+
+          {showMappingSuccess && processedData && (processedData.institutionName || processedData.statementStartDate || processedData.statementEndDate || processedData.endingBalance != null) && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-blue-700 font-medium text-xs">
+                <FileUp className="w-3.5 h-3.5" />
+                Extracted from OFX/QFX
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                {processedData.institutionName && (
+                  <div>
+                    <span className="text-muted-foreground">Institution:</span>{' '}
+                    <span className="font-medium">{processedData.institutionName}</span>
+                  </div>
+                )}
+                {processedData.accountNumber && (
+                  <div>
+                    <span className="text-muted-foreground">Account:</span>{' '}
+                    <span className="font-medium">****{trimAccountNumberLast4(processedData.accountNumber)}</span>
+                  </div>
+                )}
+                {processedData.statementStartDate && (
+                  <div>
+                    <span className="text-muted-foreground">Statement start:</span>{' '}
+                    <span className="font-medium">{processedData.statementStartDate}</span>
+                  </div>
+                )}
+                {processedData.statementEndDate && (
+                  <div>
+                    <span className="text-muted-foreground">Statement end:</span>{' '}
+                    <span className="font-medium">{processedData.statementEndDate}</span>
+                  </div>
+                )}
+                {processedData.endingBalance != null && (
+                  <div>
+                    <span className="text-muted-foreground">Ending balance:</span>{' '}
+                    <span className="font-medium">{formatCurrency(normalizeOfxBalance(processedData.endingBalance, processedData.accountType))}</span>
+                  </div>
+                )}
+                {formData.beginningBalance && (
+                  <div>
+                    <span className="text-muted-foreground">Calculated beginning:</span>{' '}
+                    <span className="font-medium">{formatCurrency(parseFloat(formData.beginningBalance))}</span>
+                  </div>
+                )}
+              </div>
+              <div className="text-[10px] text-blue-600 pt-0.5">
+                Verify these values against your statement. Edit any field above to override.
+              </div>
+            </div>
+          )}
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
