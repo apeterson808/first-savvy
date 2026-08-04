@@ -190,11 +190,12 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
 
           {!isCategory && (
             <TypeDetailSelector
+              key={`${account?.id}-${formData.account_type}`}
               classFilter={account?.entityType === 'Asset' ? 'asset' : account?.entityType === 'Liability' ? 'liability' : 'equity'}
               accountType={formData.account_type}
               accountDetail={formData.account_detail}
-              onTypeChange={(type) => setFormData({ ...formData, account_type: type })}
-              onDetailChange={(detail) => setFormData({ ...formData, account_detail: detail })}
+              onTypeChange={(type) => setFormData(f => ({ ...f, account_type: type, account_detail: null }))}
+              onDetailChange={(detail) => setFormData(f => ({ ...f, account_detail: detail }))}
               typeLabel="Account Type"
               detailLabel="Account Detail"
             />
