@@ -52,14 +52,15 @@ const parseOfxTransactions = (text) => {
   const dtstartMatch = text.match(/<DTSTART>([^<\r\n]*)/i);
   if (dtstartMatch) statementStartDate = parseOfxDate(dtstartMatch[1]);
 
-  // Prefer DTASOF from LEDGERBAL block as the authoritative statement end date.
-  // DTEND from the transaction list is the last transaction date, which can differ.
-  const dtasofMatch = text.match(/<LEDGERBAL>[\s\S]*?<DTASOF>([^<\r\n]*)/i);
-  if (dtasofMatch) {
-    statementEndDate = parseOfxDate(dtasofMatch[1]);
+  // DTEND is the statement closing date. DTASOF is "as of today" (when the
+  // file was downloaded) — not the statement end date. Prefer DTEND, fall back
+  // to DTASOF only if DTEND is absent.
+  const dtendMatch = text.match(/<DTEND>([^<\r\n]*)/i);
+  if (dtendMatch) {
+    statementEndDate = parseOfxDate(dtendMatch[1]);
   } else {
-    const dtendMatch = text.match(/<DTEND>([^<\r\n]*)/i);
-    if (dtendMatch) statementEndDate = parseOfxDate(dtendMatch[1]);
+    const dtasofMatch = text.match(/<LEDGERBAL>[\s\S]*?<DTASOF>([^<\r\n]*)/i);
+    if (dtasofMatch) statementEndDate = parseOfxDate(dtasofMatch[1]);
   }
 
   const stmttrnRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
