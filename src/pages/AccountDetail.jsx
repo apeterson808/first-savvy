@@ -1155,8 +1155,8 @@ export default function AccountDetail() {
   }
 
   return (
-    <div className="px-3 md:px-4 pt-2 pb-3 md:pb-4">
-      <div className="mx-auto space-y-3">
+    <div className="px-3 md:px-4 pt-0.5 pb-3 md:pb-4">
+      <div className="mx-auto space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             {isBudgetableAccount && isBudgetEditMode && (
