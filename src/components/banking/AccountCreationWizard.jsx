@@ -929,7 +929,11 @@ export default function AccountCreationWizard({
           updateFormData('endingDate', endDate);
 
           if (result.endingBalance !== null && result.endingBalance !== undefined) {
-            updateFormData('endingBalance', result.endingBalance.toFixed(2));
+            // OFX credit card balances are positive (amount owed). Negate for liability convention.
+            const signedEndingBalance = selectedSubtype?.value === 'credit_card'
+              ? -Math.abs(result.endingBalance)
+              : result.endingBalance;
+            updateFormData('endingBalance', signedEndingBalance.toFixed(2));
           }
 
           if (result.institutionName) {
@@ -941,7 +945,10 @@ export default function AccountCreationWizard({
             updateFormData('last4', trimAccountNumberLast4(result.accountNumber));
           }
 
-          const endingBalance = result.endingBalance || 0;
+          // Use the correctly-signed ending balance for back-calculation.
+          const endingBalance = (result.endingBalance != null)
+            ? (selectedSubtype?.value === 'credit_card' ? -Math.abs(result.endingBalance) : result.endingBalance)
+            : 0;
           let totalIncome = 0;
           let totalExpenses = 0;
           sortedTransactions.forEach(txn => {
