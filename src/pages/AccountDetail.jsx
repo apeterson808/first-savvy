@@ -2781,7 +2781,7 @@ export default function AccountDetail() {
             {importStep === 'upload' && (
               <div className="space-y-4">
                 <div className="text-sm text-muted-foreground">
-                  Upload a CSV file containing your transactions. We'll help you map the columns and import them into this account.
+                  Upload a CSV, OFX, QBO, or QFX file containing your transactions. We'll help you map the columns and import them into this account.
                 </div>
                 <div
                   onClick={() => document.getElementById('import-file-input')?.click()}
@@ -2798,12 +2798,12 @@ export default function AccountDetail() {
                     Click to upload or drag and drop
                   </p>
                   <p className="text-xs text-gray-500">
-                    CSV files supported
+                    CSV, OFX, QBO, or QFX files supported
                   </p>
                   <input
                     id="import-file-input"
                     type="file"
-                    accept=".csv,text/csv"
+                    accept=".csv,.ofx,.qbo,.qfx"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileUpload(file);

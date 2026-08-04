@@ -899,7 +899,67 @@ export default function AccountCreationWizard({
       const result = await processStatementFile(file);
       setProcessedData(result);
 
-      if (result.type === 'csv') {
+      if (result.type === 'transactions') {
+        const transactions = result.transactions || [];
+        if (transactions.length === 0) {
+          toast.error('No transactions found in file');
+          setUploadedFile(null);
+          setProcessedData(null);
+          setProcessingStatus(null);
+          return;
+        }
+
+        const sortedTransactions = [...transactions].sort((a, b) =>
+          new Date(a.date) - new Date(b.date)
+        );
+
+        setCsvHadBalanceColumn(false);
+        setCsvMappingConfig(null);
+        setMappedTransactions(sortedTransactions);
+        setProcessingStatus('success');
+        setShowMappingSuccess(true);
+
+        const isBankingAccount = ['checking', 'savings', 'credit_card'].includes(selectedSubtype?.value);
+        if (isBankingAccount && sortedTransactions.length > 0) {
+          const dateRange = getTransactionDateRange(sortedTransactions);
+          updateFormData('beginningBalanceDate', dateRange.startDate);
+          updateFormData('endingBalanceDate', dateRange.endDate);
+          updateFormData('asOfDate', dateRange.startDate);
+          updateFormData('endingDate', dateRange.endDate);
+
+          if (result.endingBalance !== null && result.endingBalance !== undefined) {
+            updateFormData('endingBalance', result.endingBalance.toFixed(2));
+          }
+
+          if (result.institutionName) {
+            updateFormData('bankName', result.institutionName);
+            updateFormData('institutionName', result.institutionName);
+          }
+
+          if (result.accountNumber) {
+            updateFormData('accountNumberLast4', result.accountNumber);
+          }
+
+          const endingBalance = result.endingBalance || 0;
+          let totalIncome = 0;
+          let totalExpenses = 0;
+          sortedTransactions.forEach(txn => {
+            if (txn.type === 'income') totalIncome += txn.amount;
+            else if (txn.type === 'expense') totalExpenses += txn.amount;
+          });
+
+          let beginningBalance;
+          if (selectedSubtype?.value === 'credit_card') {
+            beginningBalance = endingBalance + totalExpenses - totalIncome;
+          } else {
+            beginningBalance = endingBalance - totalIncome + totalExpenses;
+          }
+          updateFormData('beginningBalance', beginningBalance.toFixed(2));
+        }
+
+        setCurrentStep('details');
+        toast.success(`Successfully parsed ${sortedTransactions.length} transactions from OFX/QBO file`);
+      } else if (result.type === 'csv') {
         setCurrentStep('csv-mapping');
       }
     } catch (error) {
@@ -2338,11 +2398,11 @@ n                type="button"
                 <Upload className="w-5 h-5 text-gray-400 mx-auto mb-1.5" />
                 <p className="text-xs font-medium mb-0.5">Upload Bank Statement</p>
                 <p className="text-xs text-muted-foreground">
-                  Drag and drop or click to upload CSV
+                  Drag and drop or click to upload CSV, OFX, QBO, or QFX
                 </p>
                 <input
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,.ofx,.qbo,.qfx"
                   className="hidden"
                   id="file-upload-details"
                   onChange={(e) => {
@@ -3295,7 +3355,7 @@ n                type="button"
         {balanceImportStep === 'upload' && (
           <div className="space-y-4">
             <div className="text-sm text-muted-foreground">
-              Upload a CSV file to automatically extract beginning and ending balances with their dates.
+              Upload a CSV, OFX, QBO, or QFX file to automatically extract beginning and ending balances with their dates.
             </div>
             <div
               onClick={() => document.getElementById('balance-import-file-input')?.click()}
@@ -3312,12 +3372,12 @@ n                type="button"
                 Click to upload or drag and drop
               </p>
               <p className="text-xs text-gray-500">
-                CSV files supported
+                CSV, OFX, QBO, or QFX files supported
               </p>
               <input
                 id="balance-import-file-input"
                 type="file"
-                accept=".csv,text/csv"
+                accept=".csv,.ofx,.qbo,.qfx"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) handleBalanceCsvUpload(file);

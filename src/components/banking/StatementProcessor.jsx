@@ -1,8 +1,117 @@
 import { format } from 'date-fns';
 import Papa from 'papaparse';
 
+const OFX_EXTENSIONS = ['ofx', 'qbo', 'qfx'];
+
+const parseOfxDate = (ofxDate) => {
+  if (!ofxDate) return null;
+  const match = ofxDate.trim().match(/^(\d{4})(\d{2})(\d{2})/);
+  if (!match) return null;
+  return `${match[1]}-${match[2]}-${match[3]}`;
+};
+
+const parseOfxAmount = (amountStr) => {
+  if (!amountStr) return 0;
+  return parseFloat(amountStr.replace(/[^0-9.-]/g, '')) || 0;
+};
+
+const extractOfxTag = (block, tag) => {
+  const match = block.match(new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i'));
+  return match ? match[1].trim() : null;
+};
+
+const parseOfxTransactions = (text) => {
+  const transactions = [];
+  let institutionName = null;
+  let accountNumber = null;
+  let endingBalance = null;
+  let ledgerBalance = null;
+  let accountType = null;
+
+  const orgMatch = text.match(/<ORG>([^<\r\n]*)/i);
+  if (orgMatch) institutionName = orgMatch[1].trim();
+
+  const fidMatch = text.match(/<FID>([^<\r\n]*)/i);
+  const fid = fidMatch ? fidMatch[1].trim() : null;
+
+  const acctidMatch = text.match(/<ACCTID>([^<\r\n]*)/i);
+  if (acctidMatch) accountNumber = acctidMatch[1].trim();
+
+  const accttypeMatch = text.match(/<ACCTTYPE>([^<\r\n]*)/i);
+  if (accttypeMatch) accountType = accttypeMatch[1].trim().toUpperCase();
+
+  const ledgerBalMatch = text.match(/<LEDGERBAL>\s*<BALAMT>([^<\r\n]*)/i);
+  if (ledgerBalMatch) ledgerBalance = parseOfxAmount(ledgerBalMatch[1]);
+
+  const availBalMatch = text.match(/<AVAILBAL>\s*<BALAMT>([^<\r\n]*)/i);
+  if (availBalMatch) endingBalance = parseOfxAmount(availBalMatch[1]);
+
+  if (endingBalance === null && ledgerBalance !== null) {
+    endingBalance = ledgerBalance;
+  }
+
+  const stmttrnRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
+  let match;
+  while ((match = stmttrnRegex.exec(text)) !== null) {
+    const block = match[1];
+
+    const date = parseOfxDate(extractOfxTag(block, 'DTPOSTED'));
+    const amount = parseOfxAmount(extractOfxTag(block, 'TRNAMT'));
+    const name = extractOfxTag(block, 'NAME') || '';
+    const memo = extractOfxTag(block, 'MEMO') || '';
+    const trntype = (extractOfxTag(block, 'TRNTYPE') || '').toUpperCase();
+
+    let description = name;
+    if (memo && memo !== name) {
+      description = description ? `${description} ${memo}` : memo;
+    }
+    description = description.trim() || 'Unknown Transaction';
+
+    if (!date) continue;
+
+    let type = 'expense';
+    if (trntype === 'CREDIT' || trntype === 'DEP' || amount > 0) {
+      type = 'income';
+    } else if (trntype === 'DEBIT' || trntype === 'PAYMENT' || amount < 0) {
+      type = 'expense';
+    }
+
+    transactions.push({
+      date,
+      description,
+      original_description: description,
+      amount: Math.abs(amount),
+      type
+    });
+  }
+
+  return {
+    transactions,
+    institutionName,
+    accountNumber,
+    endingBalance,
+    accountType
+  };
+};
+
 export const processStatementFile = async (file, onProgress) => {
   const fileExt = file.name.split('.').pop().toLowerCase();
+
+  if (OFX_EXTENSIONS.includes(fileExt)) {
+    onProgress?.('parsing');
+    const text = await file.text();
+
+    const parsed = parseOfxTransactions(text);
+
+    if (parsed.transactions.length === 0) {
+      throw new Error('No transactions found in OFX/QBO file');
+    }
+
+    return {
+      type: 'transactions',
+      ...parsed
+    };
+  }
 
   if (fileExt === 'csv') {
     onProgress?.('parsing');
@@ -33,7 +142,7 @@ export const processStatementFile = async (file, onProgress) => {
     return { type: 'csv', headers, rows };
   }
 
-  throw new Error(`Unsupported file type: .${fileExt}. Please upload a CSV file.`);
+  throw new Error(`Unsupported file type: .${fileExt}. Please upload a CSV, OFX, QBO, or QFX file.`);
 };
 
 export const parseDate = (dateStr) => {
