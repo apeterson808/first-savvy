@@ -20,6 +20,17 @@ const extractOfxTag = (block, tag) => {
   return match ? match[1].trim() : null;
 };
 
+const INCOME_TRNTYPES = new Set(['CREDIT', 'DEP', 'DIRECTDEP']);
+const EXPENSE_TRNTYPES = new Set(['DEBIT', 'PAYMENT', 'POS', 'CHECK', 'CASH', 'DIRECTDEBIT']);
+const TRANSFER_TRNTYPES = new Set(['XFER']);
+
+const classifyTrnType = (trntype, amount) => {
+  if (INCOME_TRNTYPES.has(trntype)) return 'income';
+  if (EXPENSE_TRNTYPES.has(trntype)) return 'expense';
+  if (TRANSFER_TRNTYPES.has(trntype)) return 'transfer';
+  return amount > 0 ? 'income' : 'expense';
+};
+
 const parseOfxTransactions = (text) => {
   const transactions = [];
   let institutionName = null;
@@ -29,6 +40,7 @@ const parseOfxTransactions = (text) => {
   let accountType = null;
   let statementStartDate = null;
   let statementEndDate = null;
+  let isCreditCardFile = false;
 
   const orgMatch = text.match(/<ORG>([^<\r\n]*)/i);
   if (orgMatch) institutionName = orgMatch[1].trim();
@@ -36,11 +48,20 @@ const parseOfxTransactions = (text) => {
   const fidMatch = text.match(/<FID>([^<\r\n]*)/i);
   const fid = fidMatch ? fidMatch[1].trim() : null;
 
+  // Detect credit card vs bank statement sections per OFX spec.
+  // CREDITCARDMSGSRSV1 > CCSTMTTRNRS > CCSTMTRS > CCACCTFROM
+  // BANKMSGSRSV1 > STMTTRNRS > STMTRS > BANKACCTFROM
+  isCreditCardFile = /<CREDITCARDMSGSRSV1>/i.test(text);
+
   const acctidMatch = text.match(/<ACCTID>([^<\r\n]*)/i);
   if (acctidMatch) accountNumber = acctidMatch[1].trim();
 
   const accttypeMatch = text.match(/<ACCTTYPE>([^<\r\n]*)/i);
-  if (accttypeMatch) accountType = accttypeMatch[1].trim().toUpperCase();
+  if (accttypeMatch) {
+    accountType = accttypeMatch[1].trim().toUpperCase();
+  } else if (isCreditCardFile) {
+    accountType = 'CREDITCARD';
+  }
 
   const ledgerBalMatch = text.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]*)/i);
   if (ledgerBalMatch) ledgerBalance = parseOfxAmount(ledgerBalMatch[1]);
@@ -69,40 +90,44 @@ const parseOfxTransactions = (text) => {
     const block = match[1];
 
     const date = parseOfxDate(extractOfxTag(block, 'DTPOSTED'));
+    const userDate = parseOfxDate(extractOfxTag(block, 'DTUSER'));
     const amount = parseOfxAmount(extractOfxTag(block, 'TRNAMT'));
     const name = extractOfxTag(block, 'NAME') || '';
+    const extdName = extractOfxTag(block, 'EXTDNAME') || '';
     const memo = extractOfxTag(block, 'MEMO') || '';
     const trntype = (extractOfxTag(block, 'TRNTYPE') || '').toUpperCase();
+    const fitid = extractOfxTag(block, 'FITID');
     const checkNumber = extractOfxTag(block, 'CHECKNUM');
     const refNumber = extractOfxTag(block, 'REFNUM');
+    const correctFitid = extractOfxTag(block, 'CORRECTFITID');
+    const correctAction = extractOfxTag(block, 'CORRECTACTION');
 
-    let description = name;
-    if (memo && memo !== name) {
+    // Prefer EXTDNAME (full merchant name) when NAME is truncated
+    const primaryName = extdName || name;
+    let description = primaryName;
+    if (memo && memo !== primaryName) {
       description = description ? `${description} ${memo}` : memo;
     }
     description = description.trim() || 'Unknown Transaction';
 
     if (!date) continue;
 
-    let type = 'expense';
-    if (trntype === 'CREDIT' || trntype === 'DEP') {
-      type = 'income';
-    } else if (trntype === 'DEBIT' || trntype === 'PAYMENT') {
-      type = 'expense';
-    } else if (amount > 0) {
-      type = 'income';
-    } else if (amount < 0) {
-      type = 'expense';
-    }
+    const type = classifyTrnType(trntype, amount);
 
     transactions.push({
       date,
+      user_date: userDate || null,
       description,
       original_description: description,
       amount: Math.abs(amount),
       type,
+      fitid: fitid || null,
       check_number: checkNumber || null,
-      reference_number: refNumber || null
+      reference_number: refNumber || null,
+      extended_name: extdName || null,
+      corrected_fitid: correctFitid || null,
+      correct_action: correctAction || null,
+      transaction_subtype: trntype || null
     });
   }
 
@@ -113,7 +138,8 @@ const parseOfxTransactions = (text) => {
     endingBalance,
     accountType,
     statementStartDate,
-    statementEndDate
+    statementEndDate,
+    isCreditCardFile
   };
 };
 
@@ -472,9 +498,9 @@ export const calculateOpeningBalanceFromPreCutoff = (beforeCutoff, endingBalance
   return opening;
 };
 
-export const normalizeOfxBalance = (rawBalance, accountType) => {
+export const normalizeOfxBalance = (rawBalance, accountType, isCreditCardFile = false) => {
   if (rawBalance === null || rawBalance === undefined) return null;
-  const isLiability = accountType === 'CREDITCARD' || accountType === 'credit_card';
+  const isLiability = accountType === 'CREDITCARD' || accountType === 'credit_card' || isCreditCardFile;
   if (isLiability && rawBalance > 0) {
     return -Math.abs(rawBalance);
   }

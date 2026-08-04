@@ -974,11 +974,17 @@ export default function AccountDetail() {
           bank_account_id: account.id,
           status: 'pending',
           date: txn.date,
+          user_date: txn.user_date || null,
           description: txn.description,
           original_description: txn.original_description,
           amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
           type: txn.type,
-          check_number: txn.check_number || null
+          check_number: txn.check_number || null,
+          fitid: txn.fitid || null,
+          extended_name: txn.extended_name || null,
+          corrected_fitid: txn.corrected_fitid || null,
+          correct_action: txn.correct_action || null,
+          transaction_subtype: txn.transaction_subtype || null
         }));
 
       if (allTransactions.length > 0) {
@@ -1114,11 +1120,17 @@ export default function AccountDetail() {
           bank_account_id: account.id,
           status: 'pending',
           date: txn.date,
+          user_date: txn.user_date || null,
           description: txn.description,
           original_description: txn.original_description,
           amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
           type: txn.type,
-          check_number: txn.check_number || null
+          check_number: txn.check_number || null,
+          fitid: txn.fitid || null,
+          extended_name: txn.extended_name || null,
+          corrected_fitid: txn.corrected_fitid || null,
+          correct_action: txn.correct_action || null,
+          transaction_subtype: txn.transaction_subtype || null
         }));
 
       if (allTransactions.length > 0) {

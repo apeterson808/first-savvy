@@ -127,6 +127,7 @@ export function TransactionReviewDialog({
         user_id: user.id,
         profile_id: profileId,
         date: txn.date,
+        user_date: txn.user_date || null,
         description: txn.description,
         original_description: txn.description,
         amount: Math.abs(parseFloat(txn.amount)),
@@ -135,7 +136,12 @@ export function TransactionReviewDialog({
         category_account_id: txn.categoryAccountId || null,
         source: 'pdf',
         status: 'posted',
-        include_in_reports: true
+        include_in_reports: true,
+        fitid: txn.fitid || null,
+        extended_name: txn.extended_name || null,
+        corrected_fitid: txn.corrected_fitid || null,
+        correct_action: txn.correct_action || null,
+        transaction_subtype: txn.transaction_subtype || null
       }));
 
       const { data: insertedTransactions, error: insertError } = await supabase

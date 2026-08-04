@@ -8,7 +8,7 @@ export async function detectDuplicateTransactions(accountId, newTransactions) {
   try {
     const { data: existingTransactions, error } = await firstsavvy
       .from('transactions')
-      .select('id, date, amount, original_description, description')
+      .select('id, date, amount, original_description, description, fitid')
       .eq('bank_account_id', accountId)
       .order('date', { ascending: false });
 
@@ -20,19 +20,36 @@ export async function detectDuplicateTransactions(accountId, newTransactions) {
       return { duplicates: [], uniqueTransactions: newTransactions };
     }
 
+    // Build a Set of existing FITIDs for O(1) lookup
+    const existingFitids = new Set(
+      existingTransactions
+        .map(txn => txn.fitid)
+        .filter(Boolean)
+    );
+
     const duplicates = [];
     const uniqueTransactions = [];
 
     newTransactions.forEach(newTxn => {
-      const isDuplicate = existingTransactions.some(existingTxn => {
-        const sameDate = existingTxn.date === newTxn.date;
-        const sameAmount = Math.abs(existingTxn.amount - newTxn.amount) < 0.01;
-        const descToCompare = newTxn.original_description || newTxn.description;
-        const existingDescToCompare = existingTxn.original_description || existingTxn.description;
-        const sameDescription = descToCompare?.toLowerCase().trim() === existingDescToCompare?.toLowerCase().trim();
+      let isDuplicate = false;
 
-        return sameDate && sameAmount && sameDescription;
-      });
+      // Primary: FITID match (industry standard — bank-assigned unique ID)
+      if (newTxn.fitid && existingFitids.has(newTxn.fitid)) {
+        isDuplicate = true;
+      }
+
+      // Fallback: date + amount + description match (for CSV imports without FITID)
+      if (!isDuplicate) {
+        isDuplicate = existingTransactions.some(existingTxn => {
+          const sameDate = existingTxn.date === newTxn.date;
+          const sameAmount = Math.abs(existingTxn.amount - newTxn.amount) < 0.01;
+          const descToCompare = newTxn.original_description || newTxn.description;
+          const existingDescToCompare = existingTxn.original_description || existingTxn.description;
+          const sameDescription = descToCompare?.toLowerCase().trim() === existingDescToCompare?.toLowerCase().trim();
+
+          return sameDate && sameAmount && sameDescription;
+        });
+      }
 
       if (isDuplicate) {
         duplicates.push(newTxn);
