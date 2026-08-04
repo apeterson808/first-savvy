@@ -35,7 +35,7 @@ import {
   Building2, Hash, DollarSign, Calendar, Edit2, X, Trash2, ArrowLeft,
   TrendingUp, TrendingDown, Link2, Car, CreditCard as CreditCardIcon, Wallet,
   Download, Printer, Search, Filter, ExternalLink, FileText, Minus, Equal, History, Upload,
-  Target, Undo, Check, Undo2, MoreHorizontal
+  Target, Undo, Check, Undo2, MoreHorizontal, Landmark, CalendarClock
 } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
@@ -52,7 +52,7 @@ import JournalEntryDialog from '@/components/accounting/JournalEntryDialog';
 import AuditHistoryModal from '@/components/accounting/AuditHistoryModal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import CsvColumnMapper from '@/components/banking/CsvColumnMapper';
-import { processStatementFile, matchTransfersInBatch, mapCsvToTransactions } from '@/components/banking/StatementProcessor';
+import { processStatementFile, matchTransfersInBatch, mapCsvToTransactions, splitTransactionsByGoLiveDate, calculateOpeningBalanceFromPreCutoff, trimAccountNumberLast4 } from '@/components/banking/StatementProcessor';
 import { detectDuplicateTransactions } from '@/api/duplicateDetection';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
 import { BudgetOverviewCard } from '@/components/budgeting/BudgetOverviewCard';
@@ -119,6 +119,8 @@ export default function AccountDetail() {
   const [mappedTransactions, setMappedTransactions] = useState([]);
   const [isImporting, setIsImporting] = useState(false);
   const [budgetMonth, setBudgetMonth] = useState(new Date());
+  const [goLiveDate, setGoLiveDate] = useState('');
+  const [ofxParsedData, setOfxParsedData] = useState(null);
 
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
@@ -603,7 +605,8 @@ export default function AccountDetail() {
         category: jl.account_name,
         contact: jl.contact_name,
         offsettingAccounts: jl.offsetting_accounts,
-        runningBalance: parseFloat(jl.running_balance || 0)
+        runningBalance: parseFloat(jl.running_balance || 0),
+        checkNumber: jl.check_number || null
       };
     });
 
@@ -900,7 +903,9 @@ export default function AccountDetail() {
       setProcessedData(data);
 
       if (data.type === 'transactions') {
-        await handleOfxImport(data);
+        setOfxParsedData(data);
+        setGoLiveDate(data.statementStartDate || '');
+        setImportStep('goLive');
       } else {
         setImportStep('mapping');
       }
@@ -910,8 +915,8 @@ export default function AccountDetail() {
     }
   };
 
-  const handleOfxImport = async (data) => {
-    const { transactions, beginningBalance, endingBalance } = data;
+  const handleOfxImport = async (data, selectedGoLiveDate = null) => {
+    const { transactions, endingBalance, institutionName, accountNumber, statementStartDate, statementEndDate } = data;
 
     if (!transactions || transactions.length === 0) {
       toast.error('No transactions found in file');
@@ -919,40 +924,46 @@ export default function AccountDetail() {
       return;
     }
 
+    const accountClass = account.account_class || account.class || 'asset';
+
+    let transactionsToImport = transactions;
+    let openingBalance = null;
+
+    if (selectedGoLiveDate) {
+      const { beforeCutoff, afterCutoff } = splitTransactionsByGoLiveDate(transactions, selectedGoLiveDate);
+      transactionsToImport = afterCutoff;
+
+      if (beforeCutoff.length > 0 && endingBalance !== null && endingBalance !== undefined && totalJournalLines === 0) {
+        openingBalance = calculateOpeningBalanceFromPreCutoff(beforeCutoff, endingBalance, accountClass);
+      }
+    }
+
     setIsImporting(true);
     try {
-      // Create opening balance journal entry if this is the first import
-      if (beginningBalance !== null && beginningBalance !== undefined && totalJournalLines === 0) {
-        const earliestDate = transactions.reduce((earliest, txn) => {
-          const txnDate = new Date(txn.date);
-          return !earliest || txnDate < earliest ? txnDate : earliest;
-        }, null);
+      if (openingBalance !== null && totalJournalLines === 0) {
+        const openingDate = new Date(selectedGoLiveDate);
+        openingDate.setDate(openingDate.getDate() - 1);
 
-        if (earliestDate) {
-          const openingDate = new Date(earliestDate);
-          openingDate.setDate(openingDate.getDate() - 1);
-
-          try {
-            await createOpeningBalanceJournalEntry({
-              profileId: activeProfile.id,
-              userId: user.id,
-              accountId: account.id,
-              openingBalance: beginningBalance,
-              openingDate: openingDate.toISOString().split('T')[0],
-              accountName: account.display_name || account.account_name,
-              accountClass: account.account_class
-            });
-          } catch (error) {
-            toast.error('Failed to create opening balance journal entry');
-            setIsImporting(false);
-            return;
-          }
+        try {
+          await createOpeningBalanceJournalEntry({
+            profileId: activeProfile.id,
+            userId: user.id,
+            accountId: account.id,
+            openingBalance,
+            openingDate: openingDate.toISOString().split('T')[0],
+            accountName: account.display_name || account.account_name,
+            accountClass
+          });
+        } catch (error) {
+          toast.error('Failed to create opening balance journal entry');
+          setIsImporting(false);
+          return;
         }
       }
 
       const { duplicates, uniqueTransactions } = await detectDuplicateTransactions(
         account.id,
-        transactions
+        transactionsToImport
       );
 
       const allTransactions = uniqueTransactions
@@ -966,7 +977,8 @@ export default function AccountDetail() {
           description: txn.description,
           original_description: txn.original_description,
           amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
-          type: txn.type
+          type: txn.type,
+          check_number: txn.check_number || null
         }));
 
       if (allTransactions.length > 0) {
@@ -977,17 +989,38 @@ export default function AccountDetail() {
         if (error) throw error;
       }
 
-      if (endingBalance !== null && endingBalance !== undefined) {
-        const { error: bankBalanceError } = await firstsavvy
-          .from('user_chart_of_accounts')
-          .update({
-            bank_balance: endingBalance,
-            last_synced_at: new Date().toISOString()
-          })
-          .eq('id', account.id);
+      const accountUpdate = {
+        last_synced_at: new Date().toISOString()
+      };
 
-        if (bankBalanceError) {
-        }
+      if (endingBalance !== null && endingBalance !== undefined) {
+        accountUpdate.bank_balance = endingBalance;
+      }
+
+      if (institutionName && !account.institution_name) {
+        accountUpdate.institution_name = institutionName;
+      }
+
+      const last4 = trimAccountNumberLast4(accountNumber);
+      if (last4 && !account.account_number_last4) {
+        accountUpdate.account_number_last4 = last4;
+      }
+
+      if (selectedGoLiveDate) {
+        accountUpdate.statement_start_date = selectedGoLiveDate;
+      }
+
+      if (statementEndDate) {
+        accountUpdate.statement_end_date = statementEndDate;
+        accountUpdate.last_statement_date = statementEndDate;
+      }
+
+      const { error: bankBalanceError } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update(accountUpdate)
+        .eq('id', account.id);
+
+      if (bankBalanceError) {
       }
 
       await matchTransfersInBatch(allTransactions);
@@ -996,7 +1029,7 @@ export default function AccountDetail() {
       queryClient.invalidateQueries({ queryKey: ['account', id] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
 
-      const balanceMsg = beginningBalance !== null && beginningBalance !== undefined ? ` Beginning balance set to ${formatCurrency(beginningBalance)}.` : '';
+      const balanceMsg = openingBalance !== null ? ` Beginning balance set to ${formatCurrency(openingBalance)}.` : '';
       const endingBalanceMsg = endingBalance !== null && endingBalance !== undefined ? ` Bank balance set to ${formatCurrency(endingBalance)}.` : '';
       const duplicateMsg = duplicates.length > 0 ? ` (${duplicates.length} duplicates skipped)` : '';
       toast.success(`Successfully imported ${allTransactions.length} transactions${duplicateMsg}.${balanceMsg}${endingBalanceMsg}`);
@@ -1005,6 +1038,8 @@ export default function AccountDetail() {
       setUploadedFile(null);
       setProcessedData(null);
       setMappedTransactions([]);
+      setOfxParsedData(null);
+      setGoLiveDate('');
       setImportStep('upload');
     } catch (error) {
       toast.error(error.message || 'Failed to import transactions');
@@ -1082,7 +1117,8 @@ export default function AccountDetail() {
           description: txn.description,
           original_description: txn.original_description,
           amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
-          type: txn.type
+          type: txn.type,
+          check_number: txn.check_number || null
         }));
 
       if (allTransactions.length > 0) {
@@ -1093,17 +1129,20 @@ export default function AccountDetail() {
         if (error) throw error;
       }
 
-      if (endingBalance !== null && endingBalance !== undefined) {
-        const { error: bankBalanceError } = await firstsavvy
-          .from('user_chart_of_accounts')
-          .update({
-            bank_balance: endingBalance,
-            last_synced_at: new Date().toISOString()
-          })
-          .eq('id', account.id);
+      const accountUpdate = {
+        last_synced_at: new Date().toISOString()
+      };
 
-        if (bankBalanceError) {
-        }
+      if (endingBalance !== null && endingBalance !== undefined) {
+        accountUpdate.bank_balance = endingBalance;
+      }
+
+      const { error: bankBalanceError } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update(accountUpdate)
+        .eq('id', account.id);
+
+      if (bankBalanceError) {
       }
 
       await matchTransfersInBatch(allTransactions);
@@ -1121,6 +1160,8 @@ export default function AccountDetail() {
       setUploadedFile(null);
       setProcessedData(null);
       setMappedTransactions([]);
+      setOfxParsedData(null);
+      setGoLiveDate('');
       setImportStep('upload');
     } catch (error) {
       toast.error(error.message || 'Failed to import transactions');
@@ -1402,6 +1443,9 @@ export default function AccountDetail() {
                                 )}
                               </TableCell>
                               <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[3])}>
+                                {activity.checkNumber || '\u2014'}
+                              </TableCell>
+                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[4])}>
                                 {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
                                   <ContactDropdown
                                     value={editContactId}
@@ -1420,7 +1464,7 @@ export default function AccountDetail() {
                                   </button>
                                 )}
                               </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[4])}>
+                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[5])}>
                                 {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
                                   <CategoryDropdown
                                     value={editCategoryId}
@@ -1438,7 +1482,7 @@ export default function AccountDetail() {
                                   </button>
                                 )}
                               </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[5])}>
+                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[6])}>
                                 {(() => {
                                   const amount = (activity.calculatedDebit || 0) - (activity.calculatedCredit || 0);
                                   return (
@@ -1448,7 +1492,7 @@ export default function AccountDetail() {
                                   );
                                 })()}
                               </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[6])}>
+                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[7])}>
                                 {activity.transactionId && activity.journalEntryId && (
                                   editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
                                     <div className="flex items-center gap-1">
@@ -1941,6 +1985,60 @@ export default function AccountDetail() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {isBankAccount ? (
                     <>
+                      {account.institution_name && (
+                        <div className="flex items-start gap-2.5">
+                          <Landmark className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Institution</p>
+                            <p className="text-sm">{account.institution_name}</p>
+                          </div>
+                        </div>
+                      )}
+                      {account.account_number_last4 && (
+                        <div className="flex items-start gap-2.5">
+                          <Hash className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Account Number</p>
+                            <p className="text-sm font-mono">••••{account.account_number_last4}</p>
+                          </div>
+                        </div>
+                      )}
+                      {account.statement_start_date && (
+                        <div className="flex items-start gap-2.5">
+                          <Calendar className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Account Start Date</p>
+                            <p className="text-sm">{format(parseISO(account.statement_start_date), 'MMM d, yyyy')}</p>
+                          </div>
+                        </div>
+                      )}
+                      {account.statement_end_date && (
+                        <div className="flex items-start gap-2.5">
+                          <CalendarClock className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Last Statement Date</p>
+                            <p className="text-sm">{format(parseISO(account.statement_end_date), 'MMM d, yyyy')}</p>
+                          </div>
+                        </div>
+                      )}
+                      {account.bank_balance !== null && account.bank_balance !== undefined && (
+                        <div className="flex items-start gap-2.5">
+                          <DollarSign className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Bank Balance</p>
+                            <p className="text-sm">{formatCurrency(account.bank_balance)}</p>
+                          </div>
+                        </div>
+                      )}
+                      {account.last_synced_at && (
+                        <div className="flex items-start gap-2.5">
+                          <History className="w-4 h-4 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-slate-500">Last Synced</p>
+                            <p className="text-sm">{format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
+                          </div>
+                        </div>
+                      )}
                     </>
                   ) : account.entityType === 'Asset' ? (
                     <>
@@ -2771,6 +2869,7 @@ export default function AccountDetail() {
             <DialogHeader className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0">
               <DialogTitle className="text-lg font-semibold">
                 {importStep === 'upload' && 'Import Transactions'}
+                {importStep === 'goLive' && 'Choose Start Date'}
                 {importStep === 'mapping' && 'Map CSV Columns'}
                 {importStep === 'confirm' && 'Confirm Import'}
               </DialogTitle>
@@ -2810,6 +2909,79 @@ export default function AccountDetail() {
                     }}
                     className="hidden"
                   />
+                </div>
+              </div>
+            )}
+
+            {importStep === 'goLive' && ofxParsedData && (
+              <div className="space-y-5">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <CalendarClock className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-blue-900">When should your account history begin?</p>
+                      <p className="text-xs text-blue-700">
+                        Transactions before this date will be folded into your opening balance.
+                        Only transactions on or after this date will be imported individually.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {ofxParsedData.institutionName && (
+                  <div className="text-sm text-slate-600">
+                    <span className="font-medium">Institution:</span> {ofxParsedData.institutionName}
+                  </div>
+                )}
+
+                {ofxParsedData.statementStartDate && ofxParsedData.statementEndDate && (
+                  <div className="text-xs text-slate-500">
+                    Statement period: {ofxParsedData.statementStartDate} to {ofxParsedData.statementEndDate}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Account Start Date</Label>
+                  <Input
+                    type="date"
+                    value={goLiveDate}
+                    onChange={(e) => setGoLiveDate(e.target.value)}
+                    className="max-w-[200px]"
+                  />
+                  <p className="text-xs text-slate-500">
+                    {ofxParsedData.transactions?.length || 0} transactions found in file.
+                    {goLiveDate && (() => {
+                      const { beforeCutoff, afterCutoff } = splitTransactionsByGoLiveDate(ofxParsedData.transactions, goLiveDate);
+                      return (
+                        <span>
+                          {' '}{afterCutoff.length} will be imported, {beforeCutoff.length} will be included in the opening balance.
+                        </span>
+                      );
+                    })()}
+                  </p>
+                </div>
+
+                <div className="flex justify-between items-center gap-3 pt-3 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setImportStep('upload');
+                      setOfxParsedData(null);
+                      setGoLiveDate('');
+                      setUploadedFile(null);
+                      setProcessedData(null);
+                    }}
+                    disabled={isImporting}
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    onClick={() => handleOfxImport(ofxParsedData, goLiveDate || null)}
+                    disabled={isImporting}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    {isImporting ? 'Importing...' : 'Import Transactions'}
+                  </Button>
                 </div>
               </div>
             )}

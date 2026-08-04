@@ -32,6 +32,13 @@ export const TRANSACTION_TABLE_CONFIG = {
       className: ""
     },
     {
+      id: "check_number",
+      label: "Chk #",
+      width: "w-[70px]",
+      align: "left",
+      className: "whitespace-nowrap text-slate-500 font-mono"
+    },
+    {
       id: "contact",
       label: "From/To",
       width: "w-[180px]",

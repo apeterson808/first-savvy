@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 
 const OFX_EXTENSIONS = ['ofx', 'qbo', 'qfx'];
 
-const parseOfxDate = (ofxDate) => {
+export const parseOfxDate = (ofxDate) => {
   if (!ofxDate) return null;
   const match = ofxDate.trim().match(/^(\d{4})(\d{2})(\d{2})/);
   if (!match) return null;
@@ -27,6 +27,8 @@ const parseOfxTransactions = (text) => {
   let endingBalance = null;
   let ledgerBalance = null;
   let accountType = null;
+  let statementStartDate = null;
+  let statementEndDate = null;
 
   const orgMatch = text.match(/<ORG>([^<\r\n]*)/i);
   if (orgMatch) institutionName = orgMatch[1].trim();
@@ -50,6 +52,12 @@ const parseOfxTransactions = (text) => {
     endingBalance = ledgerBalance;
   }
 
+  const dtstartMatch = text.match(/<DTSTART>([^<\r\n]*)/i);
+  if (dtstartMatch) statementStartDate = parseOfxDate(dtstartMatch[1]);
+
+  const dtendMatch = text.match(/<DTEND>([^<\r\n]*)/i);
+  if (dtendMatch) statementEndDate = parseOfxDate(dtendMatch[1]);
+
   const stmttrnRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
   let match;
   while ((match = stmttrnRegex.exec(text)) !== null) {
@@ -60,6 +68,8 @@ const parseOfxTransactions = (text) => {
     const name = extractOfxTag(block, 'NAME') || '';
     const memo = extractOfxTag(block, 'MEMO') || '';
     const trntype = (extractOfxTag(block, 'TRNTYPE') || '').toUpperCase();
+    const checkNumber = extractOfxTag(block, 'CHECKNUM');
+    const refNumber = extractOfxTag(block, 'REFNUM');
 
     let description = name;
     if (memo && memo !== name) {
@@ -81,7 +91,9 @@ const parseOfxTransactions = (text) => {
       description,
       original_description: description,
       amount: Math.abs(amount),
-      type
+      type,
+      check_number: checkNumber || null,
+      reference_number: refNumber || null
     });
   }
 
@@ -90,7 +102,9 @@ const parseOfxTransactions = (text) => {
     institutionName,
     accountNumber,
     endingBalance,
-    accountType
+    accountType,
+    statementStartDate,
+    statementEndDate
   };
 };
 
@@ -199,6 +213,8 @@ export const parseDate = (dateStr) => {
 };
 
 export const mapCsvToTransactions = (csvData, columnMappings, amountType, debitColumn, creditColumn, accountClass = 'asset') => {
+  const checkColumn = columnMappings.check_number;
+
   const allTransactions = csvData.rows.map(row => {
     let amount = 0;
     let type = 'expense';
@@ -244,13 +260,15 @@ export const mapCsvToTransactions = (csvData, columnMappings, amountType, debitC
 
     const originalDescription = row[columnMappings.description] || 'Unknown';
     const parsedDate = parseDate(row[columnMappings.date]);
+    const checkNumber = checkColumn ? (row[checkColumn] || null) : null;
 
     return {
       date: parsedDate,
       description: originalDescription,
       original_description: originalDescription,
       amount,
-      type
+      type,
+      check_number: checkNumber || null
     };
   });
 
@@ -259,18 +277,28 @@ export const mapCsvToTransactions = (csvData, columnMappings, amountType, debitC
 };
 
 export const splitTransactionsByGoLiveDate = (transactions, goLiveDate) => {
-  const posted = [];
-  const pending = [];
+  if (!goLiveDate) {
+    return { beforeCutoff: [], afterCutoff: transactions };
+  }
 
-  transactions.forEach(txn => {
-    if (txn.date < goLiveDate) {
-      posted.push({ ...txn, status: 'posted' });
+  const cutoff = new Date(goLiveDate);
+  cutoff.setHours(0, 0, 0, 0);
+
+  const beforeCutoff = [];
+  const afterCutoff = [];
+
+  for (const txn of transactions) {
+    const txnDate = new Date(txn.date);
+    txnDate.setHours(0, 0, 0, 0);
+
+    if (txnDate < cutoff) {
+      beforeCutoff.push(txn);
     } else {
-      pending.push({ ...txn, status: 'pending' });
+      afterCutoff.push(txn);
     }
-  });
+  }
 
-  return { posted, pending };
+  return { beforeCutoff, afterCutoff };
 };
 
 export const calculateOpeningBalanceForDate = (previousBalance, transactions, startDate, isLiability = true) => {
@@ -416,4 +444,28 @@ export const matchTransfersInBatch = async (newTransactions) => {
   } catch (err) {
     return 0;
   }
+};
+
+export const calculateOpeningBalanceFromPreCutoff = (beforeCutoff, endingBalance, accountClass = 'asset') => {
+  if (beforeCutoff.length === 0) return null;
+
+  let netChange = 0;
+  for (const txn of beforeCutoff) {
+    const amount = parseFloat(txn.amount || 0);
+    if (accountClass === 'liability') {
+      netChange += txn.type === 'expense' ? amount : -amount;
+    } else {
+      netChange += txn.type === 'income' ? amount : -amount;
+    }
+  }
+
+  const opening = (parseFloat(endingBalance) || 0) - netChange;
+  return opening;
+};
+
+export const trimAccountNumberLast4 = (accountNumber) => {
+  if (!accountNumber) return null;
+  const digits = accountNumber.replace(/\D/g, '');
+  if (digits.length <= 4) return digits;
+  return digits.slice(-4);
 };

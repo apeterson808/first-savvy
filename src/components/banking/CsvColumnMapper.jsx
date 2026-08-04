@@ -19,7 +19,8 @@ const DETECTION_PATTERNS = {
   debit: ['debit', 'withdrawal', 'withdrawals', 'payment', 'expense', 'dr', 'out', 'spent', 'paid'],
   credit: ['credit', 'deposit', 'deposits', 'income', 'receipt', 'cr', 'in', 'received'],
   type: ['type', 'transaction type', 'trans type', 'txn type', 'category', 'classification'],
-  category: ['category', 'class', 'classification', 'group', 'expense category']
+  category: ['category', 'class', 'classification', 'group', 'expense category'],
+  check_number: ['check', 'check number', 'chk', 'chk no', 'check no', 'check num', 'cheque', 'cheque number', 'check #', 'chk #']
 };
 
 const detectColumn = (headers, patterns) => {
@@ -40,7 +41,8 @@ const autoDetectMappings = (headers) => {
     description: detectColumn(headers, DETECTION_PATTERNS.description),
     amount: detectColumn(headers, DETECTION_PATTERNS.amount),
     type: detectColumn(headers, DETECTION_PATTERNS.type),
-    category: detectColumn(headers, DETECTION_PATTERNS.category)
+    category: detectColumn(headers, DETECTION_PATTERNS.category),
+    check_number: detectColumn(headers, DETECTION_PATTERNS.check_number)
   };
 
   const debitColumn = detectColumn(headers, DETECTION_PATTERNS.debit);
@@ -65,7 +67,8 @@ const CsvColumnMapper = forwardRef(function CsvColumnMapper({ csvData, onMap, on
     description: '',
     amount: '',
     type: '',
-    category: ''
+    category: '',
+    check_number: ''
   });
 
   const [dateFormat, setDateFormat] = useState('auto');
@@ -174,7 +177,8 @@ const CsvColumnMapper = forwardRef(function CsvColumnMapper({ csvData, onMap, on
     description: 'Description',
     amount: 'Amount',
     type: 'Transaction Type',
-    category: 'Category'
+    category: 'Category',
+    check_number: 'Check Number'
   };
 
   const handleMap = async () => {
