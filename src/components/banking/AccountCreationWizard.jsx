@@ -921,11 +921,12 @@ export default function AccountCreationWizard({
 
         const isBankingAccount = ['checking', 'savings', 'credit_card'].includes(selectedSubtype?.value);
         if (isBankingAccount && sortedTransactions.length > 0) {
-          const dateRange = getTransactionDateRange(sortedTransactions);
-          updateFormData('beginningBalanceDate', dateRange.startDate);
-          updateFormData('endingBalanceDate', dateRange.endDate);
-          updateFormData('asOfDate', dateRange.startDate);
-          updateFormData('endingDate', dateRange.endDate);
+          const startDate = result.statementStartDate || sortedTransactions[0].date;
+          const endDate = result.statementEndDate || sortedTransactions[sortedTransactions.length - 1].date;
+          updateFormData('beginningBalanceDate', startDate);
+          updateFormData('endingBalanceDate', endDate);
+          updateFormData('asOfDate', startDate);
+          updateFormData('endingDate', endDate);
 
           if (result.endingBalance !== null && result.endingBalance !== undefined) {
             updateFormData('endingBalance', result.endingBalance.toFixed(2));

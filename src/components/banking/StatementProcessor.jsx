@@ -42,21 +42,25 @@ const parseOfxTransactions = (text) => {
   const accttypeMatch = text.match(/<ACCTTYPE>([^<\r\n]*)/i);
   if (accttypeMatch) accountType = accttypeMatch[1].trim().toUpperCase();
 
-  const ledgerBalMatch = text.match(/<LEDGERBAL>\s*<BALAMT>([^<\r\n]*)/i);
+  const ledgerBalMatch = text.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]*)/i);
   if (ledgerBalMatch) ledgerBalance = parseOfxAmount(ledgerBalMatch[1]);
 
-  const availBalMatch = text.match(/<AVAILBAL>\s*<BALAMT>([^<\r\n]*)/i);
-  if (availBalMatch) endingBalance = parseOfxAmount(availBalMatch[1]);
-
-  if (endingBalance === null && ledgerBalance !== null) {
-    endingBalance = ledgerBalance;
-  }
+  // Use LEDGERBAL (actual balance owed) as the primary ending balance.
+  // AVAILBAL is available credit remaining — not the statement balance.
+  endingBalance = ledgerBalance;
 
   const dtstartMatch = text.match(/<DTSTART>([^<\r\n]*)/i);
   if (dtstartMatch) statementStartDate = parseOfxDate(dtstartMatch[1]);
 
-  const dtendMatch = text.match(/<DTEND>([^<\r\n]*)/i);
-  if (dtendMatch) statementEndDate = parseOfxDate(dtendMatch[1]);
+  // Prefer DTASOF from LEDGERBAL block as the authoritative statement end date.
+  // DTEND from the transaction list is the last transaction date, which can differ.
+  const dtasofMatch = text.match(/<LEDGERBAL>[\s\S]*?<DTASOF>([^<\r\n]*)/i);
+  if (dtasofMatch) {
+    statementEndDate = parseOfxDate(dtasofMatch[1]);
+  } else {
+    const dtendMatch = text.match(/<DTEND>([^<\r\n]*)/i);
+    if (dtendMatch) statementEndDate = parseOfxDate(dtendMatch[1]);
+  }
 
   const stmttrnRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
   let match;
@@ -80,9 +84,13 @@ const parseOfxTransactions = (text) => {
     if (!date) continue;
 
     let type = 'expense';
-    if (trntype === 'CREDIT' || trntype === 'DEP' || amount > 0) {
+    if (trntype === 'CREDIT' || trntype === 'DEP') {
       type = 'income';
-    } else if (trntype === 'DEBIT' || trntype === 'PAYMENT' || amount < 0) {
+    } else if (trntype === 'DEBIT' || trntype === 'PAYMENT') {
+      type = 'expense';
+    } else if (amount > 0) {
+      type = 'income';
+    } else if (amount < 0) {
       type = 'expense';
     }
 
