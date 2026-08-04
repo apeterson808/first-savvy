@@ -2450,9 +2450,10 @@ n                type="button"
               <Input
                 id="endingBalance"
                 type="text"
-                value={formData.endingBalance ? formatCurrency(parseFloat(formData.endingBalance)) : '$0.00'}
+                value={formData.endingBalance ? `${parseFloat(formData.endingBalance) < 0 ? '-' : ''}${formatCurrency(Math.abs(parseFloat(formData.endingBalance)))}` : '$0.00'}
                 onChange={(e) => {
                   const inputValue = e.target.value;
+                  const isNegative = inputValue.startsWith('-') || inputValue.startsWith('-$');
                   const digitsOnly = inputValue.replace(/\D/g, '');
 
                   if (digitsOnly === '') {
@@ -2462,16 +2463,21 @@ n                type="button"
 
                   const cents = parseInt(digitsOnly, 10);
                   const dollars = (cents / 100).toFixed(2);
-                  updateFormData('endingBalance', dollars);
+                  updateFormData('endingBalance', isNegative ? `-${dollars}` : dollars);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Backspace') {
+                  if (e.key === '-') {
+                    e.preventDefault();
+                    const current = parseFloat(formData.endingBalance || '0');
+                    updateFormData('endingBalance', (-current).toFixed(2));
+                  } else if (e.key === 'Backspace') {
                     e.preventDefault();
                     const currentValue = formData.endingBalance || '0';
-                    const cents = Math.floor(parseFloat(currentValue) * 100);
+                    const isNeg = parseFloat(currentValue) < 0;
+                    const cents = Math.floor(Math.abs(parseFloat(currentValue)) * 100);
                     const newCents = Math.floor(cents / 10);
                     const newDollars = (newCents / 100).toFixed(2);
-                    updateFormData('endingBalance', newDollars);
+                    updateFormData('endingBalance', isNeg ? `-${newDollars}` : newDollars);
                   }
                 }}
                 placeholder="$0.00"
@@ -2506,12 +2512,6 @@ n                type="button"
                 onChange={(e) => updateFormData('beginningBalanceDate', e.target.value)}
                 className="h-9"
               />
-            </div>
-          </div>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300" />
             </div>
           </div>
         </div>
@@ -3142,9 +3142,10 @@ n                type="button"
           <Input
             id="endingBalance"
             type="text"
-            value={formData.endingBalance ? formatCurrency(parseFloat(formData.endingBalance)) : '$0.00'}
+            value={formData.endingBalance ? `${parseFloat(formData.endingBalance) < 0 ? '-' : ''}${formatCurrency(Math.abs(parseFloat(formData.endingBalance)))}` : '$0.00'}
             onChange={(e) => {
               const inputValue = e.target.value;
+              const isNegative = inputValue.startsWith('-') || inputValue.startsWith('-$');
               const digitsOnly = inputValue.replace(/\D/g, '');
 
               if (digitsOnly === '') {
@@ -3154,16 +3155,21 @@ n                type="button"
 
               const cents = parseInt(digitsOnly, 10);
               const dollars = (cents / 100).toFixed(2);
-              updateFormData('endingBalance', dollars);
+              updateFormData('endingBalance', isNegative ? `-${dollars}` : dollars);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Backspace') {
+              if (e.key === '-') {
+                e.preventDefault();
+                const current = parseFloat(formData.endingBalance || '0');
+                updateFormData('endingBalance', (-current).toFixed(2));
+              } else if (e.key === 'Backspace') {
                 e.preventDefault();
                 const currentValue = formData.endingBalance || '0';
-                const cents = Math.floor(parseFloat(currentValue) * 100);
+                const isNeg = parseFloat(currentValue) < 0;
+                const cents = Math.floor(Math.abs(parseFloat(currentValue)) * 100);
                 const newCents = Math.floor(cents / 10);
                 const newDollars = (newCents / 100).toFixed(2);
-                updateFormData('endingBalance', newDollars);
+                updateFormData('endingBalance', isNeg ? `-${newDollars}` : newDollars);
               }
             }}
             placeholder="$0.00"
@@ -3530,4 +3536,3 @@ n                type="button"
     </>
   );
 }
-
