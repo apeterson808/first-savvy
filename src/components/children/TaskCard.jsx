@@ -51,7 +51,7 @@ export function TaskCard({
           className={`border-2 transition-all ${locked ? 'opacity-60 cursor-not-allowed bg-slate-50' : 'hover:shadow-lg cursor-pointer hover:border-blue-400'}`}
           style={{ borderColor: locked ? '#CBD5E1' : (task.color || undefined) }}
           onClick={() => {
-            if (!isParentView && !locked) setShowCompleteDialog(true);
+            if (!locked) setShowCompleteDialog(true);
           }}
         >
           <CardContent className="pt-4 sm:pt-5 px-4 sm:px-5 pb-4">
