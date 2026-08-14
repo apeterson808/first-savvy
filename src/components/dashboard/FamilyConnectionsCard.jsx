@@ -220,13 +220,14 @@ export default function FamilyConnectionsCard() {
   );
 
   return (
-    <Card className="shadow-sm border-slate-200">
+    <Card
+      className="shadow-sm border-slate-200 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group"
+      onClick={() => navigate('/profiles')}
+    >
       <CardHeader className="pb-2 pt-3 px-3">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{householdName || 'Household'}</p>
-          <Button variant="link" className="text-xs p-0 h-auto text-sky-blue" onClick={() => navigate('/profiles')}>
-            View all
-          </Button>
+          <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">View all →</span>
         </div>
       </CardHeader>
       <CardContent className="px-3 pb-3">
@@ -240,7 +241,7 @@ export default function FamilyConnectionsCard() {
               avatarUrl: memberAvatars[m.linked_user_id],
               score: activityScores[m.linked_user_id] || 0,
               pendingCount: 0,
-              onClick: () => navigate(`/Contacts/${m.id}`),
+              onClick: (e) => { e.stopPropagation(); navigate(`/Contacts/${m.id}`); },
             })),
             ...childProfiles
               .filter(c => !c.user_id || !seenMemberUserIds.has(c.user_id))
@@ -252,7 +253,8 @@ export default function FamilyConnectionsCard() {
                 avatarUrl: c.avatar_url && !c.avatar_url.startsWith('color:') && !c.avatar_url.startsWith('icon:') ? c.avatar_url : null,
                 score: activityScores[c.id] || 0,
                 pendingCount: pendingCounts[c.id] || 0,
-                onClick: () => {
+                onClick: (e) => {
+                  e.stopPropagation();
                   selectChildAsParent({
                     id: c.owned_by_profile_id || c.parent_profile_id,
                     child_profile_id: c.id,
