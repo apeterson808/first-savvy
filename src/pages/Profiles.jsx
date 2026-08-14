@@ -790,7 +790,10 @@ export default function Profiles() {
             householdMembers={(() => {
               const withRole = householdContacts.filter(c => c.family_role !== 'child');
               const seenUserIds = new Set(withRole.map(c => c.linked_user_id).filter(Boolean));
-              return [...withRole, ...householdMembers.filter(m => !m.linked_user_id || !seenUserIds.has(m.linked_user_id))];
+              return [...withRole, ...householdMembers.filter(m =>
+                m.family_role !== 'child' &&
+                (!m.linked_user_id || !seenUserIds.has(m.linked_user_id))
+              )];
             })()}
             childProfiles={childProfiles}
             businessProfiles={[]}
