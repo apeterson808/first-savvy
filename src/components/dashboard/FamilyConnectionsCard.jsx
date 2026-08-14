@@ -19,6 +19,7 @@ export default function FamilyConnectionsCard() {
   const [activityScores, setActivityScores] = useState({});
   const [memberAvatars, setMemberAvatars] = useState({});
   const [loading, setLoading] = useState(true);
+  const [hoveredPersonName, setHoveredPersonName] = useState(null);
 
   useEffect(() => {
     loadFamily();
@@ -227,7 +228,9 @@ export default function FamilyConnectionsCard() {
       <CardHeader className="pb-2 pt-3 px-3">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{householdName || 'Household'}</p>
-          <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">View all profiles →</span>
+          <span className="text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+            {hoveredPersonName ? `View ${hoveredPersonName}'s profile →` : 'View all profiles →'}
+          </span>
         </div>
       </CardHeader>
       <CardContent className="px-3 pb-3">
@@ -285,6 +288,8 @@ export default function FamilyConnectionsCard() {
                 key={person.key}
                 className="flex flex-col items-center gap-2 cursor-pointer hover:bg-slate-50 rounded-lg p-2 transition-colors"
                 onClick={person.onClick}
+                onMouseEnter={() => setHoveredPersonName(person.name)}
+                onMouseLeave={() => setHoveredPersonName(null)}
               >
                 <div className="relative">
                   <Avatar className="w-12 h-12">
