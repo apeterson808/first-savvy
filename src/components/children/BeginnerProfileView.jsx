@@ -14,7 +14,7 @@ import { RewardCard } from './RewardCard';
 import { ActivityTab } from './ActivityTab';
 import { CashInStarsDialog } from './CashInStarsDialog';
 import { toast } from 'sonner';
-import { format, parseISO } from 'date-fns';
+import { endOfDay, format, parseISO } from 'date-fns';
 import { supabase } from '@/api/supabaseClient';
 import { Shield } from 'lucide-react';
 import {
@@ -371,7 +371,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                 <span className="text-2xl font-black text-amber-600">{tripStars}</span>
               </div>
             </div>
-            {isParentView && (
+            {isParentView && activeTrip.end_date && new Date() > endOfDay(parseISO(activeTrip.end_date)) && (
               <div className="px-4 pb-3">
                 <button
                   onClick={handleCompleteTrip}
