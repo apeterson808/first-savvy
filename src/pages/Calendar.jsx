@@ -199,7 +199,7 @@ function MonthGrid({
                   className={cn(
                     'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[100px]',
                     isCurrentMonth ? 'bg-background hover:bg-muted/40 active:bg-muted/60' : 'bg-muted/10 hover:bg-muted/20',
-                    isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5' : '',
+                    isSelected ? 'relative z-20 ring-2 ring-inset ring-primary bg-background' : '',
                     dayIdx === 0 ? 'border-l' : ''
                   )}
                 >
@@ -276,13 +276,14 @@ function MonthGrid({
               return (
                 <button
                   key={banner.trip_id}
-                  className="absolute flex items-center gap-0.5 overflow-hidden z-10 hover:brightness-110 transition-all"
+                  className="absolute flex items-center gap-0.5 overflow-hidden z-10 hover:brightness-105 transition-all"
                   style={{
                     left: `calc(${leftPct}% + ${banner.isStartOfTrip ? 2 : 0}px)`,
                     width: `calc(${widthPct}% - ${(banner.isStartOfTrip ? 2 : 0) + (banner.isEndOfTrip ? 2 : 0)}px)`,
                     top: `${topPx}px`,
                     height: '16px',
-                    backgroundColor: color,
+                    backgroundColor: `${color}26`,
+                    border: `1px solid ${color}66`,
                     borderRadius,
                     paddingLeft: banner.isStartOfTrip ? '4px' : '2px',
                     paddingRight: banner.isEndOfTrip ? '4px' : '0',
@@ -293,10 +294,10 @@ function MonthGrid({
                   }}
                 >
                   {banner.isStartOfTrip && (
-                    <Plane className="shrink-0 text-white opacity-90" style={{ width: 9, height: 9 }} />
+                    <Plane className="shrink-0 opacity-80" style={{ width: 9, height: 9, color }} />
                   )}
                   {banner.isStartOfTrip && (
-                    <span className="text-white text-[9px] font-medium leading-none truncate opacity-95">
+                    <span className="text-[9px] font-medium leading-none truncate opacity-90" style={{ color }}>
                       {banner.title}
                     </span>
                   )}
