@@ -130,9 +130,10 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
+        container={typeof document !== 'undefined' ? document.body : undefined}
         className={isMobile
-          ? 'h-[90vh] rounded-t-xl p-0 flex flex-col'
-          : 'w-full sm:max-w-md p-0 flex flex-col'}
+          ? 'h-[90vh] rounded-t-xl p-0 flex flex-col z-[60]'
+          : 'w-full sm:max-w-md p-0 flex flex-col z-[60]'}
       >
 
         {/* Header */}

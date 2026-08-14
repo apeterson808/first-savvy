@@ -398,9 +398,10 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side={isMobile ? 'bottom' : 'right'}
+          container={typeof document !== 'undefined' ? document.body : undefined}
           className={isMobile
-            ? 'h-[90vh] rounded-t-xl flex flex-col p-0'
-            : 'w-full sm:max-w-md flex flex-col p-0'}
+            ? 'h-[90vh] rounded-t-xl flex flex-col p-0 z-[60]'
+            : 'w-full sm:max-w-md flex flex-col p-0 z-[60]'}
         >
           <SheetHeader className="p-5 pr-12 border-b">
             <SheetTitle className="flex items-center gap-2">
@@ -426,9 +427,10 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
+        container={typeof document !== 'undefined' ? document.body : undefined}
         className={isMobile
-          ? 'h-[90vh] rounded-t-xl flex flex-col p-0'
-          : 'w-full sm:max-w-md flex flex-col p-0'}
+          ? 'h-[90vh] rounded-t-xl flex flex-col p-0 z-[60]'
+          : 'w-full sm:max-w-md flex flex-col p-0 z-[60]'}
       >
         {/* Header */}
         <div className="p-5 pr-12 border-b" style={{ borderBottom: `3px solid ${trip.color || '#f59e0b'}` }}>
