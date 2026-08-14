@@ -79,6 +79,7 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   // Other household members (non-spouse) placed to the left
   const childUserIds = new Set(childProfiles.map(c => c.user_id).filter(Boolean));
   const otherMembers = householdMembers.filter(m => {
+    if (m.family_role === 'child') return false;
     if (!spouse) return true;
     if (m.id === spouse.id) return false;
     if (spouse.linked_user_id && m.linked_user_id && m.linked_user_id === spouse.linked_user_id) return false;
