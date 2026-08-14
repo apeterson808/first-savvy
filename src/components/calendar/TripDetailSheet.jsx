@@ -431,7 +431,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
           : 'w-full sm:max-w-md flex flex-col p-0'}
       >
         {/* Header */}
-        <div className="p-5 pr-12 border-b" style={{ borderTop: `4px solid ${trip.color || '#f59e0b'}` }}>
+        <div className="p-5 pr-12 border-b" style={{ borderBottom: `3px solid ${trip.color || '#f59e0b'}` }}>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div
