@@ -98,7 +98,7 @@ export function TaskCard({
         <DialogContent
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="max-w-sm overflow-hidden p-0"
-          closeClassName="right-3 top-3 bg-white/25 hover:bg-white/40 p-1 rounded-full"
+          hideCloseButton
         >
           <div
             className="px-6 pt-6 pb-4 text-white"
