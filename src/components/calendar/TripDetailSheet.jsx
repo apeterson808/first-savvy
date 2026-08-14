@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -305,6 +306,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
   const { user } = useAuth();
   const { activeProfile } = useProfile();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
   const [awards, setAwards] = useState([]);
   const [starTotals, setStarTotals] = useState({});
   const [completing, setCompleting] = useState(false);
@@ -394,7 +396,12 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
   if (isEditing) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="w-full sm:max-w-md flex flex-col p-0">
+        <SheetContent
+          side={isMobile ? 'bottom' : 'right'}
+          className={isMobile
+            ? 'h-[90vh] rounded-t-xl flex flex-col p-0'
+            : 'w-full sm:max-w-md flex flex-col p-0'}
+        >
           <SheetHeader className="p-5 pr-12 border-b">
             <SheetTitle className="flex items-center gap-2">
               <Pencil className="w-4 h-4" />
@@ -417,7 +424,12 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-md flex flex-col p-0">
+      <SheetContent
+        side={isMobile ? 'bottom' : 'right'}
+        className={isMobile
+          ? 'h-[90vh] rounded-t-xl flex flex-col p-0'
+          : 'w-full sm:max-w-md flex flex-col p-0'}
+      >
         {/* Header */}
         <div className="p-5 pr-12 border-b" style={{ borderTop: `4px solid ${trip.color || '#f59e0b'}` }}>
           <div className="flex items-start justify-between gap-3">

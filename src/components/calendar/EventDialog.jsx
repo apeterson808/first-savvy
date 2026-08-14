@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,6 +37,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [destination, setDestination] = useState('');
   const [starsEnabled, setStarsEnabled] = useState(true);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
+  const isMobile = useIsMobile();
 
   const isEditing = !!event;
   const editingTrip = isEditing && !!event?.trip_id;
@@ -126,7 +128,12 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
+      <SheetContent
+        side={isMobile ? 'bottom' : 'right'}
+        className={isMobile
+          ? 'h-[90vh] rounded-t-xl p-0 flex flex-col'
+          : 'w-full sm:max-w-md p-0 flex flex-col'}
+      >
 
         {/* Header */}
         <div className="flex items-center gap-2 px-4 pt-5 pb-4 border-b shrink-0">
