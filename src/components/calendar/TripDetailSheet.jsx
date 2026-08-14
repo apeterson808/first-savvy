@@ -11,7 +11,7 @@ import {
   Plane, Star, Plus, Minus, Check, MapPin, CalendarDays,
   ChevronRight
 } from 'lucide-react';
-import { format, parseISO, differenceInDays } from 'date-fns';
+import { endOfDay, format, parseISO, differenceInDays } from 'date-fns';
 import { tripsAPI } from '@/api/trips';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -169,6 +169,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
   const participants = trip.trip_participants || [];
   const tripDays = differenceInDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1;
   const isActive = trip.status === 'active';
+  const isPastEndDate = new Date() > endOfDay(parseISO(trip.end_date));
 
   const recentAwards = awards.slice(0, 10);
 
@@ -323,7 +324,7 @@ export default function TripDetailSheet({ open, onOpenChange, trip, onTripUpdate
         </ScrollArea>
 
         {/* Footer actions */}
-        {isActive && (
+        {isActive && isPastEndDate && (
           <div className="border-t p-4">
             <Button
               variant="outline"
