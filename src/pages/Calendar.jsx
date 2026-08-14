@@ -199,7 +199,7 @@ function MonthGrid({
                   className={cn(
                     'border-b border-r cursor-pointer transition-colors select-none flex flex-col p-1 min-h-[100px]',
                     isCurrentMonth ? 'bg-background hover:bg-muted/40 active:bg-muted/60' : 'bg-muted/10 hover:bg-muted/20',
-                    isSelected ? 'relative z-20 ring-2 ring-inset ring-primary bg-background' : '',
+                    isSelected ? 'relative bg-primary/5' : '',
                     dayIdx === 0 ? 'border-l' : ''
                   )}
                 >
@@ -251,6 +251,9 @@ function MonthGrid({
                         );
                       })}
                     </div>
+                  )}
+                  {isSelected && (
+                    <div className="absolute inset-0 z-20 pointer-events-none ring-2 ring-inset ring-primary" />
                   )}
                 </div>
               );
