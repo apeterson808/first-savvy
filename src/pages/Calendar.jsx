@@ -749,7 +749,10 @@ export default function CalendarPage() {
           open={tripSheetOpen}
           onOpenChange={(o) => { setTripSheetOpen(o); if (!o) setBannerTrip(null); }}
           trip={bannerTrip}
-          onTripUpdated={() => {}}
+          onTripUpdated={() => {
+            queryClient.invalidateQueries({ queryKey: ['trips'] });
+            queryClient.invalidateQueries({ queryKey: ['calendarEvents'] });
+          }}
         />
       )}
     </div>
