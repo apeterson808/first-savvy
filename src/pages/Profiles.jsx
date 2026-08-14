@@ -228,7 +228,7 @@ export default function Profiles() {
         .select('*')
         .in('parent_profile_id', allParentProfileIds)
         .eq('is_active', true)
-        .order('child_name', { ascending: true });
+        .order('date_of_birth', { ascending: true, nullsFirst: false });
 
       setChildProfiles(children || []);
 
@@ -596,7 +596,12 @@ export default function Profiles() {
                       <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-3">Children</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                         {[...childProfiles]
-                          .sort((a, b) => (pendingCounts[b.id] || 0) - (pendingCounts[a.id] || 0))
+                          .sort((a, b) => {
+                            const aDob = a.date_of_birth || '9999-12-31';
+                            const bDob = b.date_of_birth || '9999-12-31';
+                            if (aDob !== bDob) return aDob.localeCompare(bDob);
+                            return (pendingCounts[b.id] || 0) - (pendingCounts[a.id] || 0);
+                          })
                           .map((child) => {
                             const displayName = child.display_name || child.child_name;
                             const pending = pendingCounts[child.id] || 0;

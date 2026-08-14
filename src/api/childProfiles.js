@@ -7,7 +7,7 @@ export const childProfilesAPI = {
       .select('*')
       .or(`parent_profile_id.eq.${profileId},owned_by_profile_id.eq.${profileId}`)
       .eq('is_active', true)
-      .order('created_at', { ascending: true });
+      .order('date_of_birth', { ascending: true, nullsFirst: false });
 
     if (error) throw error;
     return data;

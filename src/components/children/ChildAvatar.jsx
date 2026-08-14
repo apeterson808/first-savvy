@@ -23,6 +23,7 @@ export default function ChildAvatar({ child, size = 'default', className }) {
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
     default: 'w-12 h-12 text-base',
+    md: 'w-12 h-12 text-sm',
     lg: 'w-20 h-20 text-2xl',
     xl: 'w-28 h-28 text-3xl',
   };
@@ -30,6 +31,7 @@ export default function ChildAvatar({ child, size = 'default', className }) {
   const iconSizes = {
     sm: 'w-4 h-4',
     default: 'w-6 h-6',
+    md: 'w-6 h-6',
     lg: 'w-10 h-10',
     xl: 'w-14 h-14',
   };
