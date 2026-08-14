@@ -95,7 +95,11 @@ export function TaskCard({
       </motion.div>
 
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
-        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-w-sm overflow-hidden p-0">
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="max-w-sm overflow-hidden p-0"
+          closeClassName="right-3 top-3 bg-white/25 hover:bg-white/40 p-1 rounded-full"
+        >
           <div
             className="px-6 pt-6 pb-4 text-white"
             style={{ backgroundColor: task.color || '#3B82F6' }}
