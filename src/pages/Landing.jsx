@@ -527,5 +527,4 @@ export default function Landing() {
   );
 }
 
-
 export { HomeRoute }
