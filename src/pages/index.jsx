@@ -21,6 +21,7 @@ import Integrations from "./Integrations";
 import Affiliate from "./Affiliate";
 import EstatePlanning from "./EstatePlanning";
 import Privacy from "./Privacy";
+import { HomeRoute } from "./Landing";
 import ConnectionDetail from "./ConnectionDetail";
 import MyCard from "./MyCard";
 import Profiles from "./Profiles";
@@ -96,7 +97,8 @@ export default function Pages() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
 
-    const isAuthRoute = location.pathname === '/login' ||
+    const isAuthRoute = location.pathname === '/' ||
+                        location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname === '/select-child-profile' ||
                         location.pathname === '/profiles' ||
@@ -118,6 +120,7 @@ export default function Pages() {
     if (isAuthRoute) {
         return (
             <Routes>
+                <Route path="/" element={<HomeRoute />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />

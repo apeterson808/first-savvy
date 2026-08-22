@@ -81,7 +81,10 @@ export default function Login() {
     if (resumeWizard !== '1') {
       firstsavvy.auth.signOut().catch(() => {});
     }
-  }, []);
+    if (searchParams.get('signup') === '1') {
+      setSignupStep(1);
+    }
+  }, [searchParams]);
 
   // Google sign-in resume: pre-fill from Google metadata and jump to Step 2
   useEffect(() => {
