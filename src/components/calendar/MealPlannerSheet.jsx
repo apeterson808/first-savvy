@@ -43,7 +43,7 @@ export default function MealPlannerSheet({
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" container={typeof document !== 'undefined' ? document.body : undefined} className="w-full sm:max-w-md p-0 flex flex-col z-[60]">
+        <SheetContent side="right" container={typeof document !== 'undefined' ? document.body : undefined} className="w-full sm:max-w-md p-0 flex flex-col">
 
           {/* Header */}
           <div className="flex items-center gap-2 px-4 pt-5 pb-4 border-b shrink-0">
