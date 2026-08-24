@@ -88,7 +88,7 @@ function ProductShot({ image, label, className = '' }) {
 
 function HomeRoute() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-[#f7f5f0]" />;
+  if (loading) return <Landing />;
   return user ? <Navigate to="/Dashboard" replace /> : <Landing />;
 }
 
