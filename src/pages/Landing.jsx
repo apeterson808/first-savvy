@@ -526,5 +526,3 @@ export default function Landing() {
     </main>
   );
 }
-
-export { HomeRoute }
