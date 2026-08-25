@@ -83,6 +83,8 @@ export default function Banking() {
     setSpendingTableFilters(null);
   }, [selectedMonth, selectedAccount]);
 
+  const profileIdToUse = activeProfile?.id;
+
   const { allAccounts, isLoading: accountsLoading } = useAllAccounts();
 
   const accounts = allAccounts.filter(acc =>
@@ -121,8 +123,6 @@ export default function Banking() {
     staleTime: 30000,
     gcTime: 300000
   });
-
-  const profileIdToUse = activeProfile?.id;
 
   const { data: chartAccounts = [] } = useQuery({
     queryKey: ['chartAccounts', profileIdToUse],
