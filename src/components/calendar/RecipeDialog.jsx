@@ -103,12 +103,12 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{recipe ? 'Edit Recipe' : 'Add Recipe'}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-5 py-2">
           <div className="space-y-1.5">
             <Label>Meal Name</Label>
             <Input
@@ -119,11 +119,11 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Type</Label>
+              <Label className="flex min-h-5 items-center">Type</Label>
               <Select value={mealType} onValueChange={setMealType}>
-                <SelectTrigger>
+                <SelectTrigger className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -134,7 +134,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5">
+              <Label className="flex min-h-5 items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                 Prep Time (min)
               </Label>
@@ -144,23 +144,24 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
                 value={prepTime}
                 onChange={e => setPrepTime(e.target.value)}
                 placeholder="30"
+                className="h-10"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label>Description (optional)</Label>
+            <Label className="flex min-h-5 items-center">Description (optional)</Label>
             <Textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Any notes about this meal..."
               rows={2}
-              className="resize-none"
+              className="resize-none min-h-20"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5">
+            <Label className="flex min-h-5 items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-muted-foreground" />
               Tags
             </Label>
@@ -184,10 +185,10 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
                 value={tagInput}
                 onChange={e => setTagInput(e.target.value)}
                 placeholder="Add a tag..."
-                className="text-sm"
+                className="h-10 text-sm"
                 onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTag(tagInput))}
               />
-              <Button type="button" variant="outline" size="sm" onClick={() => addTag(tagInput)}>
+              <Button type="button" variant="outline" size="sm" className="h-10 px-4" onClick={() => addTag(tagInput)}>
                 Add
               </Button>
             </div>
@@ -206,33 +207,33 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
           </div>
 
           <div className="space-y-1.5">
-            <Label>Ingredients</Label>
+            <Label className="flex min-h-5 items-center">Ingredients</Label>
             <div className="space-y-2">
               {ingredients.map((ing, index) => (
-                <div key={index} className="flex gap-2 items-center">
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_5rem_5.5rem_2rem] gap-2 items-center">
                   <Input
                     value={ing.name}
                     onChange={e => updateIngredient(index, 'name', e.target.value)}
                     placeholder="Ingredient"
-                    className="flex-1 text-sm"
+                    className="h-10 min-w-0 text-sm"
                   />
                   <Input
                     value={ing.quantity}
                     onChange={e => updateIngredient(index, 'quantity', e.target.value)}
                     placeholder="Qty"
-                    className="w-16 text-sm"
+                    className="h-10 w-full text-sm"
                   />
                   <Input
                     value={ing.unit}
                     onChange={e => updateIngredient(index, 'unit', e.target.value)}
                     placeholder="Unit"
-                    className="w-20 text-sm"
+                    className="h-10 w-full text-sm"
                   />
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="shrink-0 h-8 w-8 text-muted-foreground hover:text-destructive"
+                    className="h-10 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => removeIngredient(index)}
                     disabled={ingredients.length === 1}
                   >
@@ -245,7 +246,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
               type="button"
               variant="outline"
               size="sm"
-              className="w-full mt-1 border-dashed"
+              className="w-full mt-2 h-10 border-dashed"
               onClick={addIngredient}
             >
               <Plus className="w-3.5 h-3.5 mr-1.5" />
