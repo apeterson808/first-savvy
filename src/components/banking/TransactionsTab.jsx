@@ -58,6 +58,7 @@ import { findSimilarUncategorized, findSimilarWithoutContact } from '@/utils/sim
 import { autoLearnRule } from '@/utils/autoLearnRule';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
+import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
@@ -501,19 +502,52 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   const { data: fullPendingTransactions = [] } = useQuery({
     queryKey: ['fullPendingTransactions', activeProfile?.id],
-    queryFn: () => firstsavvy.entities.Transaction.filter({ status: 'pending' }, '-date,id', 10000),
+    queryFn: async () => {
+      const { data, error } = await firstsavvy
+        .from('transactions')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .eq('status', 'pending')
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(10000);
+      if (error) throw error;
+      return data || [];
+    },
     enabled: !!activeProfile?.id
   });
 
   const { data: fullPostedTransactions = [] } = useQuery({
     queryKey: ['fullPostedTransactions', activeProfile?.id],
-    queryFn: () => firstsavvy.entities.Transaction.filter({ status: 'posted' }, '-date,id', 10000),
+    queryFn: async () => {
+      const { data, error } = await firstsavvy
+        .from('transactions')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .eq('status', 'posted')
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(10000);
+      if (error) throw error;
+      return data || [];
+    },
     enabled: !!activeProfile?.id
   });
 
   const { data: fullExcludedTransactions = [] } = useQuery({
     queryKey: ['fullExcludedTransactions', activeProfile?.id],
-    queryFn: () => firstsavvy.entities.Transaction.filter({ status: 'excluded' }, '-date,id', 10000),
+    queryFn: async () => {
+      const { data, error } = await firstsavvy
+        .from('transactions')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .eq('status', 'excluded')
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(10000);
+      if (error) throw error;
+      return data || [];
+    },
     enabled: !!activeProfile?.id
   });
 
@@ -602,7 +636,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   const { data: fetchedAccounts = [] } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
-    queryFn: () => firstsavvy.entities.Account.filter({ is_active: true }),
+    queryFn: async () => {
+      const accounts = await getUserChartOfAccounts(activeProfile.id);
+      return accounts.filter(a => a.is_active);
+    },
     enabled: !!activeProfile?.id
   });
 

@@ -91,8 +91,19 @@ export default function Banking() {
   );
 
   const { data: transactions = [] } = useQuery({
-    queryKey: ['transactions'],
-    queryFn: () => firstsavvy.entities.Transaction.list('-date', 1000),
+    queryKey: ['transactions', profileIdToUse],
+    queryFn: async () => {
+      if (!profileIdToUse) return [];
+      const { data, error } = await firstsavvy
+        .from('transactions')
+        .select('*')
+        .eq('profile_id', profileIdToUse)
+        .order('date', { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profileIdToUse,
     staleTime: 30000,
     gcTime: 300000
   });
