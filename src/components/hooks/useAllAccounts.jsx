@@ -49,17 +49,20 @@ export default function useAllAccounts() {
 
   const allAccounts = chartAccounts.map(mapChartAccountToDisplay);
 
+  const BANK_DETAIL_VALUES = ['checking_account', 'savings_account', 'Checking', 'Savings'];
+  const isBankAccount = (a) => a.class === 'asset' && BANK_DETAIL_VALUES.includes(a.account_detail);
+  const isCreditCard = (a) => a.class === 'liability' && (a.account_type === 'credit_card' || a.account_type === 'Credit Card' || a.account_detail === 'credit_card' || a.account_detail === 'Credit Card');
+
   const transactionalAccounts = chartAccounts
-    .filter(a => a.class === 'asset' && ['checking_account', 'savings_account'].includes(a.account_detail))
-    .concat(chartAccounts.filter(a => a.class === 'liability' && a.account_type === 'credit_card'))
+    .filter(a => isBankAccount(a) || isCreditCard(a))
     .map(mapChartAccountToDisplay);
 
   const bankAccounts = chartAccounts
-    .filter(a => a.class === 'asset' && ['checking_account', 'savings_account'].includes(a.account_detail))
+    .filter(isBankAccount)
     .map(mapChartAccountToDisplay);
 
   const creditCards = chartAccounts
-    .filter(a => a.class === 'liability' && a.account_type === 'credit_card')
+    .filter(isCreditCard)
     .map(mapChartAccountToDisplay);
 
   const assets = chartAccounts

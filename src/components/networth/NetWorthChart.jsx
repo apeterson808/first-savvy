@@ -103,8 +103,8 @@ export default function NetWorthChart({
   const netWorth = totalAssets - totalLiabilities;
 
   const bankAccounts = [
-    ...assets.filter(a => ['checking_account', 'savings_account'].includes(a.account_detail)),
-    ...liabilities.filter(a => a.account_type === 'credit_card'),
+    ...assets.filter(a => ['checking_account', 'savings_account', 'Checking', 'Savings'].includes(a.account_detail)),
+    ...liabilities.filter(a => a.account_type === 'credit_card' || a.account_type === 'Credit Card'),
   ];
 
   // Net worth change from last month
@@ -193,8 +193,8 @@ export default function NetWorthChart({
       }
 
       if (chartView === 'balance') {
-        const CASH_DETAILS = ['checking_account','savings_account','high_yield_savings','money_market','cash_on_hand','physical_cash','emergency_cash','petty_cash','digital_wallet_cash'];
-        const cashAccounts = [...assets, ...liabilities].filter(a => a.is_active && (CASH_DETAILS.includes(a.account_detail) || (a.class === 'liability' && a.account_detail === 'personal_credit_card')));
+        const CASH_DETAILS = ['checking_account','savings_account','Checking','Savings','high_yield_savings','money_market','cash_on_hand','physical_cash','emergency_cash','petty_cash','digital_wallet_cash'];
+        const cashAccounts = [...assets, ...liabilities].filter(a => a.is_active && (CASH_DETAILS.includes(a.account_detail) || (a.class === 'liability' && (a.account_detail === 'personal_credit_card' || a.account_detail === 'Credit Card' || a.account_type === 'Credit Card'))));
         const cashAccountIds = cashAccounts.map(a => a.id);
         const cashTx = transactions.filter(t => t.date && !isNaN(new Date(t.date).getTime()) && cashAccountIds.includes(t.bank_account_id));
         const finalStartDate = timeRange === 'all'

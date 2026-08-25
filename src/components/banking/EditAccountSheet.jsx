@@ -28,7 +28,7 @@ function getInitials(firstName, lastName) {
   return (f + l).toUpperCase() || '?';
 }
 
-const BANK_DETAILS = ['checking_account', 'savings_account', 'money_market', 'certificate_of_deposit'];
+const BANK_DETAILS = ['checking_account', 'savings_account', 'Checking', 'Savings', 'money_market', 'certificate_of_deposit'];
 
 export default function EditAccountSheet({ open, onOpenChange, account, onSuccess }) {
   const [formData, setFormData] = useState({});

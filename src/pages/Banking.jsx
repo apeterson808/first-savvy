@@ -86,8 +86,8 @@ export default function Banking() {
   const { allAccounts, isLoading: accountsLoading } = useAllAccounts();
 
   const accounts = allAccounts.filter(acc =>
-    (acc.class === 'asset' && ['checking_account', 'savings_account'].includes(acc.account_detail)) ||
-    (acc.class === 'liability' && acc.account_type === 'credit_card')
+    (acc.class === 'asset' && ['checking_account', 'savings_account', 'Checking', 'Savings'].includes(acc.account_detail)) ||
+    (acc.class === 'liability' && (acc.account_type === 'credit_card' || acc.account_type === 'Credit Card'))
   );
 
   const { data: transactions = [] } = useQuery({

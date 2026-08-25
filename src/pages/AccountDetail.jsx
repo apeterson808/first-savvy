@@ -572,7 +572,7 @@ export default function AccountDetail() {
 
     // Check if it's an asset or liability with bank-related account_detail
     if ((accountClass === 'asset' || accountClass === 'liability') && accountDetail) {
-      const bankDetails = ['checking_account', 'savings_account', 'money_market', 'certificate_of_deposit'];
+      const bankDetails = ['checking_account', 'savings_account', 'Checking', 'Savings', 'money_market', 'certificate_of_deposit'];
       return bankDetails.includes(accountDetail);
     }
     return false;

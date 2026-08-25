@@ -610,7 +610,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     ...acc,
     account_name: acc.display_name || acc.account_name,
     institution: acc.institution_name,
-    entityType: acc.account_type === 'credit_card' ? 'CreditCard' : 'BankAccount'
+    entityType: (acc.account_type === 'credit_card' || acc.account_type === 'Credit Card') ? 'CreditCard' : 'BankAccount'
   }));
 
 
@@ -629,7 +629,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
           institution: a.institution_name,
           // Preserve account_detail from database (e.g., 'CreditCard', 'Checking', 'Savings')
           // This is critical for CC payment matching logic
-          entityType: a.account_type === 'credit_card' ? 'CreditCard' :
+          entityType: (a.account_type === 'credit_card' || a.account_type === 'Credit Card') ? 'CreditCard' :
                       a.class === 'asset' ? 'Asset' :
                       a.class === 'liability' ? 'Liability' : 'BankAccount'
         }));
@@ -2325,7 +2325,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                     const pairedAccount = chartAccounts.find(a => a.id === currentlyPaired.bank_account_id);
 
                                                     if (transactionAccount && pairedAccount) {
-                                                      const isCreditCard = transactionAccount.account_type === 'credit_card' || pairedAccount.account_type === 'credit_card';
+                                                      const isCreditCard = transactionAccount.account_type === 'credit_card' || transactionAccount.account_type === 'Credit Card' || pairedAccount.account_type === 'credit_card' || pairedAccount.account_type === 'Credit Card';
                                                       if (isCreditCard) {
                                                         return 'Credit Card Payment';
                                                       }
@@ -2369,7 +2369,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                           {transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment' && (
                                             <div>
                                               <Label className="text-xs mb-1 block">Payment Method</Label>
-                                              {getAccountDetails(transaction.bank_account_id)?.account_type === 'credit_card' ? (
+                                              {(getAccountDetails(transaction.bank_account_id)?.account_type === 'credit_card' || getAccountDetails(transaction.bank_account_id)?.account_type === 'Credit Card') ? (
                                                 <Input value="Credit Card" readOnly className="h-8 text-xs bg-slate-50" />
                                               ) : (
                                                 <ClickThroughSelect

@@ -42,9 +42,9 @@ export default function AccountDropdown({
 
     // Only show bank accounts (checking, savings) and credit cards
     const isCheckingOrSavings = acc.class === 'asset' &&
-      ['checking_account', 'savings_account'].includes(acc.account_detail);
+      ['checking_account', 'savings_account', 'Checking', 'Savings'].includes(acc.account_detail);
     const isCreditCard = acc.class === 'liability' &&
-      (acc.account_detail === 'credit_card' || acc.account_type === 'credit_card');
+      (acc.account_detail === 'credit_card' || acc.account_detail === 'Credit Card' || acc.account_type === 'credit_card' || acc.account_type === 'Credit Card');
 
     return isCheckingOrSavings || isCreditCard;
   });

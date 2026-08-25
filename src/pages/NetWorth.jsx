@@ -75,7 +75,7 @@ const LIABILITY_TYPE_COLORS = {
 };
 
 const LIQUID_DETAILS = new Set([
-  'checking_account', 'savings_account', 'high_yield_savings', 'money_market',
+  'checking_account', 'savings_account', 'Checking', 'Savings', 'high_yield_savings', 'money_market',
   'cash_on_hand', 'physical_cash', 'emergency_cash', 'petty_cash', 'digital_wallet_cash',
 ]);
 

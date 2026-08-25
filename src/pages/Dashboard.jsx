@@ -87,8 +87,8 @@ export default function Dashboard() {
   const getChartAccountById = (id) => chartAccounts.find(c => c.id === id);
 
   const bankAccounts = [
-    ...assets.filter(acc => ['checking_account', 'savings_account'].includes(acc.account_detail)),
-    ...liabilities.filter(acc => acc.account_type === 'credit_card')
+    ...assets.filter(acc => ['checking_account', 'savings_account', 'Checking', 'Savings'].includes(acc.account_detail)),
+    ...liabilities.filter(acc => acc.account_type === 'credit_card' || acc.account_type === 'Credit Card')
   ];
 
   useEffect(() => {
