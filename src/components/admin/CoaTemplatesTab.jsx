@@ -70,10 +70,10 @@ function VisibilityBadges({ account }) {
   return (
     <div className="flex gap-1">
       {account.visible_personal && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-500 text-white border border-orange-600">P</span>
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-orange-500 text-white">P</span>
       )}
       {account.visible_business && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-300">B</span>
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">B</span>
       )}
     </div>
   );
@@ -285,11 +285,11 @@ export default function CoaTemplatesTab() {
       <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
         <strong className="text-[10px] uppercase tracking-wide text-slate-700">Legend:</strong>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-500 text-white border border-orange-600">P</span>
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-orange-500 text-white">P</span>
           Personal only
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-300">B</span>
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">B</span>
           Business only
         </span>
         <span className="flex items-center gap-1.5">
