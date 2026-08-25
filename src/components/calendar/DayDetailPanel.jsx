@@ -13,18 +13,11 @@ import { cn } from '@/lib/utils';
 import { format, parseISO, isSameDay, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
-import MealPickerPanel from './MealPickerPanel';
 import TripDetailSheet from './TripDetailSheet';
 import { AwardStarsDialog } from '@/components/children/AwardStarsDialog';
 import { tripsAPI } from '@/api/trips';
 import { toast } from 'sonner';
 
-const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
-const MEAL_TYPE_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
-
-function getMealDisplay(entries, mealType) {
-  return entries.filter(e => e.meal_type === mealType);
-}
 
 function ChildTaskRow({ child, tasks, childColor, taskCompletions, onApproveTask, onRejectTask, onAwardTask, isPastDay, isFutureDay, dateStr, selectedDate }) {
   const [open, setOpen] = useState(false);
@@ -322,9 +315,9 @@ export default function DayDetailPanel({
   hideHeader = false,
   sectionHeaderBar = false,
   onMealsBarClick = null,
+  onEditMeal = null,
 }) {
   const navigate = useNavigate();
-  const [mealPickerState, setMealPickerState] = useState(null);
   const [awardingContext, setAwardingContext] = useState(null); // { task, child }
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
   const [selectedTrip, setSelectedTrip] = useState(null);
@@ -376,21 +369,7 @@ export default function DayDetailPanel({
 
   const getChildColor = (childId) => childColors[childId] || '#3b82f6';
 
-  const handleMealSelect = async (mealType, mealData) => {
-    const existing = dayMeals.find(e => e.meal_type === mealType);
-    const payload = {
-      scheduled_date: dateStr,
-      meal_type: mealType,
-      recipe_id: mealData.recipe_id || null,
-      custom_meal_name: mealData.custom_meal_name || '',
-      sides: mealData.sides || [],
-    };
-    if (existing) {
-      await onUpdateMealEntry(existing.id, payload);
-    } else {
-      await onAddMealEntry(payload);
-    }
-  };
+
 
   return (
     <div className="flex flex-col bg-background">
@@ -405,19 +384,6 @@ export default function DayDetailPanel({
         </div>
       )}
 
-      {mealPickerState ? (
-        <MealPickerPanel
-          date={selectedDate}
-          mealType={mealPickerState}
-          recipes={recipes}
-          existingEntry={dayMeals.find(e => e.meal_type === mealPickerState)}
-          onSelect={(data) => handleMealSelect(mealPickerState, data)}
-          onCustom={(data) => handleMealSelect(mealPickerState, data)}
-          onRemove={async (id) => { await onRemoveMealEntry(id); }}
-          onClose={() => setMealPickerState(null)}
-          onAddRecipe={onCreateRecipe}
-        />
-      ) : (
         <div>
           <div className="px-4 py-3 space-y-5">
 
@@ -426,7 +392,7 @@ export default function DayDetailPanel({
               {sectionHeaderBar ? (
                 <SectionBar
                   icon={<ChefHat />}
-                  label="Meals"
+                  label="Plan a meal"
                   color="#f59e0b"
                   onClick={onMealsBarClick ?? (() => navigate('/Calendar?tab=meals'))}
                 />
@@ -437,50 +403,40 @@ export default function DayDetailPanel({
                     className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors group"
                   >
                     <ChefHat className="w-4 h-4 text-amber-500" />
-                    Meals
+                    Plan a meal
                     <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
                   </button>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-2">
-                {MEAL_TYPES.filter(t => t !== 'snack').map(mealType => {
-                  const entry = dayMeals.find(e => e.meal_type === mealType);
-                  const mealName = entry?.meal_recipes?.name || entry?.custom_meal_name;
-                  const sides = entry?.sides || [];
-                  return (
-                    <div
-                      key={mealType}
-                      className="relative flex flex-col items-start gap-1 p-2.5 rounded-lg border hover:border-primary hover:bg-primary/5 transition-all text-left group cursor-pointer"
-                      onClick={() => setMealPickerState(mealType)}
-                    >
-                      {entry && (
+              {dayMeals.length > 0 && (
+                <div className="space-y-1.5">
+                  {dayMeals.map(entry => {
+                    const mealName = entry?.meal_recipes?.name || entry?.custom_meal_name || 'Custom meal';
+                    const sides = entry?.sides || [];
+                    const sidesText = sides.length > 0 ? ` + ${sides.map(s => s.custom_name).join(', ')}` : '';
+                    return (
+                      <div
+                        key={entry.id}
+                        className="relative flex items-center gap-2.5 p-2.5 rounded-lg border hover:border-amber-300 hover:bg-amber-50/50 transition-colors cursor-pointer group"
+                        onClick={() => onEditMeal?.(entry)}
+                      >
+                        <div className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{mealName}{sidesText}</p>
+                          <p className="text-xs text-muted-foreground capitalize">{entry.meal_type}</p>
+                        </div>
                         <button
                           onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
-                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                          className="w-5 h-5 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 shrink-0"
                           title="Remove meal"
                         >
                           <X className="w-3 h-3" />
                         </button>
-                      )}
-                      <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                        {MEAL_TYPE_LABELS[mealType]}
-                      </span>
-                      {mealName ? (
-                        <>
-                          <span className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{mealName}</span>
-                          {sides.length > 0 && (
-                            <span className="text-[10px] text-muted-foreground leading-tight line-clamp-2">
-                              {sides.map(s => s.custom_name).join(', ')}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/60 italic">Not planned</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
 
             {/* Calendar Events */}
@@ -679,7 +635,6 @@ export default function DayDetailPanel({
 
           </div>
         </div>
-      )}
 
 <AwardStarsDialog
         open={!!awardingContext}

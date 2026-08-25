@@ -53,6 +53,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
     onSelectedDateChange?.(d);
   };
   const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [editingMeal, setEditingMeal] = useState(null);
   const [taskSheetOpen, setTaskSheetOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -294,7 +295,8 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
           onTripUpdated={() => queryClient.invalidateQueries({ queryKey: ['trips', profileId] })}
           hideHeader={true}
           sectionHeaderBar={true}
-          onMealsBarClick={() => setMealSheetOpen(true)}
+          onMealsBarClick={() => { setEditingMeal(null); setMealSheetOpen(true); }}
+          onEditMeal={(entry) => { setEditingMeal(entry); setMealSheetOpen(true); }}
         />
 
         <EventDialog
@@ -327,6 +329,17 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
           open={mealSheetOpen}
           onOpenChange={setMealSheetOpen}
           recipes={recipes}
+          selectedDate={selectedDate}
+          initialMealType={editingMeal?.meal_type || 'dinner'}
+          existingEntry={editingMeal}
+          onSaveMeal={async (data) => {
+            if (editingMeal?.id) {
+              await updateMealEntry.mutateAsync({ id: editingMeal.id, data });
+            } else {
+              await addMealEntry.mutateAsync(data);
+            }
+          }}
+          onRemoveMeal={async (id) => { await removeMealEntry.mutateAsync(id); }}
           onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
           onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
           onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}

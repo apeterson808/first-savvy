@@ -1,12 +1,20 @@
-import React, { useState } from 'react';
-import { ChefHat, Plus, Search, UtensilsCrossed } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ChefHat, Plus, Search, UtensilsCrossed, Check, X } from 'lucide-react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { format, parseISO } from 'date-fns';
 import RecipeDialog from './RecipeDialog';
 
-const MEAL_TYPE_FILTERS = [
+const MEAL_TYPES = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Dinner' },
+  { value: 'snack', label: 'Snack' },
+];
+
+const COURSE_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'entree', label: 'Entree' },
   { value: 'side', label: 'Side' },
@@ -17,33 +25,116 @@ export default function MealPlannerSheet({
   open,
   onOpenChange,
   recipes = [],
+  selectedDate = null,
+  initialMealType = 'dinner',
+  existingEntry = null,
+  onSaveMeal,
+  onRemoveMeal,
   onCreateRecipe,
   onUpdateRecipe,
   onDeleteRecipe,
 }) {
+  const [mealType, setMealType] = useState(initialMealType);
+  const [courseFilter, setCourseFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [mealTypeFilter, setMealTypeFilter] = useState('all');
   const [editingRecipe, setEditingRecipe] = useState(null);
   const [recipeDialogOpen, setRecipeDialogOpen] = useState(false);
 
-  const filtered = recipes.filter(r => {
-    const matchesSearch = !search ||
-      r.name.toLowerCase().includes(search.toLowerCase()) ||
-      r.description?.toLowerCase().includes(search.toLowerCase()) ||
-      r.tags?.some(t => t.includes(search.toLowerCase()));
-    const matchesType = mealTypeFilter === 'all' || r.meal_type === mealTypeFilter;
-    return matchesSearch && matchesType;
-  });
+  // Multi-select state for entrees and sides
+  const initEntrees = () => {
+    if (!existingEntry?.recipe_id) return [];
+    return [existingEntry.recipe_id];
+  };
+  const initSides = () => (existingEntry?.sides || []).map(s => s.recipe_id || `__custom__${s.custom_name}`);
 
-  const handleSave = async (data) => {
+  const [selectedEntrees, setSelectedEntrees] = useState(initEntrees);
+  const [selectedSides, setSelectedSides] = useState(initSides);
+
+  // Reset state when sheet opens or entry changes
+  React.useEffect(() => {
+    if (open) {
+      setMealType(initialMealType);
+      setCourseFilter('all');
+      setSearch('');
+      setSelectedEntrees(existingEntry?.recipe_id ? [existingEntry.recipe_id] : []);
+      setSelectedSides((existingEntry?.sides || []).map(s => s.recipe_id || `__custom__${s.custom_name}`));
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dateLabel = selectedDate
+    ? format(selectedDate instanceof Date ? selectedDate : parseISO(selectedDate), 'EEE, MMM d')
+    : '';
+
+  const filtered = useMemo(() => {
+    return recipes.filter(r => {
+      const matchesSearch = !search ||
+        r.name.toLowerCase().includes(search.toLowerCase()) ||
+        r.description?.toLowerCase().includes(search.toLowerCase()) ||
+        r.tags?.some(t => t.includes(search.toLowerCase()));
+      const matchesCourse = courseFilter === 'all' || r.meal_type === courseFilter;
+      return matchesSearch && matchesCourse;
+    });
+  }, [recipes, search, courseFilter]);
+
+  const toggleEntree = (id) => {
+    setSelectedEntrees(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const toggleSide = (id) => {
+    setSelectedSides(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const handleRecipeSave = async (data) => {
     if (editingRecipe) {
       await onUpdateRecipe(editingRecipe.id, data);
     } else {
-      await onCreateRecipe(data);
+      const recipe = await onCreateRecipe(data);
+      setSelectedEntrees(prev => [...prev, recipe.id]);
     }
     setEditingRecipe(null);
     setRecipeDialogOpen(false);
   };
+
+  const handleDone = () => {
+    const entreeRecipes = recipes.filter(r => selectedEntrees.includes(r.id));
+    const sideRecipes = recipes.filter(r => selectedSides.includes(r.id));
+
+    const primaryEntree = entreeRecipes[0] || null;
+    const extraEntrees = entreeRecipes.slice(1);
+
+    const sides = [
+      ...extraEntrees.map(r => ({ recipe_id: r.id, custom_name: r.name })),
+      ...sideRecipes.map(r => ({ recipe_id: r.id, custom_name: r.name })),
+      ...(existingEntry?.sides || []).filter(s => !s.recipe_id && !selectedSides.includes(`__custom__${s.custom_name}`)),
+    ];
+
+    const payload = {
+      scheduled_date: selectedDate instanceof Date ? format(selectedDate, 'yyyy-MM-dd') : selectedDate,
+      meal_type: mealType,
+      recipe_id: primaryEntree?.id || null,
+      custom_meal_name: '',
+      sides,
+    };
+
+    onSaveMeal?.(payload);
+    onOpenChange(false);
+  };
+
+  const handleClear = () => {
+    if (existingEntry?.id) {
+      onRemoveMeal?.(existingEntry.id);
+    }
+    setSelectedEntrees([]);
+    setSelectedSides([]);
+    onOpenChange(false);
+  };
+
+  const allSelected = [
+    ...recipes.filter(r => selectedEntrees.includes(r.id)),
+    ...recipes.filter(r => selectedSides.includes(r.id)),
+  ];
+  const hasSelections = allSelected.length > 0;
+  const summaryText = allSelected.map(r => r.name).join(', ');
 
   return (
     <>
@@ -51,12 +142,62 @@ export default function MealPlannerSheet({
         <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
 
           {/* Header */}
-          <div className="flex items-center gap-2 px-4 pt-5 pb-4 border-b shrink-0">
-            <ChefHat className="w-5 h-5 text-amber-500 shrink-0" />
-            <h2 className="text-base font-semibold leading-tight">Meal Manager</h2>
+          <div className="px-4 pt-5 pb-4 border-b shrink-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                  {MEAL_TYPES.find(t => t.value === mealType)?.label} · {dateLabel}
+                </p>
+                {hasSelections ? (
+                  <p className="text-sm font-semibold text-foreground leading-snug">
+                    {summaryText}
+                  </p>
+                ) : (
+                  <p className="text-base font-semibold text-foreground">Plan this meal</p>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {hasSelections && (
+                  <Button size="sm" className="h-7 px-3 text-xs" onClick={handleDone}>
+                    Done
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onOpenChange(false)}>
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+            {(hasSelections || existingEntry?.recipe_id || existingEntry?.custom_meal_name) && (
+              <button
+                className="text-xs text-destructive/70 hover:text-destructive mt-1 transition-colors"
+                onClick={handleClear}
+              >
+                Clear meal
+              </button>
+            )}
           </div>
 
-          {/* Search + filter */}
+          {/* Meal type selector pills */}
+          <div className="px-4 pt-3 pb-2 border-b shrink-0">
+            <div className="flex gap-1.5 flex-wrap">
+              {MEAL_TYPES.map(type => (
+                <button
+                  key={type.value}
+                  onClick={() => setMealType(type.value)}
+                  className={cn(
+                    'px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors',
+                    mealType === type.value
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  )}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Search + course filter */}
           <div className="px-4 pt-3 pb-2 space-y-2 border-b shrink-0">
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -78,13 +219,13 @@ export default function MealPlannerSheet({
               </Button>
             </div>
             <div className="flex gap-1.5 flex-wrap">
-              {MEAL_TYPE_FILTERS.map(type => (
+              {COURSE_FILTERS.map(type => (
                 <button
                   key={type.value}
-                  onClick={() => setMealTypeFilter(type.value)}
+                  onClick={() => setCourseFilter(type.value)}
                   className={cn(
                     'px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors',
-                    mealTypeFilter === type.value
+                    courseFilter === type.value
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   )}
@@ -121,18 +262,55 @@ export default function MealPlannerSheet({
               </div>
             ) : (
               <div className="border-y border-slate-200">
-                {filtered.map(recipe => (
-                  <button
-                    key={recipe.id}
-                    className="w-full text-left px-3 py-1.5 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 active:bg-slate-100 transition-colors"
-                    onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
-                  >
-                    <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
-                  </button>
-                ))}
+                {filtered.map(recipe => {
+                  const isEntree = selectedEntrees.includes(recipe.id);
+                  const isSide = selectedSides.includes(recipe.id);
+                  return (
+                    <button
+                      key={recipe.id}
+                      className="w-full flex items-center justify-between px-3 py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 active:bg-slate-100 transition-colors text-left"
+                      onClick={() => {
+                        if (isEntree) {
+                          toggleEntree(recipe.id);
+                        } else if (isSide) {
+                          toggleSide(recipe.id);
+                          toggleEntree(recipe.id);
+                        } else {
+                          toggleEntree(recipe.id);
+                        }
+                      }}
+                    >
+                      <span className="font-medium text-sm text-slate-800 truncate">{recipe.name}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isSide && !isEntree && (
+                          <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">Side</span>
+                        )}
+                        <div className={cn(
+                          'w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors',
+                          isEntree ? 'bg-amber-500 border-amber-500' : 'border-muted-foreground/30'
+                        )}>
+                          {isEntree && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
+
+          {/* Bottom action bar */}
+          {hasSelections && (
+            <div className="px-4 py-3 border-t shrink-0 flex items-center justify-between gap-2 bg-background">
+              <p className="text-xs text-muted-foreground truncate flex-1">
+                {summaryText}
+              </p>
+              <Button size="sm" className="h-8 px-4 text-xs gap-1.5" onClick={handleDone}>
+                <Check className="w-3.5 h-3.5" />
+                Save meal
+              </Button>
+            </div>
+          )}
         </SheetContent>
       </Sheet>
 
@@ -140,7 +318,7 @@ export default function MealPlannerSheet({
         open={recipeDialogOpen}
         onOpenChange={(v) => { setRecipeDialogOpen(v); if (!v) setEditingRecipe(null); }}
         recipe={editingRecipe}
-        onSave={handleSave}
+        onSave={handleRecipeSave}
         onDelete={onDeleteRecipe}
       />
     </>
