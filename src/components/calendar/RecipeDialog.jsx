@@ -15,9 +15,9 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 const MEAL_TYPES = [
-  { value: 'versatile', label: 'Versatile (works as anything)' },
   { value: 'entree', label: 'Entree / Main dish' },
   { value: 'side', label: 'Side dish' },
+  { value: 'versatile', label: 'Any course (flexible)' },
 ];
 
 const SUGGESTED_TAGS = [
