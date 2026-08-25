@@ -421,7 +421,7 @@ export default function DayDetailPanel({
                         onClick={() => onEditMeal?.(entry)}
                       >
                         <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                        <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type}</span>
+                        <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type} —</span>
                         <span className="text-xs text-foreground truncate flex-1">{mealName}{sidesText}</span>
                         <button
                           onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
