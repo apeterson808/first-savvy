@@ -60,7 +60,7 @@ function VisibilityBadges({ account }) {
   return (
     <div className="flex gap-1">
       {account.visible_personal && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-50 text-orange-700 border border-orange-300">P</span>
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-500 text-white border border-orange-600">P</span>
       )}
       {account.visible_business && (
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-300">B</span>
@@ -125,13 +125,11 @@ export default function CoaTemplatesTab() {
   );
 
   const stats = useMemo(() => {
-    const current = templates.filter(a => a.status === 'current');
     return {
-      total: current.length,
-      personal: current.filter(a => a.visible_personal && !a.is_bridge).length,
-      business: current.filter(a => a.visible_business && !a.is_bridge).length,
-      bridge: current.filter(a => a.is_bridge).length,
-      recommended: templates.filter(a => a.status === 'recommended').length,
+      total: templates.length,
+      personal: templates.filter(a => a.visible_personal && !a.is_bridge).length,
+      business: templates.filter(a => a.visible_business && !a.is_bridge).length,
+      bridge: templates.filter(a => a.is_bridge).length,
     };
   }, [templates]);
 
@@ -152,7 +150,7 @@ export default function CoaTemplatesTab() {
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Master Chart of Accounts</h2>
           <p className="text-sm text-slate-500">
-            The master reference of {stats.total} active accounts (plus {stats.recommended} recommended) that every new user receives.
+            The master reference of {stats.total} accounts that every new user receives.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -187,11 +185,6 @@ export default function CoaTemplatesTab() {
         <div className="flex flex-col items-center gap-0.5 px-5">
           <span className="text-xl font-serif text-slate-900">{stats.bridge}</span>
           <span className="text-[10px] uppercase tracking-wide text-slate-400">Bridge</span>
-        </div>
-        <div className="w-px h-7 bg-slate-200" />
-        <div className="flex flex-col items-center gap-0.5 px-5">
-          <span className="text-xl font-serif text-slate-900">{stats.recommended}</span>
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">Recommended</span>
         </div>
       </div>
 
@@ -252,7 +245,7 @@ export default function CoaTemplatesTab() {
       <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
         <strong className="text-[10px] uppercase tracking-wide text-slate-700">Legend:</strong>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-50 text-orange-700 border border-orange-300">P</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-500 text-white border border-orange-600">P</span>
           Personal only
         </span>
         <span className="flex items-center gap-1.5">
@@ -282,33 +275,28 @@ export default function CoaTemplatesTab() {
             <Card>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm table-fixed">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50">
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 w-14 text-[10px] uppercase tracking-wide">#</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Account Type</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Sub-Type</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide min-w-[170px]">Default Display Name</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Visibility</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide min-w-[260px]">Notes</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-14 text-[10px] uppercase tracking-wide">#</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Account Type</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Detail</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Default Display Name</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-24 text-[10px] uppercase tracking-wide">Visibility</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 text-[10px] uppercase tracking-wide">Notes</th>
                       </tr>
                     </thead>
                     <tbody>
                       {accounts.map(a => (
                         <tr key={a.account_number} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
-                          <td className="px-3 py-2 font-mono text-xs text-slate-400 whitespace-nowrap">{a.account_number}</td>
-                          <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{a.account_type}</td>
-                          <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{a.sub_type}</td>
-                          <td className="px-3 py-2 font-medium text-slate-900">
-                            {a.default_display_name}
-                            {a.status === 'recommended' && (
-                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 font-medium">Recommended</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 whitespace-nowrap">
+                          <td className="px-3 py-1 font-mono text-xs text-slate-400 whitespace-nowrap">{a.account_number}</td>
+                          <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.account_type}</td>
+                          <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.sub_type}</td>
+                          <td className="px-3 py-1 font-medium text-slate-900 truncate">{a.default_display_name}</td>
+                          <td className="px-3 py-1 whitespace-nowrap">
                             <VisibilityBadges account={a} />
                           </td>
-                          <td className="px-3 py-2 text-[11px] text-slate-500 leading-relaxed">{a.notes || '—'}</td>
+                          <td className="px-3 py-1 text-[11px] text-slate-500 leading-snug truncate">{a.notes || '—'}</td>
                         </tr>
                       ))}
                     </tbody>
