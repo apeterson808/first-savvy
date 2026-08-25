@@ -65,15 +65,15 @@ function matchesSearch(account, query) {
 
 function VisibilityBadges({ account }) {
   if (account.is_bridge) {
-    return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-300">Bridge</span>;
+    return <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-400">Bridge</span>;
   }
   return (
     <div className="flex gap-1">
       {account.visible_personal && (
-        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-orange-500 text-white">P</span>
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-400">P</span>
       )}
       {account.visible_business && (
-        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">B</span>
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-400">B</span>
       )}
     </div>
   );
@@ -285,15 +285,15 @@ export default function CoaTemplatesTab() {
       <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
         <strong className="text-[10px] uppercase tracking-wide text-slate-700">Legend:</strong>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-orange-500 text-white">P</span>
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-400">P</span>
           Personal only
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold bg-blue-500 text-white">B</span>
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-400">B</span>
           Business only
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-300">Bridge</span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-400">Bridge</span>
           Both layers
         </span>
       </div>
@@ -322,7 +322,7 @@ export default function CoaTemplatesTab() {
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Account Type</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Detail</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Default Display Name</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-24 text-[10px] uppercase tracking-wide">Visibility</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-28 text-[10px] uppercase tracking-wide">Visibility</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 text-[10px] uppercase tracking-wide">Notes</th>
                         <th className="w-9" aria-label="Edit" />
                       </tr>
