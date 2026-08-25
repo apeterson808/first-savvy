@@ -236,7 +236,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
       {sectionHeaderBar ? (
         <SectionBar
           icon={<CheckSquare />}
-          label="Tasks"
+          label="Add a task"
           color="#3b82f6"
           onClick={onNavigateToTasks}
         />
@@ -244,7 +244,7 @@ function TasksByChildSection({ tasks, taskCompletions, childProfiles, childColor
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <CheckSquare className="w-4 h-4 text-blue-500" />
-            Tasks
+            Add a task
           </div>
           <Button
             variant="ghost"
@@ -421,7 +421,7 @@ export default function DayDetailPanel({
                         onClick={() => onEditMeal?.(entry)}
                       >
                         <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                        <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type} —</span>
+                        <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type} -</span>
                         <span className="text-xs text-foreground truncate flex-1">{mealName}{sidesText}</span>
                         <button
                           onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
@@ -442,7 +442,7 @@ export default function DayDetailPanel({
               {sectionHeaderBar ? (
                 <SectionBar
                   icon={<CalendarDays />}
-                  label="Events"
+                  label="Create an event"
                   color="#10b981"
                   onClick={() => { onOpenEventDialog && onOpenEventDialog(null); }}
                 />
@@ -450,7 +450,7 @@ export default function DayDetailPanel({
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                     <CalendarDays className="w-4 h-4 text-emerald-500" />
-                    Events
+                    Create an event
                   </div>
                   <Button
                     variant="ghost"
