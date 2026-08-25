@@ -151,4 +151,15 @@ BEGIN
   UPDATE transactions SET paired_transfer_id = v_t2_savings WHERE id = v_t2_checking;
   UPDATE transactions SET paired_transfer_id = v_t2_checking WHERE id = v_t2_savings;
 
-END $$;
+  -- Create opening balance journal entries for the three funded accounts
+  PERFORM create_opening_balance_journal_entry(
+    v_profile_id, v_user_id, v_checking_id, 8420.55, '2026-07-01', 'Personal Checking', 'asset'
+  );
+  PERFORM create_opening_balance_journal_entry(
+    v_profile_id, v_user_id, v_savings_id, 25800.00, '2026-07-01', 'Personal Savings', 'asset'
+  );
+  PERFORM create_opening_balance_journal_entry(
+    v_profile_id, v_user_id, v_credit_card_id, -1847.32, '2026-07-01', 'Personal Credit Cards', 'liability'
+  );
+
+END $;
