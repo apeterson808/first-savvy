@@ -1,4 +1,4 @@
-﻿Account Number,Base Accounting Type,Detail Type / Sub-Type,Default Display Name,Visible in Personal?,Visible in Business?,Default Personal Budget Tag,Developer Database Notes & Rule Mapping
+Account Number,Base Accounting Type,Detail Type / Sub-Type,Default Display Name,Visible in Personal?,Visible in Business?,Default Personal Budget Tag,Developer Database Notes & Rule Mapping
 1000,Asset,Liquid Cash,Physical Cash / Wallets,TRUE,FALSE,Variable,"Tracks liquid cash, Venmo, Apple Pay, or petty cash."
 1100,Asset,Bank Account,Lifestyle Checking,TRUE,FALSE,Fixed,Main consumer household checking account.
 1150,Asset,Bank Account,Lifestyle Savings,TRUE,FALSE,Fixed,Traditional or high-yield personal savings.
