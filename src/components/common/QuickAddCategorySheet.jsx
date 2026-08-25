@@ -4,14 +4,13 @@ import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter, SheetDescription } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 import { toast } from 'sonner';
 import { AlertCircle, Check, ArrowRight } from 'lucide-react';
-import { useIsMobile } from '@/hooks/use-mobile';
 
 const INCOME_TYPES = [
   { value: 'earned_income', label: 'Earned Income' },
@@ -65,7 +64,6 @@ export default function QuickAddCategorySheet({
   initialName = null,
   onCategoryCreated = null,
 }) {
-  const isMobile = useIsMobile();
   const { activeProfile } = useProfile();
   const queryClient = useQueryClient();
 
@@ -248,21 +246,15 @@ export default function QuickAddCategorySheet({
     formData.accountDetail &&
     !duplicateMatch;
 
-  const sheetSide = isMobile ? 'bottom' : 'right';
-  const sheetMaxWidth = isMobile ? '' : 'sm:max-w-md';
-
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={sheetSide}
-        className={`${sheetMaxWidth} flex flex-col p-0 max-h-[85vh]`}
-      >
-        <SheetHeader className="px-6 pt-6 pb-3 border-b flex-shrink-0">
-          <SheetTitle>New Category</SheetTitle>
-          <SheetDescription className="text-xs">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md flex flex-col p-0 max-h-[85vh] gap-0">
+        <DialogHeader className="px-6 pt-6 pb-3 border-b flex-shrink-0">
+          <DialogTitle>New Category</DialogTitle>
+          <DialogDescription className="text-xs">
             Create a category for categorizing transactions
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {/* Name */}
@@ -383,7 +375,7 @@ export default function QuickAddCategorySheet({
           </div>
         </div>
 
-        <SheetFooter className="px-6 py-4 border-t flex-shrink-0 flex-row gap-2">
+        <DialogFooter className="px-6 py-4 border-t flex-shrink-0 flex-row gap-2">
           <Button
             type="button"
             variant="outline"
@@ -407,8 +399,8 @@ export default function QuickAddCategorySheet({
               </>
             )}
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
