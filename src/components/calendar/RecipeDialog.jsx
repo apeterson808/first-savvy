@@ -28,7 +28,7 @@ const SUGGESTED_TAGS = [
 export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDelete }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [mealType, setMealType] = useState('versatile');
+  const [mealType, setMealType] = useState('entree');
   const [prepTime, setPrepTime] = useState('');
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
@@ -39,7 +39,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
     if (recipe) {
       setName(recipe.name || '');
       setDescription(recipe.description || '');
-      setMealType(recipe.meal_type || 'versatile');
+      setMealType(recipe.meal_type || 'entree');
       setPrepTime(recipe.prep_time_minutes ? String(recipe.prep_time_minutes) : '');
       setTags(recipe.tags || []);
       setIngredients(
@@ -50,7 +50,7 @@ export default function RecipeDialog({ open, onOpenChange, recipe, onSave, onDel
     } else {
       setName('');
       setDescription('');
-      setMealType('versatile');
+      setMealType('entree');
       setPrepTime('');
       setTags([]);
       setTagInput('');
