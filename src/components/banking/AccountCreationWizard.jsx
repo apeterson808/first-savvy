@@ -375,9 +375,9 @@ export default function AccountCreationWizard({
     queryKey: ['chart-accounts-templates'],
     queryFn: async () => {
       const { data, error } = await firstsavvy
-        .from('chart_of_accounts_templates')
+        .from('chart_of_accounts')
         .select('*')
-        .order('class, sort_order, account_number');
+        .order('sort_order, account_number');
       if (error) {
         return [];
       }

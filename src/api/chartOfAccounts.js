@@ -2,67 +2,40 @@ import { supabase } from './supabaseClient';
 
 export const getChartOfAccountsTemplates = async () => {
   const { data, error } = await supabase
-    .from('chart_of_accounts_templates')
+    .from('chart_of_accounts')
     .select('*')
-    .order('class, sort_order, account_number');
+    .order('sort_order, account_number');
 
   if (error) throw error;
   return data;
 };
 
 export const getUserChartOfAccounts = async (profileId, filters = {}) => {
-  let query = supabase
-    .from('user_chart_of_accounts')
-    .select(`
-      *
-    `)
-    .eq('profile_id', profileId);
+  const { data, error } = await supabase
+    .rpc('get_profile_chart_of_accounts', { p_profile_id: profileId });
+
+  if (error) throw error;
+  if (!data) return [];
+
+  let result = data;
 
   if (filters.class) {
-    query = query.eq('class', filters.class);
+    result = result.filter(acc => acc.class === filters.class);
   }
 
   if (filters.accountType) {
-    query = query.eq('account_type', filters.accountType);
+    result = result.filter(acc => acc.account_type === filters.accountType);
   }
 
   if (filters.isActive !== undefined) {
-    query = query.eq('is_active', filters.isActive);
+    result = result.filter(acc => acc.is_active === filters.isActive);
   }
 
   if (filters.isUserCreated !== undefined) {
-    query = query.eq('is_user_created', filters.isUserCreated);
+    result = result.filter(acc => acc.is_user_created === filters.isUserCreated);
   }
 
-  query = query.order('account_number');
-
-  const { data, error } = await query;
-
-  if (error) throw error;
-
-  if (!data) return [];
-
-  const templateNumbers = [...new Set(data.map(acc => acc.template_account_number).filter(Boolean))];
-
-  let templates = [];
-  if (templateNumbers.length > 0) {
-    const { data: templateData, error: templateError } = await supabase
-      .from('chart_of_accounts_templates')
-      .select('account_number, is_editable')
-      .in('account_number', templateNumbers);
-
-    if (!templateError && templateData) {
-      templates = templateData;
-    }
-  }
-
-  return data.map(account => {
-    const template = templates.find(t => t.account_number === account.template_account_number);
-    return {
-      ...account,
-      is_editable: template?.is_editable ?? true
-    };
-  });
+  return result.sort((a, b) => a.account_number - b.account_number);
 };
 
 export const getHouseholdChartOfAccounts = async (classFilter = null) => {
@@ -177,27 +150,26 @@ export const getChartAccountById = async (accountId) => {
 
   if (!data) return null;
 
-  let is_editable = true;
-  if (data.template_account_number) {
-    const { data: template } = await supabase
-      .from('chart_of_accounts_templates')
-      .select('is_editable')
-      .eq('account_number', data.template_account_number)
-      .maybeSingle();
-
-    if (template) {
-      is_editable = template.is_editable ?? true;
-    }
-  }
+  const { data: master } = await supabase
+    .from('chart_of_accounts')
+    .select('*')
+    .eq('account_number', data.account_number)
+    .maybeSingle();
 
   return {
     ...data,
-    is_editable
+    is_editable: !master?.is_system_account,
+    base_accounting_type: master?.base_accounting_type,
+    detail_type: master?.detail_type,
+    default_display_name: master?.default_display_name,
+    is_visible_personal: master?.is_visible_personal,
+    is_visible_business: master?.is_visible_business,
+    default_personal_budget_tag: master?.default_personal_budget_tag
   };
 };
 
 export const getChartAccountByNumber = async (profileId, accountNumber) => {
-  const { data, error} = await supabase
+  const { data, error } = await supabase
     .from('user_chart_of_accounts')
     .select('*')
     .eq('profile_id', profileId)
@@ -208,32 +180,14 @@ export const getChartAccountByNumber = async (profileId, accountNumber) => {
   return data;
 };
 
-export const createUserIncomeCategory = async (profileId, categoryData) => {
-  const { data, error } = await supabase.rpc('add_user_income_category', {
-    p_user_id: profileId,
-    p_category_name: categoryData.name,
-    p_account_detail: categoryData.accountDetail || 'earned_income',
-    p_account_number: categoryData.accountNumber || null,
-    p_icon: categoryData.icon || null,
-    p_color: categoryData.color || null
+export const saveUserAccountCustomization = async (accountNumber, customDisplayName, customBudgetTag) => {
+  const { error } = await supabase.rpc('save_user_account_customization', {
+    p_account_number: accountNumber,
+    p_custom_display_name: customDisplayName || null,
+    p_custom_budget_tag: customBudgetTag || null
   });
 
   if (error) throw error;
-  return data;
-};
-
-export const createUserExpenseCategory = async (profileId, categoryData) => {
-  const { data, error } = await supabase.rpc('add_user_expense_category', {
-    p_user_id: profileId,
-    p_category_name: categoryData.name,
-    p_account_detail: categoryData.accountDetail || 'shopping',
-    p_account_number: categoryData.accountNumber || null,
-    p_icon: categoryData.icon || null,
-    p_color: categoryData.color || null
-  });
-
-  if (error) throw error;
-  return data;
 };
 
 export const updateAccountDisplayName = async (accountId, newDisplayName) => {
@@ -321,19 +275,27 @@ export const getEquityAccounts = async (profileId) => {
 };
 
 export const getAccountNumberRanges = async (classValue) => {
-  const accounts = await supabase
-    .from('chart_of_accounts_templates')
+  const classMap = {
+    'asset': 'Asset',
+    'liability': 'Liability',
+    'equity': 'Equity',
+    'income': 'Revenue',
+    'expense': 'Expense'
+  };
+
+  const { data, error } = await supabase
+    .from('chart_of_accounts')
     .select('account_number')
-    .eq('class', classValue)
+    .eq('base_accounting_type', classMap[classValue] || classValue)
     .order('account_number');
 
-  if (accounts.error) throw accounts.error;
+  if (error) throw error;
 
-  if (!accounts.data || accounts.data.length === 0) {
+  if (!data || data.length === 0) {
     return { start: null, end: null };
   }
 
-  const numbers = accounts.data.map(a => a.account_number);
+  const numbers = data.map(a => a.account_number);
   return {
     start: Math.min(...numbers),
     end: Math.max(...numbers)
@@ -343,7 +305,10 @@ export const getAccountNumberRanges = async (classValue) => {
 export const getDisplayName = (account) => {
   if (!account) return 'Unnamed Account';
 
-  return account.display_name ||
+  return account.effective_display_name ||
+         account.user_custom_display_name ||
+         account.display_name ||
+         account.default_display_name ||
          account.name ||
          account.account_detail ||
          'Unnamed Account';
@@ -352,6 +317,14 @@ export const getDisplayName = (account) => {
 export const getFullDisplayName = (account) => {
   const displayName = getDisplayName(account);
   return `${account.account_number} - ${displayName}`;
+};
+
+export const getEffectiveBudgetTag = (account) => {
+  if (!account) return null;
+  return account.effective_budget_tag ||
+         account.user_custom_budget_tag ||
+         account.default_personal_budget_tag ||
+         null;
 };
 
 export const activateTemplateAccount = async (profileId, templateAccountNumber, options = {}) => {
