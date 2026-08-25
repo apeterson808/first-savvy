@@ -35,7 +35,7 @@ export async function adminGetSystemHealth() {
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, base_accounting_type, detail_type, default_display_name, is_visible_personal, is_visible_business, default_personal_budget_tag, developer_notes, sort_order')
+    .select('account_number, section, account_type, sub_type, default_display_name, visible_personal, visible_business, is_bridge, status, notes, sort_order')
     .order('account_number');
   if (error) throw error;
   return data || [];

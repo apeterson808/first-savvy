@@ -159,12 +159,14 @@ export const getChartAccountById = async (accountId) => {
   return {
     ...data,
     is_editable: !master?.is_system_account,
-    base_accounting_type: master?.base_accounting_type,
-    detail_type: master?.detail_type,
+    section: master?.section || data?.section,
+    account_type: master?.account_type || data?.account_type,
+    sub_type: master?.sub_type || data?.sub_type,
     default_display_name: master?.default_display_name,
-    is_visible_personal: master?.is_visible_personal,
-    is_visible_business: master?.is_visible_business,
-    default_personal_budget_tag: master?.default_personal_budget_tag
+    visible_personal: master?.visible_personal,
+    visible_business: master?.visible_business,
+    is_bridge: master?.is_bridge || data?.is_bridge,
+    status: master?.status
   };
 };
 
@@ -275,18 +277,18 @@ export const getEquityAccounts = async (profileId) => {
 };
 
 export const getAccountNumberRanges = async (classValue) => {
-  const classMap = {
-    'asset': 'Asset',
-    'liability': 'Liability',
-    'equity': 'Equity',
-    'income': 'Revenue',
-    'expense': 'Expense'
+  const sectionMap = {
+    'asset': 'assets',
+    'liability': 'liabilities',
+    'equity': 'equity',
+    'income': 'revenue',
+    'expense': 'expenses'
   };
 
   const { data, error } = await supabase
     .from('chart_of_accounts')
     .select('account_number')
-    .eq('base_accounting_type', classMap[classValue] || classValue)
+    .eq('section', sectionMap[classValue] || classValue)
     .order('account_number');
 
   if (error) throw error;

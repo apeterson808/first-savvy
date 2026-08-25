@@ -84,15 +84,15 @@ export function useChartOfAccountsTemplates(classFilter = null) {
       const templates = await getChartOfAccountsTemplates();
 
       if (classFilter) {
-        const classMap = {
-          'asset': 'Asset',
-          'liability': 'Liability',
-          'equity': 'Equity',
-          'income': 'Revenue',
-          'expense': 'Expense'
+        const sectionMap = {
+          'asset': 'assets',
+          'liability': 'liabilities',
+          'equity': 'equity',
+          'income': 'revenue',
+          'expense': 'expenses'
         };
-        const targetType = classMap[classFilter] || classFilter;
-        return templates.filter(template => template.base_accounting_type === targetType);
+        const targetSection = sectionMap[classFilter] || classFilter;
+        return templates.filter(template => template.section === targetSection);
       }
 
       return templates;
@@ -107,7 +107,7 @@ export function useTemplateAccountTypesByClass(classFilter) {
 
   const accountTypes = [...new Set(
     templates
-      .map(template => template.detail_type)
+      .map(template => template.account_type)
       .filter(Boolean)
   )].sort();
 
@@ -123,8 +123,8 @@ export function useTemplateAccountDetailsByType(classFilter, accountType) {
   const { data: templates = [], isLoading, error } = useChartOfAccountsTemplates(classFilter);
 
   const accountDetails = templates
-    .filter(template => template.detail_type === accountType)
-    .map(template => template.detail_type)
+    .filter(template => template.account_type === accountType)
+    .map(template => template.sub_type)
     .filter(Boolean)
     .filter((detail, index, self) => self.indexOf(detail) === index)
     .sort();

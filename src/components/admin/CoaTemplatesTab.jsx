@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Download, RefreshCw, Search } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,20 +15,67 @@ import {
 import { adminGetCoaTemplates, adminPushCoaToExistingUsers } from '@/api/admin';
 import { toast } from 'sonner';
 
-const CLASS_COLORS = {
-  Asset: 'bg-green-100 text-green-800 border-green-200',
-  Liability: 'bg-red-100 text-red-800 border-red-200',
-  Equity: 'bg-blue-100 text-blue-800 border-blue-200',
-  Revenue: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  Expense: 'bg-orange-100 text-orange-800 border-orange-200',
-  COGS: 'bg-amber-100 text-amber-800 border-amber-200',
+const SECTION_CONFIG = {
+  assets: { label: 'Assets', range: '1000–1999', color: '#2F5FBF', stripClass: 'bg-blue-500' },
+  liabilities: { label: 'Liabilities', range: '2000–2999', color: '#C0392B', stripClass: 'bg-red-500' },
+  equity: { label: 'Equity', range: '3000–3999', color: '#6B40B8', stripClass: 'bg-purple-500' },
+  revenue: { label: 'Revenue / Income', range: '4000–4999', color: '#1A7A50', stripClass: 'bg-emerald-500' },
+  cogs: { label: 'Cost of Goods Sold', range: '5000–5499', color: '#B07A1A', stripClass: 'bg-amber-600' },
+  expenses: { label: 'Expenses', range: '6000–9999', color: '#555F70', stripClass: 'bg-slate-500' },
 };
+
+const SECTION_ORDER = ['assets', 'liabilities', 'equity', 'revenue', 'cogs', 'expenses'];
+
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'personal', label: 'Personal' },
+  { key: 'business', label: 'Business' },
+  { key: 'bridge', label: 'Bridge' },
+];
+
+function matchesFilter(account, filter) {
+  if (filter === 'all') return true;
+  if (filter === 'personal') return account.visible_personal && !account.visible_business && !account.is_bridge;
+  if (filter === 'business') return account.visible_business && !account.visible_personal && !account.is_bridge;
+  if (filter === 'bridge') return account.is_bridge;
+  return true;
+}
+
+function matchesSearch(account, query) {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  return (
+    String(account.account_number).includes(q) ||
+    account.default_display_name.toLowerCase().includes(q) ||
+    account.account_type.toLowerCase().includes(q) ||
+    account.sub_type.toLowerCase().includes(q) ||
+    (account.notes || '').toLowerCase().includes(q)
+  );
+}
+
+function VisibilityBadges({ account }) {
+  if (account.is_bridge) {
+    return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-300">Bridge</span>;
+  }
+  return (
+    <div className="flex gap-1">
+      {account.visible_personal && (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-50 text-orange-700 border border-orange-300">P</span>
+      )}
+      {account.visible_business && (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-300">B</span>
+      )}
+    </div>
+  );
+}
 
 export default function CoaTemplatesTab() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pushDialogOpen, setPushDialogOpen] = useState(false);
   const [pushing, setPushing] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -48,7 +94,8 @@ export default function CoaTemplatesTab() {
     setPushing(true);
     try {
       const result = await adminPushCoaToExistingUsers();
-      toast.success(`Updated ${result} profiles`);
+      const profileCount = Array.isArray(result) ? result.length : 0;
+      toast.success(`Updated ${profileCount} profiles with new chart of accounts`);
       setPushDialogOpen(false);
     } catch (err) {
       toast.error('Failed to push: ' + err.message);
@@ -58,9 +105,9 @@ export default function CoaTemplatesTab() {
   };
 
   const handleDownloadCsv = () => {
-    const header = 'Account Number,Base Accounting Type,Detail Type,Default Display Name,Visible Personal,Visible Business,Default Personal Budget Tag,Sort Order\n';
+    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Visible Personal,Visible Business,Is Bridge,Status,Notes\n';
     const rows = templates.map(t =>
-      `${t.account_number},${t.base_accounting_type},"${t.detail_type || ''}","${t.default_display_name || ''}",${t.is_visible_personal},${t.is_visible_business},"${t.default_personal_budget_tag || ''}",${t.sort_order}`
+      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}",${t.visible_personal},${t.visible_business},${t.is_bridge},${t.status},"${(t.notes || '').replace(/"/g, '""')}"`
     ).join('\n');
     const csv = header + rows;
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -72,15 +119,40 @@ export default function CoaTemplatesTab() {
     URL.revokeObjectURL(url);
   };
 
+  const filteredAccounts = useMemo(() =>
+    templates.filter(a => matchesFilter(a, filter) && matchesSearch(a, search)),
+    [templates, filter, search]
+  );
+
+  const stats = useMemo(() => {
+    const current = templates.filter(a => a.status === 'current');
+    return {
+      total: current.length,
+      personal: current.filter(a => a.visible_personal && !a.is_bridge).length,
+      business: current.filter(a => a.visible_business && !a.is_bridge).length,
+      bridge: current.filter(a => a.is_bridge).length,
+      recommended: templates.filter(a => a.status === 'recommended').length,
+    };
+  }, [templates]);
+
+  const accountsBySection = useMemo(() => {
+    const grouped = {};
+    for (const sec of SECTION_ORDER) {
+      grouped[sec] = filteredAccounts.filter(a => a.section === sec);
+    }
+    return grouped;
+  }, [filteredAccounts]);
+
   if (loading) return <p className="text-slate-500 p-4">Loading chart of accounts...</p>;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Master Chart of Accounts</h2>
           <p className="text-sm text-slate-500">
-            The master list of {templates.length} accounts that every new user receives. This table is read-only — changes require a database migration.
+            The master reference of {stats.total} active accounts (plus {stats.recommended} recommended) that every new user receives.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -95,63 +167,171 @@ export default function CoaTemplatesTab() {
         </div>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="text-left font-medium text-slate-600 px-4 py-3 w-20">#</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Default Display Name</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Base Type</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Detail Type</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Budget Tag</th>
-                  <th className="text-center font-medium text-slate-600 px-4 py-3 w-20">Personal</th>
-                  <th className="text-center font-medium text-slate-600 px-4 py-3 w-20">Business</th>
-                </tr>
-              </thead>
-              <tbody>
-                {templates.map((t) => (
-                  <tr key={t.account_number} className="border-b border-slate-100 hover:bg-slate-50">
-                    <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{t.account_number}</td>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{t.default_display_name || '—'}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge className={CLASS_COLORS[t.base_accounting_type] || ''} variant="outline">
-                        {t.base_accounting_type}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-600 text-xs">{t.detail_type || '—'}</td>
-                    <td className="px-4 py-2.5 text-slate-600 text-xs">{t.default_personal_budget_tag || '—'}</td>
-                    <td className="px-4 py-2.5 text-center">
-                      {t.is_visible_personal ? (
-                        <span className="text-green-600 font-medium text-xs">Yes</span>
-                      ) : (
-                        <span className="text-slate-400 text-xs">No</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      {t.is_visible_business ? (
-                        <span className="text-green-600 font-medium text-xs">Yes</span>
-                      ) : (
-                        <span className="text-slate-400 text-xs">No</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Stats Strip */}
+      <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg px-6 py-3.5">
+        <div className="flex flex-col items-center gap-0.5 px-5 first:pl-0">
+          <span className="text-xl font-serif text-slate-900">{stats.total}</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Active Accounts</span>
+        </div>
+        <div className="w-px h-7 bg-slate-200" />
+        <div className="flex flex-col items-center gap-0.5 px-5">
+          <span className="text-xl font-serif text-slate-900">{stats.personal}</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Personal</span>
+        </div>
+        <div className="w-px h-7 bg-slate-200" />
+        <div className="flex flex-col items-center gap-0.5 px-5">
+          <span className="text-xl font-serif text-slate-900">{stats.business}</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Business</span>
+        </div>
+        <div className="w-px h-7 bg-slate-200" />
+        <div className="flex flex-col items-center gap-0.5 px-5">
+          <span className="text-xl font-serif text-slate-900">{stats.bridge}</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Bridge</span>
+        </div>
+        <div className="w-px h-7 bg-slate-200" />
+        <div className="flex flex-col items-center gap-0.5 px-5">
+          <span className="text-xl font-serif text-slate-900">{stats.recommended}</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Recommended</span>
+        </div>
+      </div>
 
+      {/* Architecture Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-lg p-3.5 border bg-orange-50 border-orange-300">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Layer 1 · Personal</div>
+          <div className="text-[15px] font-serif mb-1 text-slate-900">Lifestyle Ledger</div>
+          <div className="text-[11px] text-slate-500 leading-relaxed">Net worth, household income, personal spending. Ranges: 1000–1599, 2000–2599, 4000–4299, 6000–7999, 9000.</div>
+        </div>
+        <div className="rounded-lg p-3.5 border bg-blue-50 border-blue-300">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Layer 2 · Business</div>
+          <div className="text-[15px] font-serif mb-1 text-slate-900">Corporate Operations</div>
+          <div className="text-[11px] text-slate-500 leading-relaxed">Company assets, revenue, COGS, operating expenses. Ranges: 1700–1999, 2700–2999, 4700–4899, 5000–5499, 8000–9199.</div>
+        </div>
+        <div className="rounded-lg p-3.5 border bg-purple-50 border-purple-300">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Layer 3 · Bridge</div>
+          <div className="text-[15px] font-serif mb-1 text-slate-900">Owner Equity Bridge</div>
+          <div className="text-[11px] text-slate-500 leading-relaxed">Links personal and business without co-mingling. Contributions flow personal→business; draws flow business→personal. Accounts 3700, 3800.</div>
+        </div>
+      </div>
+
+      {/* Filter Bar + Search */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 mr-1">Filter</span>
+        {FILTERS.map(f => (
+          <button
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-all ${
+              filter === f.key
+                ? f.key === 'personal'
+                  ? 'bg-orange-500 border-orange-500 text-white'
+                  : f.key === 'business'
+                  ? 'bg-blue-500 border-blue-500 text-white'
+                  : f.key === 'bridge'
+                  ? 'bg-purple-500 border-purple-500 text-white'
+                  : 'bg-slate-800 border-slate-800 text-white'
+                : 'border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-700'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+        <div className="relative ml-auto">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search accounts..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-full bg-slate-50 outline-none focus:border-slate-400 w-52"
+          />
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
+        <strong className="text-[10px] uppercase tracking-wide text-slate-700">Legend:</strong>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-orange-50 text-orange-700 border border-orange-300">P</span>
+          Personal only
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-300">B</span>
+          Business only
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-purple-50 text-purple-700 border border-purple-300">Bridge</span>
+          Both layers
+        </span>
+      </div>
+
+      {/* Account Sections */}
+      {SECTION_ORDER.map(sec => {
+        const config = SECTION_CONFIG[sec];
+        const accounts = accountsBySection[sec] || [];
+        if (accounts.length === 0) return null;
+
+        return (
+          <div key={sec} className="space-y-2">
+            <div className="flex items-center gap-2.5">
+              <div className={`w-1 h-6 rounded-sm ${config.stripClass}`} />
+              <h3 className="text-lg font-serif text-slate-900">{config.label}</h3>
+              <span className="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{config.range}</span>
+              <span className="text-[11px] text-slate-400 ml-auto">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</span>
+            </div>
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50">
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 w-14 text-[10px] uppercase tracking-wide">#</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Account Type</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Sub-Type</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide min-w-[170px]">Default Display Name</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide">Visibility</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-2 text-[10px] uppercase tracking-wide min-w-[260px]">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accounts.map(a => (
+                        <tr key={a.account_number} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
+                          <td className="px-3 py-2 font-mono text-xs text-slate-400 whitespace-nowrap">{a.account_number}</td>
+                          <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{a.account_type}</td>
+                          <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{a.sub_type}</td>
+                          <td className="px-3 py-2 font-medium text-slate-900">
+                            {a.default_display_name}
+                            {a.status === 'recommended' && (
+                              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 font-medium">Recommended</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            <VisibilityBadges account={a} />
+                          </td>
+                          <td className="px-3 py-2 text-[11px] text-slate-500 leading-relaxed">{a.notes || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })}
+
+      {filteredAccounts.length === 0 && (
+        <div className="text-center py-10 text-slate-400 text-sm">No accounts match this filter.</div>
+      )}
+
+      {/* Push Confirmation Dialog */}
       <AlertDialog open={pushDialogOpen} onOpenChange={setPushDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Push master accounts to existing users?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will re-seed all existing personal and household profiles with the current master chart of accounts.
-              User-customized display names and budget tags will be preserved. Budgets referencing old accounts will be deleted.
-              This cannot be undone.
+              This will wipe and re-seed all existing profiles with the current master chart of accounts.
+              All existing transactions, budgets, and rules will be deleted. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
