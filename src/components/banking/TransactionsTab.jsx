@@ -634,13 +634,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     }).filter(Boolean);
   };
 
-  const { data: fetchedAccounts = [] } = useQuery({
+  const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
     queryFn: async () => {
       const accounts = await getUserChartOfAccounts(activeProfile.id);
       return accounts.filter(a => a.is_active);
     },
-    enabled: !!activeProfile?.id
+    enabled: !!activeProfile?.id,
+    staleTime: 60000
   });
 
   const accounts = fetchedAccounts.map(acc => ({
@@ -935,10 +936,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   statusFilter === 'posted' ? fullPostedTransactions :
                                   fullExcludedTransactions)
   .filter(t => {
-    // Only show transactions from active accounts
+    // Only show transactions from active accounts — but skip this filter
+    // while accounts are still loading to avoid hiding all transactions
     const transactionAccountId = getTransactionAccountId(t);
-    const isFromActiveAccount = activeAccountIds.includes(transactionAccountId);
-    if (!isFromActiveAccount) return false;
+    if (!accountsLoading && activeAccountIds.length > 0 && !activeAccountIds.includes(transactionAccountId)) return false;
 
     const category = chartAccounts.find(c => c.id === t.category_account_id);
     const categoryName = category?.name || '';
@@ -1003,19 +1004,19 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
 
   const pendingCount = fullPendingTransactions.filter(t => {
-    const isFromActiveAccount = activeAccountIds.includes(t.bank_account_id);
+    const isFromActiveAccount = accountsLoading || activeAccountIds.length === 0 || activeAccountIds.includes(t.bank_account_id);
     const matchesAccount = selectedAccount === 'all' || t.bank_account_id === selectedAccount;
     return isFromActiveAccount && matchesAccount;
   }).length;
 
   const postedCount = fullPostedTransactions.filter(t => {
-    const isFromActiveAccount = activeAccountIds.includes(t.bank_account_id);
+    const isFromActiveAccount = accountsLoading || activeAccountIds.length === 0 || activeAccountIds.includes(t.bank_account_id);
     const matchesAccount = selectedAccount === 'all' || t.bank_account_id === selectedAccount;
     return isFromActiveAccount && matchesAccount;
   }).length;
 
   const excludedCount = fullExcludedTransactions.filter(t => {
-    const isFromActiveAccount = activeAccountIds.includes(t.bank_account_id);
+    const isFromActiveAccount = accountsLoading || activeAccountIds.length === 0 || activeAccountIds.includes(t.bank_account_id);
     const matchesAccount = selectedAccount === 'all' || t.bank_account_id === selectedAccount;
     return isFromActiveAccount && matchesAccount;
   }).length;
