@@ -41,26 +41,6 @@ export async function adminGetCoaTemplates() {
   return data || [];
 }
 
-export async function adminUpdateCoaTemplate(account) {
-  const { error } = await supabase.rpc('admin_update_coa_template', {
-    p_account_number: account.account_number,
-    p_display_name: account.display_name,
-    p_account_type: account.account_type,
-    p_account_detail: account.account_detail,
-    p_class: account.class,
-    p_icon: account.icon || 'Circle',
-    p_color: account.color || '#64748b',
-  });
-  if (error) throw error;
-}
-
-export async function adminDeleteCoaTemplate(accountNumber) {
-  const { error } = await supabase.rpc('admin_delete_coa_template', {
-    p_account_number: accountNumber,
-  });
-  if (error) throw error;
-}
-
 export async function adminPushCoaToExistingUsers() {
   const { data, error } = await supabase.rpc('admin_push_coa_to_existing_users');
   if (error) throw error;
