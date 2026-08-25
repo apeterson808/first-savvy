@@ -70,7 +70,7 @@ function VisibilityBadges({ account }) {
   return (
     <div className="flex gap-1">
       {account.visible_personal && (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-200 text-orange-800 border border-orange-500">P</span>
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border" style={{ backgroundColor: '#fed7aa', color: '#9a3412', borderColor: '#f97316' }}>P</span>
       )}
       {account.visible_business && (
         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-400">B</span>
@@ -285,7 +285,7 @@ export default function CoaTemplatesTab() {
       <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
         <strong className="text-[10px] uppercase tracking-wide text-slate-700">Legend:</strong>
         <span className="flex items-center gap-1.5">
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-200 text-orange-800 border border-orange-500">P</span>
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border" style={{ backgroundColor: '#fed7aa', color: '#9a3412', borderColor: '#f97316' }}>P</span>
           Personal only
         </span>
         <span className="flex items-center gap-1.5">
