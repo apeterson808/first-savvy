@@ -15,6 +15,7 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
+  const [accessLevel, setAccessLevel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState(null);
 
@@ -28,16 +29,30 @@ export const AuthProvider = ({ children }) => {
     setUserProfile(data || null);
   }, []);
 
+  const fetchAccessLevel = useCallback(async (userId) => {
+    if (!userId) return;
+    try {
+      const { data } = await supabase.rpc('get_current_user_access_level');
+      setAccessLevel(data || 'free');
+    } catch {
+      setAccessLevel('free');
+    }
+  }, []);
+
   const refreshUserProfile = useCallback((userId) => {
     fetchUserProfile(userId);
-  }, [fetchUserProfile]);
+    fetchAccessLevel(userId);
+  }, [fetchUserProfile, fetchAccessLevel]);
 
   useEffect(() => {
     firstsavvy.auth.getSession()
       .then((session) => {
         const u = session?.user || null;
         setUser(u);
-        if (u?.id) fetchUserProfile(u.id);
+        if (u?.id) {
+          fetchUserProfile(u.id);
+          fetchAccessLevel(u.id);
+        }
         setLoading(false);
         setConnectionError(null);
       })
@@ -50,8 +65,13 @@ export const AuthProvider = ({ children }) => {
     const subscription = firstsavvy.auth.onAuthStateChange((event, session) => {
       const u = session?.user || null;
       setUser(u);
-      if (u?.id) fetchUserProfile(u.id);
-      else setUserProfile(null);
+      if (u?.id) {
+        fetchUserProfile(u.id);
+        fetchAccessLevel(u.id);
+      } else {
+        setUserProfile(null);
+        setAccessLevel(null);
+      }
     });
 
     return () => {
@@ -64,6 +84,8 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     userProfile,
+    accessLevel,
+    isAdmin: accessLevel === 'admin',
     refreshUserProfile,
     loading,
     connectionError,
@@ -80,6 +102,7 @@ export const AuthProvider = ({ children }) => {
       await firstsavvy.auth.signOut();
       setUser(null);
       setUserProfile(null);
+      setAccessLevel(null);
     }
   };
 

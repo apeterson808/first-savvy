@@ -5,7 +5,7 @@ import { createPageUrl } from './utils';
 import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
-  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal
+  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Shield
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
@@ -29,7 +29,7 @@ export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles, profiles, loading: profilesLoading } = useProfile();
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, isAdmin } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
 
@@ -223,6 +223,15 @@ export default function Layout({ children, currentPageName }) {
               </div>
 
               <div className="flex items-center space-x-2">
+                {isAdmin && (
+                  <button
+                    onClick={() => navigate('/Admin')}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
+                  >
+                    <Shield className="w-4 h-4" />
+                    Admin
+                  </button>
+                )}
                 <button className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
                   <Search className="w-4 h-4" />
                 </button>

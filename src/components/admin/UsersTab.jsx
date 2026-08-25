@@ -1,0 +1,229 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, Ban, Trash2, CheckCircle, Mail } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { adminListUsers, adminGetUserStats, adminUpdateUserAccessLevel, adminDeleteUser } from '@/api/admin';
+import { toast } from 'sonner';
+
+const LEVEL_COLORS = {
+  admin: 'bg-blue-100 text-blue-800 border-blue-200',
+  free: 'bg-green-100 text-green-800 border-green-200',
+  subscription: 'bg-amber-100 text-amber-800 border-amber-200',
+  no_access: 'bg-red-100 text-red-800 border-red-200',
+};
+
+function StatCard({ label, value, color }) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
+        <p className={`text-2xl font-bold mt-1 ${color || 'text-slate-900'}`}>{value}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function UsersTab() {
+  const [users, setUsers] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+
+  const loadData = useCallback(async () => {
+    try {
+      const [usersData, statsData] = await Promise.all([
+        adminListUsers(),
+        adminGetUserStats(),
+      ]);
+      setUsers(usersData);
+      setStats(statsData);
+    } catch (err) {
+      toast.error('Failed to load users: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const handleLevelChange = async (userId, newLevel) => {
+    try {
+      await adminUpdateUserAccessLevel(userId, newLevel);
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, access_level: newLevel } : u));
+      toast.success('Access level updated');
+    } catch (err) {
+      toast.error('Failed to update: ' + err.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (deleteConfirm !== deleteTarget?.email) return;
+    try {
+      await adminDeleteUser(deleteTarget.id);
+      setUsers(prev => prev.filter(u => u.id !== deleteTarget.id));
+      toast.success('User deleted permanently');
+      setDeleteTarget(null);
+      setDeleteConfirm('');
+    } catch (err) {
+      toast.error('Failed to delete: ' + err.message);
+    }
+  };
+
+  const filtered = users.filter(u => {
+    const q = search.toLowerCase();
+    return !q || u.email?.toLowerCase().includes(q) || u.display_name?.toLowerCase().includes(q);
+  });
+
+  if (loading) return <p className="text-slate-500 p-4">Loading users...</p>;
+
+  return (
+    <div className="space-y-6">
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+          <StatCard label="Total Users" value={stats[0]?.total_users || 0} />
+          <StatCard label="Active (30d)" value={stats[0]?.active_last_30_days || 0} color="text-green-600" />
+          <StatCard label="New This Month" value={stats[0]?.new_this_month || 0} color="text-blue-600" />
+          <StatCard label="Free" value={stats[0]?.free_count || 0} color="text-green-600" />
+          <StatCard label="Subscription" value={stats[0]?.subscription_count || 0} color="text-amber-600" />
+          <StatCard label="Admin" value={stats[0]?.admin_count || 0} color="text-blue-600" />
+          <StatCard label="No Access" value={stats[0]?.no_access_count || 0} color="text-red-600" />
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">All Users ({filtered.length})</CardTitle>
+            <div className="relative w-64">
+              <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
+              <Input
+                placeholder="Search by name or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8 h-9"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50">
+                  <th className="text-left font-medium text-slate-600 px-4 py-3">Name</th>
+                  <th className="text-left font-medium text-slate-600 px-4 py-3">Email</th>
+                  <th className="text-left font-medium text-slate-600 px-4 py-3">Last Sign In</th>
+                  <th className="text-left font-medium text-slate-600 px-4 py-3">Access Level</th>
+                  <th className="text-right font-medium text-slate-600 px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((u) => (
+                  <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50">
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      {u.display_name || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <div className="flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-slate-400" />
+                        {u.email}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 text-xs">
+                      {u.last_sign_in_at
+                        ? new Date(u.last_sign_in_at).toLocaleDateString('en-US', {
+                            year: 'numeric', month: 'short', day: 'numeric'
+                          })
+                        : 'Never'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge className={LEVEL_COLORS[u.access_level] || LEVEL_COLORS.free} variant="outline">
+                        {u.access_level}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        <Select
+                          value={u.access_level}
+                          onValueChange={(v) => handleLevelChange(u.id, v)}
+                        >
+                          <SelectTrigger className="w-36 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="free">Free</SelectItem>
+                            <SelectItem value="subscription">Subscription</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="no_access">No Access</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
+                          onClick={() => { setDeleteTarget(u); setDeleteConfirm(''); }}
+                          title="Delete user permanently"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) { setDeleteTarget(null); setDeleteConfirm(''); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>This will permanently delete <strong>{deleteTarget?.email}</strong> and all their data.</p>
+              <p>Type the user's email to confirm:</p>
+              <Input
+                placeholder={deleteTarget?.email}
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+                className="mt-2"
+              />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleteConfirm !== deleteTarget?.email}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete Permanently
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

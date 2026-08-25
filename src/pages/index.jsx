@@ -14,6 +14,7 @@ import AccountDetail from "./AccountDetail";
 import ExpenseCategoryDetail from "./ExpenseCategoryDetail";
 import Settings from "./Settings";
 import UserSettings from "./UserSettings";
+import Admin from "./Admin";
 import Goals from "./Goals";
 import Calendar from "./Calendar";
 import PasswordVault from "./PasswordVault";
@@ -104,7 +105,7 @@ export default function Pages() {
                         location.pathname === '/profiles' ||
                         location.pathname === '/privacy';
 
-    const isFullScreenRoute = location.pathname === '/UserSettings';
+    const isFullScreenRoute = location.pathname === '/UserSettings' || location.pathname === '/Admin';
 
     if (isFullScreenRoute) {
         return (
@@ -112,6 +113,7 @@ export default function Pages() {
                 <FixedAvatar />
                 <Routes>
                     <Route path="/UserSettings" element={<UserSettings />} />
+                    <Route path="/Admin" element={<Admin />} />
                 </Routes>
             </ProtectedRoute>
         );
