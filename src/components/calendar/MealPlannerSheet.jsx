@@ -6,7 +6,12 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import RecipeDialog from './RecipeDialog';
 
-const MEAL_TYPE_FILTERS = ['all', 'entree', 'side', 'versatile'];
+const MEAL_TYPE_FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'entree', label: 'Entree' },
+  { value: 'side', label: 'Side' },
+  { value: 'versatile', label: 'Any course' },
+];
 
 export default function MealPlannerSheet({
   open,
@@ -75,23 +80,23 @@ export default function MealPlannerSheet({
             <div className="flex gap-1.5 flex-wrap">
               {MEAL_TYPE_FILTERS.map(type => (
                 <button
-                  key={type}
-                  onClick={() => setMealTypeFilter(type)}
+                  key={type.value}
+                  onClick={() => setMealTypeFilter(type.value)}
                   className={cn(
-                    'px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors capitalize',
-                    mealTypeFilter === type
+                    'px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors',
+                    mealTypeFilter === type.value
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   )}
                 >
-                  {type}
+                  {type.label}
                 </button>
               ))}
             </div>
           </div>
 
           {/* Recipe list */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
+          <div className="flex-1 overflow-y-auto px-4 py-3">
             {filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <UtensilsCrossed className="w-10 h-10 mb-3 text-muted-foreground/25" />
@@ -115,15 +120,17 @@ export default function MealPlannerSheet({
                 )}
               </div>
             ) : (
-              filtered.map(recipe => (
-                <button
-                  key={recipe.id}
-                  className="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
-                  onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
-                >
-                  <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
-                </button>
-              ))
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-slate-200">
+                {filtered.map(recipe => (
+                  <button
+                    key={recipe.id}
+                    className="min-w-0 w-full text-left px-2.5 py-2.5 border-b border-slate-100 hover:bg-slate-50 active:bg-slate-100 transition-colors"
+                    onClick={() => { setEditingRecipe(recipe); setRecipeDialogOpen(true); }}
+                  >
+                    <p className="font-medium text-sm text-slate-800 truncate">{recipe.name}</p>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         </SheetContent>
