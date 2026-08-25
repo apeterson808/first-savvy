@@ -417,20 +417,18 @@ export default function DayDetailPanel({
                     return (
                       <div
                         key={entry.id}
-                        className="relative flex items-center gap-2.5 p-2.5 rounded-lg border hover:border-amber-300 hover:bg-amber-50/50 transition-colors cursor-pointer group"
+                        className="relative flex items-center gap-2 px-2 py-1 rounded-md border hover:border-amber-300 hover:bg-amber-50/50 transition-colors cursor-pointer group"
                         onClick={() => onEditMeal?.(entry)}
                       >
-                        <div className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{mealName}{sidesText}</p>
-                          <p className="text-xs text-muted-foreground capitalize">{entry.meal_type}</p>
-                        </div>
+                        <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                        <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type}</span>
+                        <span className="text-xs text-foreground truncate flex-1">{mealName}{sidesText}</span>
                         <button
                           onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
-                          className="w-5 h-5 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 shrink-0"
+                          className="w-4 h-4 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 shrink-0"
                           title="Remove meal"
                         >
-                          <X className="w-3 h-3" />
+                          <X className="w-2.5 h-2.5" />
                         </button>
                       </div>
                     );
