@@ -360,26 +360,14 @@ export function ClickThroughSelect({
             onFocus={() => {
               if (disabled) return;
               setIsEditing(true);
-              const options = extractOptions(children);
-              const currentOption = options.find(opt => opt.props.value === selectedValue && !opt.props.isAction);
-              const currentDisplayText = currentOption
-                ? (currentOption.props['data-display'] || getDisplayText(currentOption.props.children))
-                : '';
-              setSearchTerm(currentDisplayText !== placeholder ? currentDisplayText : '');
+              setSearchTerm('');
               if (!isOpen) {
                 handleOpenChange(true);
               }
-              setTimeout(() => {
-                triggerInputRef.current?.select();
-              }, 0);
             }}
             onBlur={() => {
               setTimeout(() => {
                 if (!isSelectingRef.current && !isCancelingRef.current) {
-                  if (isEditing && searchTerm === '' && selectedValue !== '') {
-                    setSelectedValue('');
-                    onValueChange?.('');
-                  }
                   setIsEditing(false);
                   setSearchTerm('');
                 }
