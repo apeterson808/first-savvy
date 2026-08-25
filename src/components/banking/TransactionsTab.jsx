@@ -651,6 +651,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     entityType: (acc.account_type === 'credit_card' || acc.account_type === 'Credit Card') ? 'CreditCard' : 'BankAccount'
   }));
 
+  // Reset saved account filter if the account no longer exists
+  React.useEffect(() => {
+    if (!accountsLoading && fetchedAccounts.length > 0 && selectedAccount !== 'all' && !accounts.some(a => a.id === selectedAccount)) {
+      setSelectedAccount('all');
+    }
+  }, [accountsLoading, fetchedAccounts, selectedAccount, accounts, setSelectedAccount]);
 
   // Fetch all active accounts for Match tab dropdown (from unified chart of accounts)
   const { data: allActiveAccounts = [] } = useQuery({
