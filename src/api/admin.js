@@ -41,6 +41,23 @@ export async function adminGetCoaTemplates() {
   return data || [];
 }
 
+export async function adminUpdateCoaTemplate(accountNumber, updates) {
+  const { error } = await supabase
+    .from('chart_of_accounts')
+    .update({
+      default_display_name: updates.default_display_name,
+      account_type: updates.account_type,
+      sub_type: updates.sub_type,
+      notes: updates.notes,
+      visible_personal: updates.visible_personal,
+      visible_business: updates.visible_business,
+      is_bridge: updates.is_bridge,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('account_number', accountNumber);
+  if (error) throw error;
+}
+
 export async function adminPushCoaToExistingUsers() {
   const { data, error } = await supabase.rpc('admin_push_coa_to_existing_users');
   if (error) throw error;

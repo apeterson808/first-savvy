@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Download, RefreshCw, Search } from 'lucide-react';
+import { Download, RefreshCw, Search, Pencil } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +15,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { adminGetCoaTemplates, adminPushCoaToExistingUsers } from '@/api/admin';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { adminGetCoaTemplates, adminPushCoaToExistingUsers, adminUpdateCoaTemplate } from '@/api/admin';
 import { toast } from 'sonner';
 
 const SECTION_CONFIG = {
@@ -76,6 +86,9 @@ export default function CoaTemplatesTab() {
   const [pushing, setPushing] = useState(false);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [editingAccount, setEditingAccount] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -89,6 +102,33 @@ export default function CoaTemplatesTab() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const openEditDialog = (account) => {
+    setEditingAccount(account);
+    setEditForm({
+      default_display_name: account.default_display_name || '',
+      account_type: account.account_type || '',
+      sub_type: account.sub_type || '',
+      notes: account.notes || '',
+      visible_personal: account.visible_personal || false,
+      visible_business: account.visible_business || false,
+      is_bridge: account.is_bridge || false,
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    setSavingEdit(true);
+    try {
+      await adminUpdateCoaTemplate(editingAccount.account_number, editForm);
+      toast.success('Account updated');
+      setEditingAccount(null);
+      await load();
+    } catch (err) {
+      toast.error('Failed to update: ' + err.message);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handlePush = async () => {
     setPushing(true);
@@ -284,11 +324,12 @@ export default function CoaTemplatesTab() {
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Default Display Name</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-24 text-[10px] uppercase tracking-wide">Visibility</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 text-[10px] uppercase tracking-wide">Notes</th>
+                        <th className="w-9" aria-label="Edit" />
                       </tr>
                     </thead>
                     <tbody>
                       {accounts.map(a => (
-                        <tr key={a.account_number} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
+                        <tr key={a.account_number} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors group">
                           <td className="px-3 py-1 font-mono text-xs text-slate-400 whitespace-nowrap">{a.account_number}</td>
                           <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.account_type}</td>
                           <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.sub_type}</td>
@@ -297,6 +338,14 @@ export default function CoaTemplatesTab() {
                             <VisibilityBadges account={a} />
                           </td>
                           <td className="px-3 py-1 text-[11px] text-slate-500 leading-snug truncate">{a.notes || '—'}</td>
+                          <td className="w-9 px-1 py-1">
+                            <button
+                              onClick={() => openEditDialog(a)}
+                              className="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-slate-700"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -311,6 +360,82 @@ export default function CoaTemplatesTab() {
       {filteredAccounts.length === 0 && (
         <div className="text-center py-10 text-slate-400 text-sm">No accounts match this filter.</div>
       )}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingAccount} onOpenChange={(open) => !open && setEditingAccount(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Account {editingAccount?.account_number}</DialogTitle>
+          </DialogHeader>
+          {editForm && (
+            <div className="space-y-4 py-2">
+              <div>
+                <Label className="text-xs">Display Name</Label>
+                <Input
+                  value={editForm.default_display_name}
+                  onChange={e => setEditForm({ ...editForm, default_display_name: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Account Type</Label>
+                  <Input
+                    value={editForm.account_type}
+                    onChange={e => setEditForm({ ...editForm, account_type: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Detail</Label>
+                  <Input
+                    value={editForm.sub_type}
+                    onChange={e => setEditForm({ ...editForm, sub_type: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">Notes</Label>
+                <Input
+                  value={editForm.notes}
+                  onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div className="flex items-center gap-4 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={editForm.visible_personal}
+                    onCheckedChange={v => setEditForm({ ...editForm, visible_personal: !!v })}
+                  />
+                  <span className="text-sm">Personal</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={editForm.visible_business}
+                    onCheckedChange={v => setEditForm({ ...editForm, visible_business: !!v })}
+                  />
+                  <span className="text-sm">Business</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={editForm.is_bridge}
+                    onCheckedChange={v => setEditForm({ ...editForm, is_bridge: !!v })}
+                  />
+                  <span className="text-sm">Bridge</span>
+                </label>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingAccount(null)}>Cancel</Button>
+            <Button onClick={handleSaveEdit} disabled={savingEdit}>
+              {savingEdit ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Push Confirmation Dialog */}
       <AlertDialog open={pushDialogOpen} onOpenChange={setPushDialogOpen}>
