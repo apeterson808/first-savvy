@@ -97,6 +97,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [expandedTransactionId, setExpandedTransactionId] = useState(null);
   const [manualActionOverrides, setManualActionOverrides] = useState({});
   const [selectedMatches, setSelectedMatches] = useState({});
+  const [pairedTransferCache, setPairedTransferCache] = useState({});
   const [manualMatchSearch, setManualMatchSearch] = useState({});
   const [manualMatchFilters, setManualMatchFilters] = useState({});
   const [manualMatchFilterInputs, setManualMatchFilterInputs] = useState({});
@@ -136,13 +137,17 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const findPairedTransfer = (transaction) => {
     if (!transaction) return null;
     if (transaction.paired_transfer_id) {
-      return transactions.find(t => t.id === transaction.paired_transfer_id);
+      return transactions.find(t => t.id === transaction.paired_transfer_id) || pairedTransferCache[transaction.paired_transfer_id] || null;
     }
     if (transaction.transfer_pair_id) {
-      return transactions.find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id);
+      return transactions.find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id) ||
+             Object.values(pairedTransferCache).find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id) ||
+             null;
     }
     if (transaction.cc_payment_pair_id) {
-      return transactions.find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id);
+      return transactions.find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id) ||
+             Object.values(pairedTransferCache).find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id) ||
+             null;
     }
     return null;
   };
@@ -581,6 +586,59 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   }, [jeNumberRows]);
 
   const [matchSuggestions, setMatchSuggestions] = React.useState({});
+
+  React.useEffect(() => {
+    const fetchMissingPairedTransfers = async () => {
+      if (!activeProfile?.id) return;
+
+      const matched = transactions.filter(t => isMatched(t));
+      const missingIds = [];
+      for (const t of matched) {
+        const paired = findPairedTransfer(t);
+        if (!paired) {
+          if (t.paired_transfer_id) {
+            missingIds.push(t.paired_transfer_id);
+          } else if (t.transfer_pair_id) {
+            const { data } = await firstsavvy
+              .from('transactions')
+              .select('*')
+              .eq('transfer_pair_id', t.transfer_pair_id)
+              .neq('id', t.id)
+              .maybeSingle();
+            if (data) {
+              setPairedTransferCache(prev => ({ ...prev, [data.id]: data }));
+            }
+          } else if (t.cc_payment_pair_id) {
+            const { data } = await firstsavvy
+              .from('transactions')
+              .select('*')
+              .eq('cc_payment_pair_id', t.cc_payment_pair_id)
+              .neq('id', t.id)
+              .maybeSingle();
+            if (data) {
+              setPairedTransferCache(prev => ({ ...prev, [data.id]: data }));
+            }
+          }
+        }
+      }
+
+      if (missingIds.length > 0) {
+        const { data, error } = await firstsavvy
+          .from('transactions')
+          .select('*')
+          .in('id', missingIds);
+        if (!error && data) {
+          setPairedTransferCache(prev => {
+            const next = { ...prev };
+            data.forEach(t => { next[t.id] = t; });
+            return next;
+          });
+        }
+      }
+    };
+
+    fetchMissingPairedTransfers();
+  }, [transactions, activeProfile?.id]);
 
   React.useEffect(() => {
     const fetchSuggestions = async () => {
