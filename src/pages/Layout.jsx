@@ -6,7 +6,7 @@ import { createPageUrl } from './utils';
 import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
-  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Gift
+  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Share2
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -225,10 +225,10 @@ export default function Layout({ children, currentPageName }) {
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => setReferralOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-md transition-colors"
+                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#2b8179] hover:bg-[#236e67] rounded-full transition-colors shadow-sm"
                 >
-                  <Gift className="w-4 h-4" />
-                  <span className="hidden sm:inline">Refer</span>
+                  <Share2 className="w-4 h-4" />
+                  <span>Referral</span>
                 </button>
                 <button className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
                   <Search className="w-4 h-4" />
