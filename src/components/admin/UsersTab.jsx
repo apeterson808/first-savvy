@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon, X, TrendingUp } from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid, Sector } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,6 +54,8 @@ const TIME_RANGES = [
 ];
 
 function AccessLevelCard({ stats, activeFilter, onFilter }) {
+  const [hoverIndex, setHoverIndex] = useState(null);
+
   const data = [
     { name: 'free', value: stats?.free_count || 0, color: LEVEL_HEX.free },
     { name: 'subscription', value: stats?.subscription_count || 0, color: LEVEL_HEX.subscription },
@@ -65,6 +67,27 @@ function AccessLevelCard({ stats, activeFilter, onFilter }) {
   const activeCount = stats?.active_last_30_days || 0;
   const newCount = stats?.new_this_month || 0;
 
+  const renderActiveShape = (props) => {
+    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+    return (
+      <g>
+        <Sector
+          cx={cx}
+          cy={cy}
+          innerRadius={innerRadius - 2}
+          outerRadius={outerRadius + 6}
+          startAngle={startAngle}
+          endAngle={endAngle}
+          fill={fill}
+          cornerRadius={5}
+        />
+      </g>
+    );
+  };
+
+  const hoveredItem = hoverIndex !== null ? data[hoverIndex] : null;
+  const hoveredPct = hoveredItem ? ((hoveredItem.value / total) * 100).toFixed(1) : null;
+
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -72,32 +95,52 @@ function AccessLevelCard({ stats, activeFilter, onFilter }) {
       </CardHeader>
       <CardContent className="pt-0">
         <div className="flex items-center gap-6">
-          <div className="relative w-36 h-36 shrink-0">
+          <div className="relative w-36 h-36 shrink-0" onMouseLeave={() => setHoverIndex(null)}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data}
                   cx="50%"
                   cy="50%"
-                  innerRadius="60%"
-                  outerRadius="100%"
-                  paddingAngle={3}
+                  innerRadius={42}
+                  outerRadius={56}
+                  startAngle={90}
+                  endAngle={-270}
+                  paddingAngle={2}
+                  cornerRadius={5}
                   dataKey="value"
-                  stroke="none"
+                  activeIndex={hoverIndex}
+                  activeShape={renderActiveShape}
+                  onMouseEnter={(_, index) => setHoverIndex(index)}
+                  onClick={(_, index) => {
+                    const entry = data[index];
+                    if (entry) onFilter(activeFilter === entry.name ? null : entry.name);
+                  }}
                 >
-                  {data.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
+                  {data.map((entry, index) => (
+                    <Cell
+                      key={entry.name}
+                      fill={entry.color}
+                      opacity={hoverIndex === null || hoverIndex === index ? 1 : 0.4}
+                      style={{ cursor: 'pointer', transition: 'opacity 0.2s' }}
+                    />
                   ))}
                 </Pie>
-                <Tooltip
-                  formatter={(value) => [`${value} users`, LEVEL_LABELS[data.find(d => d.value === value)?.name] || '']}
-                  contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
-                />
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-3xl font-bold text-slate-800">{total}</span>
-              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Total</span>
+              {hoveredItem ? (
+                <>
+                  <span className="text-2xl font-bold text-slate-900">{hoveredItem.value}</span>
+                  <span className="text-[10px] font-medium" style={{ color: hoveredItem.color }}>{LEVEL_LABELS[hoveredItem.name]}</span>
+                  <span className="text-[10px] text-slate-400">{hoveredPct}%</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-3xl font-bold text-slate-800">{total}</span>
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Total</span>
+                </>
+              )}
             </div>
           </div>
           <div className="flex-1 space-y-1.5">
@@ -105,6 +148,8 @@ function AccessLevelCard({ stats, activeFilter, onFilter }) {
               <button
                 key={d.name}
                 onClick={() => onFilter(activeFilter === d.name ? null : d.name)}
+                onMouseEnter={() => setHoverIndex(data.findIndex(x => x.name === d.name))}
+                onMouseLeave={() => setHoverIndex(null)}
                 className={`flex items-center justify-between w-full rounded-lg px-3 py-2 text-sm transition-all ${activeFilter === d.name ? 'bg-slate-100 ring-1 ring-slate-200 font-semibold' : 'hover:bg-slate-50'}`}
               >
                 <span className="flex items-center gap-2">
