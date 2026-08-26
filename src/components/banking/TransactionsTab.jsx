@@ -205,13 +205,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       return next;
     });
 
-    setManualActionOverrides(prev => {
-      const next = { ...prev };
-      next[transaction.id] = 'match';
-      delete next[pairedTransaction.id];
-      return next;
-    });
-
     setSuggestedMatches(prev => {
       const next = { ...prev };
       delete next[transaction.id];
@@ -2330,10 +2323,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                 const oppositeMatches = findOppositeAmountMatches(transaction);
                                                 return (matches.length > 0 || oppositeMatches.length > 0) ? 'match' : 'post';
                                               })()}
-                                              onValueChange={(val) => {
+                                              onValueChange={async (val) => {
                                                 if (isMatched(transaction) && val === 'post') {
                                                   const pairedTransaction = findPairedTransfer(transaction);
                                                   if (pairedTransaction) {
+                                                    await unpairTransactions(transaction, pairedTransaction);
                                                     setManualActionOverrides(prev => {
                                                       const next = { ...prev };
                                                       next[transaction.id] = 'post';
@@ -2346,7 +2340,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                       [transaction.id]: 'post'
                                                     }));
                                                   }
-                                                  handleUnmatch(transaction);
                                                   return;
                                                 }
                                                 setManualActionOverrides(prev => ({
@@ -2422,6 +2415,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                         e.stopPropagation();
                                                         try {
                                                           await unpairTransactions(transaction, currentlyPaired);
+                                                          setManualActionOverrides(prev => {
+                                                            const next = { ...prev };
+                                                            next[transaction.id] = 'post';
+                                                            delete next[currentlyPaired.id];
+                                                            return next;
+                                                          });
                                                           toast.success('Transfer unmatched');
                                                         } catch (error) {
                                                           toast.error('Failed to unmatch transfer. Please try again.');
