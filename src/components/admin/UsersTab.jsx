@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon, X } from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon, X, TrendingUp } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,24 +45,15 @@ const LEVEL_LABELS = {
   no_access: 'No Access',
 };
 
-function StatCard({ label, value, color, active, onClick }) {
-  return (
-    <Card
-      className={`cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 ${active ? 'ring-2 ring-blue-500' : ''}`}
-      onClick={onClick}
-    >
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-          {active && <X className="w-3.5 h-3.5 text-slate-400" />}
-        </div>
-        <p className={`text-2xl font-bold mt-1 ${color || 'text-slate-900'}`}>{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
+const TIME_RANGES = [
+  { key: 'all', label: 'All Time' },
+  { key: '1y', label: '1 Year' },
+  { key: '6m', label: '6 Months' },
+  { key: '3m', label: '3 Months' },
+  { key: '1m', label: '1 Month' },
+];
 
-function AccessLevelDonut({ stats, activeFilter, onFilter }) {
+function AccessLevelCard({ stats, activeFilter, onFilter }) {
   const data = [
     { name: 'free', value: stats?.free_count || 0, color: LEVEL_HEX.free },
     { name: 'subscription', value: stats?.subscription_count || 0, color: LEVEL_HEX.subscription },
@@ -71,23 +62,26 @@ function AccessLevelDonut({ stats, activeFilter, onFilter }) {
   ].filter(d => d.value > 0);
 
   const total = data.reduce((sum, d) => sum + d.value, 0);
-
-  if (total === 0) return null;
+  const activeCount = stats?.active_last_30_days || 0;
+  const newCount = stats?.new_this_month || 0;
 
   return (
-    <Card className="cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5">
-      <CardContent className="p-4">
-        <div className="flex items-center gap-4">
-          <div className="relative w-20 h-20 shrink-0">
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-semibold text-slate-700">User Breakdown</CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="flex items-center gap-6">
+          <div className="relative w-36 h-36 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={data}
                   cx="50%"
                   cy="50%"
-                  innerRadius="62%"
+                  innerRadius="60%"
                   outerRadius="100%"
-                  paddingAngle={2}
+                  paddingAngle={3}
                   dataKey="value"
                   stroke="none"
                 >
@@ -96,31 +90,172 @@ function AccessLevelDonut({ stats, activeFilter, onFilter }) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value, _name) => [`${value} users`, LEVEL_LABELS[data.find(d => d.value === value)?.name] || '']}
+                  formatter={(value) => [`${value} users`, LEVEL_LABELS[data.find(d => d.value === value)?.name] || '']}
                   contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
                 />
               </PieChart>
             </ResponsiveContainer>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="text-lg font-bold text-slate-700">{total}</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-3xl font-bold text-slate-800">{total}</span>
+              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">Total</span>
             </div>
           </div>
-          <div className="flex-1 space-y-1">
+          <div className="flex-1 space-y-1.5">
             {data.map((d) => (
               <button
                 key={d.name}
                 onClick={() => onFilter(activeFilter === d.name ? null : d.name)}
-                className={`flex items-center justify-between w-full rounded-md px-2 py-1 text-xs transition-colors ${activeFilter === d.name ? 'bg-slate-100 font-semibold' : 'hover:bg-slate-50'}`}
+                className={`flex items-center justify-between w-full rounded-lg px-3 py-2 text-sm transition-all ${activeFilter === d.name ? 'bg-slate-100 ring-1 ring-slate-200 font-semibold' : 'hover:bg-slate-50'}`}
               >
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: d.color }} />
+                <span className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: d.color }} />
                   {LEVEL_LABELS[d.name]}
                 </span>
-                <span className="text-slate-600 tabular-nums">{d.value}</span>
+                <span className="text-slate-700 tabular-nums font-medium">{d.value}</span>
               </button>
             ))}
           </div>
         </div>
+        <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3">
+          <div className="text-center">
+            <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Active (30d)</p>
+            <p className="text-xl font-bold text-green-600 mt-0.5">{activeCount}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">New This Month</p>
+            <p className="text-xl font-bold text-blue-600 mt-0.5">{newCount}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function GrowthChartCard({ users, timeRange, onTimeRangeChange }) {
+  const [chartData, setChartData] = useState([]);
+
+  useEffect(() => {
+    if (!users.length) { setChartData([]); return; }
+
+    const now = new Date();
+    let startDate;
+    switch (timeRange) {
+      case '1m': startDate = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()); break;
+      case '3m': startDate = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()); break;
+      case '6m': startDate = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate()); break;
+      case '1y': startDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()); break;
+      default: startDate = null;
+    }
+
+    const sortedUsers = [...users]
+      .filter(u => u.created_at)
+      .map(u => ({ ...u, createdDate: new Date(u.created_at) }))
+      .sort((a, b) => a.createdDate - b.createdDate);
+
+    let buckets;
+    if (timeRange === '1m') {
+      buckets = [];
+      const d = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+      while (d <= now) {
+        buckets.push({ date: new Date(d), label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), count: 0 });
+        d.setDate(d.getDate() + 1);
+      }
+    } else if (timeRange === '3m' || timeRange === '6m') {
+      buckets = [];
+      const d = new Date(now.getFullYear(), now.getMonth() - (timeRange === '3m' ? 3 : 6), 1);
+      while (d <= now) {
+        buckets.push({ date: new Date(d), label: d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }), count: 0 });
+        d.setMonth(d.getMonth() + 1);
+      }
+    } else {
+      buckets = [];
+      const earliest = sortedUsers.length > 0 ? sortedUsers[0].createdDate : now;
+      const start = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
+      const d = new Date(start);
+      while (d <= now) {
+        buckets.push({ date: new Date(d), label: d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }), count: 0 });
+        d.setMonth(d.getMonth() + 1);
+      }
+    }
+
+    let cumulative = 0;
+    let userIdx = 0;
+    for (const bucket of buckets) {
+      while (userIdx < sortedUsers.length && sortedUsers[userIdx].createdDate <= bucket.date) {
+        cumulative++;
+        userIdx++;
+      }
+      bucket.count = cumulative;
+    }
+
+    if (buckets.length === 0) {
+      buckets.push({ date: now, label: now.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }), count: users.length });
+    }
+
+    setChartData(buckets);
+  }, [users, timeRange]);
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-blue-500" />
+            User Growth
+          </CardTitle>
+          <div className="flex gap-1">
+            {TIME_RANGES.map(r => (
+              <button
+                key={r.key}
+                onClick={() => onTimeRangeChange(r.key)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${timeRange === r.key ? 'bg-slate-800 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-2">
+        <ResponsiveContainer width="100%" height={200}>
+          <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="growthGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 11, fill: '#94a3b8' }}
+              tickLine={false}
+              axisLine={false}
+              interval="preserveStartEnd"
+              minTickGap={30}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: '#94a3b8' }}
+              tickLine={false}
+              axisLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+              labelStyle={{ fontWeight: 600 }}
+              formatter={(value) => [`${value} users`, 'Total Users']}
+            />
+            <Area
+              type="monotone"
+              dataKey="count"
+              stroke="#3b82f6"
+              strokeWidth={2.5}
+              fill="url(#growthGradient)"
+              dot={false}
+              activeDot={{ r: 5, fill: '#3b82f6' }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
       </CardContent>
     </Card>
   );
@@ -384,6 +519,7 @@ export default function UsersTab() {
   const [search, setSearch] = useState('');
   const [detailUser, setDetailUser] = useState(null);
   const [levelFilter, setLevelFilter] = useState(null);
+  const [timeRange, setTimeRange] = useState('all');
 
   const loadData = useCallback(async () => {
     try {
@@ -442,27 +578,16 @@ export default function UsersTab() {
   return (
     <div className="space-y-6">
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard
-            label="Total Users"
-            value={stats[0]?.total_users || 0}
-            active={levelFilter === null && !search}
-            onClick={() => { setLevelFilter(null); setSearch(''); }}
-          />
-          <StatCard
-            label="Active (30d)"
-            value={stats[0]?.active_last_30_days || 0}
-            color="text-green-600"
-          />
-          <StatCard
-            label="New This Month"
-            value={stats[0]?.new_this_month || 0}
-            color="text-blue-600"
-          />
-          <AccessLevelDonut
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <AccessLevelCard
             stats={stats[0]}
             activeFilter={levelFilter}
             onFilter={setLevelFilter}
+          />
+          <GrowthChartCard
+            users={users}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
           />
         </div>
       )}
