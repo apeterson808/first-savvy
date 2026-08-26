@@ -91,8 +91,7 @@ module.exports = {
   			'plum': 'hsl(var(--plum))',
   			'sage': 'hsl(var(--sage))',
   			'dusty-rose': 'hsl(var(--dusty-rose))',
-  			'slate': 'hsl(var(--slate))',
-  			'muted-gold': 'hsl(var(--muted-gold))'
+    			'muted-gold': 'hsl(var(--muted-gold))'
   		},
   		keyframes: {
   			'accordion-down': {
