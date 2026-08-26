@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, LogOut, Moon, Sun, Monitor, Users } from 'lucide-react';
+import { Settings, LogOut, Moon, Sun, Monitor, Users, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   DropdownMenu,
@@ -16,19 +15,19 @@ import {
 import { supabase } from '../../api/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from 'next-themes';
-import { toast } from 'sonner';
 
 export function UserAvatarDropdown() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, isAdmin } = useAuth();
 
   const handleSignOut = async () => {
     try {
       sessionStorage.removeItem('viewingChildProfile');
       await supabase.auth.signOut();
       navigate('/login');
-    } catch (error) {
+    } catch {
+      navigate('/login');
     }
   };
 
@@ -82,6 +81,12 @@ export function UserAvatarDropdown() {
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
           </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem onClick={() => navigate('/Admin')}>
+              <Shield className="mr-2 h-4 w-4" />
+              <span>Admin Panel</span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               {theme === 'light' && <Sun className="mr-2 h-4 w-4" />}

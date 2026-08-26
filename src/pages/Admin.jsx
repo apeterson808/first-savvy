@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Users, FileSpreadsheet, Activity } from 'lucide-react';
+import { Shield, ArrowLeft, Users, FileSpreadsheet, Activity, Gift } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import UsersTab from '@/components/admin/UsersTab';
 import CoaTemplatesTab from '@/components/admin/CoaTemplatesTab';
 import SystemHealthTab from '@/components/admin/SystemHealthTab';
+import ReferralsTab from '@/components/admin/ReferralsTab';
 
 export default function Admin() {
   const { user, isAdmin, loading } = useAuth();
@@ -72,6 +72,10 @@ export default function Admin() {
               <Activity className="w-4 h-4" />
               System Health
             </TabsTrigger>
+            <TabsTrigger value="referrals" className="gap-2">
+              <Gift className="w-4 h-4" />
+              Referrals
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users">
@@ -84,6 +88,10 @@ export default function Admin() {
 
           <TabsContent value="health">
             <SystemHealthTab />
+          </TabsContent>
+
+          <TabsContent value="referrals">
+            <ReferralsTab />
           </TabsContent>
         </Tabs>
       </div>

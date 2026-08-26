@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { supabase } from '@/api/supabaseClient';
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { US_STATES } from '@/utils/communityPropertyRules';
 import ChildLogin from '@/components/children/ChildLogin';
 import { Link } from 'react-router-dom';
+import { claimReferral } from '@/api/referrals';
 
 const FILING_STATUSES = [
   { value: 'single', label: 'Single' },
@@ -83,6 +84,11 @@ export default function Login() {
     }
     if (searchParams.get('signup') === '1') {
       setSignupStep(1);
+    }
+    // Preserve referral code from URL for claiming after auth
+    const refCode = searchParams.get('ref');
+    if (refCode) {
+      sessionStorage.setItem('pendingReferralCode', refCode);
     }
   }, [searchParams]);
 
@@ -162,6 +168,18 @@ export default function Login() {
     setSignupStep(3);
   };
 
+  const tryClaimReferral = async () => {
+    const refCode = sessionStorage.getItem('pendingReferralCode');
+    if (!refCode) return;
+    try {
+      await claimReferral(refCode);
+    } catch {
+      // Silently ignore — referral is best-effort
+    } finally {
+      sessionStorage.removeItem('pendingReferralCode');
+    }
+  };
+
   const handleFinish = async () => {
     setStepError('');
     setLoading(true);
@@ -209,6 +227,8 @@ export default function Login() {
       const { error: settingsError } = await supabase.from('user_settings').upsert(updates, { onConflict: 'id' });
       if (settingsError) throw new Error('Failed to save user settings: ' + settingsError.message);
 
+      await tryClaimReferral();
+
       navigate('/profiles');
     } catch (err) {
       setStepError(err.message || 'An error occurred');
@@ -227,6 +247,7 @@ export default function Login() {
     setLoading(true);
     try {
       await firstsavvy.auth.signIn(email, password);
+      await tryClaimReferral();
       navigate('/Dashboard');
     } catch (err) {
       setError(err.message || 'An error occurred');
@@ -500,7 +521,7 @@ export default function Login() {
                   </Select>
                   {(filingStatus === 'married_filing_jointly' || filingStatus === 'married_filing_separately') && (
                     <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-md px-2.5 py-1.5">
-                      Since you're married, you may want to connect with your spouse on First Savvy — we'll ask about this next.
+                      Since you&apos;re married, you may want to connect with your spouse on First Savvy — we&apos;ll ask about this next.
                     </p>
                   )}
                 </div>
@@ -771,7 +792,7 @@ export default function Login() {
                   className="text-slate-600 hover:text-slate-900 underline underline-offset-4"
                   disabled={loading}
                 >
-                  Don't have an account? Sign up
+                  Don&apos;t have an account? Sign up
                 </button>
               </div>
 

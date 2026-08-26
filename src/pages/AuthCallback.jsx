@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/api/supabaseClient';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Loader2 } from 'lucide-react';
+import { claimReferral } from '@/api/referrals';
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -31,6 +32,18 @@ export default function AuthCallback() {
           if (needsOnboarding) {
             navigate('/login?resume_wizard=1', { replace: true });
             return;
+          }
+        }
+
+        // Claim referral if one was stored from the URL
+        const refCode = sessionStorage.getItem('pendingReferralCode');
+        if (refCode) {
+          try {
+            await claimReferral(refCode);
+          } catch {
+            // best-effort
+          } finally {
+            sessionStorage.removeItem('pendingReferralCode');
           }
         }
 

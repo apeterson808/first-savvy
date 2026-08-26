@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Ban, Trash2, CheckCircle, Mail } from 'lucide-react';
+/* eslint-disable react/prop-types */
+import { useState, useEffect, useCallback } from 'react';
+import { Search, Trash2, Mail, Gift, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { adminListUsers, adminGetUserStats, adminUpdateUserAccessLevel, adminDeleteUser } from '@/api/admin';
+import { adminListReferralsForUser, adminGetReferrerForUser } from '@/api/referrals';
 import { toast } from 'sonner';
 
 const LEVEL_COLORS = {
@@ -42,6 +51,104 @@ function StatCard({ label, value, color }) {
   );
 }
 
+function UserDetailDialog({ user, open, onOpenChange }) {
+  const [referrals, setReferrals] = useState([]);
+  const [referrer, setReferrer] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user || !open) return;
+    setLoading(true);
+    Promise.all([
+      adminListReferralsForUser(user.id),
+      adminGetReferrerForUser(user.id),
+    ])
+      .then(([refs, refBy]) => {
+        setReferrals(refs || []);
+        setReferrer(refBy || null);
+      })
+      .catch(() => {
+        setReferrals([]);
+        setReferrer(null);
+      })
+      .finally(() => setLoading(false));
+  }, [user, open]);
+
+  if (!user) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-slate-400" />
+            {user.display_name || 'User'}
+          </DialogTitle>
+          <DialogDescription>{user.email}</DialogDescription>
+        </DialogHeader>
+
+        {loading ? (
+          <p className="text-slate-500 text-sm py-6 text-center">Loading referral details...</p>
+        ) : (
+          <div className="space-y-5">
+            {/* Referred by */}
+            <div>
+              <p className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-teal-600" />
+                Referred by
+              </p>
+              {referrer ? (
+                <div className="rounded-lg border border-slate-200 px-3 py-2 bg-slate-50">
+                  <p className="text-sm font-medium text-slate-900">{referrer.display_name}</p>
+                  <p className="text-xs text-slate-500">{referrer.email}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Joined {new Date(referrer.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400 italic">No referrer — signed up directly</p>
+              )}
+            </div>
+
+            {/* People referred */}
+            <div>
+              <p className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-slate-400" />
+                People referred ({referrals.length})
+              </p>
+              {referrals.length === 0 ? (
+                <p className="text-sm text-slate-400 italic">No referrals yet</p>
+              ) : (
+                <div className="max-h-56 overflow-y-auto space-y-1.5">
+                  {referrals.map((r) => (
+                    <div
+                      key={r.referred_user_id}
+                      className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{r.display_name}</p>
+                        <p className="text-xs text-slate-500 truncate">{r.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs text-slate-400">
+                          {new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </span>
+                        <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 border border-green-200">
+                          {r.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function UsersTab() {
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState(null);
@@ -49,6 +156,7 @@ export default function UsersTab() {
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [detailUser, setDetailUser] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -140,7 +248,7 @@ export default function UsersTab() {
               </thead>
               <tbody>
                 {filtered.map((u) => (
-                  <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => setDetailUser(u)}>
                     <td className="px-4 py-3 font-medium text-slate-900">
                       {u.display_name || '—'}
                     </td>
@@ -157,12 +265,12 @@ export default function UsersTab() {
                           })
                         : 'Never'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <Badge className={LEVEL_COLORS[u.access_level] || LEVEL_COLORS.free} variant="outline">
                         {u.access_level}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-2">
                         <Select
                           value={u.access_level}
@@ -197,13 +305,19 @@ export default function UsersTab() {
         </CardContent>
       </Card>
 
+      <UserDetailDialog
+        user={detailUser}
+        open={!!detailUser}
+        onOpenChange={(open) => { if (!open) setDetailUser(null); }}
+      />
+
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) { setDeleteTarget(null); setDeleteConfirm(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>This will permanently delete <strong>{deleteTarget?.email}</strong> and all their data.</p>
-              <p>Type the user's email to confirm:</p>
+              <p>Type the user&apos;s email to confirm:</p>
               <Input
                 placeholder={deleteTarget?.email}
                 value={deleteConfirm}

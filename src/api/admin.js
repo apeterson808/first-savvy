@@ -32,6 +32,12 @@ export async function adminGetSystemHealth() {
   return data || [];
 }
 
+export async function adminGetReferralStats() {
+  const { data, error } = await supabase.rpc('admin_get_referral_stats');
+  if (error) throw error;
+  return data && data.length > 0 ? data[0] : null;
+}
+
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')

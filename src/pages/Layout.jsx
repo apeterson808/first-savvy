@@ -1,14 +1,14 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+/* eslint-disable react/prop-types */
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
-  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Shield
+  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Gift
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { supabase } from '@/api/supabaseClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import NetworkStatus from '@/components/common/NetworkStatus';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
@@ -16,9 +16,8 @@ import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
-import ChildAvatar from '@/components/children/ChildAvatar';
 import ChildHeader from '@/components/children/ChildHeader';
+import ReferralDialog from '@/components/common/ReferralDialog';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -26,14 +25,13 @@ export default function Layout({ children, currentPageName }) {
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childDisplayName, setChildDisplayName] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile, viewingChildProfile, exitChildView, refreshProfiles, profiles, loading: profilesLoading } = useProfile();
-  const { user, userProfile, isAdmin } = useAuth();
+  const { activeProfile, profiles, loading: profilesLoading } = useProfile();
+  const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
-
-  const isParentViewingChild = viewingChildProfile && viewingChildProfile.loginType === 'parent-selected';
 
   // Save current page to localStorage
   React.useEffect(() => {
@@ -62,7 +60,9 @@ export default function Layout({ children, currentPageName }) {
             setChildDisplayName('');
           }
         }
-      } catch (error) {
+      } catch {
+        setIsLoggedInAsChild(false);
+        setChildDisplayName('');
       }
     };
 
@@ -223,15 +223,13 @@ export default function Layout({ children, currentPageName }) {
               </div>
 
               <div className="flex items-center space-x-2">
-                {isAdmin && (
-                  <button
-                    onClick={() => navigate('/Admin')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
-                  >
-                    <Shield className="w-4 h-4" />
-                    Admin
-                  </button>
-                )}
+                <button
+                  onClick={() => setReferralOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-md transition-colors"
+                >
+                  <Gift className="w-4 h-4" />
+                  <span className="hidden sm:inline">Refer</span>
+                </button>
                 <button className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
                   <Search className="w-4 h-4" />
                 </button>
@@ -308,6 +306,8 @@ export default function Layout({ children, currentPageName }) {
           onClick={() => setSidebarOpen(false)}
         />
       )}
+
+      <ReferralDialog open={referralOpen} onOpenChange={setReferralOpen} />
     </div>
   );
 }
