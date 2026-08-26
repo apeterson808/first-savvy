@@ -206,46 +206,134 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     }
   };
 
-  const handleMatchClick = async (transaction) => {
+  const handlePairClick = async (transaction, matchedTransaction) => {
     try {
-      const selectedMatchId = selectedMatches[transaction.id];
-
-      if (!selectedMatchId) {
-        toast.error('Please select a transaction to match');
-        return;
+      const currentPairId = selectedMatches[transaction.id];
+      if (currentPairId && currentPairId !== matchedTransaction.id) {
+        const currentPair = transactions.find(t => t.id === currentPairId);
+        if (currentPair) {
+          const origType1 = transaction.original_type || null;
+          const origType2 = currentPair.original_type || null;
+          await Promise.all([
+            updateMutation.mutateAsync({
+              id: transaction.id,
+              data: { type: origType1, original_type: null, paired_transfer_id: null, is_transfer_pair: false }
+            }),
+            updateMutation.mutateAsync({
+              id: currentPair.id,
+              data: { type: origType2, original_type: null, paired_transfer_id: null, is_transfer_pair: false }
+            })
+          ]);
+        }
       }
 
-      const matchedTransaction = transactions.find(t => t.id === selectedMatchId);
-      if (!matchedTransaction) {
-        toast.error('Selected match not found');
-        return;
-      }
+      const transactionAccount = chartAccounts.find(a => a.id === transaction.bank_account_id);
+      const matchedAccount = chartAccounts.find(a => a.id === matchedTransaction.bank_account_id);
+      const isCC = transactionAccount?.account_type === 'credit_card' || transactionAccount?.account_type === 'Credit Card'
+        || matchedAccount?.account_type === 'credit_card' || matchedAccount?.account_type === 'Credit Card';
+      const transferType = isCC ? 'credit_card_payment' : 'transfer';
 
-      await updateMutation.mutateAsync({
-        id: transaction.id,
-        data: {
-          paired_transfer_id: matchedTransaction.id,
-          is_transfer_pair: true
-        }
-      });
+      const originalType1 = transaction.original_type || transaction.type;
+      const originalType2 = matchedTransaction.original_type || matchedTransaction.type;
 
-      await updateMutation.mutateAsync({
-        id: matchedTransaction.id,
-        data: {
-          paired_transfer_id: transaction.id,
-          is_transfer_pair: true
-        }
-      });
+      await Promise.all([
+        updateMutation.mutateAsync({
+          id: transaction.id,
+          data: {
+            type: transferType,
+            original_type: originalType1,
+            paired_transfer_id: matchedTransaction.id,
+            is_transfer_pair: true
+          }
+        }),
+        updateMutation.mutateAsync({
+          id: matchedTransaction.id,
+          data: {
+            type: transferType,
+            original_type: originalType2,
+            paired_transfer_id: transaction.id,
+            is_transfer_pair: true
+          }
+        })
+      ]);
 
-      setSelectedMatches(prev => {
+      setSelectedMatches(prev => ({
+        ...prev,
+        [transaction.id]: matchedTransaction.id,
+        [matchedTransaction.id]: transaction.id
+      }));
+
+      setSuggestedMatches(prev => {
         const next = { ...prev };
         delete next[transaction.id];
         delete next[matchedTransaction.id];
         return next;
       });
 
+      toast.success('Transactions paired');
+    } catch (error) {
+      toast.error('Failed to pair transactions');
+    }
+  };
+
+  const handleUnpairClick = async (transaction, pairedTransaction) => {
+    try {
+      const originalType1 = transaction.original_type || null;
+      const originalType2 = pairedTransaction.original_type || null;
+
+      await Promise.all([
+        updateMutation.mutateAsync({
+          id: transaction.id,
+          data: {
+            type: originalType1,
+            original_type: null,
+            paired_transfer_id: null,
+            is_transfer_pair: false
+          }
+        }),
+        updateMutation.mutateAsync({
+          id: pairedTransaction.id,
+          data: {
+            type: originalType2,
+            original_type: null,
+            paired_transfer_id: null,
+            is_transfer_pair: false
+          }
+        })
+      ]);
+
+      setSelectedMatches(prev => {
+        const next = { ...prev };
+        delete next[transaction.id];
+        delete next[pairedTransaction.id];
+        return next;
+      });
+
+      toast.success('Transactions unpaired');
+    } catch (error) {
+      toast.error('Failed to unpair transactions');
+    }
+  };
+
+  const handleMatchClick = async (transaction) => {
+    try {
+      const pairedTransaction = findPairedTransfer(transaction)
+        || (selectedMatches[transaction.id] ? transactions.find(t => t.id === selectedMatches[transaction.id]) : null);
+
+      if (!pairedTransaction) {
+        toast.error('Please select a transaction to match');
+        return;
+      }
+
       await postTransaction(transaction);
-      await postTransaction(matchedTransaction);
+      await postTransaction(pairedTransaction);
+
+      setSelectedMatches(prev => {
+        const next = { ...prev };
+        delete next[transaction.id];
+        delete next[pairedTransaction.id];
+        return next;
+      });
 
       setExpandedTransactionId(null);
       toast.success('Transfers matched and posted');
@@ -1104,7 +1192,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const isCCPayment = transaction.type === 'credit_card_payment';
     const isSplit = transaction.is_split;
 
-    if (!isTransfer && !isCCPayment && !isSplit && !transaction.category_account_id) {
+    if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && !transaction.category_account_id) {
       toast.error('Please select a category before posting');
       return false;
     }
@@ -2631,21 +2719,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                             isSelected ? 'bg-blue-100' : 'bg-white hover:bg-amber-100'
                                                           }`}
                                                           onClick={() => {
-                                                            const willBeSelected = !isSelected;
-
-                                                            if (willBeSelected) {
-                                                              setSelectedMatches(prev => ({
-                                                                ...prev,
-                                                                [transaction.id]: match.id,
-                                                                [match.id]: transaction.id
-                                                              }));
+                                                            if (!isSelected) {
+                                                              handlePairClick(transaction, match);
                                                             } else {
-                                                              setSelectedMatches(prev => {
-                                                                const next = { ...prev };
-                                                                delete next[transaction.id];
-                                                                delete next[match.id];
-                                                                return next;
-                                                              });
+                                                              handleUnpairClick(transaction, match);
                                                             }
                                                           }}
                                                         >
@@ -2761,43 +2838,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                           matches = [suggestedMatch, ...matches];
                                         }
 
-                                        // Auto-select highest confidence match if not already selected
-                                        if (!hasFilters && matches.length > 0 && !selectedMatches[transaction.id]) {
-                                          const topMatch = matches[0];
 
-                                          // Always auto-select the highest confidence match
-                                          // Use setTimeout to avoid state update during render
-                                          setTimeout(() => {
-                                            setSelectedMatches(prev => {
-                                              // Double-check it's still not selected
-                                              if (!prev[transaction.id]) {
-                                                // Pre-fill contact, category from matched transaction
-                                                const updates = {};
-                                                if (topMatch.contact_id && !transaction.contact_id) {
-                                                  updates.contact_id = topMatch.contact_id;
-                                                }
-                                                if (topMatch.category_account_id && !transaction.category_account_id) {
-                                                  updates.category_account_id = topMatch.category_account_id;
-                                                }
-
-                                                // Apply updates if needed
-                                                if (Object.keys(updates).length > 0) {
-                                                  updateMutation.mutate({
-                                                    id: transaction.id,
-                                                    data: updates
-                                                  });
-                                                }
-
-                                                return {
-                                                  ...prev,
-                                                  [transaction.id]: topMatch.id,
-                                                  [topMatch.id]: transaction.id
-                                                };
-                                              }
-                                              return prev;
-                                            });
-                                          }, 0);
-                                        }
 
                                         const currentlyPaired = isMatched(transaction) ? findPairedTransfer(transaction) : null;
 
@@ -3022,28 +3063,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                                 isSelected ? 'bg-blue-50' : 'bg-white hover:bg-slate-50'
                                                               }`}
                                                               onClick={() => {
-                                                                const willBeSelected = !isSelected;
-
-                                                                if (willBeSelected) {
-                                                                  setSelectedMatches(prev => ({
-                                                                    ...prev,
-                                                                    [transaction.id]: match.id,
-                                                                    [match.id]: transaction.id
-                                                                  }));
-
-                                                                  setSuggestedMatches(prev => {
-                                                                    const next = { ...prev };
-                                                                    delete next[transaction.id];
-                                                                    delete next[match.id];
-                                                                    return next;
-                                                                  });
+                                                                if (!isSelected) {
+                                                                  handlePairClick(transaction, match);
                                                                 } else {
-                                                                  setSelectedMatches(prev => {
-                                                                    const next = { ...prev };
-                                                                    delete next[transaction.id];
-                                                                    delete next[match.id];
-                                                                    return next;
-                                                                  });
+                                                                  handleUnpairClick(transaction, match);
                                                                 }
                                                               }}
                                                             >
