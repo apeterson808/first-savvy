@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, Mail, Gift, Users } from 'lucide-react';
+import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { adminListUsers, adminGetUserStats, adminUpdateUserAccessLevel, adminDeleteUser } from '@/api/admin';
+import { adminListUsers, adminGetUserStats, adminUpdateUserAccessLevel, adminDeleteUser, adminGetUserDetail } from '@/api/admin';
 import { adminListReferralsForUser, adminGetReferrerForUser } from '@/api/referrals';
 import { toast } from 'sonner';
 
@@ -51,96 +51,183 @@ function StatCard({ label, value, color }) {
   );
 }
 
+function DetailRow({ icon: Icon, label, value }) {
+  const display = value || '—';
+  return (
+    <div className="flex items-start gap-3 py-2">
+      <Icon className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+        <p className="text-sm text-slate-800 mt-0.5 break-words">{display}</p>
+      </div>
+    </div>
+  );
+}
+
+function formatDate(value, opts) {
+  if (!value) return null;
+  return new Date(value).toLocaleDateString('en-US', opts || { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatDateTime(value) {
+  if (!value) return null;
+  return new Date(value).toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+  });
+}
+
 function UserDetailDialog({ user, open, onOpenChange }) {
+  const [detail, setDetail] = useState(null);
   const [referrals, setReferrals] = useState([]);
   const [referrer, setReferrer] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!user || !open) return;
+  const loadDetail = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
-    Promise.all([
-      adminListReferralsForUser(user.id),
-      adminGetReferrerForUser(user.id),
-    ])
-      .then(([refs, refBy]) => {
-        setReferrals(refs || []);
-        setReferrer(refBy || null);
-      })
-      .catch(() => {
-        setReferrals([]);
-        setReferrer(null);
-      })
-      .finally(() => setLoading(false));
-  }, [user, open]);
+    try {
+      const [d, refs, refBy] = await Promise.all([
+        adminGetUserDetail(user.id),
+        adminListReferralsForUser(user.id),
+        adminGetReferrerForUser(user.id),
+      ]);
+      setDetail(d);
+      setReferrals(refs || []);
+      setReferrer(refBy || null);
+    } catch {
+      setDetail(null);
+      setReferrals([]);
+      setReferrer(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (open) loadDetail();
+  }, [open, loadDetail]);
 
   if (!user) return null;
 
+  const dobStr = detail?.date_of_birth ? formatDate(detail.date_of_birth) : null;
+  const createdStr = detail?.created_at ? formatDateTime(detail.created_at) : null;
+  const lastSignInStr = detail?.last_sign_in_at ? formatDateTime(detail.last_sign_in_at) : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-slate-400" />
-            {user.display_name || 'User'}
+            <UserIcon className="w-5 h-5 text-slate-400" />
+            {detail?.display_name || user.display_name || 'User'}
           </DialogTitle>
-          <DialogDescription>{user.email}</DialogDescription>
+          <DialogDescription className="flex items-center gap-2">
+            <Mail className="w-3.5 h-3.5" />
+            {detail?.email || user.email}
+          </DialogDescription>
         </DialogHeader>
 
         {loading ? (
-          <p className="text-slate-500 text-sm py-6 text-center">Loading referral details...</p>
+          <p className="text-slate-500 text-sm py-6 text-center">Loading user details...</p>
+        ) : !detail ? (
+          <p className="text-slate-500 text-sm py-6 text-center">Could not load user details.</p>
         ) : (
           <div className="space-y-5">
-            {/* Referred by */}
-            <div>
-              <p className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1.5">
-                <Gift className="w-4 h-4 text-teal-600" />
-                Referred by
-              </p>
-              {referrer ? (
-                <div className="rounded-lg border border-slate-200 px-3 py-2 bg-slate-50">
-                  <p className="text-sm font-medium text-slate-900">{referrer.display_name}</p>
-                  <p className="text-xs text-slate-500">{referrer.email}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Joined {new Date(referrer.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400 italic">No referrer — signed up directly</p>
-              )}
+            {/* Account Overview */}
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-semibold text-slate-700 mb-3">Account Overview</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                <DetailRow icon={Hash} label="Referral Code" value={detail.referral_code} />
+                <DetailRow icon={UserIcon} label="Access Level" value={
+                  <Badge className={LEVEL_COLORS[detail.access_level] || LEVEL_COLORS.free} variant="outline">
+                    {detail.access_level}
+                  </Badge>
+                } />
+                <DetailRow icon={Calendar} label="Account Created" value={createdStr} />
+                <DetailRow icon={Clock} label="Last Sign In" value={lastSignInStr} />
+                <DetailRow icon={UserIcon} label="Profile Type" value={detail.profile_type} />
+              </div>
             </div>
 
-            {/* People referred */}
-            <div>
-              <p className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-slate-400" />
-                People referred ({referrals.length})
-              </p>
-              {referrals.length === 0 ? (
-                <p className="text-sm text-slate-400 italic">No referrals yet</p>
-              ) : (
-                <div className="max-h-56 overflow-y-auto space-y-1.5">
-                  {referrals.map((r) => (
-                    <div
-                      key={r.referred_user_id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">{r.display_name}</p>
-                        <p className="text-xs text-slate-500 truncate">{r.email}</p>
+            {/* Personal Information */}
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-semibold text-slate-700 mb-3">Personal Information</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                <DetailRow icon={UserIcon} label="First Name" value={detail.first_name} />
+                <DetailRow icon={UserIcon} label="Last Name" value={detail.last_name} />
+                <DetailRow icon={Calendar} label="Date of Birth" value={dobStr} />
+                <DetailRow icon={Phone} label="Phone" value={detail.phone} />
+                <DetailRow icon={MapPin} label="State of Residence" value={detail.state_of_residence} />
+              </div>
+            </div>
+
+            {/* Financial & Tax Details */}
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-semibold text-slate-700 mb-3">Financial &amp; Tax Details</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                <DetailRow icon={FileText} label="Filing Status" value={detail.filing_status} />
+                <DetailRow icon={Briefcase} label="Employment Type" value={detail.employment_type} />
+                <DetailRow icon={DollarSign} label="Income Range" value={detail.income_range} />
+                <DetailRow icon={Home} label="Home Ownership" value={detail.home_ownership} />
+              </div>
+            </div>
+
+            {/* Referral Network */}
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm font-semibold text-slate-700 mb-3">Referral Network</p>
+
+              {/* Referred by */}
+              <div className="mb-4">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 mb-1.5 flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-teal-600" />
+                  Referred by
+                </p>
+                {referrer ? (
+                  <div className="rounded-lg border border-slate-200 px-3 py-2 bg-slate-50">
+                    <p className="text-sm font-medium text-slate-900">{referrer.display_name}</p>
+                    <p className="text-xs text-slate-500">{referrer.email}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Joined {formatDate(referrer.created_at)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 italic">No referrer — signed up directly</p>
+                )}
+              </div>
+
+              {/* People referred */}
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 mb-1.5 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-slate-400" />
+                  People referred ({referrals.length})
+                </p>
+                {referrals.length === 0 ? (
+                  <p className="text-sm text-slate-400 italic">No referrals yet</p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-1.5">
+                    {referrals.map((r) => (
+                      <div
+                        key={r.referred_user_id}
+                        className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 truncate">{r.display_name}</p>
+                          <p className="text-xs text-slate-500 truncate">{r.email}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs text-slate-400">
+                            {formatDate(r.created_at, { month: 'short', day: 'numeric' })}
+                          </span>
+                          <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 border border-green-200">
+                            {r.status}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-slate-400">
-                          {new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        </span>
-                        <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 border border-green-200">
-                          {r.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

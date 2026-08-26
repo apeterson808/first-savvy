@@ -70,6 +70,14 @@ export async function adminPushCoaToExistingUsers() {
   return data;
 }
 
+export async function adminGetUserDetail(userId) {
+  const { data, error } = await supabase.rpc('admin_get_user_detail', {
+    p_user_id: userId,
+  });
+  if (error) throw error;
+  return data && data.length > 0 ? data[0] : null;
+}
+
 export async function adminDeleteUser(userId) {
   const response = await fetch(
     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/delete-account`,
