@@ -130,8 +130,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   // Transfer matching functions
   const isMatched = (transaction) => {
     return transaction?.paired_transfer_id != null ||
-           transaction?.transfer_pair_id != null ||
-           transaction?.cc_payment_pair_id != null;
+           transaction?.is_transfer_pair === true;
   };
 
   const findPairedTransfer = (transaction) => {
@@ -139,17 +138,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     if (transaction.paired_transfer_id) {
       return transactions.find(t => t.id === transaction.paired_transfer_id) || pairedTransferCache[transaction.paired_transfer_id] || null;
     }
-    if (transaction.transfer_pair_id) {
-      return transactions.find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id) ||
-             Object.values(pairedTransferCache).find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id) ||
-             null;
-    }
-    if (transaction.cc_payment_pair_id) {
-      return transactions.find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id) ||
-             Object.values(pairedTransferCache).find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id) ||
-             null;
-    }
-    return null;
+    // Also check if any transaction points to this one
+    return transactions.find(t => t.paired_transfer_id === transaction.id && t.id !== transaction.id) ||
+           Object.values(pairedTransferCache).find(t => t.paired_transfer_id === transaction.id) ||
+           null;
   };
 
   const findPotentialMatches = (transaction) => {
@@ -159,8 +151,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       if (t.status === 'excluded') return false;
       if (isMatched(t)) return false;
       if (!activeAccountIds.includes(t.bank_account_id)) return false;
-      return Math.abs(t.amount) === Math.abs(transaction.amount) &&
-             t.amount !== transaction.amount;
+      return Math.abs(t.amount) === Math.abs(transaction.amount);
     });
   };
 
@@ -189,25 +180,19 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
-      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
+      const originalType1 = transaction.original_type || transaction.type || (transaction.amount > 0 ? 'income' : 'expense');
+      const originalType2 = pairedTransaction.original_type || pairedTransaction.type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
       const updateData1 = {
         type: originalType1,
         paired_transfer_id: null,
-        is_transfer_pair: false,
-        transfer_pair_id: null,
-        cc_payment_pair_id: null,
-        cc_payment_review_status: null
+        is_transfer_pair: false
       };
 
       const updateData2 = {
         type: originalType2,
         paired_transfer_id: null,
-        is_transfer_pair: false,
-        transfer_pair_id: null,
-        cc_payment_pair_id: null,
-        cc_payment_review_status: null
+        is_transfer_pair: false
       };
 
       await updateMutation.mutateAsync({
