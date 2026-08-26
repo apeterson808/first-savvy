@@ -255,8 +255,6 @@ export default function Layout({ children, currentPageName }) {
             {/* Profile Tabs */}
             <ProfileTabBar />
           </div>
-          {/* Prominent horizontal border line - spans full width */}
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-300 z-0"></div>
         </header>
 
         {/* Child View Mode Banner */}
