@@ -128,12 +128,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   // Transfer matching functions
   const isMatched = (transaction) => {
-    return transaction?.paired_transfer_id != null;
+    return transaction?.paired_transfer_id != null ||
+           transaction?.transfer_pair_id != null ||
+           transaction?.cc_payment_pair_id != null;
   };
 
   const findPairedTransfer = (transaction) => {
-    if (!transaction?.paired_transfer_id) return null;
-    return transactions.find(t => t.id === transaction.paired_transfer_id);
+    if (!transaction) return null;
+    if (transaction.paired_transfer_id) {
+      return transactions.find(t => t.id === transaction.paired_transfer_id);
+    }
+    if (transaction.transfer_pair_id) {
+      return transactions.find(t => t.transfer_pair_id === transaction.transfer_pair_id && t.id !== transaction.id);
+    }
+    if (transaction.cc_payment_pair_id) {
+      return transactions.find(t => t.cc_payment_pair_id === transaction.cc_payment_pair_id && t.id !== transaction.id);
+    }
+    return null;
   };
 
   const findPotentialMatches = () => [];
