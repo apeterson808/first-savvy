@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon } from 'lucide-react';
+import { Search, Trash2, Mail, Gift, Users, Calendar, Phone, MapPin, Briefcase, Home, FileText, DollarSign, Hash, Clock, User as UserIcon, X } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,12 +31,96 @@ const LEVEL_COLORS = {
   no_access: 'bg-red-100 text-red-800 border-red-200',
 };
 
-function StatCard({ label, value, color }) {
+const LEVEL_HEX = {
+  admin: '#3b82f6',
+  free: '#22c55e',
+  subscription: '#f59e0b',
+  no_access: '#ef4444',
+};
+
+const LEVEL_LABELS = {
+  admin: 'Admin',
+  free: 'Free',
+  subscription: 'Subscription',
+  no_access: 'No Access',
+};
+
+function StatCard({ label, value, color, active, onClick }) {
   return (
-    <Card>
+    <Card
+      className={`cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 ${active ? 'ring-2 ring-blue-500' : ''}`}
+      onClick={onClick}
+    >
       <CardContent className="p-4">
-        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
+          {active && <X className="w-3.5 h-3.5 text-slate-400" />}
+        </div>
         <p className={`text-2xl font-bold mt-1 ${color || 'text-slate-900'}`}>{value}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AccessLevelDonut({ stats, activeFilter, onFilter }) {
+  const data = [
+    { name: 'free', value: stats?.free_count || 0, color: LEVEL_HEX.free },
+    { name: 'subscription', value: stats?.subscription_count || 0, color: LEVEL_HEX.subscription },
+    { name: 'admin', value: stats?.admin_count || 0, color: LEVEL_HEX.admin },
+    { name: 'no_access', value: stats?.no_access_count || 0, color: LEVEL_HEX.no_access },
+  ].filter(d => d.value > 0);
+
+  const total = data.reduce((sum, d) => sum + d.value, 0);
+
+  if (total === 0) return null;
+
+  return (
+    <Card className="cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-4">
+          <div className="relative w-20 h-20 shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={data}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="62%"
+                  outerRadius="100%"
+                  paddingAngle={2}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {data.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value, _name) => [`${value} users`, LEVEL_LABELS[data.find(d => d.value === value)?.name] || '']}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span className="text-lg font-bold text-slate-700">{total}</span>
+            </div>
+          </div>
+          <div className="flex-1 space-y-1">
+            {data.map((d) => (
+              <button
+                key={d.name}
+                onClick={() => onFilter(activeFilter === d.name ? null : d.name)}
+                className={`flex items-center justify-between w-full rounded-md px-2 py-1 text-xs transition-colors ${activeFilter === d.name ? 'bg-slate-100 font-semibold' : 'hover:bg-slate-50'}`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: d.color }} />
+                  {LEVEL_LABELS[d.name]}
+                </span>
+                <span className="text-slate-600 tabular-nums">{d.value}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
@@ -235,7 +320,7 @@ function UserDetailDialog({ user, open, onOpenChange, onDeleteUser }) {
           <p className="text-sm font-semibold text-red-700 mb-3">Danger Zone</p>
           {!showDeleteField ? (
             <Button
-n              variant="outline"
+              variant="outline"
               className="text-red-600 border-red-300 hover:bg-red-50"
               onClick={() => setShowDeleteField(true)}
             >
@@ -282,6 +367,7 @@ export default function UsersTab() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [detailUser, setDetailUser] = useState(null);
+  const [levelFilter, setLevelFilter] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -322,7 +408,9 @@ export default function UsersTab() {
 
   const filtered = users.filter(u => {
     const q = search.toLowerCase();
-    return !q || u.email?.toLowerCase().includes(q) || u.display_name?.toLowerCase().includes(q);
+    const matchesSearch = !q || u.email?.toLowerCase().includes(q) || u.display_name?.toLowerCase().includes(q);
+    const matchesLevel = !levelFilter || u.access_level === levelFilter;
+    return matchesSearch && matchesLevel;
   });
 
   if (loading) return <p className="text-slate-500 p-4">Loading users...</p>;
@@ -330,21 +418,48 @@ export default function UsersTab() {
   return (
     <div className="space-y-6">
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-          <StatCard label="Total Users" value={stats[0]?.total_users || 0} />
-          <StatCard label="Active (30d)" value={stats[0]?.active_last_30_days || 0} color="text-green-600" />
-          <StatCard label="New This Month" value={stats[0]?.new_this_month || 0} color="text-blue-600" />
-          <StatCard label="Free" value={stats[0]?.free_count || 0} color="text-green-600" />
-          <StatCard label="Subscription" value={stats[0]?.subscription_count || 0} color="text-amber-600" />
-          <StatCard label="Admin" value={stats[0]?.admin_count || 0} color="text-blue-600" />
-          <StatCard label="No Access" value={stats[0]?.no_access_count || 0} color="text-red-600" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatCard
+            label="Total Users"
+            value={stats[0]?.total_users || 0}
+            active={levelFilter === null && !search}
+            onClick={() => { setLevelFilter(null); setSearch(''); }}
+          />
+          <StatCard
+            label="Active (30d)"
+            value={stats[0]?.active_last_30_days || 0}
+            color="text-green-600"
+          />
+          <StatCard
+            label="New This Month"
+            value={stats[0]?.new_this_month || 0}
+            color="text-blue-600"
+          />
+          <AccessLevelDonut
+            stats={stats[0]}
+            activeFilter={levelFilter}
+            onFilter={setLevelFilter}
+          />
         </div>
       )}
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">All Users ({filtered.length})</CardTitle>
+            <CardTitle className="text-base">
+              All Users ({filtered.length})
+              {levelFilter && (
+                <Badge className="ml-2 align-middle" variant="outline">
+                  {LEVEL_LABELS[levelFilter]}
+                  <button
+                    onClick={() => setLevelFilter(null)}
+                    className="ml-1 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3 h-3 inline" />
+                  </button>
+                </Badge>
+              )}
+            </CardTitle>
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
               <Input
