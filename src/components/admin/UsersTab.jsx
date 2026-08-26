@@ -361,6 +361,22 @@ function UserDetailDialog({ user, open, onOpenChange, onDeleteUser }) {
   );
 }
 
+function computeStats(userList) {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  return {
+    total_users: userList.length,
+    active_last_30_days: userList.filter(u => u.last_sign_in_at && new Date(u.last_sign_in_at) >= thirtyDaysAgo).length,
+    new_this_month: userList.filter(u => u.created_at && new Date(u.created_at) >= monthStart).length,
+    free_count: userList.filter(u => u.access_level === 'free').length,
+    subscription_count: userList.filter(u => u.access_level === 'subscription').length,
+    admin_count: userList.filter(u => u.access_level === 'admin').length,
+    no_access_count: userList.filter(u => u.access_level === 'no_access').length,
+  };
+}
+
 export default function UsersTab() {
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState(null);
@@ -389,7 +405,11 @@ export default function UsersTab() {
   const handleLevelChange = async (userId, newLevel) => {
     try {
       await adminUpdateUserAccessLevel(userId, newLevel);
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, access_level: newLevel } : u));
+      setUsers(prev => {
+        const updated = prev.map(u => u.id === userId ? { ...u, access_level: newLevel } : u);
+        setStats([{ ...stats[0], ...computeStats(updated) }]);
+        return updated;
+      });
       toast.success('Access level updated');
     } catch (err) {
       toast.error('Failed to update: ' + err.message);
@@ -399,7 +419,11 @@ export default function UsersTab() {
   const handleDeleteUser = async (userId) => {
     try {
       await adminDeleteUser(userId);
-      setUsers(prev => prev.filter(u => u.id !== userId));
+      setUsers(prev => {
+        const updated = prev.filter(u => u.id !== userId);
+        setStats([{ ...stats[0], ...computeStats(updated) }]);
+        return updated;
+      });
       toast.success('User deleted permanently');
     } catch (err) {
       toast.error('Failed to delete: ' + err.message);
