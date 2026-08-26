@@ -164,7 +164,20 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      const updateData = {
+      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
+      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
+
+      const updateData1 = {
+        type: originalType1,
+        paired_transfer_id: null,
+        is_transfer_pair: false,
+        transfer_pair_id: null,
+        cc_payment_pair_id: null,
+        cc_payment_review_status: null
+      };
+
+      const updateData2 = {
+        type: originalType2,
         paired_transfer_id: null,
         is_transfer_pair: false,
         transfer_pair_id: null,
@@ -173,9 +186,9 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       };
 
       await updateMutation.mutateAsync({
-        id: transaction.id, data: updateData });
+        id: transaction.id, data: updateData1 });
       await updateMutation.mutateAsync({
-        id: pairedTransaction.id, data: updateData });
+        id: pairedTransaction.id, data: updateData2 });
 
       toast.success('Transfer pairing removed');
     } catch (error) {
@@ -1727,7 +1740,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                 )}
                                 <div className="flex-1 min-w-0">
                                   <CategoryDropdown
-                                    value={transaction.type === 'transfer' || transaction.type === 'credit_card_payment' ? transaction.type : transaction.category_account_id}
+                                    value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : transaction.category_account_id}
                                     matchMode={isInMatchMode}
                                     onValueChange={async (value) => {
                                       if (!activeAccountIds.includes(transaction.bank_account_id)) return;
@@ -1812,6 +1825,28 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         updateData.transfer_pair_id = null;
                                         updateData.cc_payment_pair_id = null;
                                         updateData.cc_payment_review_status = null;
+                                        updateData.paired_transfer_id = null;
+                                        updateData.is_transfer_pair = false;
+
+                                        // Also unlink the paired transaction so it doesn't stay orphaned
+                                        const pairId = transaction.transfer_pair_id || transaction.cc_payment_pair_id || transaction.paired_transfer_id;
+                                        if (pairId) {
+                                          firstsavvy
+                                            .from('transactions')
+                                            .update({
+                                              type: null,
+                                              transfer_pair_id: null,
+                                              cc_payment_pair_id: null,
+                                              cc_payment_review_status: null,
+                                              paired_transfer_id: null,
+                                              is_transfer_pair: false
+                                            })
+                                            .or(`transfer_pair_id.eq.${pairId},cc_payment_pair_id.eq.${pairId},paired_transfer_id.eq.${transaction.id}`)
+                                            .neq('id', transaction.id)
+                                            .then(() => {
+                                              queryClient.invalidateQueries(['transactions']);
+                                            });
+                                        }
                                       }
 
                                       updateMutation.mutate({
@@ -2476,7 +2511,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                     })() && (
                                       <div className="space-y-3">
                                         <div className="grid grid-cols-2 gap-3">
-                                          {transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment' && (
+                                          {(() => {
+                                          const override = manualActionOverrides[transaction.id];
+                                          const isCategorizeMode = override === 'post' || (override !== 'match' && !findPairedTransfer(transaction));
+                                          return isCategorizeMode || (transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment');
+                                        })() && (
                                             <div>
                                               <Label className="text-xs mb-1 block">Payment Method</Label>
                                               {(getAccountDetails(transaction.bank_account_id)?.account_type === 'credit_card' || getAccountDetails(transaction.bank_account_id)?.account_type === 'Credit Card') ? (
@@ -2503,7 +2542,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                             </div>
                                           )}
 
-                                          {transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment' && (
+                                          {(() => {
+                                          const override = manualActionOverrides[transaction.id];
+                                          const isCategorizeMode = override === 'post' || (override !== 'match' && !findPairedTransfer(transaction));
+                                          return isCategorizeMode || (transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment');
+                                        })() && (
                                             <div>
                                               <Label className="text-xs mb-1 block">Bank Memo</Label>
                                               <Input
@@ -2516,7 +2559,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                           )}
                                         </div>
 
-                                        {(transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && (
+                                        {(transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && (() => {
+                                          const override = manualActionOverrides[transaction.id];
+                                          const isCategorizeMode = override === 'post' || (override !== 'match' && !findPairedTransfer(transaction));
+                                          return !isCategorizeMode;
+                                        })() && (
                                           <div className="grid grid-cols-2 gap-3">
                                             <div>
                                               <Label className="text-xs mb-1 block">From Account</Label>
