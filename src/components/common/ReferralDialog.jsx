@@ -50,22 +50,6 @@ export default function ReferralDialog({ open, onOpenChange }) {
     }
   };
 
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Join me on First Savvy',
-          text: 'Track your money, budget, and goals with First Savvy. Use my link to sign up:',
-          url: link,
-        });
-      } catch {
-        // User cancelled the native share sheet.
-      }
-    } else {
-      await handleCopy();
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[492px] rounded-2xl p-6 sm:p-7">
@@ -121,17 +105,6 @@ export default function ReferralDialog({ open, onOpenChange }) {
                   )}
                 </Button>
               </div>
-              {typeof navigator !== 'undefined' && navigator.share && (
-                <Button
-                  variant="ghost"
-                  className="mt-2 h-8 px-1 text-xs font-medium text-teal-700 hover:bg-transparent hover:text-teal-800"
-                  onClick={handleShare}
-                  disabled={!link}
-                >
-                  <Share2 className="mr-1.5 h-3.5 w-3.5" />
-                  Share link another way
-                </Button>
-              )}
             </div>
 
             <div className="flex items-start gap-3 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3.5 text-[12px] leading-5 text-sky-800">
