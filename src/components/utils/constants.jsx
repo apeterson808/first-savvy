@@ -12,6 +12,13 @@ export const BASE44_COLORS = {
   lightBlue: '#B8CEE8',
   orange: '#EF6F3C',
   olive: '#AFAB23',
+  softTeal: '#5B9EA6',
+  terracotta: '#E8857A',
+  plum: '#5D3A5D',
+  sage: '#8BA888',
+  dustyRose: '#C08081',
+  slate: '#7B8A8E',
+  mutedGold: '#C9A961',
 };
 
 export const CHART_COLORS = [
@@ -27,6 +34,13 @@ export const CHART_COLORS = [
   BASE44_COLORS.brown,
   BASE44_COLORS.olive,
   BASE44_COLORS.darkForestGreen,
+  BASE44_COLORS.softTeal,
+  BASE44_COLORS.terracotta,
+  BASE44_COLORS.plum,
+  BASE44_COLORS.sage,
+  BASE44_COLORS.dustyRose,
+  BASE44_COLORS.slate,
+  BASE44_COLORS.mutedGold,
 ];
 
 export function getAccountDisplayName(account) {

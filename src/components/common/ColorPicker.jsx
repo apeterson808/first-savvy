@@ -14,7 +14,14 @@ const CUSTOM_COLOR_PALETTE = [
   { name: 'Butter Yellow', hex: '#EFCE7B' },
   { name: 'Iced Blue', hex: '#B8CEE8' },
   { name: 'Blood Orange', hex: '#EF6F3C' },
-  { name: 'Olive Green', hex: '#AFAB23' }
+  { name: 'Olive Green', hex: '#AFAB23' },
+  { name: 'Soft Teal', hex: '#5B9EA6' },
+  { name: 'Terracotta', hex: '#E8857A' },
+  { name: 'Plum', hex: '#5D3A5D' },
+  { name: 'Sage', hex: '#8BA888' },
+  { name: 'Dusty Rose', hex: '#C08081' },
+  { name: 'Slate', hex: '#7B8A8E' },
+  { name: 'Muted Gold', hex: '#C9A961' },
 ];
 
 const DEFAULT_COLOR = '#52A5CE';

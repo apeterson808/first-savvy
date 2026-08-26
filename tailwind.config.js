@@ -55,7 +55,14 @@ module.exports = {
   				'9': 'hsl(var(--chart-9))',
   				'10': 'hsl(var(--chart-10))',
   				'11': 'hsl(var(--chart-11))',
-  				'12': 'hsl(var(--chart-12))'
+  				'12': 'hsl(var(--chart-12))',
+  				'13': 'hsl(var(--chart-13))',
+  				'14': 'hsl(var(--chart-14))',
+  				'15': 'hsl(var(--chart-15))',
+  				'16': 'hsl(var(--chart-16))',
+  				'17': 'hsl(var(--chart-17))',
+  				'18': 'hsl(var(--chart-18))',
+  				'19': 'hsl(var(--chart-19))'
   			},
   			sidebar: {
   				DEFAULT: 'hsl(var(--sidebar-background))',
@@ -78,7 +85,14 @@ module.exports = {
   			'orange': 'hsl(var(--orange))',
   			'sky-blue': 'hsl(var(--sky-blue))',
   			'light-blue': 'hsl(var(--light-blue))',
-  			'lavender': 'hsl(var(--lavender))'
+  			'lavender': 'hsl(var(--lavender))',
+  			'soft-teal': 'hsl(var(--soft-teal))',
+  			'terracotta': 'hsl(var(--terracotta))',
+  			'plum': 'hsl(var(--plum))',
+  			'sage': 'hsl(var(--sage))',
+  			'dusty-rose': 'hsl(var(--dusty-rose))',
+  			'slate': 'hsl(var(--slate))',
+  			'muted-gold': 'hsl(var(--muted-gold))'
   		},
   		keyframes: {
   			'accordion-down': {

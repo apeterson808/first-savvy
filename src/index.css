@@ -99,6 +99,13 @@ button:focus-visible {
     --clr-sky-blue: #52A5CE;
     --clr-light-blue: #B8CEE8;
     --clr-lavender: #D3B6D3;
+    --clr-soft-teal: #5B9EA6;
+    --clr-terracotta: #E8857A;
+    --clr-plum: #5D3A5D;
+    --clr-sage: #8BA888;
+    --clr-dusty-rose: #C08081;
+    --clr-slate: #7B8A8E;
+    --clr-muted-gold: #C9A961;
 
     /* Base Theme Colors */
     --background: 0 0% 100%;
@@ -136,6 +143,13 @@ button:focus-visible {
     --sky-blue: 201 52% 56%;
     --light-blue: 211 56% 82%;
     --lavender: 300 27% 77%;
+    --soft-teal: 187 28% 50%;
+    --terracotta: 6 67% 71%;
+    --plum: 300 22% 30%;
+    --sage: 108 14% 60%;
+    --dusty-rose: 0 35% 63%;
+    --slate: 202 7% 53%;
+    --muted-gold: 41 44% 58%;
 
     /* Chart Colors - Custom Palette */
     --chart-1: 201 52% 56%;
@@ -150,6 +164,13 @@ button:focus-visible {
     --chart-10: 38 53% 34%;
     --chart-11: 58 65% 41%;
     --chart-12: 152 37% 23%;
+    --chart-13: 187 28% 50%;
+    --chart-14: 6 67% 71%;
+    --chart-15: 300 22% 30%;
+    --chart-16: 108 14% 60%;
+    --chart-17: 0 35% 63%;
+    --chart-18: 202 7% 53%;
+    --chart-19: 41 44% 58%;
 
     /* Sidebar Colors */
     --radius: 0.5rem;
@@ -199,6 +220,13 @@ button:focus-visible {
     --sky-blue: 201 52% 56%;
     --light-blue: 211 56% 72%;
     --lavender: 300 27% 67%;
+    --soft-teal: 187 28% 55%;
+    --terracotta: 6 67% 66%;
+    --plum: 300 22% 37%;
+    --sage: 108 14% 55%;
+    --dusty-rose: 0 35% 58%;
+    --slate: 202 7% 58%;
+    --muted-gold: 41 44% 58%;
 
     /* Chart Colors - Dark Mode */
     --chart-1: 201 52% 56%;
@@ -213,6 +241,13 @@ button:focus-visible {
     --chart-10: 38 53% 44%;
     --chart-11: 58 65% 51%;
     --chart-12: 152 37% 33%;
+    --chart-13: 187 28% 55%;
+    --chart-14: 6 67% 66%;
+    --chart-15: 300 22% 37%;
+    --chart-16: 108 14% 55%;
+    --chart-17: 0 35% 58%;
+    --chart-18: 202 7% 58%;
+    --chart-19: 41 44% 58%;
 
     /* Sidebar Colors - Dark Mode */
     --sidebar-background: 152 37% 15%;
@@ -250,6 +285,13 @@ button:focus-visible {
 .bg-sky-blue { background-color: var(--clr-sky-blue); }
 .bg-light-blue { background-color: var(--clr-light-blue); }
 .bg-lavender { background-color: var(--clr-lavender); }
+.bg-soft-teal { background-color: var(--clr-soft-teal); }
+.bg-terracotta { background-color: var(--clr-terracotta); }
+.bg-plum { background-color: var(--clr-plum); }
+.bg-sage { background-color: var(--clr-sage); }
+.bg-dusty-rose { background-color: var(--clr-dusty-rose); }
+.bg-slate { background-color: var(--clr-slate); }
+.bg-muted-gold { background-color: var(--clr-muted-gold); }
 
 .text-soft-green { color: var(--clr-soft-green); }
 .text-forest-green { color: var(--clr-forest-green); }
@@ -263,6 +305,13 @@ button:focus-visible {
 .text-sky-blue { color: var(--clr-sky-blue); }
 .text-light-blue { color: var(--clr-light-blue); }
 .text-lavender { color: var(--clr-lavender); }
+.text-soft-teal { color: var(--clr-soft-teal); }
+.text-terracotta { color: var(--clr-terracotta); }
+.text-plum { color: var(--clr-plum); }
+.text-sage { color: var(--clr-sage); }
+.text-dusty-rose { color: var(--clr-dusty-rose); }
+.text-slate { color: var(--clr-slate); }
+.text-muted-gold { color: var(--clr-muted-gold); }
 
 .border-soft-green { border-color: var(--clr-soft-green); }
 .border-forest-green { border-color: var(--clr-forest-green); }
@@ -276,6 +325,13 @@ button:focus-visible {
 .border-sky-blue { border-color: var(--clr-sky-blue); }
 .border-light-blue { border-color: var(--clr-light-blue); }
 .border-lavender { border-color: var(--clr-lavender); }
+.border-soft-teal { border-color: var(--clr-soft-teal); }
+.border-terracotta { border-color: var(--clr-terracotta); }
+.border-plum { border-color: var(--clr-plum); }
+.border-sage { border-color: var(--clr-sage); }
+.border-dusty-rose { border-color: var(--clr-dusty-rose); }
+.border-slate { border-color: var(--clr-slate); }
+.border-muted-gold { border-color: var(--clr-muted-gold); }
 
 /* File Folder Tab Styling */
 .tab-folder-active {
