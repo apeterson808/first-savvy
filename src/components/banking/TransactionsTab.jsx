@@ -180,8 +180,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      const originalType1 = transaction.original_type || transaction.type || (transaction.amount > 0 ? 'income' : 'expense');
-      const originalType2 = pairedTransaction.original_type || pairedTransaction.type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
+      const originalType1 = transaction.original_type || null;
+      const originalType2 = pairedTransaction.original_type || null;
 
       const updateData1 = {
         type: originalType1,
