@@ -115,7 +115,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
   };
 
   return (
-    <div className="relative flex items-center gap-1 overflow-x-auto overflow-y-hidden min-h-[36px] scrollbar-thin border-b border-slate-300">
+    <div className="relative flex items-center gap-1 overflow-x-auto overflow-y-hidden min-h-[36px] scrollbar-thin border-b-2 border-slate-300">
       {loading ? (
         <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin" />
