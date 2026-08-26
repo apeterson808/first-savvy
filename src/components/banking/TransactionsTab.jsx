@@ -180,25 +180,40 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      const originalType1 = transaction.original_type || null;
-      const originalType2 = pairedTransaction.original_type || null;
+      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
+      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
       const updateData1 = {
         type: originalType1,
+        original_type: null,
         paired_transfer_id: null,
-        is_transfer_pair: false
+        is_transfer_pair: false,
+        transfer_pair_id: null,
+        cc_payment_pair_id: null,
+        cc_payment_review_status: null
       };
 
       const updateData2 = {
         type: originalType2,
+        original_type: null,
         paired_transfer_id: null,
-        is_transfer_pair: false
+        is_transfer_pair: false,
+        transfer_pair_id: null,
+        cc_payment_pair_id: null,
+        cc_payment_review_status: null
       };
 
-      await updateMutation.mutateAsync({
-        id: transaction.id, data: updateData1 });
-      await updateMutation.mutateAsync({
-        id: pairedTransaction.id, data: updateData2 });
+      await Promise.all([
+        updateMutation.mutateAsync({ id: transaction.id, data: updateData1 }),
+        updateMutation.mutateAsync({ id: pairedTransaction.id, data: updateData2 })
+      ]);
+
+      setSelectedMatches(prev => {
+        const next = { ...prev };
+        delete next[transaction.id];
+        delete next[pairedTransaction.id];
+        return next;
+      });
 
       toast.success('Transfer pairing removed');
     } catch (error) {
@@ -263,6 +278,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         [matchedTransaction.id]: transaction.id
       }));
 
+      setManualActionOverrides(prev => ({
+        ...prev,
+        [transaction.id]: 'match',
+        [matchedTransaction.id]: 'match'
+      }));
+
       setSuggestedMatches(prev => {
         const next = { ...prev };
         delete next[transaction.id];
@@ -278,8 +299,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   const handleUnpairClick = async (transaction, pairedTransaction) => {
     try {
-      const originalType1 = transaction.original_type || null;
-      const originalType2 = pairedTransaction.original_type || null;
+      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
+      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
       await Promise.all([
         updateMutation.mutateAsync({
@@ -288,7 +309,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
             type: originalType1,
             original_type: null,
             paired_transfer_id: null,
-            is_transfer_pair: false
+            is_transfer_pair: false,
+            transfer_pair_id: null,
+            cc_payment_pair_id: null,
+            cc_payment_review_status: null
           }
         }),
         updateMutation.mutateAsync({
@@ -297,12 +321,29 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
             type: originalType2,
             original_type: null,
             paired_transfer_id: null,
-            is_transfer_pair: false
+            is_transfer_pair: false,
+            transfer_pair_id: null,
+            cc_payment_pair_id: null,
+            cc_payment_review_status: null
           }
         })
       ]);
 
       setSelectedMatches(prev => {
+        const next = { ...prev };
+        delete next[transaction.id];
+        delete next[pairedTransaction.id];
+        return next;
+      });
+
+      setManualActionOverrides(prev => {
+        const next = { ...prev };
+        next[transaction.id] = 'match';
+        delete next[pairedTransaction.id];
+        return next;
+      });
+
+      setSuggestedMatches(prev => {
         const next = { ...prev };
         delete next[transaction.id];
         delete next[pairedTransaction.id];
@@ -2329,11 +2370,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                 if (isMatched(transaction) && val === 'post') {
                                                   const pairedTransaction = findPairedTransfer(transaction);
                                                   if (pairedTransaction) {
-                                                    setManualActionOverrides(prev => ({
-                                                      ...prev,
-                                                      [transaction.id]: 'post',
-                                                      [pairedTransaction.id]: 'post'
-                                                    }));
+                                                    setManualActionOverrides(prev => {
+                                                      const next = { ...prev };
+                                                      next[transaction.id] = 'post';
+                                                      delete next[pairedTransaction.id];
+                                                      return next;
+                                                    });
                                                   } else {
                                                     setManualActionOverrides(prev => ({
                                                       ...prev,
@@ -2457,17 +2499,19 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                             return next;
                                                           });
 
-                                                          setManualActionOverrides(prev => ({
-                                                            ...prev,
-                                                            [transaction.id]: 'match',
-                                                            [currentlyPaired.id]: 'match'
-                                                          }));
+                                                          setManualActionOverrides(prev => {
+                                                            const next = { ...prev };
+                                                            next[transaction.id] = 'match';
+                                                            delete next[currentlyPaired.id];
+                                                            return next;
+                                                          });
 
-                                                          setSuggestedMatches(prev => ({
-                                                            ...prev,
-                                                            [transaction.id]: currentlyPaired.id,
-                                                            [currentlyPaired.id]: transaction.id
-                                                          }));
+                                                          setSuggestedMatches(prev => {
+                                                            const next = { ...prev };
+                                                            delete next[transaction.id];
+                                                            delete next[currentlyPaired.id];
+                                                            return next;
+                                                          });
 
                                                           toast.success('Transfer unmatched');
                                                         } catch (error) {
