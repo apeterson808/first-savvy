@@ -172,5 +172,4 @@ export default function ReferralDialog({ open, onOpenChange }) {
   );
 }
 
-
 export default ReferralDialog
