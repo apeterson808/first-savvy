@@ -159,21 +159,18 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      await updateMutation.mutateAsync({
-        id: transaction.id,
-        data: {
-          paired_transfer_id: null,
-          is_transfer_pair: false
-        }
-      });
+      const updateData = {
+        paired_transfer_id: null,
+        is_transfer_pair: false,
+        transfer_pair_id: null,
+        cc_payment_pair_id: null,
+        cc_payment_review_status: null
+      };
 
       await updateMutation.mutateAsync({
-        id: pairedTransaction.id,
-        data: {
-          paired_transfer_id: null,
-          is_transfer_pair: false
-        }
-      });
+        id: transaction.id, data: updateData });
+      await updateMutation.mutateAsync({
+        id: pairedTransaction.id, data: updateData });
 
       toast.success('Transfer pairing removed');
     } catch (error) {
@@ -2256,23 +2253,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                                         const updateData1 = {
                                                           type: originalType1,
-                                                          original_type: null
+                                                          original_type: null,
+                                                          paired_transfer_id: null,
+                                                          is_transfer_pair: false,
+                                                          transfer_pair_id: null,
+                                                          cc_payment_pair_id: null,
+                                                          cc_payment_review_status: null
                                                         };
 
                                                         const updateData2 = {
                                                           type: originalType2,
-                                                          original_type: null
+                                                          original_type: null,
+                                                          paired_transfer_id: null,
+                                                          is_transfer_pair: false,
+                                                          transfer_pair_id: null,
+                                                          cc_payment_pair_id: null,
+                                                          cc_payment_review_status: null
                                                         };
-
-                                                        if (transaction.transfer_pair_id) {
-                                                          updateData1.transfer_pair_id = null;
-                                                          updateData2.transfer_pair_id = null;
-                                                        }
-
-                                                        if (transaction.cc_payment_pair_id) {
-                                                          updateData1.cc_payment_pair_id = null;
-                                                          updateData2.cc_payment_pair_id = null;
-                                                        }
 
                                                         try {
                                                           await Promise.all([
