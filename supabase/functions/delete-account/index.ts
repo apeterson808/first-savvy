@@ -36,8 +36,40 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const userId = user.id;
-    console.log(`Deleting account for user: ${userId}`);
+    // Verify the caller is an admin
+    const { data: callerAccess } = await supabase
+      .from("user_access_levels")
+      .select("access_level")
+      .eq("user_id", user.id)
+      .single();
+
+    if (!callerAccess || callerAccess.access_level !== "admin") {
+      return new Response(
+        JSON.stringify({ error: "Access denied: admin only" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Get the target user ID from the request body (not the caller's own ID)
+    const body = await req.json().catch(() => ({}));
+    const targetUserId = body.userId;
+    if (!targetUserId) {
+      return new Response(
+        JSON.stringify({ error: "Missing userId in request body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Prevent self-deletion
+    if (targetUserId === user.id) {
+      return new Response(
+        JSON.stringify({ error: "Cannot delete your own account" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userId = targetUserId;
+    console.log(`Admin ${user.id} deleting account for user: ${userId}`);
 
     // Step 1: Null out every FK column with ON DELETE NO ACTION (restrict).
     // These block auth.users deletion unless cleared first.
@@ -136,6 +168,7 @@ Deno.serve(async (req: Request) => {
 
     // Step 5: Delete user-level rows
     await supabase.from("user_settings").delete().eq("id", userId);
+    await supabase.from("user_access_levels").delete().eq("user_id", userId);
     await supabase.from("audit_logs").delete().eq("user_id", userId);
 
     // Step 6: Delete the auth user — all FKs should be clear now

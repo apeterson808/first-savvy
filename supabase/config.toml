@@ -1,0 +1,26 @@
+[functions."create-child-user"]
+verify_jwt = true
+
+[functions."delete-account"]
+verify_jwt = true
+
+[functions."get-child-data"]
+verify_jwt = true
+
+[functions."hash-child-pin"]
+verify_jwt = true
+
+[functions."reset-financial-data"]
+verify_jwt = true
+
+[functions."reset-user-data"]
+verify_jwt = true
+
+[functions."send-invitation-email"]
+verify_jwt = true
+
+[functions."send-payment-reminders"]
+verify_jwt = true
+
+[functions."verify-child-pin"]
+verify_jwt = false
