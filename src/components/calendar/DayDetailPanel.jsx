@@ -423,13 +423,22 @@ export default function DayDetailPanel({
                         <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
                         <span className="text-xs font-medium capitalize text-muted-foreground shrink-0">{entry.meal_type} -</span>
                         <span className="text-xs text-foreground truncate flex-1">{mealName}{sidesText}</span>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
-                          className="w-4 h-4 rounded-full bg-muted hover:bg-destructive hover:text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100 shrink-0"
-                          title="Remove meal"
-                        >
-                          <X className="w-2.5 h-2.5" />
-                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onEditMeal?.(entry); }}
+                            className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                            title="Edit meal"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onRemoveMealEntry?.(entry.id); }}
+                            className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                            title="Delete meal"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
