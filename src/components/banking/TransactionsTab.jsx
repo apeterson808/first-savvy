@@ -172,6 +172,47 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     return 50;
   };
 
+  const unpairTransactions = async (transaction, pairedTransaction) => {
+    const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
+    const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
+
+    const updateData = {
+      type: null,
+      original_type: null,
+      paired_transfer_id: null,
+      is_transfer_pair: false,
+      transfer_pair_id: null,
+      cc_payment_pair_id: null,
+      cc_payment_review_status: null
+    };
+
+    await Promise.all([
+      updateMutation.mutateAsync({ id: transaction.id, data: { ...updateData, type: originalType1 } }),
+      updateMutation.mutateAsync({ id: pairedTransaction.id, data: { ...updateData, type: originalType2 } })
+    ]);
+
+    setSelectedMatches(prev => {
+      const next = { ...prev };
+      delete next[transaction.id];
+      delete next[pairedTransaction.id];
+      return next;
+    });
+
+    setManualActionOverrides(prev => {
+      const next = { ...prev };
+      next[transaction.id] = 'match';
+      delete next[pairedTransaction.id];
+      return next;
+    });
+
+    setSuggestedMatches(prev => {
+      const next = { ...prev };
+      delete next[transaction.id];
+      delete next[pairedTransaction.id];
+      return next;
+    });
+  };
+
   const handleUnmatch = async (transaction) => {
     try {
       const pairedTransaction = findPairedTransfer(transaction);
@@ -179,42 +220,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         toast.error('No paired transaction found');
         return;
       }
-
-      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
-      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
-
-      const updateData1 = {
-        type: originalType1,
-        original_type: null,
-        paired_transfer_id: null,
-        is_transfer_pair: false,
-        transfer_pair_id: null,
-        cc_payment_pair_id: null,
-        cc_payment_review_status: null
-      };
-
-      const updateData2 = {
-        type: originalType2,
-        original_type: null,
-        paired_transfer_id: null,
-        is_transfer_pair: false,
-        transfer_pair_id: null,
-        cc_payment_pair_id: null,
-        cc_payment_review_status: null
-      };
-
-      await Promise.all([
-        updateMutation.mutateAsync({ id: transaction.id, data: updateData1 }),
-        updateMutation.mutateAsync({ id: pairedTransaction.id, data: updateData2 })
-      ]);
-
-      setSelectedMatches(prev => {
-        const next = { ...prev };
-        delete next[transaction.id];
-        delete next[pairedTransaction.id];
-        return next;
-      });
-
+      await unpairTransactions(transaction, pairedTransaction);
       toast.success('Transfer pairing removed');
     } catch (error) {
       toast.error('Failed to remove transfer pairing');
@@ -299,57 +305,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   const handleUnpairClick = async (transaction, pairedTransaction) => {
     try {
-      const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
-      const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
-
-      await Promise.all([
-        updateMutation.mutateAsync({
-          id: transaction.id,
-          data: {
-            type: originalType1,
-            original_type: null,
-            paired_transfer_id: null,
-            is_transfer_pair: false,
-            transfer_pair_id: null,
-            cc_payment_pair_id: null,
-            cc_payment_review_status: null
-          }
-        }),
-        updateMutation.mutateAsync({
-          id: pairedTransaction.id,
-          data: {
-            type: originalType2,
-            original_type: null,
-            paired_transfer_id: null,
-            is_transfer_pair: false,
-            transfer_pair_id: null,
-            cc_payment_pair_id: null,
-            cc_payment_review_status: null
-          }
-        })
-      ]);
-
-      setSelectedMatches(prev => {
-        const next = { ...prev };
-        delete next[transaction.id];
-        delete next[pairedTransaction.id];
-        return next;
-      });
-
-      setManualActionOverrides(prev => {
-        const next = { ...prev };
-        next[transaction.id] = 'match';
-        delete next[pairedTransaction.id];
-        return next;
-      });
-
-      setSuggestedMatches(prev => {
-        const next = { ...prev };
-        delete next[transaction.id];
-        delete next[pairedTransaction.id];
-        return next;
-      });
-
+      await unpairTransactions(transaction, pairedTransaction);
       toast.success('Transactions unpaired');
     } catch (error) {
       toast.error('Failed to unpair transactions');
@@ -2456,63 +2412,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                       checked={true}
                                                       onChange={async (e) => {
                                                         e.stopPropagation();
-
-                                                        const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
-                                                        const originalType2 = currentlyPaired.original_type || (currentlyPaired.amount > 0 ? 'income' : 'expense');
-
-                                                        const updateData1 = {
-                                                          type: originalType1,
-                                                          original_type: null,
-                                                          paired_transfer_id: null,
-                                                          is_transfer_pair: false,
-                                                          transfer_pair_id: null,
-                                                          cc_payment_pair_id: null,
-                                                          cc_payment_review_status: null
-                                                        };
-
-                                                        const updateData2 = {
-                                                          type: originalType2,
-                                                          original_type: null,
-                                                          paired_transfer_id: null,
-                                                          is_transfer_pair: false,
-                                                          transfer_pair_id: null,
-                                                          cc_payment_pair_id: null,
-                                                          cc_payment_review_status: null
-                                                        };
-
                                                         try {
-                                                          await Promise.all([
-                                                            updateMutation.mutateAsync({
-                                                              id: transaction.id,
-                                                              data: updateData1
-                                                            }),
-                                                            updateMutation.mutateAsync({
-                                                              id: currentlyPaired.id,
-                                                              data: updateData2
-                                                            })
-                                                          ]);
-
-                                                          setSelectedMatches(prev => {
-                                                            const next = { ...prev };
-                                                            delete next[transaction.id];
-                                                            delete next[currentlyPaired.id];
-                                                            return next;
-                                                          });
-
-                                                          setManualActionOverrides(prev => {
-                                                            const next = { ...prev };
-                                                            next[transaction.id] = 'match';
-                                                            delete next[currentlyPaired.id];
-                                                            return next;
-                                                          });
-
-                                                          setSuggestedMatches(prev => {
-                                                            const next = { ...prev };
-                                                            delete next[transaction.id];
-                                                            delete next[currentlyPaired.id];
-                                                            return next;
-                                                          });
-
+                                                          await unpairTransactions(transaction, currentlyPaired);
                                                           toast.success('Transfer unmatched');
                                                         } catch (error) {
                                                           toast.error('Failed to unmatch transfer. Please try again.');
