@@ -213,20 +213,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     });
   };
 
-  const handleUnmatch = async (transaction) => {
-    try {
-      const pairedTransaction = findPairedTransfer(transaction);
-      if (!pairedTransaction) {
-        toast.error('No paired transaction found');
-        return;
-      }
-      await unpairTransactions(transaction, pairedTransaction);
-      toast.success('Transfer pairing removed');
-    } catch (error) {
-      toast.error('Failed to remove transfer pairing');
-    }
-  };
-
   const handlePairClick = async (transaction, matchedTransaction) => {
     try {
       const currentPairId = selectedMatches[transaction.id];
@@ -2323,25 +2309,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                 const oppositeMatches = findOppositeAmountMatches(transaction);
                                                 return (matches.length > 0 || oppositeMatches.length > 0) ? 'match' : 'post';
                                               })()}
-                                              onValueChange={async (val) => {
-                                                if (isMatched(transaction) && val === 'post') {
-                                                  const pairedTransaction = findPairedTransfer(transaction);
-                                                  if (pairedTransaction) {
-                                                    await unpairTransactions(transaction, pairedTransaction);
-                                                    setManualActionOverrides(prev => {
-                                                      const next = { ...prev };
-                                                      next[transaction.id] = 'post';
-                                                      delete next[pairedTransaction.id];
-                                                      return next;
-                                                    });
-                                                  } else {
-                                                    setManualActionOverrides(prev => ({
-                                                      ...prev,
-                                                      [transaction.id]: 'post'
-                                                    }));
-                                                  }
-                                                  return;
-                                                }
+                                              onValueChange={(val) => {
                                                 setManualActionOverrides(prev => ({
                                                   ...prev,
                                                   [transaction.id]: val
@@ -2362,11 +2330,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                         </TabsTrigger>
                                                       </div>
                                                     </TooltipTrigger>
-                                                    {isMatched(transaction) && (
-                                                      <TooltipContent>
-                                                        <p>Click to unmatch</p>
-                                                      </TooltipContent>
-                                                    )}
                                                   </Tooltip>
                                                 </TooltipProvider>
                                                 <TabsTrigger value="match" className="h-7 text-xs">Match</TabsTrigger>
