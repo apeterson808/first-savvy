@@ -152,9 +152,34 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     return null;
   };
 
-  const findPotentialMatches = () => [];
+  const findPotentialMatches = (transaction) => {
+    if (!transaction) return [];
+    return transactions.filter(t => {
+      if (t.id === transaction.id) return false;
+      if (t.status === 'excluded') return false;
+      if (isMatched(t)) return false;
+      if (!activeAccountIds.includes(t.bank_account_id)) return false;
+      return Math.abs(t.amount) === Math.abs(transaction.amount) &&
+             t.amount !== transaction.amount;
+    });
+  };
 
-  const calculateMatchConfidence = () => 0;
+  const findOppositeAmountMatches = (transaction) => {
+    return findPotentialMatches(transaction);
+  };
+
+  const calculateMatchConfidence = (transaction, match) => {
+    if (Math.abs(Math.abs(transaction.amount) - Math.abs(match.amount)) > 0.01) return 0;
+
+    const dateDiff = Math.abs(new Date(transaction.date) - new Date(match.date));
+    const daysDiff = dateDiff / (1000 * 60 * 60 * 24);
+
+    if (daysDiff === 0) return 100;
+    if (daysDiff <= 3) return 95;
+    if (daysDiff <= 7) return 85;
+    if (daysDiff <= 14) return 70;
+    return 50;
+  };
 
   const handleUnmatch = async (transaction) => {
     try {
@@ -688,30 +713,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
     fetchSuggestions();
   }, [fullPendingTransactions, activeProfile?.id]);
-
-  const findOppositeAmountMatches = (transaction) => {
-    if (!transaction || transaction.type !== 'transfer' || transaction.status !== 'pending') {
-      return [];
-    }
-
-    if (isMatched(transaction)) {
-      return [];
-    }
-
-    const suggestions = matchSuggestions[transaction.id] || [];
-
-    return suggestions.map(s => {
-      const matchTxn = transactions.find(t => t.id === s.match_transaction_id);
-      if (matchTxn) {
-        return {
-          ...matchTxn,
-          confidence_score: s.confidence_score,
-          match_reasons: s.match_reasons
-        };
-      }
-      return null;
-    }).filter(Boolean);
-  };
 
   const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
