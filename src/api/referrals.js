@@ -8,7 +8,7 @@ export async function getMyReferralCode() {
 
 export function buildReferralLink(code) {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/login?ref=${code}`;
+  return `${origin}/login?tab=signup&ref=${code}`;
 }
 
 export async function getMyReferrals() {

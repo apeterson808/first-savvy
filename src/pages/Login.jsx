@@ -82,7 +82,7 @@ export default function Login() {
     if (resumeWizard !== '1') {
       firstsavvy.auth.signOut().catch(() => {});
     }
-    if (searchParams.get('signup') === '1') {
+    if (searchParams.get('signup') === '1' || searchParams.get('tab') === 'signup') {
       setSignupStep(1);
     }
     // Preserve referral code from URL for claiming after auth
