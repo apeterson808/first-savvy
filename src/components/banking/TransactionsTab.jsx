@@ -2373,20 +2373,22 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                   <td className="border-r border-blue-200 text-center">
                                                     <input
                                                       type="checkbox"
-                                                      checked={true}
+                                                      checked={isMatched(transaction)}
                                                       onChange={async (e) => {
                                                         e.stopPropagation();
-                                                        try {
-                                                          await unpairTransactions(transaction, currentlyPaired);
-                                                          setManualActionOverrides(prev => {
-                                                            const next = { ...prev };
-                                                            next[transaction.id] = 'post';
-                                                            delete next[currentlyPaired.id];
-                                                            return next;
-                                                          });
-                                                          toast.success('Transfer unmatched');
-                                                        } catch (error) {
-                                                          toast.error('Failed to unmatch transfer. Please try again.');
+                                                        if (!e.target.checked) {
+                                                          try {
+                                                            await unpairTransactions(transaction, currentlyPaired);
+                                                            setManualActionOverrides(prev => {
+                                                              const next = { ...prev };
+                                                              next[transaction.id] = 'post';
+                                                              delete next[currentlyPaired.id];
+                                                              return next;
+                                                            });
+                                                            toast.success('Transfer unmatched');
+                                                          } catch (error) {
+                                                            toast.error('Failed to unmatch transfer. Please try again.');
+                                                          }
                                                         }
                                                       }}
                                                       className="rounded w-3.5 h-3.5"
