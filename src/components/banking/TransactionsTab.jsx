@@ -176,8 +176,15 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
     const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
+    // Call the database unpair function first — it restores the voided secondary JE,
+    // removes absorbed lines from the primary JE, and fixes journal_entry_id pointers.
+    const { error: rpcError } = await firstsavvy.rpc('unpair_transfer_transactions', {
+      p_tx_id: transaction.id
+    });
+    if (rpcError) throw rpcError;
+
+    // Now restore the original type on both transactions (the RPC only clears pairing fields)
     const updateData = {
-      type: null,
       original_type: null,
       paired_transfer_id: null,
       is_transfer_pair: false,
@@ -233,18 +240,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       if (currentPairId && currentPairId !== matchedTransaction.id) {
         const currentPair = transactions.find(t => t.id === currentPairId);
         if (currentPair) {
-          const origType1 = transaction.original_type || null;
-          const origType2 = currentPair.original_type || null;
-          await Promise.all([
-            updateMutation.mutateAsync({
-              id: transaction.id,
-              data: { type: origType1, original_type: null, paired_transfer_id: null, is_transfer_pair: false }
-            }),
-            updateMutation.mutateAsync({
-              id: currentPair.id,
-              data: { type: origType2, original_type: null, paired_transfer_id: null, is_transfer_pair: false }
-            })
-          ]);
+          await unpairTransactions(transaction, currentPair);
         }
       }
 
@@ -257,26 +253,38 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       const originalType1 = transaction.original_type || transaction.type;
       const originalType2 = matchedTransaction.original_type || matchedTransaction.type;
 
-      await Promise.all([
-        updateMutation.mutateAsync({
-          id: transaction.id,
-          data: {
-            type: transferType,
-            original_type: originalType1,
-            paired_transfer_id: matchedTransaction.id,
-            is_transfer_pair: true
-          }
-        }),
-        updateMutation.mutateAsync({
-          id: matchedTransaction.id,
-          data: {
-            type: transferType,
-            original_type: originalType2,
-            paired_transfer_id: transaction.id,
-            is_transfer_pair: true
-          }
-        })
-      ]);
+      // Use the database pairing function — it voids the secondary JE and absorbs
+      // its lines into the primary JE to create a proper 4-line transfer entry.
+      const { error: pairError } = await firstsavvy.rpc('pair_transfer_transactions', {
+        p_primary_tx_id: transaction.id,
+        p_secondary_tx_id: matchedTransaction.id
+      });
+      if (pairError) throw pairError;
+
+      // The RPC sets type='transfer' on both; override with cc_payment if needed
+      if (isCC) {
+        await Promise.all([
+          updateMutation.mutateAsync({
+            id: transaction.id,
+            data: { type: transferType, original_type: originalType1 }
+          }),
+          updateMutation.mutateAsync({
+            id: matchedTransaction.id,
+            data: { type: transferType, original_type: originalType2 }
+          })
+        ]);
+      } else {
+        await Promise.all([
+          updateMutation.mutateAsync({
+            id: transaction.id,
+            data: { original_type: originalType1 }
+          }),
+          updateMutation.mutateAsync({
+            id: matchedTransaction.id,
+            data: { original_type: originalType2 }
+          })
+        ]);
+      }
 
       setSelectedMatches(prev => ({
         ...prev,
