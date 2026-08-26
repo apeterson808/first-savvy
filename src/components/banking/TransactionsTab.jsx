@@ -3169,8 +3169,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                   onClick={(e) => {
                                                     e?.stopPropagation();
                                                     if (actionText === 'Match') {
-                                                      if (hasSelection || matches.length === 0) {
+                                                      const isPairedTransfer = transaction.type === 'transfer' || transaction.type === 'credit_card_payment';
+                                                      if (isPairedTransfer || hasSelection || matches.length === 0) {
                                                         handleMatchClick(transaction);
+                                                      } else {
+                                                        actionHandler();
                                                       }
                                                     } else {
                                                       actionHandler();
