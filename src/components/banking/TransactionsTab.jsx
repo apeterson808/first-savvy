@@ -1523,7 +1523,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                         <td className="border-r border-slate-200 py-1 px-4 pl-2" style={{ width: columnWidths.fromTo, minWidth: columnWidths.fromTo, maxWidth: columnWidths.fromTo }}>
                           {(() => {
                             // For transfers/credit card payments that are actually paired, show the paired account name (not editable)
-                            if ((transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && (transaction.transfer_pair_id || transaction.cc_payment_pair_id)) {
+                            if ((transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && (transaction.paired_transfer_id || transaction.transfer_pair_id || transaction.cc_payment_pair_id)) {
                               const paired = findPairedTransfer(transaction);
                               if (paired) {
                                 const pairedAccount = allActiveAccounts.find(a => a.id === paired.bank_account_id) || accounts.find(a => a.id === paired.bank_account_id);
