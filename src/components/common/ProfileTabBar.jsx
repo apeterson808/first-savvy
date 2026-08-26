@@ -115,84 +115,91 @@ export function ProfileTabBar({ onAddProfileClick }) {
   };
 
   return (
-    <div className="relative -mx-4 flex items-center gap-1 overflow-x-auto overflow-y-hidden min-h-[36px] px-4 scrollbar-thin border-b-2 border-slate-300">
-      {loading ? (
-        <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Loading profiles...</span>
-        </div>
-      ) : profiles && profiles.length > 0 ? (
-        <>
-          {openTabs.map((profile) => {
-            const profileKey = getProfileKey(profile);
-            const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
-            const isActive = profileKey === activeKey;
-            const isChildProfile = profile.is_child_profile;
-            const isDragging = draggingKey === profileKey;
+    <div className="relative -mx-4 h-[38px] px-4">
+      <div className="relative flex h-full items-stretch gap-1 overflow-x-auto overflow-y-hidden scrollbar-thin">
+        {loading ? (
+          <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Loading profiles...</span>
+          </div>
+        ) : profiles && profiles.length > 0 ? (
+          <>
+            {openTabs.map((profile) => {
+              const profileKey = getProfileKey(profile);
+              const activeKey = activeProfile ? getProfileKey(activeProfile) : null;
+              const isActive = profileKey === activeKey;
+              const isChildProfile = profile.is_child_profile;
+              const isDragging = draggingKey === profileKey;
 
-            return (
-              <div
-                key={profileKey}
-                draggable
-                onDragStart={(e) => handleDragStart(e, profileKey)}
-                onDragEnter={(e) => handleDragEnter(e, profileKey)}
-                onDragOver={handleDragOver}
-                onDragEnd={handleDragEnd}
-                onClick={() => handleTabClick(profile)}
-                className={`group flex items-center gap-1.5 px-3 py-1 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
-                  isActive
-                    ? 'bg-slate-100 text-slate-900 z-10'
-                    : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                } ${isDragging ? 'opacity-50' : 'opacity-100'}`}
-                style={{
-                  borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
-                  borderBottom: isActive ? '2px solid #f1f5f9' : 'none',
-                  borderTopLeftRadius: '12px',
-                  borderTopRightRadius: '12px',
-                  marginBottom: isActive ? '-2px' : '0',
-                  paddingBottom: isActive ? 'calc(0.25rem + 2px)' : '0.25rem',
-                  transition: 'opacity 0.15s',
-                }}
-              >
-                <span className="text-sm font-medium truncate flex-1 pointer-events-none">
-                  {profile.display_name}
-                </span>
-                <button
-                  onClick={(e) => closeTab(e, profile)}
-                  className={`flex-shrink-0 rounded p-0.5 transition-colors ${
-                    isChildProfile ? 'hover:bg-blue-200' : 'hover:bg-slate-200'
-                  }`}
+              return (
+                <div
+                  key={profileKey}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, profileKey)}
+                  onDragEnter={(e) => handleDragEnter(e, profileKey)}
+                  onDragOver={handleDragOver}
+                  onDragEnd={handleDragEnd}
+                  onClick={() => handleTabClick(profile)}
+                  className={`group flex h-full items-center gap-1.5 px-3 py-1 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
+                    isActive
+                      ? 'bg-slate-100 text-slate-900 z-10'
+                      : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  } ${isDragging ? 'opacity-50' : 'opacity-100'}`}
+                  style={{
+                    borderTop: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                    borderLeft: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                    borderRight: isActive ? '2px solid #cbd5e1' : '2px solid transparent',
+                    borderBottom: 'none',
+                    borderTopLeftRadius: '12px',
+                    borderTopRightRadius: '12px',
+                    marginBottom: 0,
+                    paddingBottom: '0.25rem',
+                    transition: 'opacity 0.15s',
+                  }}
                 >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            );
-          })}
+                  <span className="text-sm font-medium truncate flex-1 pointer-events-none">
+                    {profile.display_name}
+                  </span>
+                  <button
+                    onClick={(e) => closeTab(e, profile)}
+                    className={`flex-shrink-0 rounded p-0.5 transition-colors ${
+                      isChildProfile ? 'hover:bg-blue-200' : 'hover:bg-slate-200'
+                    }`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
 
-          <button
-            onClick={handleProfileSelectorClick}
-            className="flex items-center justify-center px-2.5 py-1.5 flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors"
-            title="Open profile"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </>
-      ) : (
-        <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
-          <span>No profiles found</span>
-          {onAddProfileClick && (
             <button
-              onClick={onAddProfileClick}
-              className="flex items-center gap-1 px-2 py-0.5 text-xs text-blue-600 hover:text-blue-700 transition-colors"
+              onClick={handleProfileSelectorClick}
+              className="flex items-center justify-center px-2.5 py-1.5 flex-shrink-0 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors"
+              title="Open profile"
             >
-              <Plus className="w-3 h-3" />
-              Add Profile
+              <Plus className="w-4 h-4" />
             </button>
-          )}
-        </div>
-      )}
+          </>
+        ) : (
+          <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
+            <span>No profiles found</span>
+            {onAddProfileClick && (
+              <button
+                onClick={onAddProfileClick}
+                className="flex items-center gap-1 px-2 py-0.5 text-xs text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+                Add Profile
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div
+        className="absolute left-0 right-0 bottom-0 h-[2px] bg-slate-300"
+        style={{ zIndex: 0 }}
+      />
 
       <ProfileSelector
         open={showProfileSelector}
