@@ -13,16 +13,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -77,11 +67,13 @@ function formatDateTime(value) {
   });
 }
 
-function UserDetailDialog({ user, open, onOpenChange }) {
+function UserDetailDialog({ user, open, onOpenChange, onDeleteUser }) {
   const [detail, setDetail] = useState(null);
   const [referrals, setReferrals] = useState([]);
   const [referrer, setReferrer] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [showDeleteField, setShowDeleteField] = useState(false);
 
   const loadDetail = useCallback(async () => {
     if (!user) return;
@@ -105,10 +97,16 @@ function UserDetailDialog({ user, open, onOpenChange }) {
   }, [user]);
 
   useEffect(() => {
-    if (open) loadDetail();
+    if (open) { loadDetail(); setDeleteConfirm(''); setShowDeleteField(false); }
   }, [open, loadDetail]);
 
   if (!user) return null;
+
+  const handleDelete = async () => {
+    if (deleteConfirm !== detail?.email) return;
+    await onDeleteUser?.(user.id);
+    onOpenChange(false);
+  };
 
   const dobStr = detail?.date_of_birth ? formatDate(detail.date_of_birth) : null;
   const createdStr = detail?.created_at ? formatDateTime(detail.created_at) : null;
@@ -231,6 +229,48 @@ function UserDetailDialog({ user, open, onOpenChange }) {
             </div>
           </div>
         )}
+
+        {/* Danger Zone */}
+        <div className="rounded-xl border border-red-200 p-4">
+          <p className="text-sm font-semibold text-red-700 mb-3">Danger Zone</p>
+          {!showDeleteField ? (
+            <Button
+n              variant="outline"
+              className="text-red-600 border-red-300 hover:bg-red-50"
+              onClick={() => setShowDeleteField(true)}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete user permanently
+            </Button>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-600">
+                This will permanently delete <strong>{detail?.email}</strong> and all their data. Type the user&apos;s email to confirm:
+              </p>
+              <Input
+                placeholder={detail?.email}
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={deleteConfirm !== detail?.email}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Permanently
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => { setShowDeleteField(false); setDeleteConfirm(''); }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -241,8 +281,6 @@ export default function UsersTab() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState('');
   const [detailUser, setDetailUser] = useState(null);
 
   const loadData = useCallback(async () => {
@@ -272,14 +310,11 @@ export default function UsersTab() {
     }
   };
 
-  const handleDelete = async () => {
-    if (deleteConfirm !== deleteTarget?.email) return;
+  const handleDeleteUser = async (userId) => {
     try {
-      await adminDeleteUser(deleteTarget.id);
-      setUsers(prev => prev.filter(u => u.id !== deleteTarget.id));
+      await adminDeleteUser(userId);
+      setUsers(prev => prev.filter(u => u.id !== userId));
       toast.success('User deleted permanently');
-      setDeleteTarget(null);
-      setDeleteConfirm('');
     } catch (err) {
       toast.error('Failed to delete: ' + err.message);
     }
@@ -330,7 +365,6 @@ export default function UsersTab() {
                   <th className="text-left font-medium text-slate-600 px-4 py-3">Email</th>
                   <th className="text-left font-medium text-slate-600 px-4 py-3">Last Sign In</th>
                   <th className="text-left font-medium text-slate-600 px-4 py-3">Access Level</th>
-                  <th className="text-right font-medium text-slate-600 px-4 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -353,36 +387,20 @@ export default function UsersTab() {
                         : 'Never'}
                     </td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <Badge className={LEVEL_COLORS[u.access_level] || LEVEL_COLORS.free} variant="outline">
-                        {u.access_level}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-2">
-                        <Select
-                          value={u.access_level}
-                          onValueChange={(v) => handleLevelChange(u.id, v)}
-                        >
-                          <SelectTrigger className="w-36 h-8 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="free">Free</SelectItem>
-                            <SelectItem value="subscription">Subscription</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="no_access">No Access</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
-                          onClick={() => { setDeleteTarget(u); setDeleteConfirm(''); }}
-                          title="Delete user permanently"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      <Select
+                        value={u.access_level}
+                        onValueChange={(v) => handleLevelChange(u.id, v)}
+                      >
+                        <SelectTrigger className="w-36 h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="free">Free</SelectItem>
+                          <SelectItem value="subscription">Subscription</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="no_access">No Access</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </td>
                   </tr>
                 ))}
@@ -396,35 +414,8 @@ export default function UsersTab() {
         user={detailUser}
         open={!!detailUser}
         onOpenChange={(open) => { if (!open) setDetailUser(null); }}
+        onDeleteUser={handleDeleteUser}
       />
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) { setDeleteTarget(null); setDeleteConfirm(''); } }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
-              <p>This will permanently delete <strong>{deleteTarget?.email}</strong> and all their data.</p>
-              <p>Type the user&apos;s email to confirm:</p>
-              <Input
-                placeholder={deleteTarget?.email}
-                value={deleteConfirm}
-                onChange={(e) => setDeleteConfirm(e.target.value)}
-                className="mt-2"
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleteConfirm !== deleteTarget?.email}
-              className="bg-red-600 hover:bg-red-700 text-white"
-            >
-              Delete Permanently
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
