@@ -212,6 +212,7 @@ export default function QuickAddCategorySheet({
     if (onCategoryCreated) {
       onCategoryCreated({ account: duplicateMatch });
     }
+    onOpenChange(false);
   };
 
   const handleSave = () => {
