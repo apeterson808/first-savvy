@@ -174,8 +174,8 @@ export default function QuickAddCategorySheet({
           account_detail: template.account_detail,
           account_type: template.account_type,
           parent_account_id: data.parentAccountId || null,
-          icon: suggestIconForName(data.name) || template.icon,
-          color: template.color,
+          icon: suggestIconForName(data.name) || template.default_icon || template.icon,
+          color: template.default_color || template.color,
           is_active: false,
           is_user_created: true,
         })

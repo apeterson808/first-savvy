@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import IconPicker from '@/components/common/IconPicker';
+import ColorPicker from '@/components/common/ColorPicker';
+import { getIconComponent } from '@/components/utils/iconMapper';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -113,6 +116,8 @@ export default function CoaTemplatesTab() {
       visible_personal: account.visible_personal || false,
       visible_business: account.visible_business || false,
       is_bridge: account.is_bridge || false,
+      default_icon: account.default_icon || 'Circle',
+      default_color: account.default_color || '#94A3B8',
     });
   };
 
@@ -321,6 +326,7 @@ export default function CoaTemplatesTab() {
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-14 text-[10px] uppercase tracking-wide">#</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Account Type</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Detail</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-10 text-[10px] uppercase tracking-wide">Icon</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Default Display Name</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-28 text-[10px] uppercase tracking-wide">Visibility</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 text-[10px] uppercase tracking-wide">Notes</th>
@@ -333,6 +339,18 @@ export default function CoaTemplatesTab() {
                           <td className="px-3 py-1 font-mono text-xs text-slate-400 whitespace-nowrap">{a.account_number}</td>
                           <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.account_type}</td>
                           <td className="px-3 py-1 text-xs text-slate-600 whitespace-nowrap truncate">{a.sub_type}</td>
+                          <td className="px-3 py-1 whitespace-nowrap">
+                            {(() => {
+                              const Icon = getIconComponent(a.default_icon);
+                              return (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: a.default_color || '#94A3B8' }}>
+                                    <Icon className="w-3 h-3 text-white" />
+                                  </span>
+                                </div>
+                              );
+                            })()}
+                          </td>
                           <td className="px-3 py-1 font-medium text-slate-900 truncate">{a.default_display_name}</td>
                           <td className="px-3 py-1 whitespace-nowrap">
                             <VisibilityBadges account={a} />
@@ -402,6 +420,24 @@ export default function CoaTemplatesTab() {
                   onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
                   className="mt-1"
                 />
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <div className="flex flex-col gap-1">
+                  <Label className="text-xs">Icon</Label>
+                  <IconPicker
+                    value={editForm.default_icon}
+                    onValueChange={(v) => setEditForm({ ...editForm, default_icon: v })}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label className="text-xs">Color</Label>
+                  <ColorPicker
+                    value={editForm.default_color}
+                    onChange={(v) => setEditForm({ ...editForm, default_color: v })}
+                    showLabel={false}
+                  />
+                </div>
+                <div className="flex-1" />
               </div>
               <div className="flex items-center gap-4 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
