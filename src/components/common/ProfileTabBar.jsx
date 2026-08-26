@@ -115,7 +115,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
   };
 
   return (
-    <div className="relative -mx-4 h-[38px] px-4">
+    <div className="relative -mx-4 h-[32px] px-4">
       <div className="relative flex h-full items-stretch gap-1 overflow-x-auto overflow-y-hidden scrollbar-thin">
         {loading ? (
           <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500">
@@ -140,7 +140,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
                   onDragOver={handleDragOver}
                   onDragEnd={handleDragEnd}
                   onClick={() => handleTabClick(profile)}
-                  className={`group flex h-full items-center gap-1.5 px-3 py-1 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
+                  className={`group flex h-full items-center gap-1.5 px-3 cursor-grab active:cursor-grabbing transition-all min-w-[120px] max-w-[160px] relative flex-shrink-0 ${
                     isActive
                       ? 'bg-slate-100 text-slate-900 z-10'
                       : 'bg-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -153,7 +153,7 @@ export function ProfileTabBar({ onAddProfileClick }) {
                     borderTopLeftRadius: '12px',
                     borderTopRightRadius: '12px',
                     marginBottom: 0,
-                    paddingBottom: '0.25rem',
+                    paddingBottom: '0.125rem',
                     transition: 'opacity 0.15s',
                   }}
                 >
