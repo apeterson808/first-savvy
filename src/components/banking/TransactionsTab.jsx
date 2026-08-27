@@ -2014,12 +2014,26 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                     };
                                   }
 
+                                  const rowMatches = (transaction.type === 'transfer' || transaction.type === 'credit_card_payment')
+                                    ? [findPairedTransfer(transaction)].filter(Boolean)
+                                    : findPotentialMatches(transaction);
+                                  const rowHasSelection = selectedMatches[transaction.id];
+
                                   return (
                                     <button
                                       className="text-xs text-blue-600 hover:underline"
                                       onClick={(e) => {
                                         e?.stopPropagation();
-                                        actionHandler();
+                                        if (actionText === 'Match') {
+                                          const isPairedTransfer = transaction.type === 'transfer' || transaction.type === 'credit_card_payment';
+                                          if (isPairedTransfer || rowHasSelection || rowMatches.length === 0) {
+                                            handleMatchClick(transaction);
+                                          } else {
+                                            actionHandler();
+                                          }
+                                        } else {
+                                          actionHandler();
+                                        }
                                       }}
                                     >
                                       {actionText}
