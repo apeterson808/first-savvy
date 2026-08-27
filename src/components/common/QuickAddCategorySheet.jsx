@@ -153,7 +153,7 @@ export default function QuickAddCategorySheet({
 
   const saveCategoryMutation = useMutation({
     mutationFn: async (data) => {
-      const template = chartAccounts.find((t) => t.account_detail === data.accountDetail);
+      const template = chartAccounts.find((t) => t.sub_type === data.accountDetail);
       if (!template) {
         throw new Error(`No template found for account detail: ${data.accountDetail}`);
       }
@@ -170,12 +170,12 @@ export default function QuickAddCategorySheet({
           template_account_number: template.account_number,
           account_number: accountNumber,
           display_name: data.name,
-          class: template.class,
-          account_detail: template.account_detail,
+          class: template.section,
+          account_detail: template.sub_type,
           account_type: template.account_type,
           parent_account_id: data.parentAccountId || null,
-          icon: suggestIconForName(data.name) || template.default_icon || template.icon,
-          color: template.default_color || template.color,
+          icon: suggestIconForName(data.name) || template.default_icon,
+          color: template.default_color,
           is_active: false,
           is_user_created: true,
         })

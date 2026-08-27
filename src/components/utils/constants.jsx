@@ -48,6 +48,6 @@ export function getAccountDisplayName(account) {
   return account.display_name ||
          account.account_name ||
          account.name ||
-         account.account_detail ||
+         account.default_display_name ||
          '';
 }

@@ -228,7 +228,7 @@ export default function CategoryManagementSheet({
 
   const saveCategoryMutation = useMutation({
     mutationFn: async (data) => {
-      const template = chartAccounts.find((t) => t.account_detail === data.accountDetail);
+      const template = chartAccounts.find((t) => t.sub_type === data.accountDetail);
       if (!template) {
         throw new Error(`No template found for account detail: ${data.accountDetail}`);
       }
@@ -239,9 +239,9 @@ export default function CategoryManagementSheet({
           .update({
             display_name: data.name,
             parent_account_id: data.parentAccountId || null,
-            icon: data.icon || template.icon,
-            color: data.color || template.color,
-            account_detail: template.account_detail,
+            icon: data.icon || template.default_icon,
+            color: data.color || template.default_color,
+            account_detail: template.sub_type,
           })
           .eq('id', data.categoryId)
           .eq('profile_id', activeProfile.id)
@@ -265,12 +265,12 @@ export default function CategoryManagementSheet({
             template_account_number: template.account_number,
             account_number: accountNumber,
             display_name: data.name,
-            class: template.class,
-            account_detail: template.account_detail,
+            class: template.section,
+            account_detail: template.sub_type,
             account_type: template.account_type,
             parent_account_id: data.parentAccountId || null,
-            icon: data.icon || template.icon,
-            color: data.color || template.color,
+            icon: data.icon || template.default_icon,
+            color: data.color || template.default_color,
             is_active: hasBudget,
             is_user_created: true,
           })

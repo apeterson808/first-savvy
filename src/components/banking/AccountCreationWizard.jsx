@@ -95,33 +95,33 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
   const cards = [];
 
   const bankingSubtypes = [];
-  const checkingTemplate = templates.find(t => t.account_detail === 'checking_account');
+  const checkingTemplate = templates.find(t => t.sub_type === 'Checking' && t.visible_personal);
   if (checkingTemplate) {
     bankingSubtypes.push({
       value: 'checking',
-      label: checkingTemplate.display_name,
+      label: checkingTemplate.default_display_name,
       icon: Wallet,
-      templateId: checkingTemplate.id
+      templateId: checkingTemplate.account_number
     });
   }
 
-  const savingsTemplate = templates.find(t => t.account_detail === 'savings_account');
+  const savingsTemplate = templates.find(t => t.sub_type === 'Savings' && t.visible_personal);
   if (savingsTemplate) {
     bankingSubtypes.push({
       value: 'savings',
-      label: savingsTemplate.display_name,
+      label: savingsTemplate.default_display_name,
       icon: PiggyBank,
-      templateId: savingsTemplate.id
+      templateId: savingsTemplate.account_number
     });
   }
 
-  const creditCardTemplate = templates.find(t => t.account_detail === 'personal_credit_card');
+  const creditCardTemplate = templates.find(t => t.sub_type === 'Credit Card' && t.visible_personal);
   if (creditCardTemplate) {
     bankingSubtypes.push({
       value: 'credit_card',
-      label: creditCardTemplate.display_name,
+      label: creditCardTemplate.default_display_name,
       icon: CreditCard,
-      templateId: creditCardTemplate.id
+      templateId: creditCardTemplate.account_number
     });
   }
 
@@ -136,7 +136,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasVehicles = templates.some(t => t.account_type === 'vehicle');
+  const hasVehicles = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Vehicle' && t.visible_personal);
   if (hasVehicles) {
     cards.push({
       id: 'vehicle',
@@ -148,7 +148,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasRealEstate = templates.some(t => t.account_type === 'real_estate');
+  const hasRealEstate = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Real Estate' && t.visible_personal);
   if (hasRealEstate) {
     cards.push({
       id: 'property',
@@ -162,44 +162,41 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
 
   const investmentSubtypes = [];
   const investmentTemplates = templates.filter(t =>
-    t.account_type === 'investments' &&
-    !['primary_residence', 'secondary_residence', 'land', 'other_real_estate'].includes(t.account_detail)
+    t.account_type === 'Investment Account' && t.visible_personal
   );
 
   investmentTemplates.forEach(template => {
-    if (template.account_detail === 'account_401k' ||
-        template.account_detail === 'traditional_ira' ||
-        template.account_detail === 'roth_ira') {
+    if (template.sub_type === 'Retirement') {
       investmentSubtypes.push({
         value: 'retirement',
-        label: template.display_name,
+        label: template.default_display_name,
         icon: Landmark,
-        templateId: template.id,
-        accountDetail: template.account_detail
+        templateId: template.account_number,
+        accountDetail: template.sub_type
       });
-    } else if (template.account_detail === 'crypto_wallet') {
+    } else if (template.sub_type === 'Digital Assets') {
       investmentSubtypes.push({
         value: 'crypto',
-        label: template.display_name,
+        label: template.default_display_name,
         icon: BadgeDollarSign,
-        templateId: template.id,
-        accountDetail: template.account_detail
+        templateId: template.account_number,
+        accountDetail: template.sub_type
       });
-    } else if (template.account_detail === 'brokerage_account') {
+    } else if (template.sub_type === 'Brokerage') {
       investmentSubtypes.push({
         value: 'stocks',
-        label: template.display_name,
+        label: template.default_display_name,
         icon: TrendingUp,
-        templateId: template.id,
-        accountDetail: template.account_detail
+        templateId: template.account_number,
+        accountDetail: template.sub_type
       });
     } else {
       investmentSubtypes.push({
         value: 'investment',
-        label: template.display_name,
+        label: template.default_display_name,
         icon: TrendingUp,
-        templateId: template.id,
-        accountDetail: template.account_detail
+        templateId: template.account_number,
+        accountDetail: template.sub_type
       });
     }
   });
@@ -217,31 +214,19 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
 
   const loanSubtypes = [];
   const loanTemplates = templates.filter(t =>
-    t.account_type === 'loans' &&
-    !['mortgage_primary', 'mortgage_secondary', 'auto_loan', 'rv_loan'].includes(t.account_detail)
+    t.section === 'liabilities' && t.visible_personal &&
+    !['Mortgage', 'Auto Loan', 'Credit Card'].includes(t.sub_type)
   );
 
   loanTemplates.forEach(template => {
-    let icon = FileText;
-    let value = template.account_detail;
-
-    if (template.account_detail === 'personal_loan') {
-      icon = FileText;
-      value = 'personal_loan';
-    } else if (template.account_detail === 'student_loan') {
-      icon = FileText;
-      value = 'student_loan';
-    } else if (template.account_detail === 'medical_debt') {
-      icon = FileText;
-      value = 'medical_debt';
-    }
+    const value = template.sub_type.toLowerCase().replace(/\s+/g, '_');
 
     loanSubtypes.push({
       value,
-      label: template.display_name,
-      icon,
-      templateId: template.id,
-      accountDetail: template.account_detail
+      label: template.default_display_name,
+      icon: FileText,
+      templateId: template.account_number,
+      accountDetail: template.sub_type
     });
   });
 
@@ -388,7 +373,7 @@ export default function AccountCreationWizard({
         .from('user_chart_of_accounts')
         .select('id, display_name, account_detail, institution_name, account_number_last4')
         .eq('profile_id', activeProfile.id)
-        .in('account_detail', ['checking_account', 'savings_account', 'credit_card'])
+        .in('account_detail', ['Checking', 'Savings', 'Credit Card'])
         .order('display_name');
       if (error) {
             return [];
@@ -1047,15 +1032,15 @@ export default function AccountCreationWizard({
   const createAccountMutation = useMutation({
     mutationFn: async (data) => {
       const detailMap = {
-        'checking': 'checking_account',
-        'savings': 'savings_account',
-        'credit_card': 'personal_credit_card',
+        'checking': 'Checking',
+        'savings': 'Savings',
+        'credit_card': 'Credit Card',
       };
-      const accountDetail = detailMap[data.account_type] || data.account_type;
+      const accountSubType = detailMap[data.account_type] || data.account_type;
 
-      const templateAccount = chartAccounts.find(a => a.account_detail === accountDetail);
+      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && a.visible_personal);
       if (!templateAccount) {
-        throw new Error(`No template found for type: ${accountDetail}`);
+        throw new Error(`No template found for type: ${accountSubType}`);
       }
 
       const existingAccount = userChartAccounts.find(
@@ -1099,11 +1084,9 @@ export default function AccountCreationWizard({
             template_account_number: templateAccount.account_number,
             account_number: accountNumber,
             display_name: data.account_name,
-            class: templateAccount.class,
-            account_detail: templateAccount.account_detail,
+            class: templateAccount.section,
+            account_detail: templateAccount.sub_type,
             account_type: templateAccount.account_type,
-            icon: templateAccount.icon,
-            color: templateAccount.color,
             current_balance: data.current_balance,
             institution_name: data.institution_name,
             account_number_last4: data.account_number_last4,
@@ -1647,15 +1630,15 @@ export default function AccountCreationWizard({
       }
 
       const detailMap = {
-        'checking': 'checking_account',
-        'savings': 'savings_account',
-        'credit_card': 'personal_credit_card',
+        'checking': 'Checking',
+        'savings': 'Savings',
+        'credit_card': 'Credit Card',
       };
-      const accountDetail = detailMap[selectedSubtype.value] || selectedSubtype.value;
+      const accountSubType = detailMap[selectedSubtype.value] || selectedSubtype.value;
 
-      const templateAccount = chartAccounts.find(a => a.account_detail === accountDetail);
+      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && a.visible_personal);
       if (!templateAccount) {
-        throw new Error(`No template found for type: ${accountDetail}`);
+        throw new Error(`No template found for type: ${accountSubType}`);
       }
 
       const accountId = await activateTemplateAccount(activeProfile.id, templateAccount.account_number, {
@@ -2046,9 +2029,9 @@ export default function AccountCreationWizard({
   const renderDetailsStep = () => {
     if (selectedCard.id === 'banking') {
       const existingAccounts = userChartAccounts?.filter(acc =>
-        acc.account_detail === (selectedSubtype?.value === 'checking' ? 'checking_account' :
-                                selectedSubtype?.value === 'savings' ? 'savings_account' :
-                                selectedSubtype?.value === 'credit_card' ? 'personal_credit_card' : '') &&
+        acc.account_detail === (selectedSubtype?.value === 'checking' ? 'Checking' :
+                                selectedSubtype?.value === 'savings' ? 'Savings' :
+                                selectedSubtype?.value === 'credit_card' ? 'Credit Card' : '') &&
         acc.is_active === true
       ) || [];
 
