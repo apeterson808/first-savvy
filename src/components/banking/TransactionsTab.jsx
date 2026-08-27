@@ -2377,7 +2377,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                             await unpairTransactions(transaction, currentlyPaired);
                                                             setManualActionOverrides(prev => {
                                                               const next = { ...prev };
-                                                              next[transaction.id] = 'post';
+                                                              next[transaction.id] = 'match';
                                                               delete next[currentlyPaired.id];
                                                               return next;
                                                             });
