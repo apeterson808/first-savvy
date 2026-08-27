@@ -204,9 +204,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
     const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
-    // Call the database unpair function — it restores the voided secondary JE,
-    // removes absorbed lines from the primary JE, fixes journal_entry_id pointers,
-    // and clears paired_transfer_id / is_transfer_pair on both rows.
+    // Call the database unpair function — it clears paired_transfer_id and
+    // is_transfer_pair on both rows and restores the original transaction types.
     const { error: rpcError } = await firstsavvy.rpc('unpair_transfer_transactions', {
       p_tx_id: transaction.id
     });
@@ -257,11 +256,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       const originalType1 = transaction.original_type || transaction.type;
       const originalType2 = matchedTransaction.original_type || matchedTransaction.type;
 
-      // Use the database pairing function — it voids the secondary JE and absorbs
-      // its lines into the primary JE to create a proper 4-line transfer entry.
+      // Use the database pairing function — it sets paired_transfer_id and
+      // is_transfer_pair on both rows and sets type='transfer' on both.
       const { error: pairError } = await firstsavvy.rpc('pair_transfer_transactions', {
-        p_primary_tx_id: transaction.id,
-        p_secondary_tx_id: matchedTransaction.id
+        p_tx_id_1: transaction.id,
+        p_tx_id_2: matchedTransaction.id
       });
       if (pairError) throw pairError;
 
@@ -1041,26 +1040,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
     }
   });
-
-  const voidMutation = useMutation({
-    mutationFn: (id) => transactionService.voidTransaction(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
-      queryClient.invalidateQueries({ queryKey: ['fullPostedTransactions'] });
-      queryClient.invalidateQueries({ queryKey: ['fullExcludedTransactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['journal-lines-paginated'] });
-      queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
-      queryClient.invalidateQueries({ queryKey: ['je-entry-numbers'] });
-      toast.success('Transaction voided');
-    },
-    onError: (error) => {
-      logError(error, { action: 'voidTransaction' });
-      showErrorToast(error);
-    }
-  });
-
 
   const getDateRange = () => {
     const today = new Date();
@@ -2081,17 +2060,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         }}
                                       >
                                         Exclude
-                                      </ClickThroughDropdownMenuItem>
-                                      <ClickThroughDropdownMenuItem
-                                        onClick={(e) => {
-                                          e?.stopPropagation();
-                                          if (confirm('Void this transaction? It will remain in the register but be excluded from reports and balances.')) {
-                                            voidMutation.mutate(transaction.id);
-                                          }
-                                        }}
-                                        className="text-red-600 hover:text-red-700"
-                                      >
-                                        Void
                                       </ClickThroughDropdownMenuItem>
                                       <ClickThroughDropdownMenuItem
                                         onClick={async (e) => {
