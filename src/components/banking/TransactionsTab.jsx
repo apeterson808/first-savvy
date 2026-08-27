@@ -156,7 +156,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     if (transaction.paired_transfer_id) {
       return transactions.find(t => t.id === transaction.paired_transfer_id) || pairedTransferCache[transaction.paired_transfer_id] || null;
     }
-    // Also check if any transaction points to this one
+
+    const pairId = transaction.transfer_pair_id || transaction.cc_payment_pair_id;
+    if (pairId) {
+      return transactions.find(t => t.id !== transaction.id && (t.transfer_pair_id === pairId || t.cc_payment_pair_id === pairId)) || null;
+    }
+
     return transactions.find(t => t.paired_transfer_id === transaction.id && t.id !== transaction.id) ||
            Object.values(pairedTransferCache).find(t => t.paired_transfer_id === transaction.id) ||
            null;
@@ -1968,26 +1973,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                             return (
                               <div className="flex items-center justify-start gap-1 pl-1">
                                 {(() => {
-                                  if (isMatched(transaction)) {
-                                    return (
-                                      <button
-                                        className="text-xs text-blue-600 hover:underline"
-                                        onClick={(e) => {
-                                          e?.stopPropagation();
-                                          // Transaction is already matched - open preview dialog
-                                          const paired = findPairedTransfer(transaction);
-                                          if (paired) {
-                                            setMatchingTransfer(transaction);
-                                            setPairedTransfer(paired);
-                                            setTransferPostPreviewOpen(true);
-                                          }
-                                        }}
-                                      >
-                                        Match
-                                      </button>
-                                    );
-                                  }
-
                                   const manualAction = manualActionOverrides[transaction.id];
 
                                   // Determine current tab
