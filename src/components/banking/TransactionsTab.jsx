@@ -1986,12 +1986,16 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   if (currentTab === 'match') {
                                     actionText = 'Match';
                                     actionHandler = () => {
-                                      const matches = (transaction.type === 'transfer' || transaction.type === 'credit_card_payment')
-                                        ? [findPairedTransfer(transaction)].filter(Boolean)
-                                        : findPotentialMatches(transaction);
-                                      setMatchingTransaction(transaction);
-                                      setPotentialMatches(matches);
-                                      setMatchDialogOpen(true);
+                                      const isPairedTransfer = transaction.type === 'transfer' || transaction.type === 'credit_card_payment';
+                                      const hasSelection = selectedMatches[transaction.id];
+                                      if (isPairedTransfer || hasSelection) {
+                                        handleMatchClick(transaction);
+                                      } else {
+                                        const matches = findPotentialMatches(transaction);
+                                        setMatchingTransaction(transaction);
+                                        setPotentialMatches(matches);
+                                        setMatchDialogOpen(true);
+                                      }
                                     };
                                   } else {
                                     actionText = 'Post';
