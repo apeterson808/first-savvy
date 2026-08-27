@@ -12,7 +12,8 @@ import {
   Trees, Flower2, Leaf, Umbrella, CloudRain, Sun,
   Moon, Star, Sparkles, Crown, Trophy, Award,
   Film, Camera, Video, Headphones, Mic, Radio,
-  Dog, Cat, Fish, Bird, Bone, PawPrint, Circle, Baby
+  Dog, Cat, Fish, Bird, Bone, PawPrint, Circle, Baby,
+  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown
 } from 'lucide-react';
 
 export const ICON_MAP = {
@@ -29,7 +30,8 @@ export const ICON_MAP = {
   Moon, Star, Sparkles, Crown, Trophy, Award,
   Film, Camera, Video, Headphones, Mic, Radio,
   Dog, Cat, Fish, Bird, Bone, PawPrint, Circle, Baby,
-  Toothbrush, Tooth
+  Toothbrush, Tooth,
+  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown
 };
 
 export const getIconComponent = (iconName) => {

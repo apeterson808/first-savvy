@@ -50,7 +50,7 @@ export async function adminGetCoaTemplates() {
 export async function adminGetAccountTemplates() {
   const { data, error } = await supabase
     .from('account_templates')
-    .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order, default_icon, default_color')
     .order('account_number, sub_order');
   if (error) throw error;
   return data || [];
@@ -67,6 +67,8 @@ export async function adminCreateAccountTemplate(template) {
       entity_types: template.entity_types || ['personal'],
       notes: template.notes || null,
       sort_order: template.sort_order || 0,
+      default_icon: template.default_icon || null,
+      default_color: template.default_color || null,
     })
     .select()
     .single();
@@ -84,6 +86,8 @@ export async function adminUpdateAccountTemplate(id, updates) {
       entity_types: updates.entity_types,
       notes: updates.notes,
       sort_order: updates.sort_order,
+      default_icon: updates.default_icon || null,
+      default_color: updates.default_color || null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', id);

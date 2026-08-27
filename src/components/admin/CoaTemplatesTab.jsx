@@ -33,6 +33,7 @@ import {
   adminUpdateCoaTemplate,
 } from '@/api/admin';
 import { toast } from 'sonner';
+import { getIconComponent } from '@/components/utils/iconMapper';
 
 const SECTION_CONFIG = {
   assets: { label: 'Assets', range: '1000–1999', color: '#2F5FBF', stripClass: 'bg-blue-500' },
@@ -453,7 +454,8 @@ export default function CoaTemplatesTab() {
                     <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Type</th>
                     <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Detail</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Display Name</th>
-                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
+                    <th className="w-20 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Icon</th>
+                    <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
                     <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Visibility</th>
                     <th className="w-8 px-1.5 py-1.5"></th>
                   </tr>
@@ -482,6 +484,7 @@ export default function CoaTemplatesTab() {
                           <td className="px-1.5 py-1 text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">{a.account_type}</td>
                           <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
                           <td className="px-1.5 py-1 text-slate-400 italic whitespace-nowrap overflow-hidden text-ellipsis">{a.default_display_name || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-300">—</td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
                           <td className="px-1.5 py-1">
@@ -505,6 +508,19 @@ export default function CoaTemplatesTab() {
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{t.default_display_name}</td>
+                            <td className="px-1.5 py-0.5">
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className="inline-flex items-center justify-center w-5 h-5 rounded shrink-0"
+                                  style={{ backgroundColor: t.default_color || '#e2e8f0' }}
+                                >
+                                  {(() => {
+                                    const Icon = getIconComponent(t.default_icon);
+                                    return <Icon className="w-3 h-3 text-white" />;
+                                })()}
+                                </span>
+                              </div>
+                            </td>
                             <td className="px-1.5 py-0.5 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{t.notes || '—'}</td>
                             <td className="px-1.5 py-0.5">
                               <div className="flex gap-0.5 flex-wrap">
@@ -534,7 +550,7 @@ export default function CoaTemplatesTab() {
                         {/* Add template row */}
                         {isExpanded && (
                           <tr className="bg-slate-100/40 border-b border-slate-200">
-                            <td colSpan={5} className="px-1.5 py-0.5">
+                            <td colSpan={6} className="px-1.5 py-0.5">
                               <button
                                 onClick={() => handleAddTemplate(a.account_number)}
                                 className="flex items-center gap-1 pl-4 text-[11px] text-blue-600 hover:text-blue-700 font-medium"
