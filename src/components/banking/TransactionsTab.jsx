@@ -176,27 +176,24 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const originalType1 = transaction.original_type || (transaction.amount > 0 ? 'income' : 'expense');
     const originalType2 = pairedTransaction.original_type || (pairedTransaction.amount > 0 ? 'income' : 'expense');
 
-    // Call the database unpair function first — it restores the voided secondary JE,
-    // removes absorbed lines from the primary JE, and fixes journal_entry_id pointers.
+    // Call the database unpair function — it restores the voided secondary JE,
+    // removes absorbed lines from the primary JE, fixes journal_entry_id pointers,
+    // and clears paired_transfer_id / is_transfer_pair on both rows.
     const { error: rpcError } = await firstsavvy.rpc('unpair_transfer_transactions', {
       p_tx_id: transaction.id
     });
     if (rpcError) throw rpcError;
 
-    // Now restore the original type on both transactions (the RPC only clears pairing fields)
-    const updateData = {
-      original_type: null,
-      paired_transfer_id: null,
-      is_transfer_pair: false,
-      transfer_pair_id: null,
-      cc_payment_pair_id: null,
-      cc_payment_review_status: null
-    };
-
+    // Restore the original transaction types (the RPC doesn't touch the type column)
     await Promise.all([
-      updateMutation.mutateAsync({ id: transaction.id, data: { ...updateData, type: originalType1 } }),
-      updateMutation.mutateAsync({ id: pairedTransaction.id, data: { ...updateData, type: originalType2 } })
+      updateMutation.mutateAsync({ id: transaction.id, data: { type: originalType1, original_type: null } }),
+      updateMutation.mutateAsync({ id: pairedTransaction.id, data: { type: originalType2, original_type: null } })
     ]);
+
+    // Refresh the transaction list so isMatched() reflects the unpaired state
+    queryClient.invalidateQueries(['fullPendingTransactions']);
+    queryClient.invalidateQueries(['fullPostedTransactions']);
+    queryClient.invalidateQueries(['fullExcludedTransactions']);
 
     setSelectedMatches(prev => {
       const next = { ...prev };
