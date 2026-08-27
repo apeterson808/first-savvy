@@ -438,6 +438,15 @@ export default function AccountsTable() {
               </ClickThroughSelect>
             </div>
             <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs font-medium"
+              onClick={() => setWizardOpen(true)}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">New Account</span>
+            </Button>
+            <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8"

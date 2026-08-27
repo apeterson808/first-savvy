@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -14,17 +15,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
-import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
+import { Link2 } from 'lucide-react';
 
 export default function Banking() {
+  const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const urlParams = new URLSearchParams(window.location.search);
   const [activeTab, setActiveTab] = useState(urlParams.get('tab') || 'spending');
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [selectedMonth, setSelectedMonth] = useState('0');
   const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
-  const [wizardOpen, setWizardOpen] = useState(false);
   const queryClient = useQueryClient();
 
   // State for filtered transactions table on spending tab
@@ -146,11 +146,11 @@ export default function Banking() {
         defaultTab="spending"
         actions={
           <button
-            onClick={() => setWizardOpen(true)}
+            onClick={() => navigate('/Integrations')}
             className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 gap-1.5 hover:bg-primary/90 transition-colors shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Add Account</span>
+            <Link2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Link Account</span>
           </button>
         }
       />
@@ -232,10 +232,6 @@ export default function Banking() {
           <AccountsTable />
         </TabsContent>
       </Tabs>
-      <AccountCreationWizard
-        open={wizardOpen}
-        onOpenChange={setWizardOpen}
-      />
     </div>
   );
 }
