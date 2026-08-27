@@ -152,8 +152,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       if (isMatched(t)) return false;
       if (!activeAccountIds.includes(t.bank_account_id)) return false;
       if (t.bank_account_id === transaction.bank_account_id) return false;
-      return Math.abs(t.amount) === Math.abs(transaction.amount)
-        && Math.sign(t.amount) !== Math.sign(transaction.amount);
+      if (Math.abs(t.amount) !== Math.abs(transaction.amount)) return false;
+      const isTransfer = t.type === 'transfer' || transaction.type === 'transfer'
+        || t.type === 'credit_card_payment' || transaction.type === 'credit_card_payment';
+      if (!isTransfer && Math.sign(t.amount) === Math.sign(transaction.amount)) return false;
+      return true;
     });
   };
 
