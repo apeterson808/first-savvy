@@ -11,7 +11,7 @@ import CategoryDropdown from '../common/CategoryDropdown';
 import PlaidLinkModal from '../banking/PlaidLinkModal';
 import { sanitizeForLLM } from '../utils/validation';
 import { formatTransactionDescription } from '../utils/formatters';
-import { Sparkles, CheckCircle } from 'lucide-react';
+import { Sparkles, CheckCircle, Link2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
 
@@ -143,13 +143,13 @@ export default function RecentTransactionsCard() {
                 </div>
                 <p className="text-sm font-medium text-slate-900 mb-1">Ready to take control of your finances?</p>
                 <p className="text-xs text-slate-600 mb-4">Connect your first account to start tracking your money</p>
-                <Button
+                <button
                   onClick={() => setAccountWizardOpen(true)}
-                  className="mx-auto"
-                  style={{ backgroundColor: '#52A5CE' }}
+                  className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 gap-1.5 hover:bg-primary/90 transition-colors mx-auto"
                 >
-                  Connect Account
-                </Button>
+                  <Link2 className="w-3.5 h-3.5" />
+                  Link Account
+                </button>
               </>
             ) : (
               <>
