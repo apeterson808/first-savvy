@@ -237,6 +237,7 @@ export default function Banking() {
       <AccountCreationWizard
         open={wizardOpen}
         onOpenChange={setWizardOpen}
+        initialAccountType="banking"
         onAccountCreated={async () => {
           await queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
           await queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });

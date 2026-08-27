@@ -421,8 +421,15 @@ export default function AccountCreationWizard({
               subtype: subtype.value
             };
           });
-          setCurrentStep('details');
+          setCurrentStep(card.id === 'banking' ? 'upload-statement' : 'details');
         }
+      } else if (card.subtypes && card.subtypes.length > 0) {
+        setCurrentStep('select-subtype');
+      } else {
+        const subtypeValue = card.id === 'property' ? 'property' : card.id;
+        setSelectedSubtype({ value: subtypeValue, label: card.title });
+        setFormData({ subtype: subtypeValue });
+        setCurrentStep('details');
       }
     }
   }, [open, initialAccountType, initialSubtype, accountTypeCards.length]);
