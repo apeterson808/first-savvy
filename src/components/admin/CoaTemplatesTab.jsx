@@ -438,75 +438,75 @@ export default function CoaTemplatesTab() {
         let rowIdx = 0;
 
         return (
-          <div key={sec} className="space-y-1.5">
+          <div key={sec} className="space-y-1">
             <div className="flex items-center gap-2 px-1">
               <div className={`w-1.5 h-5 rounded-sm ${config.stripClass}`} />
               <h3 className="text-sm font-semibold text-slate-700">{config.label}</h3>
               <span className="text-[10px] font-mono text-slate-400">{config.range}</span>
             </div>
-            <div className="rounded-lg border border-slate-200 overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm table-fixed">
+            <div className="rounded-lg border border-slate-300 overflow-x-auto shadow-sm">
+              <table className="w-full min-w-[820px] text-xs table-fixed border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-left">
-                    <th className="w-8 px-2 py-2"></th>
-                    <th className="w-16 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">#</th>
-                    <th className="w-28 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Type</th>
-                    <th className="w-36 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Detail</th>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Display Name</th>
-                    <th className="w-40 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</th>
-                    <th className="w-28 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Visibility</th>
-                    <th className="w-10 px-2 py-2"></th>
+                  <tr className="bg-slate-100 text-left border-b-2 border-slate-300">
+                    <th className="w-7 px-1.5 py-1.5"></th>
+                    <th className="w-14 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">#</th>
+                    <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Type</th>
+                    <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Detail</th>
+                    <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Display Name</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
+                    <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Visibility</th>
+                    <th className="w-8 px-1.5 py-1.5"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {accounts.map((a) => {
                     const isExpanded = expandedRoots.has(a.account_number);
                     const rootTemplates = (templatesByRoot[a.account_number] || []).sort((x, y) => (x.sub_order || 0) - (y.sub_order || 0));
-                    const rootBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+                    const rootBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-100/60';
                     rowIdx++;
                     return (
                       <React.Fragment key={a.account_number}>
                         {/* Root row */}
                         <tr
-                          className={`border-b border-slate-100 cursor-pointer group ${isExpanded ? 'bg-blue-50/40' : rootBg} hover:bg-blue-50/30`}
+                          className={`border-b border-slate-200 cursor-pointer group ${isExpanded ? 'bg-blue-100/50' : rootBg} hover:bg-blue-100/40`}
                           onClick={() => rootTemplates.length > 0 && toggleRoot(a.account_number)}
                         >
-                          <td className="px-2 py-2">
+                          <td className="px-1.5 py-1">
                             {rootTemplates.length > 0 ? (
-                              <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                              <ChevronRight className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                             ) : (
-                              <span className="block w-4 h-4" />
+                              <span className="block w-3.5 h-3.5" />
                             )}
                           </td>
-                          <td className="px-2 py-2 font-mono text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.account_number}</td>
-                          <td className="px-2 py-2 text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">{a.account_type}</td>
-                          <td className="px-2 py-2 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
-                          <td className="px-2 py-2 text-slate-400 text-xs italic whitespace-nowrap overflow-hidden text-ellipsis">{a.default_display_name || '—'}</td>
-                          <td className="px-2 py-2 text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
-                          <td className="px-2 py-2"><VisibilityBadges account={a} /></td>
-                          <td className="px-2 py-2">
+                          <td className="px-1.5 py-1 font-mono text-[11px] text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{a.account_number}</td>
+                          <td className="px-1.5 py-1 text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">{a.account_type}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
+                          <td className="px-1.5 py-1 text-slate-400 italic whitespace-nowrap overflow-hidden text-ellipsis">{a.default_display_name || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
+                          <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
+                          <td className="px-1.5 py-1">
                             <button
                               onClick={(e) => { e.stopPropagation(); openEditDialog(a); }}
-                              className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="p-0.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Pencil className="w-3 h-3" />
                             </button>
                           </td>
                         </tr>
 
                         {/* Sub-item rows */}
                         {isExpanded && rootTemplates.map(t => {
-                          const subBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+                          const subBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-100/60';
                           rowIdx++;
                           return (
-                          <tr key={t.id} className={`${subBg} hover:bg-slate-100/60 group`}>
-                            <td className="px-2 py-1.5"></td>
-                            <td className="px-2 py-1.5"></td>
-                            <td className="px-2 py-1.5"></td>
-                            <td className="px-2 py-1.5"></td>
-                            <td className="px-2 py-1.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{t.default_display_name}</td>
-                            <td className="px-2 py-1.5 text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{t.notes || '—'}</td>
-                            <td className="px-2 py-1.5">
+                          <tr key={t.id} className={`border-b border-slate-200 ${subBg} hover:bg-blue-50/50 group`}>
+                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{t.default_display_name}</td>
+                            <td className="px-1.5 py-0.5 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{t.notes || '—'}</td>
+                            <td className="px-1.5 py-0.5">
                               <div className="flex gap-0.5 flex-wrap">
                                 {(t.entity_types || []).map(et => {
                                   const g = ENTITY_GROUPS.find(eg => eg.key === et);
@@ -519,7 +519,7 @@ export default function CoaTemplatesTab() {
                                 })}
                               </div>
                             </td>
-                            <td className="px-2 py-1.5">
+                            <td className="px-1.5 py-0.5">
                               <button
                                 onClick={() => handleDeleteTemplate(t.id)}
                                 className="p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -533,11 +533,11 @@ export default function CoaTemplatesTab() {
 
                         {/* Add template row */}
                         {isExpanded && (
-                          <tr className="bg-slate-50/40">
-                            <td colSpan={5} className="px-2 py-1.5">
+                          <tr className="bg-slate-100/40 border-b border-slate-200">
+                            <td colSpan={5} className="px-1.5 py-0.5">
                               <button
                                 onClick={() => handleAddTemplate(a.account_number)}
-                                className="flex items-center gap-1 pl-4 text-xs text-blue-600 hover:text-blue-700 font-medium"
+                                className="flex items-center gap-1 pl-4 text-[11px] text-blue-600 hover:text-blue-700 font-medium"
                               >
                                 <Plus className="w-3 h-3" /> Add template
                               </button>
