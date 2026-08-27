@@ -1,27 +1,32 @@
--- =============================================================
--- COA v4 Master Migration
--- File: 20260827180000_coa_v4_master_migration.sql
--- First Savvy | 2026-08-27
--- =============================================================
--- What this migration does:
---   1. Adds is_contra column to chart_of_accounts
---   2. TRUNCATE + INSERT 102 v4 root accounts
---   3. TRUNCATE + re-seed account_templates (defaults + library)
---   4. Fixes seed_chart_of_accounts() — removes broken visible_personal
---      and visible_business column references; uses entity_types[]
---   5. Fixes admin_push_coa_to_existing_users() — same fix
---   6. Wipes all user financial data (beta wipe)
---   7. Re-seeds user_chart_of_accounts for all active profiles
---   8. Verification queries
--- =============================================================
+/*
+# COA v4 Master Migration - Step 1: Schema Prep + Seed Root Accounts + Templates
 
-BEGIN;
+## What this does
+1. Adds is_contra column to chart_of_accounts and user_chart_of_accounts
+2. Makes account_templates.sub_order nullable (NULL = library, integer = default)
+3. Truncates and re-seeds chart_of_accounts with 102 v4 root accounts
+4. Truncates and re-seeds account_templates with 155 templates (114 default + 41 library)
+
+## New Columns
+- chart_of_accounts.is_contra (boolean, default false) - contra accounts store negative values
+- user_chart_of_accounts.is_contra (boolean, default false) - same flag on user accounts
+
+## Modified Columns
+- account_templates.sub_order: was NOT NULL, now nullable (NULL = library/inactive template)
+
+## Important Notes
+1. This is a beta data wipe - all user financial data will be cleared in step 3
+2. Contra accounts (1970, 3550, 4800) must store negative balances
+3. Bridge accounts (3700, 3800) are seeded for ALL entity types
+4. Accounts removed vs previous: 1700, 1750, 2700
+5. 33 new accounts added for business entity types
+*/
 
 -- =============================================================
 -- STEP 1: Schema prep
 -- =============================================================
 
--- 1a. Add is_contra to chart_of_accounts (CPA recommendation)
+-- 1a. Add is_contra to chart_of_accounts
 ALTER TABLE chart_of_accounts
   ADD COLUMN IF NOT EXISTS is_contra BOOLEAN NOT NULL DEFAULT false;
 
@@ -30,25 +35,16 @@ COMMENT ON COLUMN chart_of_accounts.is_contra IS
    Values for these accounts MUST be stored as negative numbers so they auto-reduce
    the balance of the account they offset without special rendering logic.';
 
--- 1b. Add is_contra to user_chart_of_accounts so seed/push functions can populate it
+-- 1b. Add is_contra to user_chart_of_accounts
 ALTER TABLE user_chart_of_accounts
   ADD COLUMN IF NOT EXISTS is_contra BOOLEAN NOT NULL DEFAULT false;
 
 -- 1c. Make account_templates.sub_order nullable
---     NULL = library (inactive until user activates)
---     integer = default (seeded at profile creation)
 ALTER TABLE account_templates
   ALTER COLUMN sub_order DROP NOT NULL;
 
 -- =============================================================
 -- STEP 2: Seed v4 chart_of_accounts (102 root accounts)
--- Accounts removed vs previous: 1700, 1750, 2700
--- Accounts added: 1860, 1965, 2860, 2950, 3200, 3300, 3400, 3450,
---                  3500, 3550, 3600, 4050*, 4150, 4350, 4400, 5350,
---                  7400, 8050, 8150, 8250, 8300, 8450, 8550, 8600,
---                  8650, 8700, 8800, 8850, 8950, 9000, 9050, 9100, 9150
--- Business expenses renumbered to 50-unit spacing (8000, 8050, 8100...)
--- * 4050 kept as root (Bonuses & Commissions under Employment Income)
 -- =============================================================
 
 TRUNCATE TABLE chart_of_accounts CASCADE;
@@ -160,8 +156,6 @@ VALUES
 
 -- =============================================================
 -- STEP 3: Re-seed account_templates
--- sub_order NOT NULL = default (seeded at profile creation)
--- sub_order NULL     = library (user activates on demand)
 -- =============================================================
 
 TRUNCATE TABLE account_templates CASCADE;
@@ -323,416 +317,3 @@ VALUES
   (9100, 1, 'default', 'Charitable Contributions', ARRAY['sole_prop', 'partnership', 's_corp', 'c_corp']::text[], NULL),
   (9150, 1, 'default', 'Business Taxes & Licenses', ARRAY['sole_prop', 'partnership', 's_corp', 'c_corp']::text[], NULL),
   (9999, 1, 'default', 'Uncategorized Expense', ARRAY['personal', 'sole_prop', 'partnership', 's_corp', 'c_corp']::text[], NULL);
-
--- =============================================================
--- STEP 4: Fix seed_chart_of_accounts()
--- BUG: Referenced visible_personal / visible_business columns
---      that were dropped in the v4 entity_types migration.
--- FIX: Use entity_types @> ARRAY[profile_entity_type] instead.
--- =============================================================
-
-DROP FUNCTION IF EXISTS seed_chart_of_accounts(uuid);
-
-CREATE OR REPLACE FUNCTION seed_chart_of_accounts(p_profile_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_entity_type text;
-  r_template     record;
-  v_class        text;
-  v_is_active    boolean;
-BEGIN
-  -- Read this profile's entity_type (set by the v4 migration)
-  SELECT entity_type
-  INTO   v_entity_type
-  FROM   profiles
-  WHERE  id = p_profile_id;
-
-  IF v_entity_type IS NULL THEN
-    RAISE EXCEPTION 'seed_chart_of_accounts: profile % has no entity_type set', p_profile_id;
-  END IF;
-
-  -- Wipe any existing accounts for a clean re-seed
-  DELETE FROM user_chart_of_accounts WHERE profile_id = p_profile_id;
-
-  -- Seed default templates whose root account matches this entity type
-  -- OR is a bridge account (bridge accounts belong to all entity types)
-  FOR r_template IN
-    SELECT
-      coa.account_number,
-      coa.section,
-      coa.account_type,
-      coa.sub_type,
-      coa.is_bridge,
-      coa.is_contra,
-      at.default_display_name,
-      at.account_number AS template_account_number
-    FROM   account_templates at
-    JOIN   chart_of_accounts coa ON coa.account_number = at.account_number
-    WHERE  at.tier        = 'default'
-      AND  at.sub_order   IS NOT NULL   -- library accounts not seeded
-      AND  (
-             coa.entity_types @> ARRAY[v_entity_type]::text[]
-             OR coa.is_bridge = true
-           )
-      AND  (
-             at.entity_types @> ARRAY[v_entity_type]::text[]
-             OR coa.is_bridge = true
-           )
-    ORDER BY coa.account_number, at.sub_order
-  LOOP
-    -- Map section to class (singular)
-    v_class := CASE r_template.section
-      WHEN 'assets'      THEN 'asset'
-      WHEN 'liabilities' THEN 'liability'
-      WHEN 'equity'      THEN 'equity'
-      WHEN 'revenue'     THEN 'income'
-      WHEN 'cogs'        THEN 'expense'
-      WHEN 'expenses'    THEN 'expense'
-      ELSE r_template.section
-    END;
-
-    -- Active by default: bridge accounts, opening balance (3000), catch-all (9999)
-    -- All others start inactive; users activate accounts they actually use
-    v_is_active := (
-      r_template.is_bridge = true
-      OR r_template.account_number IN (3000, 9999)
-    );
-
-    INSERT INTO user_chart_of_accounts (
-      profile_id,
-      account_number,
-      template_account_number,
-      display_name,
-      account_type,
-      account_detail,
-      section,
-      sub_type,
-      class,
-      is_active,
-      is_bridge,
-      is_contra,
-      is_user_created,
-      is_system_account,
-      current_balance,
-      icon,
-      color,
-      created_at,
-      updated_at
-    ) VALUES (
-      p_profile_id,
-      r_template.account_number,
-      r_template.template_account_number,
-      r_template.default_display_name,
-      r_template.account_type,
-      r_template.sub_type,     -- account_detail: sub_type is the closest match; verify with your schema
-      r_template.section,
-      r_template.sub_type,
-      v_class,
-      v_is_active,
-      r_template.is_bridge,
-      r_template.is_contra,
-      false,                    -- is_user_created: false for system-seeded accounts
-      true,                     -- is_system_account: true for system-seeded accounts
-      0,                        -- current_balance: starts at zero
-      NULL,                     -- icon: not set at seed time
-      NULL,                     -- color: not set at seed time
-      now(),
-      now()
-    )
-    ON CONFLICT (profile_id, account_number) DO UPDATE
-      SET display_name            = EXCLUDED.display_name,
-          account_type            = EXCLUDED.account_type,
-          account_detail          = EXCLUDED.account_detail,
-          section                 = EXCLUDED.section,
-          sub_type                = EXCLUDED.sub_type,
-          class                   = EXCLUDED.class,
-          is_bridge               = EXCLUDED.is_bridge,
-          is_contra               = EXCLUDED.is_contra,
-          template_account_number = EXCLUDED.template_account_number,
-          updated_at              = now();
-          -- NOTE: is_active is intentionally NOT updated on conflict.
-          -- On a re-seed, is_active for bridge/system accounts is set above;
-          -- for all other accounts the user's existing choice is preserved.
-  END LOOP;
-
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION seed_chart_of_accounts(uuid) TO authenticated;
-
-COMMENT ON FUNCTION seed_chart_of_accounts(uuid) IS
-  'Seeds user_chart_of_accounts from account_templates for a given profile.
-   Uses entity_types[] array filtering (v4). Bridge accounts and 3000/9999
-   are seeded as active; all other accounts start inactive.
-   Fixed in migration 20260827180000: removed broken visible_personal /
-   visible_business column references. Uses template_account_number (integer
-   FK) instead of dropped template_id (UUID).';
-
--- =============================================================
--- STEP 5: Fix admin_push_coa_to_existing_users()
--- BUG: Same visible_personal / visible_business column references.
--- FIX: Per-profile entity_type lookup + entity_types[] filtering.
--- =============================================================
-
-DROP FUNCTION IF EXISTS admin_push_coa_to_existing_users();
-
-CREATE OR REPLACE FUNCTION admin_push_coa_to_existing_users()
-RETURNS TABLE (profile_id uuid, accounts_upserted integer)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  r_profile      record;
-  v_upserted     integer;
-  r_template     record;
-  v_class        text;
-  v_is_active    boolean;
-BEGIN
-  FOR r_profile IN
-    SELECT id, entity_type
-    FROM   profiles
-    WHERE  entity_type IS NOT NULL
-    ORDER BY created_at
-  LOOP
-    v_upserted := 0;
-
-    FOR r_template IN
-      SELECT
-        coa.account_number,
-        coa.section,
-        coa.account_type,
-        coa.sub_type,
-        coa.is_bridge,
-        coa.is_contra,
-        at.default_display_name,
-        at.account_number AS template_account_number
-      FROM   account_templates at
-      JOIN   chart_of_accounts coa ON coa.account_number = at.account_number
-      WHERE  at.tier        = 'default'
-        AND  at.sub_order   IS NOT NULL
-        AND  (
-               coa.entity_types @> ARRAY[r_profile.entity_type]::text[]
-               OR coa.is_bridge = true
-             )
-        AND  (
-               at.entity_types @> ARRAY[r_profile.entity_type]::text[]
-               OR coa.is_bridge = true
-             )
-      ORDER BY coa.account_number, at.sub_order
-    LOOP
-      v_class := CASE r_template.section
-        WHEN 'assets'      THEN 'asset'
-        WHEN 'liabilities' THEN 'liability'
-        WHEN 'equity'      THEN 'equity'
-        WHEN 'revenue'     THEN 'income'
-        WHEN 'cogs'        THEN 'expense'
-        WHEN 'expenses'    THEN 'expense'
-        ELSE r_template.section
-      END;
-
-      v_is_active := (
-        r_template.is_bridge = true
-        OR r_template.account_number IN (3000, 9999)
-      );
-
-      INSERT INTO user_chart_of_accounts (
-        profile_id,
-        account_number,
-        template_account_number,
-        display_name,
-        account_type,
-        account_detail,
-        section,
-        sub_type,
-        class,
-        is_active,
-        is_bridge,
-        is_contra,
-        is_user_created,
-        is_system_account,
-        current_balance,
-        icon,
-        color,
-        created_at,
-        updated_at
-      ) VALUES (
-        r_profile.id,
-        r_template.account_number,
-        r_template.template_account_number,
-        r_template.default_display_name,
-        r_template.account_type,
-        r_template.sub_type,     -- account_detail: sub_type is the closest match; verify with your schema
-        r_template.section,
-        r_template.sub_type,
-        v_class,
-        v_is_active,
-        r_template.is_bridge,
-        r_template.is_contra,
-        false,                    -- is_user_created: false for system-seeded accounts
-        true,                     -- is_system_account: true for system-seeded accounts
-        0,                        -- current_balance: starts at zero
-        NULL,                     -- icon: not set at seed time
-        NULL,                     -- color: not set at seed time
-        now(),
-        now()
-      )
-      ON CONFLICT (profile_id, account_number) DO UPDATE
-        SET display_name            = EXCLUDED.display_name,
-            account_type            = EXCLUDED.account_type,
-            account_detail          = EXCLUDED.account_detail,
-            section                 = EXCLUDED.section,
-            sub_type                = EXCLUDED.sub_type,
-            class                   = EXCLUDED.class,
-            is_bridge               = EXCLUDED.is_bridge,
-            is_contra               = EXCLUDED.is_contra,
-            template_account_number = EXCLUDED.template_account_number,
-            -- Do NOT overwrite is_active on conflict; preserve user's existing choice
-            updated_at              = now();
-
-      v_upserted := v_upserted + 1;
-    END LOOP;
-
-    RETURN QUERY SELECT r_profile.id, v_upserted;
-  END LOOP;
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION admin_push_coa_to_existing_users() TO authenticated;
-
-COMMENT ON FUNCTION admin_push_coa_to_existing_users() IS
-  'Upserts v4 default account templates to all profiles that have entity_type set.
-   Preserves existing user account customizations (display_name edits, is_active
-   state). Bridge/system accounts always force is_active = true.
-   Fixed in migration 20260827180000: removed broken visible_personal /
-   visible_business column references. Uses template_account_number (integer
-   FK) instead of dropped template_id (UUID). Uses entity_types[] filtering.';
-
--- =============================================================
--- STEP 6: Beta data wipe
--- No user data preserved — clean slate for re-seed.
--- =============================================================
-
--- Disable triggers while wiping to avoid FK cascade issues
-ALTER TABLE transactions DISABLE TRIGGER ALL;
-ALTER TABLE journal_entries DISABLE TRIGGER ALL;
-ALTER TABLE user_chart_of_accounts DISABLE TRIGGER ALL;
-
--- Wipe all user financial data (order matters for FK constraints)
-DELETE FROM transaction_splits;
-DELETE FROM journal_entry_lines;
-DELETE FROM journal_entries;
-DELETE FROM transactions;
-DELETE FROM transaction_rules;
-DELETE FROM budgets;
-DELETE FROM user_account_customizations;
-DELETE FROM user_chart_of_accounts;
-
--- Re-enable triggers
-ALTER TABLE transactions ENABLE TRIGGER ALL;
-ALTER TABLE journal_entries ENABLE TRIGGER ALL;
-ALTER TABLE user_chart_of_accounts ENABLE TRIGGER ALL;
-
--- =============================================================
--- STEP 7: Re-seed user_chart_of_accounts for all active profiles
--- =============================================================
-
-DO $$
-DECLARE
-  r_profile record;
-  v_count   integer := 0;
-BEGIN
-  FOR r_profile IN
-    SELECT id
-    FROM   profiles
-    WHERE  entity_type IS NOT NULL
-    ORDER BY created_at
-  LOOP
-    PERFORM seed_chart_of_accounts(r_profile.id);
-    v_count := v_count + 1;
-  END LOOP;
-  RAISE NOTICE 'Re-seeded % profiles.', v_count;
-END;
-$$;
-
--- =============================================================
--- STEP 8: Verification queries
--- Run these after COMMIT and inspect results.
--- =============================================================
-
--- 8a. Confirm 102 root accounts
-SELECT COUNT(*) AS total_root_accounts
-FROM chart_of_accounts;
--- Expected: 102
-
--- 8b. Confirm removed accounts are gone
-SELECT account_number FROM chart_of_accounts
-WHERE account_number IN (1700, 1750, 2700);
--- Expected: 0 rows
-
--- 8c. Confirm all new accounts exist
-SELECT account_number, sub_type, entity_types
-FROM chart_of_accounts
-WHERE account_number IN (
-  1860, 1965, 2860, 2950,
-  3200, 3300, 3400, 3450, 3500, 3550, 3600,
-  4050, 4150, 4350, 4400, 5350,
-  7400, 8050, 8150, 8250, 8300, 8450, 8550,
-  8600, 8650, 8700, 8800, 8850, 8950,
-  9000, 9050, 9100, 9150
-)
-ORDER BY account_number;
--- Expected: 33 rows
-
--- 8d. Confirm contra accounts
-SELECT account_number, sub_type, is_contra
-FROM chart_of_accounts
-WHERE is_contra = true;
--- Expected: 3 rows (1970, 3550, 4800)
-
--- 8e. Confirm bridge accounts
-SELECT account_number, sub_type, is_bridge
-FROM chart_of_accounts
-WHERE is_bridge = true;
--- Expected: 2 rows (3700, 3800)
-
--- 8f. Account templates count
-SELECT COUNT(*) AS total_templates,
-       COUNT(*) FILTER (WHERE sub_order IS NOT NULL) AS default_templates,
-       COUNT(*) FILTER (WHERE sub_order IS NULL) AS library_templates
-FROM account_templates;
-
--- 8g. Each root has at least one default template
-SELECT c.account_number, c.sub_type,
-       COUNT(t.id) FILTER (WHERE t.sub_order IS NOT NULL) AS default_count
-FROM chart_of_accounts c
-LEFT JOIN account_templates t ON t.account_number = c.account_number
-GROUP BY c.account_number, c.sub_type
-HAVING COUNT(t.id) FILTER (WHERE t.sub_order IS NOT NULL) = 0;
--- Expected: 0 rows (every root has at least 1 default template)
-
--- 8h. Seeded account counts per entity type (run after Step 7)
-SELECT p.entity_type, COUNT(u.id) AS accounts_seeded
-FROM profiles p
-LEFT JOIN user_chart_of_accounts u ON u.profile_id = p.id
-WHERE p.entity_type IS NOT NULL
-GROUP BY p.entity_type
-ORDER BY p.entity_type;
-
--- 8i. Verify seed function works on a fresh test (replace with real UUID)
--- SELECT seed_chart_of_accounts('00000000-0000-0000-0000-000000000000'::uuid);
-
--- 8j. Verify admin push function
--- SELECT * FROM admin_push_coa_to_existing_users();
-
-COMMIT;
-
--- Migration complete.
--- Total COA root accounts: 102
--- Total account templates: 155
---   Default: 114
---   Library: 41
