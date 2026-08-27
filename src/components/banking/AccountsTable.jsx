@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp } from 'lucide-react';
+import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
 import AccountCreationWizard from './AccountCreationWizard';
 import EditAccountSheet from './EditAccountSheet';
@@ -61,6 +62,7 @@ export default function AccountsTable() {
 
   const [visibleColumns, setVisibleColumns] = useState({
     accountNumber: false,
+    icon: true,
     name: true,
     type: true,
     accountType: true,
@@ -471,6 +473,12 @@ export default function AccountsTable() {
                     </div>
                     Account #
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setVisibleColumns(v => ({ ...v, icon: !v.icon }))}>
+                    <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${visibleColumns.icon ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
+                      {visibleColumns.icon && <Check className="w-3 h-3 text-white" />}
+                    </div>
+                    Icon
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setVisibleColumns(v => ({ ...v, name: !v.name }))}>
                     <div className={`w-4 h-4 mr-2 flex items-center justify-center rounded border ${visibleColumns.name ? 'bg-blue-500 border-blue-500' : 'border-slate-300'}`}>
                       {visibleColumns.name && <Check className="w-3 h-3 text-white" />}
@@ -596,6 +604,9 @@ export default function AccountsTable() {
                       <div className="flex items-center">Account #{getSortIcon('accountNumber')}</div>
                     </th>
                   )}
+                  {visibleColumns.icon && (
+                    <th className="font-semibold text-slate-700 text-center px-2 py-3 whitespace-nowrap">Icon</th>
+                  )}
                   {visibleColumns.name && (
                     <th
                       className="font-semibold text-slate-700 text-left px-4 py-3 cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap"
@@ -674,6 +685,21 @@ export default function AccountsTable() {
                                 <span className="text-xs text-slate-600 font-mono">
                                   {account.account_number}
                                 </span>
+                              </td>
+                            )}
+                            {visibleColumns.icon && (
+                              <td className="px-2 py-0.5 text-center whitespace-nowrap">
+                                {(() => {
+                                  const Icon = getIconComponent(account.icon);
+                                  return (
+                                    <span
+                                      className="inline-flex w-6 h-6 rounded-full items-center justify-center flex-shrink-0"
+                                      style={{ backgroundColor: account.color || '#94A3B8' }}
+                                    >
+                                      <Icon className="w-3.5 h-3.5 text-white" />
+                                    </span>
+                                  );
+                                })()}
                               </td>
                             )}
                             {visibleColumns.name && (
