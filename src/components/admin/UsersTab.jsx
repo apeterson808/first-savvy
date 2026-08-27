@@ -26,16 +26,16 @@ import { toast } from 'sonner';
 
 const LEVEL_COLORS = {
   admin: 'bg-blue-100 text-blue-800 border-blue-200',
-  free: 'bg-green-100 text-green-800 border-green-200',
+  free: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   subscription: 'bg-amber-100 text-amber-800 border-amber-200',
   no_access: 'bg-red-100 text-red-800 border-red-200',
 };
 
 const LEVEL_HEX = {
-  admin: '#3b82f6',
-  free: '#22c55e',
-  subscription: '#f59e0b',
-  no_access: '#ef4444',
+  admin: '#52A5CE',
+  free: '#AACC96',
+  subscription: '#EFCE7B',
+  no_access: '#EF6F3C',
 };
 
 const LEVEL_LABELS = {
@@ -164,11 +164,11 @@ function AccessLevelCard({ stats, activeFilter, onFilter }) {
         <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3">
           <div className="text-center">
             <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Active (30d)</p>
-            <p className="text-xl font-bold text-green-600 mt-0.5">{activeCount}</p>
+            <p className="text-xl font-bold mt-0.5" style={{ color: '#25533F' }}>{activeCount}</p>
           </div>
           <div className="text-center">
             <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">New This Month</p>
-            <p className="text-xl font-bold text-blue-600 mt-0.5">{newCount}</p>
+            <p className="text-xl font-bold mt-0.5" style={{ color: '#52A5CE' }}>{newCount}</p>
           </div>
         </div>
       </CardContent>
