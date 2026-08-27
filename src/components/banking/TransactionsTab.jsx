@@ -307,8 +307,18 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
 
       await postTransaction(transaction);
+      if (pairedTransaction.id !== transaction.id) {
+        await postTransaction(pairedTransaction);
+      }
 
       setSelectedMatches(prev => {
+        const next = { ...prev };
+        delete next[transaction.id];
+        delete next[pairedTransaction.id];
+        return next;
+      });
+
+      setManualActionOverrides(prev => {
         const next = { ...prev };
         delete next[transaction.id];
         delete next[pairedTransaction.id];
