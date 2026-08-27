@@ -9,7 +9,7 @@ import CategoryBreakdownDonut from '../components/banking/CategoryBreakdownDonut
 import SpendingChartCard from '../components/banking/SpendingChartCard';
 import AccountsTable from '../components/banking/AccountsTable';
 import FilteredTransactionsTable from '../components/banking/FilteredTransactionsTable';
-import AccountCreationWizard from '../components/banking/AccountCreationWizard';
+import PlaidLinkModal from '../components/banking/PlaidLinkModal';
 import useAllAccounts from '../components/hooks/useAllAccounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -26,7 +26,7 @@ export default function Banking() {
   const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
   const queryClient = useQueryClient();
 
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [plaidOpen, setPlaidOpen] = useState(false);
 
   // State for filtered transactions table on spending tab
   const [spendingTableFilters, setSpendingTableFilters] = useState(null);
@@ -147,7 +147,7 @@ export default function Banking() {
         defaultTab="spending"
         actions={
           <button
-            onClick={() => setWizardOpen(true)}
+            onClick={() => setPlaidOpen(true)}
             className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 gap-1.5 hover:bg-primary/90 transition-colors shrink-0"
           >
             <Link2 className="w-3.5 h-3.5" />
@@ -234,14 +234,9 @@ export default function Banking() {
         </TabsContent>
       </Tabs>
 
-      <AccountCreationWizard
-        open={wizardOpen}
-        onOpenChange={setWizardOpen}
-        initialAccountType="banking"
-        onAccountCreated={async () => {
-          await queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-          await queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
-        }}
+      <PlaidLinkModal
+        open={plaidOpen}
+        onOpenChange={setPlaidOpen}
       />
     </div>
   );

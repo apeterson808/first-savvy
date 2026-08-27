@@ -32,7 +32,7 @@ import {
 import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Loader2, Info, Plus, Link2, Unlink, MoreHorizontal, X } from 'lucide-react';
 import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval, parseISO, format, differenceInDays } from 'date-fns';
 import TransactionFilterPanel from './TransactionFilterPanel';
-import AccountCreationWizard from './AccountCreationWizard';
+import PlaidLinkModal from './PlaidLinkModal';
 import { validateAmount, sanitizeForLLM, validateDate } from '../utils/validation';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatTransactionDescription } from '../utils/formatters';
@@ -3393,26 +3393,9 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                             incomeCategories={incomeCategories}
                           />
 
-                          <AccountCreationWizard
+                          <PlaidLinkModal
                                             open={addAccountSheetOpen}
                                             onOpenChange={setAddAccountSheetOpen}
-                                            initialSubtype={triggeringTransactionType}
-                                            initialCategoryName={categorySearchTerm}
-                                            onAccountCreated={async (newCategory) => {
-                                              setCategorySearchTerm('');
-                                              setTriggeringTransactionId(null);
-                                              setTriggeringTransactionType(null);
-                                              await queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
-                                              if (triggeringTransactionId && newCategory) {
-                                                const transaction = transactions.find(t => t.id === triggeringTransactionId);
-                                                if (transaction) {
-                                                  updateMutation.mutate({
-                                                    id: transaction.id,
-                                                    data: { category_account_id: newCategory.id, type: newCategory.type }
-                                                  });
-                                                }
-                                              }
-                                            }}
                                           />
 
                           <AddContactSheet

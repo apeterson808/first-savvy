@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../../pages/utils';
 import { format, parseISO } from 'date-fns';
 import CategoryDropdown from '../common/CategoryDropdown';
-import AccountCreationWizard from '../banking/AccountCreationWizard';
+import PlaidLinkModal from '../banking/PlaidLinkModal';
 import { sanitizeForLLM } from '../utils/validation';
 import { formatTransactionDescription } from '../utils/formatters';
 import { Sparkles, CheckCircle } from 'lucide-react';
@@ -235,19 +235,14 @@ export default function RecentTransactionsCard() {
         )}
       </CardContent>
 
-      <AccountCreationWizard
+      <PlaidLinkModal
         open={accountWizardOpen}
         onOpenChange={setAccountWizardOpen}
-        onAccountCreated={handleSuccess}
       />
 
-      <AccountCreationWizard
+      <PlaidLinkModal
         open={addCategorySheetOpen}
         onOpenChange={setAddCategorySheetOpen}
-        onAccountCreated={() => {
-          setCategorySearchTerm('');
-          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-        }}
       />
     </Card>
   );

@@ -7,15 +7,14 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
 import { Plus, TrendingUp, Bitcoin, PiggyBank } from 'lucide-react';
-import AccountCreationWizard from '../components/banking/AccountCreationWizard';
+import PlaidLinkModal from '../components/banking/PlaidLinkModal';
 import { formatCurrency } from '../components/utils/formatters';
 
 export default function Investments() {
   const { activeProfile } = useProfile();
   const urlParams = new URLSearchParams(window.location.search);
   const [activeTab, setActiveTab] = useState(urlParams.get('tab') || 'stocks');
-  const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardDefaultType, setWizardDefaultType] = useState(null);
+  const [plaidOpen, setPlaidOpen] = useState(false);
   const queryClient = useQueryClient();
 
   React.useEffect(() => {
@@ -60,9 +59,8 @@ export default function Investments() {
     ['account_401k', 'traditional_ira', 'roth_ira'].includes(acc.account_detail)
   );
 
-  const openWizard = (type = null) => {
-    setWizardDefaultType(type);
-    setWizardOpen(true);
+  const openPlaid = () => {
+    setPlaidOpen(true);
   };
 
   return (
@@ -73,9 +71,9 @@ export default function Investments() {
         <TabsContent value="stocks" className="space-y-4">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-slate-900">Stocks & Retirement Accounts</h3>
-            <Button onClick={() => openWizard('investments')} size="sm">
+            <Button onClick={() => openPlaid()} size="sm">
               <Plus className="w-4 h-4 mr-2" />
-              Add Account
+              Link Account
             </Button>
           </div>
 
@@ -150,9 +148,9 @@ export default function Investments() {
               <CardContent className="p-8 text-center">
                 <PiggyBank className="w-12 h-12 text-slate-400 mx-auto mb-4" />
                 <p className="text-slate-600 mb-4">No stocks or retirement accounts yet</p>
-                <Button onClick={() => openWizard('investments')}>
+                <Button onClick={() => openPlaid()}>
                   <Plus className="w-4 h-4 mr-2" />
-                  Add Account
+                  Link Account
                 </Button>
               </CardContent>
             </Card>
@@ -162,9 +160,9 @@ export default function Investments() {
         <TabsContent value="crypto" className="space-y-4">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-slate-900">Crypto Wallets</h3>
-            <Button onClick={() => openWizard('investments')} size="sm">
+            <Button onClick={() => openPlaid()} size="sm">
               <Plus className="w-4 h-4 mr-2" />
-              Add Wallet
+              Link Wallet
             </Button>
           </div>
 
@@ -204,9 +202,9 @@ export default function Investments() {
               <CardContent className="p-8 text-center">
                 <Bitcoin className="w-12 h-12 text-slate-400 mx-auto mb-4" />
                 <p className="text-slate-600 mb-4">No crypto wallets yet</p>
-                <Button onClick={() => openWizard('investments')}>
+                <Button onClick={() => openPlaid()}>
                   <Plus className="w-4 h-4 mr-2" />
-                  Add Wallet
+                  Link Wallet
                 </Button>
               </CardContent>
             </Card>
@@ -215,13 +213,9 @@ export default function Investments() {
 
       </Tabs>
 
-      <AccountCreationWizard
-        isOpen={wizardOpen}
-        onClose={() => {
-          setWizardOpen(false);
-          setWizardDefaultType(null);
-        }}
-        defaultType={wizardDefaultType}
+      <PlaidLinkModal
+        open={plaidOpen}
+        onOpenChange={setPlaidOpen}
       />
     </div>
   );

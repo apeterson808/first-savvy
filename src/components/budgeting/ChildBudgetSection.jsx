@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import ContactDropdown from '@/components/common/ContactDropdown';
 import CategoryDropdown from '@/components/common/CategoryDropdown';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
-import AccountCreationWizard from '@/components/banking/AccountCreationWizard';
+import PlaidLinkModal from '@/components/banking/PlaidLinkModal';
 import { withRetry } from '@/components/utils/errorHandler';
 
 export function ChildBudgetSection({ childAccount, profileId }) {
@@ -785,18 +785,9 @@ export function ChildBudgetSection({ childAccount, profileId }) {
       )}
 
       {addAccountSheetOpen && (
-        <AccountCreationWizard
+        <PlaidLinkModal
           open={addAccountSheetOpen}
           onOpenChange={setAddAccountSheetOpen}
-          initialName={categorySearchTerm}
-          onAccountCreated={(accountId) => {
-            if (triggeringTransactionId) {
-              updateMutation.mutate({
-                id: triggeringTransactionId,
-                data: { category_account_id: accountId }
-              });
-            }
-          }}
         />
       )}
     </Collapsible>

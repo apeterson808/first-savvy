@@ -17,7 +17,7 @@ import RecentTransactionsCard from '../components/dashboard/RecentTransactionsCa
 import AnimatedProgressBar from '../components/dashboard/AnimatedProgressBar';
 import FamilyConnectionsCard from '../components/dashboard/FamilyConnectionsCard';
 import CalendarCard from '../components/dashboard/CalendarCard';
-import AccountCreationWizard from '../components/banking/AccountCreationWizard';
+import PlaidLinkModal from '../components/banking/PlaidLinkModal';
 import ChildDashboard from '../components/dashboard/ChildDashboard';
 import RetirementSettingsModal from '../components/dashboard/RetirementSettingsModal';
 import NetWorthChart from '../components/networth/NetWorthChart';
@@ -39,7 +39,7 @@ export default function Dashboard() {
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [chartView, setChartView] = useState('networth');
   const [timeRange, setTimeRange] = useState('ytd');
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [plaidOpen, setPlaidOpen] = useState(false);
   const [retirementModalOpen, setRetirementModalOpen] = useState(false);
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState(null);
@@ -275,12 +275,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <AccountCreationWizard
-        open={wizardOpen}
-        onOpenChange={setWizardOpen}
-        onAccountCreated={() => {
-          queryClient.invalidateQueries({ queryKey: ['assets'] });
-        }}
+      <PlaidLinkModal
+        open={plaidOpen}
+        onOpenChange={setPlaidOpen}
       />
 
       <RetirementSettingsModal
