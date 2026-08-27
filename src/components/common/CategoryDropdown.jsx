@@ -198,22 +198,24 @@ export default function CategoryDropdown({
             Income
           </div>
           {incomeHierarchy.filter(acc => acc.id !== effectiveAiSuggestion).map((parent) => {
-            const displayName = getDisplayName(parent);
-            const IconComponent = getIconComponent(parent.icon);
+            const parentDisplayName = getDisplayName(parent);
+            const hasChildren = parent.children && parent.children.length > 0;
             return (
               <React.Fragment key={parent.id}>
-                <ClickThroughSelectItem
-                  value={parent.id}
-                  data-display={displayName}
-                  className="flex items-center gap-2 whitespace-nowrap"
-                >
-                  <IconComponent
-                    className="w-3.5 h-3.5 flex-shrink-0"
-                    style={{ color: parent.color }}
-                  />
-                  <span className="truncate flex-1">{displayName}</span>
-                </ClickThroughSelectItem>
-                {parent.children && parent.children.length > 0 && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
+                {hasChildren ? (
+                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50">
+                    {parentDisplayName}
+                  </div>
+                ) : (
+                  <ClickThroughSelectItem
+                    value={parent.id}
+                    data-display={parentDisplayName}
+                    className="flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span className="truncate flex-1">{parentDisplayName}</span>
+                  </ClickThroughSelectItem>
+                )}
+                {hasChildren && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
                   const childDisplayName = getDisplayName(child);
                   const ChildIcon = getIconComponent(child.icon);
                   return (
@@ -243,22 +245,24 @@ export default function CategoryDropdown({
             Expenses
           </div>
           {expenseHierarchy.filter(acc => acc.id !== effectiveAiSuggestion).map((parent) => {
-            const displayName = getDisplayName(parent);
-            const IconComponent = getIconComponent(parent.icon);
+            const parentDisplayName = getDisplayName(parent);
+            const hasChildren = parent.children && parent.children.length > 0;
             return (
               <React.Fragment key={parent.id}>
-                <ClickThroughSelectItem
-                  value={parent.id}
-                  data-display={displayName}
-                  className="flex items-center gap-2 whitespace-nowrap"
-                >
-                  <IconComponent
-                    className="w-3.5 h-3.5 flex-shrink-0"
-                    style={{ color: parent.color }}
-                  />
-                  <span className="truncate flex-1">{displayName}</span>
-                </ClickThroughSelectItem>
-                {parent.children && parent.children.length > 0 && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
+                {hasChildren ? (
+                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50">
+                    {parentDisplayName}
+                  </div>
+                ) : (
+                  <ClickThroughSelectItem
+                    value={parent.id}
+                    data-display={parentDisplayName}
+                    className="flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span className="truncate flex-1">{parentDisplayName}</span>
+                  </ClickThroughSelectItem>
+                )}
+                {hasChildren && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
                   const childDisplayName = getDisplayName(child);
                   const ChildIcon = getIconComponent(child.icon);
                   return (

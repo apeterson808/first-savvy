@@ -43,20 +43,6 @@ const CLASS_OPTIONS = [
   { value: 'expense', label: 'Expense' },
 ];
 
-const getNextAccountNumber = async (profileId, templateAccountNumber) => {
-  const { data: existingAccounts, error } = await firstsavvy
-    .from('user_chart_of_accounts')
-    .select('account_number')
-    .eq('profile_id', profileId)
-    .eq('template_account_number', templateAccountNumber)
-    .order('account_number', { ascending: false })
-    .limit(1);
-
-  if (error) return templateAccountNumber;
-  if (!existingAccounts || existingAccounts.length === 0) return templateAccountNumber;
-  return existingAccounts[0].account_number + 1;
-};
-
 export default function QuickAddCategorySheet({
   open,
   onOpenChange,
@@ -74,17 +60,32 @@ export default function QuickAddCategorySheet({
     parentAccountId: null,
   });
 
-  const { data: chartAccounts = [] } = useQuery({
-    queryKey: ['chart-accounts-templates'],
+  const { data: accountTemplates = [] } = useQuery({
+    queryKey: ['account-templates-library'],
     queryFn: async () => {
       const { data, error } = await firstsavvy
-        .from('chart_of_accounts')
-        .select('*')
-        .order('sort_order, account_number');
+        .from('account_templates')
+        .select('id, account_number, sub_order, tier, default_display_name, entity_types')
+        .order('account_number, sub_order');
       if (error) return [];
       return data || [];
     },
     enabled: open && !!activeProfile?.id,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  const { data: rootAccounts = [] } = useQuery({
+    queryKey: ['chart-of-accounts-roots'],
+    queryFn: async () => {
+      const { data, error } = await firstsavvy
+        .from('chart_of_accounts')
+        .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge')
+        .order('account_number');
+      if (error) return [];
+      return data || [];
+    },
+    enabled: open,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -121,15 +122,9 @@ export default function QuickAddCategorySheet({
   };
 
   const selectedClass = formData.categoryClass || '';
-  const categoryTypes =
-    selectedClass === 'income'
-      ? INCOME_TYPES
-      : selectedClass === 'expense'
-        ? EXPENSE_TYPES
-        : [];
 
   const getDisplayName = (cat) =>
-    cat.display_name || cat.account_detail || 'Unnamed';
+    cat.display_name || cat.default_display_name || cat.account_detail || 'Unnamed';
 
   const existingCategoriesByClass = useMemo(() => {
     if (!selectedClass) return [];
@@ -151,36 +146,51 @@ export default function QuickAddCategorySheet({
       .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)));
   }, [existingCategoriesByClass, selectedClass]);
 
+  const availableLibraryTemplates = useMemo(() => {
+    if (!formData.accountDetail) return [];
+    const sectionMap = {
+      income: 'revenue',
+      expense: 'expenses',
+    };
+    const targetSection = sectionMap[selectedClass];
+    if (!targetSection) return [];
+
+    const matchingRoots = rootAccounts.filter(
+      r => r.sub_type === formData.accountDetail && r.section === targetSection
+    );
+    const rootNumbers = new Set(matchingRoots.map(r => r.account_number));
+
+    return accountTemplates.filter(t => rootNumbers.has(t.account_number));
+  }, [formData.accountDetail, selectedClass, rootAccounts, accountTemplates]);
+
+  const activatedTemplateNumbers = useMemo(() => {
+    const numbers = new Set();
+    existingCategoriesByClass.forEach(acc => {
+      if (acc.template_account_number) numbers.add(acc.template_account_number);
+    });
+    return numbers;
+  }, [existingCategoriesByClass]);
+
   const saveCategoryMutation = useMutation({
     mutationFn: async (data) => {
-      const template = chartAccounts.find((t) => t.sub_type === data.accountDetail);
-      if (!template) {
-        throw new Error(`No template found for account detail: ${data.accountDetail}`);
-      }
-
-      const accountNumber = await getNextAccountNumber(
-        activeProfile.id,
-        template.account_number
+      const matchingRoot = rootAccounts.find(
+        r => r.sub_type === data.accountDetail &&
+        ((selectedClass === 'income' && r.section === 'revenue') ||
+         (selectedClass === 'expense' && r.section === 'expenses'))
       );
 
+      if (!matchingRoot) {
+        throw new Error(`No root account found for detail type: ${data.accountDetail}`);
+      }
+
       const { data: newCategory, error } = await firstsavvy
-        .from('user_chart_of_accounts')
-        .insert({
-          profile_id: activeProfile.id,
-          template_account_number: template.account_number,
-          account_number: accountNumber,
-          display_name: data.name,
-          class: template.section,
-          account_detail: template.sub_type,
-          account_type: template.account_type,
-          parent_account_id: data.parentAccountId || null,
-          icon: suggestIconForName(data.name) || template.default_icon,
-          color: template.default_color,
-          is_active: false,
-          is_user_created: true,
-        })
-        .select()
-        .single();
+        .rpc('activate_template_account', {
+          p_profile_id: activeProfile.id,
+          p_template_account_number: matchingRoot.account_number,
+          p_custom_display_name: data.name.trim(),
+          p_custom_icon: suggestIconForName(data.name) || null,
+          p_custom_color: null,
+        });
 
       if (error) throw error;
       return { category: newCategory };
@@ -197,7 +207,7 @@ export default function QuickAddCategorySheet({
       toast.success('Category created');
 
       if (onCategoryCreated) {
-        onCategoryCreated({ account: category });
+        onCategoryCreated({ account: { id: category } });
       }
     },
     onError: (error) => {
@@ -213,6 +223,39 @@ export default function QuickAddCategorySheet({
       onCategoryCreated({ account: duplicateMatch });
     }
     onOpenChange(false);
+  };
+
+  const handleActivateLibraryTemplate = async (template) => {
+    try {
+      const { data: newAccountId, error } = await firstsavvy
+        .rpc('activate_template_account', {
+          p_profile_id: activeProfile.id,
+          p_template_account_number: template.account_number,
+          p_custom_display_name: template.default_display_name,
+          p_custom_icon: null,
+          p_custom_color: null,
+        });
+
+      if (error) throw error;
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+        queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
+      ]);
+
+      toast.success(`Activated "${template.default_display_name}"`);
+
+      if (onCategoryCreated) {
+        onCategoryCreated({ account: { id: newAccountId } });
+      }
+      onOpenChange(false);
+    } catch (error) {
+      logError(error, { action: 'activateLibraryTemplate' });
+      showErrorToast(error);
+    }
   };
 
   const handleSave = () => {
@@ -253,7 +296,7 @@ export default function QuickAddCategorySheet({
         <DialogHeader className="px-6 pt-6 pb-3 border-b flex-shrink-0">
           <DialogTitle>New Category</DialogTitle>
           <DialogDescription className="text-xs">
-            Create a category for categorizing transactions
+            Activate a category from the library or create a custom one
           </DialogDescription>
         </DialogHeader>
 
@@ -336,7 +379,7 @@ export default function QuickAddCategorySheet({
             </ClickThroughSelect>
           </div>
 
-          {/* Category Type */}
+          {/* Category Type (Detail) */}
           <div>
             <Label className="text-xs mb-1">Category Type*</Label>
             <ClickThroughSelect
@@ -346,13 +389,50 @@ export default function QuickAddCategorySheet({
               triggerClassName="h-9 text-sm"
               disabled={!selectedClass}
             >
-              {categoryTypes.map((type) => (
+              {(selectedClass === 'income' ? INCOME_TYPES : EXPENSE_TYPES).map((type) => (
                 <ClickThroughSelectItem key={type.value} value={type.value}>
                   {type.label}
                 </ClickThroughSelectItem>
               ))}
             </ClickThroughSelect>
           </div>
+
+          {/* Library Templates */}
+          {availableLibraryTemplates.length > 0 && (
+            <div>
+              <Label className="text-xs mb-1.5">Available from Library</Label>
+              <p className="text-[10px] text-slate-400 mb-2">
+                Click to activate a pre-made category. You can rename it after activation.
+              </p>
+              <div className="space-y-1 max-h-32 overflow-y-auto">
+                {availableLibraryTemplates.map((t) => {
+                  const isAlreadyActivated = activatedTemplateNumbers.has(t.account_number);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      disabled={isAlreadyActivated}
+                      onClick={() => handleActivateLibraryTemplate(t)}
+                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded text-xs border transition-colors ${
+                        isAlreadyActivated
+                          ? 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50'
+                      }`}
+                    >
+                      <span className="font-medium flex-1 text-left truncate">
+                        {t.default_display_name}
+                      </span>
+                      {isAlreadyActivated ? (
+                        <Check className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+                      ) : (
+                        <span className="text-[10px] text-blue-600 font-medium flex-shrink-0">Activate</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Parent Category */}
           <div>
@@ -371,7 +451,7 @@ export default function QuickAddCategorySheet({
               ))}
             </ClickThroughSelect>
             <p className="text-[10px] text-muted-foreground mt-1">
-              Choose any category in your chart of accounts
+              Choose a parent account from the same detail type
             </p>
           </div>
         </div>
@@ -396,7 +476,7 @@ export default function QuickAddCategorySheet({
             ) : (
               <>
                 <Check className="w-3.5 h-3.5 mr-1" />
-                Create
+                Create Custom
               </>
             )}
           </Button>

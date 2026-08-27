@@ -108,8 +108,8 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       notes: updates.notes,
       entity_types: updates.entity_types,
       is_bridge: updates.is_bridge,
-      default_icon: updates.default_icon,
-      default_color: updates.default_color,
+      default_icon: null,
+      default_color: null,
       updated_at: new Date().toISOString(),
     })
     .eq('account_number', accountNumber);
