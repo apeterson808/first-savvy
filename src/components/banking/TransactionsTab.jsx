@@ -2140,11 +2140,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   className="text-xs text-blue-600 hover:underline"
                                   onClick={async (e) => {
                                     e?.stopPropagation();
-                                    if (!transaction.current_journal_entry_id) {
-                                      toast.error('No journal entry found for this transaction');
-                                      return;
-                                    }
-
                                     try {
                                       const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
                                         p_transaction_id: transaction.id
