@@ -637,70 +637,66 @@ export default function UsersTab() {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
-              All Users ({filtered.length})
-              {levelFilter && (
-                <Badge className="ml-2 align-middle" variant="outline">
-                  {LEVEL_LABELS[levelFilter]}
-                  <button
-                    onClick={() => setLevelFilter(null)}
-                    className="ml-1 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3 inline" />
-                  </button>
-                </Badge>
-              )}
-            </CardTitle>
-            <div className="relative w-64">
-              <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Search by name or email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 h-9"
-              />
-            </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-sm font-semibold text-slate-700">
+            All Users ({filtered.length})
+            {levelFilter && (
+              <Badge className="ml-2 align-middle" variant="outline">
+                {LEVEL_LABELS[levelFilter]}
+                <button
+                  onClick={() => setLevelFilter(null)}
+                  className="ml-1 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3 h-3 inline" />
+                </button>
+              </Badge>
+            )}
+          </h3>
+          <div className="relative w-64">
+            <Search className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
+            <Input
+              placeholder="Search by name or email..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8 h-8 text-xs"
+            />
           </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Name</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Email</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Last Sign In</th>
-                  <th className="text-left font-medium text-slate-600 px-4 py-3">Access Level</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((u) => (
-                  <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => setDetailUser(u)}>
-                    <td className="px-4 py-3 font-medium text-slate-900">
+        </div>
+        <div className="rounded-lg border border-slate-300 overflow-x-auto shadow-sm">
+          <table className="w-full min-w-[760px] text-xs table-fixed border-collapse">
+            <thead>
+              <tr className="bg-slate-100 text-left border-b-2 border-slate-300">
+                <th className="w-40 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Name</th>
+                <th className="px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Email</th>
+                <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Last Sign In</th>
+                <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Access Level</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((u, i) => {
+                const rowBg = i % 2 === 0 ? 'bg-white' : 'bg-slate-100/60';
+                return (
+                  <tr key={u.id} className={`border-b border-slate-200 ${rowBg} hover:bg-blue-50/50 cursor-pointer`} onClick={() => setDetailUser(u)}>
+                    <td className="px-1.5 py-1 font-medium text-slate-900 whitespace-nowrap overflow-hidden text-ellipsis">
                       {u.display_name || '—'}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      <div className="flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-slate-400" />
-                        {u.email}
-                      </div>
+                    <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">
+                      {u.email}
                     </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">
+                    <td className="px-1.5 py-1 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">
                       {u.last_sign_in_at
                         ? new Date(u.last_sign_in_at).toLocaleDateString('en-US', {
                             year: 'numeric', month: 'short', day: 'numeric'
                           })
                         : 'Never'}
                     </td>
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-1.5 py-1" onClick={(e) => e.stopPropagation()}>
                       <Select
                         value={u.access_level}
                         onValueChange={(v) => handleLevelChange(u.id, v)}
                       >
-                        <SelectTrigger className="w-36 h-8 text-xs">
+                        <SelectTrigger className="w-32 h-7 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -712,12 +708,12 @@ export default function UsersTab() {
                       </Select>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <UserDetailDialog
         user={detailUser}
