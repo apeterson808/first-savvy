@@ -435,6 +435,8 @@ export default function CoaTemplatesTab() {
         const accounts = accountsBySection[sec] || [];
         if (accounts.length === 0) return null;
 
+        let rowIdx = 0;
+
         return (
           <div key={sec} className="space-y-1.5">
             <div className="flex items-center gap-2 px-1">
@@ -443,29 +445,30 @@ export default function CoaTemplatesTab() {
               <span className="text-[10px] font-mono text-slate-400">{config.range}</span>
             </div>
             <div className="rounded-lg border border-slate-200 overflow-x-auto">
-              <table className="w-full min-w-[960px] text-sm">
+              <table className="w-full min-w-[860px] text-sm table-fixed">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-left">
                     <th className="w-8 px-2 py-2"></th>
                     <th className="w-16 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">#</th>
-                    <th className="w-32 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Type</th>
-                    <th className="w-40 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Detail</th>
+                    <th className="w-28 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Type</th>
+                    <th className="w-36 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Detail</th>
                     <th className="px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Display Name</th>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</th>
-                    <th className="w-24 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Tier</th>
+                    <th className="w-40 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</th>
                     <th className="w-28 px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Visibility</th>
                     <th className="w-10 px-2 py-2"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {accounts.map((a, i) => {
+                  {accounts.map((a) => {
                     const isExpanded = expandedRoots.has(a.account_number);
                     const rootTemplates = (templatesByRoot[a.account_number] || []).sort((x, y) => (x.sub_order || 0) - (y.sub_order || 0));
+                    const rootBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+                    rowIdx++;
                     return (
                       <React.Fragment key={a.account_number}>
                         {/* Root row */}
                         <tr
-                          className={`border-b border-slate-100 cursor-pointer group ${isExpanded ? 'bg-blue-50/40' : 'hover:bg-slate-50'} ${i > 0 ? '' : ''}`}
+                          className={`border-b border-slate-100 cursor-pointer group ${isExpanded ? 'bg-blue-50/40' : rootBg} hover:bg-blue-50/30`}
                           onClick={() => rootTemplates.length > 0 && toggleRoot(a.account_number)}
                         >
                           <td className="px-2 py-2">
@@ -475,14 +478,11 @@ export default function CoaTemplatesTab() {
                               <span className="block w-4 h-4" />
                             )}
                           </td>
-                          <td className="px-2 py-2 font-mono text-xs text-slate-400">{a.account_number}</td>
-                          <td className="px-2 py-2 text-slate-700 font-medium">{a.account_type}</td>
-                          <td className="px-2 py-2 text-slate-600">{a.sub_type}</td>
-                          <td className="px-2 py-2 text-slate-400 text-xs italic">{a.default_display_name || '—'}</td>
-                          <td className="px-2 py-2 text-xs text-slate-400 truncate max-w-[220px]">{a.notes || '—'}</td>
-                          <td className="px-2 py-2">
-                            <span className="text-[9px] font-bold uppercase text-slate-400">root</span>
-                          </td>
+                          <td className="px-2 py-2 font-mono text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.account_number}</td>
+                          <td className="px-2 py-2 text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">{a.account_type}</td>
+                          <td className="px-2 py-2 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
+                          <td className="px-2 py-2 text-slate-400 text-xs italic whitespace-nowrap overflow-hidden text-ellipsis">{a.default_display_name || '—'}</td>
+                          <td className="px-2 py-2 text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-2 py-2"><VisibilityBadges account={a} /></td>
                           <td className="px-2 py-2">
                             <button
@@ -495,19 +495,17 @@ export default function CoaTemplatesTab() {
                         </tr>
 
                         {/* Sub-item rows */}
-                        {isExpanded && rootTemplates.map(t => (
-                          <tr key={t.id} className="bg-slate-50/60 hover:bg-slate-100/60 group">
+                        {isExpanded && rootTemplates.map(t => {
+                          const subBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+                          rowIdx++;
+                          return (
+                          <tr key={t.id} className={`${subBg} hover:bg-slate-100/60 group`}>
                             <td className="px-2 py-1.5"></td>
                             <td className="px-2 py-1.5"></td>
                             <td className="px-2 py-1.5"></td>
                             <td className="px-2 py-1.5"></td>
-                            <td className="px-2 py-1.5 pl-4 text-slate-700">↳ {t.default_display_name}</td>
-                            <td className="px-2 py-1.5 text-xs text-slate-400 truncate max-w-[220px]">{t.notes || '—'}</td>
-                            <td className="px-2 py-1.5">
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${t.tier === 'default' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>
-                                {t.tier}
-                              </span>
-                            </td>
+                            <td className="px-2 py-1.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{t.default_display_name}</td>
+                            <td className="px-2 py-1.5 text-xs text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{t.notes || '—'}</td>
                             <td className="px-2 py-1.5">
                               <div className="flex gap-0.5 flex-wrap">
                                 {(t.entity_types || []).map(et => {
@@ -530,11 +528,12 @@ export default function CoaTemplatesTab() {
                               </button>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
 
                         {/* Add template row */}
                         {isExpanded && (
-                          <tr className="bg-slate-50/60">
+                          <tr className="bg-slate-50/40">
                             <td colSpan={5} className="px-2 py-1.5">
                               <button
                                 onClick={() => handleAddTemplate(a.account_number)}
@@ -543,7 +542,7 @@ export default function CoaTemplatesTab() {
                                 <Plus className="w-3 h-3" /> Add template
                               </button>
                             </td>
-                            <td colSpan={4}></td>
+                            <td colSpan={3}></td>
                           </tr>
                         )}
                       </React.Fragment>
