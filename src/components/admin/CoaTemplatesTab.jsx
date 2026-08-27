@@ -211,6 +211,9 @@ export default function CoaTemplatesTab() {
     });
   };
 
+  const expandAll = () => setExpandedRoots(new Set(filteredAccounts.map(account => account.account_number)));
+  const collapseAll = () => setExpandedRoots(new Set());
+
   const handleAddTemplate = (accountNumber) => {
     const existing = accountTemplates.filter(t => t.account_number === accountNumber);
     const nextSubOrder = existing.length > 0 ? Math.max(...existing.map(t => t.sub_order)) + 1 : 1;
@@ -294,7 +297,7 @@ export default function CoaTemplatesTab() {
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Master Chart of Accounts</h2>
           <p className="text-sm text-slate-500">
-            The single source of truth — {stats.total} master accounts with sub-account templates.
+            Root categories organize the master catalog; templates become the named accounts users start with.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -313,7 +316,7 @@ export default function CoaTemplatesTab() {
       <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg px-6 py-3.5 overflow-x-auto">
         <div className="flex flex-col items-center gap-0.5 px-5 first:pl-0">
           <span className="text-xl font-serif text-slate-900">{stats.total}</span>
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">Total Accounts</span>
+          <span className="text-[10px] uppercase tracking-wide text-slate-400">Root Categories</span>
         </div>
         <div className="w-px h-7 bg-slate-200" />
         <div className="flex flex-col items-center gap-0.5 px-5">
@@ -382,7 +385,23 @@ export default function CoaTemplatesTab() {
             {f.label}
           </button>
         ))}
-        <div className="relative ml-auto">
+        <div className="flex items-center gap-2 ml-auto">
+          <button
+            type="button"
+            onClick={expandAll}
+            className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
+          >
+            Expand all
+          </button>
+          <span className="text-slate-300">/</span>
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
+          >
+            Collapse all
+          </button>
+          <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
           <input
             type="text"
@@ -391,6 +410,7 @@ export default function CoaTemplatesTab() {
             onChange={e => setSearch(e.target.value)}
             className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-full bg-slate-50 outline-none focus:border-slate-400 w-52"
           />
+          </div>
         </div>
       </div>
 
@@ -425,7 +445,7 @@ export default function CoaTemplatesTab() {
               <div className={`w-1 h-6 rounded-sm ${config.stripClass}`} />
               <h3 className="text-lg font-serif text-slate-900">{config.label}</h3>
               <span className="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{config.range}</span>
-              <span className="text-[11px] text-slate-400 ml-auto">{accounts.length} account{accounts.length !== 1 ? 's' : ''}</span>
+              <span className="text-[11px] text-slate-400 ml-auto">{accounts.length} root categor{accounts.length !== 1 ? 'ies' : 'y'}</span>
             </div>
             <Card>
               <CardContent className="p-0">
@@ -437,7 +457,7 @@ export default function CoaTemplatesTab() {
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Account Type</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-40 text-[10px] uppercase tracking-wide">Detail</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-10 text-[10px] uppercase tracking-wide">Icon</th>
-                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Default Display Name</th>
+                        <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-56 text-[10px] uppercase tracking-wide">Root Display Name</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 w-36 text-[10px] uppercase tracking-wide">Visibility</th>
                         <th className="text-left font-medium text-slate-500 px-3 py-1.5 text-[10px] uppercase tracking-wide">Notes</th>
                         <th className="w-9" aria-label="Expand" />
@@ -466,7 +486,13 @@ export default function CoaTemplatesTab() {
                                   );
                                 })()}
                               </td>
-                              <td className="px-3 py-1 font-medium text-slate-900 truncate">{a.default_display_name}</td>
+                              <td className="px-3 py-1 font-medium text-slate-900">
+                                <div className="truncate">{a.default_display_name}</div>
+                                <div className="text-[10px] font-normal text-slate-400 truncate">
+                                  {rootTemplates.filter(t => t.tier === 'default').length} default
+                                  {rootTemplates.filter(t => t.tier === 'library').length > 0 && ` · ${rootTemplates.filter(t => t.tier === 'library').length} library`}
+                                </div>
+                              </td>
                               <td className="px-3 py-1 whitespace-nowrap">
                                 <VisibilityBadges account={a} />
                               </td>
@@ -494,7 +520,7 @@ export default function CoaTemplatesTab() {
                                   <div className="space-y-1.5">
                                     <div className="flex items-center justify-between mb-1">
                                       <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                                        Sub-Account Templates ({rootTemplates.length})
+                                        Named Sub-Accounts ({rootTemplates.length})
                                       </span>
                                       <button
                                         onClick={() => handleAddTemplate(a.account_number)}
@@ -503,9 +529,14 @@ export default function CoaTemplatesTab() {
                                         <Plus className="w-3 h-3" /> Add Template
                                       </button>
                                     </div>
-                                    {rootTemplates.map(t => (
+                                    {rootTemplates.map(t => {
+                                      const TemplateIcon = getIconComponent(a.default_icon);
+                                      return (
                                       <div key={t.id} className="flex items-center gap-3 px-3 py-1.5 bg-white border border-slate-200 rounded text-xs">
-                                        <span className="font-mono text-slate-400 w-8">.{String(t.sub_order).padStart(2, '0')}</span>
+                                        <span className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: a.default_color || '#94A3B8' }}>
+                                          <TemplateIcon className="w-3 h-3 text-white" />
+                                        </span>
+                                        <span className="font-mono text-slate-400 w-8">{t.sub_order ? `.${String(t.sub_order).padStart(2, '0')}` : '—'}</span>
                                         <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${t.tier === 'default' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                                           {t.tier}
                                         </span>
@@ -530,7 +561,8 @@ export default function CoaTemplatesTab() {
                                           </button>
                                         )}
                                       </div>
-                                    ))}
+                                      );
+                                    })}
                                     {rootTemplates.length === 0 && (
                                       <div className="text-[11px] text-slate-400 italic">No templates yet. Click "Add Template" to create one.</div>
                                     )}
