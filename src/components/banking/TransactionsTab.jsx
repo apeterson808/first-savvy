@@ -114,6 +114,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [ruleMode, setRuleMode] = useState('create');
   const [editJournalEntryDialogOpen, setEditJournalEntryDialogOpen] = useState(false);
   const [editingJournalEntryId, setEditingJournalEntryId] = useState(null);
+  const [matchingTransfer, setMatchingTransfer] = useState(null);
+  const [pairedTransfer, setPairedTransfer] = useState(null);
+  const [transferPostPreviewOpen, setTransferPostPreviewOpen] = useState(false);
+  const [matchingTransaction, setMatchingTransaction] = useState(null);
+  const [potentialMatches, setPotentialMatches] = useState([]);
+  const [matchDialogOpen, setMatchDialogOpen] = useState(false);
 
   const getTransactionAccountId = (transaction) => {
     return transaction.bank_account_id;
