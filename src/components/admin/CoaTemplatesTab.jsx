@@ -477,13 +477,9 @@ export default function CoaTemplatesTab() {
                       <div className="px-3 py-1 bg-slate-50/50 space-y-0.5">
                         {rootTemplates.map(t => (
                           <div key={t.id} className="grid min-w-[920px] grid-cols-[20px_48px_128px_16px_minmax(160px,1fr)_minmax(180px,1.4fr)_auto_28px] items-center gap-x-2 py-1.5 group">
-                            <span />
-                            <span />
-                            <span />
-                            <span />
-                            <span className="pl-2 text-sm text-slate-700 truncate">{t.default_display_name}</span>
-                            <span className="text-xs text-slate-400 truncate">{t.notes || '—'}</span>
-                            <div className="flex items-center justify-end gap-1">
+                            <span className="col-start-1 col-end-6 pl-2 text-sm text-slate-700 truncate">{t.default_display_name}</span>
+                            <span className="col-start-6 text-xs text-slate-400 truncate">{t.notes || '—'}</span>
+                            <div className="col-start-7 flex items-center justify-end gap-1">
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${t.tier === 'default' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>
                                 {t.tier}
                               </span>
@@ -501,20 +497,16 @@ export default function CoaTemplatesTab() {
                             </div>
                             <button
                               onClick={() => handleDeleteTemplate(t.id)}
-                              className="p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="col-start-8 p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         ))}
                         <div className="grid min-w-[920px] grid-cols-[20px_48px_128px_16px_minmax(160px,1fr)_minmax(180px,1.4fr)_auto_28px] gap-x-2">
-                          <span />
-                          <span />
-                          <span />
-                          <span />
                           <button
                             onClick={() => handleAddTemplate(a.account_number)}
-                            className="flex items-center gap-1 py-1.5 pl-2 text-xs text-blue-600 hover:text-blue-700 font-medium"
+                            className="col-start-1 col-end-6 flex items-center gap-1 py-1.5 pl-2 text-xs text-blue-600 hover:text-blue-700 font-medium"
                           >
                             <Plus className="w-3 h-3" /> Add template
                           </button>
