@@ -310,7 +310,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
 
       await postTransaction(transaction);
-      await postTransaction(pairedTransaction);
 
       setSelectedMatches(prev => {
         const next = { ...prev };
