@@ -1994,7 +1994,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   const currentTab = (() => {
                                     if (isMatched(transaction)) return 'match';
                                     if (manualActionOverrides[transaction.id]) return manualActionOverrides[transaction.id];
-                                    if (transaction.type === 'transfer') {
+                                    if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
                                       return findPairedTransfer(transaction) ? 'match' : 'post';
                                     }
                                     const matches = findPotentialMatches(transaction);
@@ -3218,7 +3218,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                               const currentTab = (() => {
                                                 if (isMatched(transaction)) return 'match';
                                                 if (manualActionOverrides[transaction.id]) return manualActionOverrides[transaction.id];
-                                                if (transaction.type === 'transfer') {
+                                                if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
                                                   return findPairedTransfer(transaction) ? 'match' : 'post';
                                                 }
                                                 const matches = findPotentialMatches(transaction);
