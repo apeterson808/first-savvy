@@ -151,7 +151,9 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       if (t.status === 'excluded') return false;
       if (isMatched(t)) return false;
       if (!activeAccountIds.includes(t.bank_account_id)) return false;
-      return Math.abs(t.amount) === Math.abs(transaction.amount);
+      if (t.bank_account_id === transaction.bank_account_id) return false;
+      return Math.abs(t.amount) === Math.abs(transaction.amount)
+        && Math.sign(t.amount) !== Math.sign(transaction.amount);
     });
   };
 
@@ -306,10 +308,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return;
       }
 
-      await postTransaction(transaction);
-      if (pairedTransaction.id !== transaction.id) {
-        await postTransaction(pairedTransaction);
-      }
+      const posted = await postTransaction(transaction);
+      if (!posted) return;
 
       setSelectedMatches(prev => {
         const next = { ...prev };
