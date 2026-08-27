@@ -459,9 +459,10 @@ export default function CoaTemplatesTab() {
                         <span className="w-4 h-4 flex-shrink-0" />
                       )}
                       <span className="font-mono text-xs text-slate-400 w-12 flex-shrink-0">{a.account_number}</span>
-                      <span className="text-sm text-slate-700 font-medium flex-shrink-0">{a.account_type}</span>
+                      <span className="text-sm text-slate-700 font-medium flex-shrink-0 w-32">{a.account_type}</span>
                       <span className="text-sm text-slate-500">·</span>
-                      <span className="text-sm text-slate-600 flex-1 truncate">{a.sub_type}</span>
+                      <span className="text-sm text-slate-600 w-40 truncate">{a.sub_type}</span>
+                      <span className="text-xs text-slate-400 flex-1 truncate ml-2">{a.notes || '—'}</span>
                       <VisibilityBadges account={a} />
                       <button
                         onClick={(e) => { e.stopPropagation(); openEditDialog(a); }}
@@ -477,6 +478,7 @@ export default function CoaTemplatesTab() {
                         {rootTemplates.map(t => (
                           <div key={t.id} className="flex items-center gap-2 py-1.5 group">
                             <span className="text-sm text-slate-700 flex-1 truncate">{t.default_display_name}</span>
+                            <span className="text-xs text-slate-400 w-48 truncate hidden md:block">{t.notes || '—'}</span>
                             <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${t.tier === 'default' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>
                               {t.tier}
                             </span>
