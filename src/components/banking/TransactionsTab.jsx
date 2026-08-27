@@ -133,13 +133,15 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     return splitModeTransactions.has(transactionId);
   };
 
-  // Determine if a transfer represents money leaving this account (outflow/spent)
-  // vs money arriving (inflow/received), based on the description direction.
+  // Determine if a transfer/CC payment represents money leaving this account
+  // (outflow/spent) vs money arriving (inflow/received), based on description.
+  // "TO SAVINGS" on checking = leaving; "FROM CHECKING" on savings = arriving;
+  // "RECEIVED FROM" on credit card = arriving; "PAYMENT" on checking = leaving.
   const isTransferOutflow = (transaction) => {
-    if (transaction.type === 'credit_card_payment') return true;
     const desc = (transaction.description || '').toUpperCase();
-    if (desc.includes('FROM')) return true;
-    if (desc.includes(' TO ')) return false;
+    if (desc.includes('RECEIVED')) return false;
+    if (desc.includes(' TO ')) return true;
+    if (desc.includes('FROM')) return false;
     return true;
   };
 
@@ -1658,14 +1660,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                           </div>
                         </td>
                                                     <td className="text-right text-sm border-r border-slate-200 py-1 pl-1 pr-2 whitespace-nowrap">
-                                                      {(transaction.type === 'expense' || (transaction.type === 'transfer' && isTransferOutflow(transaction)) || transaction.type === 'credit_card_payment') && (
+                                                      {(transaction.type === 'expense' || ((transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && isTransferOutflow(transaction))) && (
                                                         <span>
                                                           ${Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </span>
                                                       )}
                                                     </td>
                                                     <td className="text-right text-sm border-r border-slate-200 py-1 pl-1 pr-2 whitespace-nowrap">
-                                                      {(transaction.type === 'income' || (transaction.type === 'transfer' && !isTransferOutflow(transaction))) && (
+                                                      {(transaction.type === 'income' || ((transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && !isTransferOutflow(transaction))) && (
                                                         <span>
                                                           ${Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </span>
@@ -2464,7 +2466,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                                 {/* Spent */}
                                                 <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                  {(currentlyPaired.type === 'expense' || (currentlyPaired.type === 'transfer' && isTransferOutflow(currentlyPaired)) || currentlyPaired.type === 'credit_card_payment') && (
+                                                  {(currentlyPaired.type === 'expense' || ((currentlyPaired.type === 'transfer' || currentlyPaired.type === 'credit_card_payment') && isTransferOutflow(currentlyPaired))) && (
                                                     <span className="font-medium">
                                                       ${Math.abs(currentlyPaired.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </span>
@@ -2473,7 +2475,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                                 {/* Received */}
                                                 <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                  {(currentlyPaired.type === 'income' || (currentlyPaired.type === 'transfer' && !isTransferOutflow(currentlyPaired))) && (
+                                                  {(currentlyPaired.type === 'income' || ((currentlyPaired.type === 'transfer' || currentlyPaired.type === 'credit_card_payment') && !isTransferOutflow(currentlyPaired))) && (
                                                     <span className="font-medium">
                                                       ${Math.abs(currentlyPaired.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </span>
@@ -2714,14 +2716,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                             />
                                                           </td>
                                                           <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                            {(match.type === 'expense' || (match.type === 'transfer' && isTransferOutflow(match)) || match.type === 'credit_card_payment') && (
+                                                            {(match.type === 'expense' || ((match.type === 'transfer' || match.type === 'credit_card_payment') && isTransferOutflow(match))) && (
                                                               <span className="font-medium">
                                                                 ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                               </span>
                                                             )}
                                                           </td>
                                                           <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                            {(match.type === 'income' || (match.type === 'transfer' && !isTransferOutflow(match))) && (
+                                                            {(match.type === 'income' || ((match.type === 'transfer' || match.type === 'credit_card_payment') && !isTransferOutflow(match))) && (
                                                               <span className="font-medium">
                                                                 ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                               </span>
@@ -3067,7 +3069,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                                               {/* Spent */}
                                                               <td className="border-r border-slate-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                                {(match.type === 'expense' || (match.type === 'transfer' && isTransferOutflow(match)) || match.type === 'credit_card_payment') && (
+                                                                {(match.type === 'expense' || ((match.type === 'transfer' || match.type === 'credit_card_payment') && isTransferOutflow(match))) && (
                                                                   <span className="font-medium">
                                                                     ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                                   </span>
@@ -3076,7 +3078,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                                               {/* Received */}
                                                               <td className="border-r border-slate-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
-                                                                {(match.type === 'income' || (match.type === 'transfer' && !isTransferOutflow(match))) && (
+                                                                {(match.type === 'income' || ((match.type === 'transfer' || match.type === 'credit_card_payment') && !isTransferOutflow(match))) && (
                                                                   <span className="font-medium">
                                                                     ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                                   </span>
