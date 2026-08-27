@@ -2605,20 +2605,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                           if (oppositeMatches.length === 0) return null;
 
                                           return (
-                                            <div className="mb-3">
-                                              <p className="text-xs font-semibold text-slate-700 mb-2">Suggested Matches</p>
-                                              <div className="bg-amber-50/50 border border-amber-200 rounded p-2 max-h-48 overflow-y-auto">
-                                                <table className="w-max min-w-full" style={{ tableLayout: 'auto' }}>
-                                                  <colgroup>
-                                                    <col style={{ width: 32, minWidth: 32 }} />
-                                                    <col style={{ width: 70, minWidth: 70 }} />
-                                                    {selectedAccount === 'all' && <col style={{ width: columnWidths.account, minWidth: 50 }} />}
-                                                    <col style={{ width: columnWidths.description, minWidth: 100 }} />
-                                                    <col style={{ width: 1 }} />
-                                                    <col style={{ width: 1 }} />
-                                                    <col style={{ width: columnWidths.fromTo, minWidth: 100 }} />
-                                                    <col style={{ width: columnWidths.categorize, minWidth: 100 }} />
-                                                  </colgroup>
+                                            <>
+                                            <div className="pt-2 pb-1 px-4">
+                                              <p className="text-xs text-slate-600">Suggested Match</p>
+                                            </div>
+                                            <div className="bg-blue-50/50">
+                                              <table className="w-max min-w-full" style={{ tableLayout: 'auto' }}>
+                                                <colgroup>
+                                                  <col style={{ width: 32, minWidth: 32 }} />
+                                                  <col style={{ width: 70, minWidth: 70 }} />
+                                                  {selectedAccount === 'all' && <col style={{ width: columnWidths.account, minWidth: 50 }} />}
+                                                  <col style={{ width: columnWidths.description, minWidth: 100 }} />
+                                                  <col style={{ width: 1 }} />
+                                                  <col style={{ width: 1 }} />
+                                                  <col style={{ width: columnWidths.fromTo, minWidth: 100 }} />
+                                                  <col style={{ width: columnWidths.categorize, minWidth: 100 }} />
+                                                  <col style={{ width: 20, minWidth: 20, maxWidth: 20 }} />
+                                                </colgroup>
                                                   <tbody>
                                                     {oppositeMatches.map(match => {
                                                       const matchAccount = allActiveAccounts.find(a => a.id === match.bank_account_id) || accounts.find(a => a.id === match.bank_account_id);
@@ -2628,9 +2631,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                       return (
                                                         <tr
                                                           key={match.id}
-                                                          className={`cursor-pointer transition-colors ${
-                                                            isSelected ? 'bg-blue-100' : 'bg-white hover:bg-amber-100'
-                                                          }`}
+                                                          className="cursor-pointer transition-colors"
                                                           onClick={() => {
                                                             if (!isSelected) {
                                                               handlePairClick(transaction, match);
@@ -2639,7 +2640,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                             }
                                                           }}
                                                         >
-                                                          <td className="border-r border-amber-200 text-center">
+                                                          <td className="border-r border-blue-200 text-center">
                                                             <input
                                                               type="checkbox"
                                                               checked={isSelected}
@@ -2647,46 +2648,44 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                               className="rounded w-3.5 h-3.5"
                                                             />
                                                           </td>
-                                                          <td className="border-r border-amber-200 py-1 pl-2 pr-1 text-xs">
+                                                          <td className="border-r border-blue-200 py-1 pl-2 pr-1 text-xs">
                                                             {format(parseISO(match.date), 'MM/dd/yy')}
                                                           </td>
                                                           {selectedAccount === 'all' && (
-                                                            <td className="border-r border-amber-200 py-1 px-4 pl-2 truncate text-xs">
+                                                            <td className="border-r border-blue-200 py-1 px-4 pl-2 truncate text-xs">
                                                               {getAccountDisplayName(matchAccount)}
                                                             </td>
                                                           )}
-                                                          <td className="border-r border-amber-200 py-1 px-4 pl-2 text-xs truncate">
-                                                            <div className="flex items-center gap-2">
-                                                              <span>{match.description || '—'}</span>
-                                                              {match.confidence_score && (
-                                                                <Badge
-                                                                  variant={match.confidence_score >= 90 ? "default" : "secondary"}
-                                                                  className={`text-[10px] px-1.5 py-0 h-4 ${
-                                                                    match.confidence_score >= 90
-                                                                      ? 'bg-green-600'
-                                                                      : 'bg-amber-600'
-                                                                  }`}
-                                                                >
-                                                                  {Math.round(match.confidence_score)}%
-                                                                </Badge>
-                                                              )}
-                                                            </div>
+                                                          <td className="border-r border-blue-200 py-1 px-4 pl-2 text-xs" style={{ width: columnWidths.description, minWidth: columnWidths.description, maxWidth: columnWidths.description }}>
+                                                            <Input
+                                                              defaultValue={match.description || ''}
+                                                              className="h-6 text-xs border-0 bg-transparent px-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                                              onBlur={(e) => {
+                                                                if (e.target.value !== (match.description || '')) {
+                                                                  updateMutation.mutate({
+                                                                    id: match.id,
+                                                                    data: { description: e.target.value }
+                                                                  });
+                                                                }
+                                                              }}
+                                                              onClick={(e) => e.stopPropagation()}
+                                                            />
                                                           </td>
-                                                          <td className="border-r border-amber-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
+                                                          <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
                                                             {(match.type === 'expense' || match.type === 'transfer' || match.type === 'credit_card_payment') && (
                                                               <span className="font-medium">
                                                                 ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                               </span>
                                                             )}
                                                           </td>
-                                                          <td className="border-r border-amber-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
+                                                          <td className="border-r border-blue-200 py-1 pl-2 text-left whitespace-nowrap text-xs">
                                                             {match.type === 'income' && (
                                                               <span className="font-medium">
                                                                 ${Math.abs(match.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                               </span>
                                                             )}
                                                           </td>
-                                                          <td className="border-r border-amber-200 py-1 px-4 pl-2 truncate text-xs">
+                                                          <td className="border-r border-blue-200 py-1 px-4 pl-2 truncate text-xs">
                                                             {(() => {
                                                               if (match.type === 'transfer' || match.type === 'credit_card_payment') {
                                                                 const otherAccount = accounts.find(a => a.id === match.bank_account_id);
@@ -2696,8 +2695,22 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                               return contact ? contact.display_name : '—';
                                                             })()}
                                                           </td>
-                                                          <td className="py-1 px-4 pl-2 truncate text-xs">
-                                                            {matchCategory?.display_name || '—'}
+                                                          <td className="border-r border-blue-200 py-1 px-4 pl-2 truncate text-xs">
+                                                            {(() => {
+                                                              const transactionAccount = chartAccounts.find(a => a.id === transaction.bank_account_id);
+                                                              const pairedAccount = chartAccounts.find(a => a.id === match.bank_account_id);
+                                                              if (transactionAccount && pairedAccount) {
+                                                                const isCreditCard = transactionAccount.account_type === 'credit_card' || transactionAccount.account_type === 'Credit Card' || pairedAccount.account_type === 'credit_card' || pairedAccount.account_type === 'Credit Card';
+                                                                if (isCreditCard) return 'Credit Card Payment';
+                                                                return 'Transfer';
+                                                              }
+                                                              if (match.type === 'transfer') return 'Transfer';
+                                                              if (match.type === 'credit_card_payment') return 'Credit Card Payment';
+                                                              return matchCategory?.display_name || '—';
+                                                            })()}
+                                                          </td>
+                                                          <td className="py-1 text-xs text-blue-600 font-medium whitespace-nowrap text-center">
+                                                            {isSelected ? '✓' : ''}
                                                           </td>
                                                         </tr>
                                                       );
@@ -2705,7 +2718,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                   </tbody>
                                                 </table>
                                               </div>
-                                            </div>
+                                            </>
                                           );
                                         })()}
 
