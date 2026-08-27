@@ -10,6 +10,40 @@ export const getChartOfAccountsTemplates = async () => {
   return data;
 };
 
+export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
+  const { data: roots, error: rootsError } = await supabase
+    .from('chart_of_accounts')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, default_icon, default_color')
+    .order('sort_order, account_number');
+
+  if (rootsError) throw rootsError;
+
+  const { data: templates, error: templatesError } = await supabase
+    .from('account_templates')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types')
+    .order('account_number, sub_order');
+
+  if (templatesError) throw templatesError;
+
+  const filteredRoots = (roots || []).filter(r =>
+    r.entity_types && r.entity_types.includes(entityType)
+  );
+
+  const filteredTemplates = (templates || []).filter(t =>
+    t.entity_types && t.entity_types.includes(entityType)
+  );
+
+  const library = filteredRoots.map(root => {
+    const rootTemplates = filteredTemplates.filter(t => t.account_number === root.account_number);
+    return {
+      ...root,
+      templates: rootTemplates,
+    };
+  });
+
+  return library;
+};
+
 export const getUserChartOfAccounts = async (profileId, filters = {}) => {
   const { data, error } = await supabase
     .rpc('get_profile_chart_of_accounts', { p_profile_id: profileId });
@@ -163,8 +197,7 @@ export const getChartAccountById = async (accountId) => {
     account_type: master?.account_type || data?.account_type,
     sub_type: master?.sub_type || data?.sub_type,
     default_display_name: master?.default_display_name,
-    visible_personal: master?.visible_personal,
-    visible_business: master?.visible_business,
+    entity_types: master?.entity_types || ['personal'],
     is_bridge: master?.is_bridge || data?.is_bridge,
     status: master?.status
   };
@@ -337,7 +370,8 @@ export const activateTemplateAccount = async (profileId, templateAccountNumber, 
     p_initial_balance: options.initialBalance || null,
     p_institution_name: options.institutionName || null,
     p_account_number_last4: options.accountNumberLast4 || null,
-    p_opening_balance_date: options.openingBalanceDate || null
+    p_opening_balance_date: options.openingBalanceDate || null,
+    p_custom_sub_order: options.customSubOrder || options.subAccountOrder || null
   });
 
   if (error) throw error;

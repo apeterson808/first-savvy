@@ -95,7 +95,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
   const cards = [];
 
   const bankingSubtypes = [];
-  const checkingTemplate = templates.find(t => t.sub_type === 'Checking' && t.visible_personal);
+  const checkingTemplate = templates.find(t => t.sub_type === 'Checking' && (t.entity_types || []).includes('personal'));
   if (checkingTemplate) {
     bankingSubtypes.push({
       value: 'checking',
@@ -105,7 +105,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const savingsTemplate = templates.find(t => t.sub_type === 'Savings' && t.visible_personal);
+  const savingsTemplate = templates.find(t => t.sub_type === 'Savings' && (t.entity_types || []).includes('personal'));
   if (savingsTemplate) {
     bankingSubtypes.push({
       value: 'savings',
@@ -115,7 +115,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const creditCardTemplate = templates.find(t => t.sub_type === 'Credit Card' && t.visible_personal);
+  const creditCardTemplate = templates.find(t => t.sub_type === 'Credit Card' && (t.entity_types || []).includes('personal'));
   if (creditCardTemplate) {
     bankingSubtypes.push({
       value: 'credit_card',
@@ -136,7 +136,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasVehicles = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Vehicle' && t.visible_personal);
+  const hasVehicles = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Vehicle' && (t.entity_types || []).includes('personal'));
   if (hasVehicles) {
     cards.push({
       id: 'vehicle',
@@ -148,7 +148,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
     });
   }
 
-  const hasRealEstate = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Real Estate' && t.visible_personal);
+  const hasRealEstate = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Real Estate' && (t.entity_types || []).includes('personal'));
   if (hasRealEstate) {
     cards.push({
       id: 'property',
@@ -162,7 +162,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
 
   const investmentSubtypes = [];
   const investmentTemplates = templates.filter(t =>
-    t.account_type === 'Investment Account' && t.visible_personal
+    t.account_type === 'Investment Account' && (t.entity_types || []).includes('personal')
   );
 
   investmentTemplates.forEach(template => {
@@ -214,7 +214,7 @@ const buildAccountTypeCardsFromTemplates = (templates) => {
 
   const loanSubtypes = [];
   const loanTemplates = templates.filter(t =>
-    t.section === 'liabilities' && t.visible_personal &&
+    t.section === 'liabilities' && (t.entity_types || []).includes('personal') &&
     !['Mortgage', 'Auto Loan', 'Credit Card'].includes(t.sub_type)
   );
 
@@ -1045,7 +1045,7 @@ export default function AccountCreationWizard({
       };
       const accountSubType = detailMap[data.account_type] || data.account_type;
 
-      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && a.visible_personal);
+      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && (a.entity_types || []).includes('personal'));
       if (!templateAccount) {
         throw new Error(`No template found for type: ${accountSubType}`);
       }
@@ -1643,7 +1643,7 @@ export default function AccountCreationWizard({
       };
       const accountSubType = detailMap[selectedSubtype.value] || selectedSubtype.value;
 
-      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && a.visible_personal);
+      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType && (a.entity_types || []).includes('personal'));
       if (!templateAccount) {
         throw new Error(`No template found for type: ${accountSubType}`);
       }

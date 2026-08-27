@@ -41,10 +41,61 @@ export async function adminGetReferralStats() {
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, visible_personal, visible_business, is_bridge, status, notes, sort_order, default_icon, default_color')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, status, notes, sort_order, default_icon, default_color')
     .order('account_number');
   if (error) throw error;
   return data || [];
+}
+
+export async function adminGetAccountTemplates() {
+  const { data, error } = await supabase
+    .from('account_templates')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order')
+    .order('account_number, sub_order');
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminCreateAccountTemplate(template) {
+  const { data, error } = await supabase
+    .from('account_templates')
+    .insert({
+      account_number: template.account_number,
+      sub_order: template.sub_order,
+      tier: template.tier || 'library',
+      default_display_name: template.default_display_name,
+      entity_types: template.entity_types || ['personal'],
+      notes: template.notes || null,
+      sort_order: template.sort_order || 0,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpdateAccountTemplate(id, updates) {
+  const { error } = await supabase
+    .from('account_templates')
+    .update({
+      sub_order: updates.sub_order,
+      tier: updates.tier,
+      default_display_name: updates.default_display_name,
+      entity_types: updates.entity_types,
+      notes: updates.notes,
+      sort_order: updates.sort_order,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminDeleteAccountTemplate(id) {
+  const { error } = await supabase
+    .from('account_templates')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
 }
 
 export async function adminUpdateCoaTemplate(accountNumber, updates) {
@@ -55,8 +106,7 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       account_type: updates.account_type,
       sub_type: updates.sub_type,
       notes: updates.notes,
-      visible_personal: updates.visible_personal,
-      visible_business: updates.visible_business,
+      entity_types: updates.entity_types,
       is_bridge: updates.is_bridge,
       default_icon: updates.default_icon,
       default_color: updates.default_color,
