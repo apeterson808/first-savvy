@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -175,6 +175,13 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     setIsImporting(false);
   }, []);
 
+  useEffect(() => {
+    if (!open) {
+      const t = setTimeout(() => resetState(), 300);
+      return () => clearTimeout(t);
+    }
+  }, [open, resetState]);
+
   const handleSelectInstitution = (institution) => {
     setSelectedInstitution(institution);
     setUsername(DEMO_CREDENTIALS.username);
@@ -201,6 +208,11 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
   const handleToggleAccount = (accountId) => {
     setCheckedAccounts(prev => ({ ...prev, [accountId]: !prev[accountId] }));
+    setAccountDestinations(prev => {
+      const next = { ...prev };
+      delete next[accountId];
+      return next;
+    });
   };
 
   const handleDestinationChange = (accountId, value) => {
