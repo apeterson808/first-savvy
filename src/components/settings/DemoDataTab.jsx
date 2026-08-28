@@ -42,48 +42,10 @@ export default function DemoDataTab() {
 
   const resetMutation = useMutation({
     mutationFn: async () => {
-      const profileId = activeProfile.id;
-
-      const accountIds = accounts.map(a => a.id);
-
-      const { error: txnError } = await supabase
-        .from('transactions')
-        .delete()
-        .eq('profile_id', profileId);
-
-      if (txnError) throw txnError;
-
-      const { error: jeLinesError } = await supabase
-        .from('journal_entry_lines')
-        .delete()
-        .eq('profile_id', profileId);
-
-      if (jeLinesError) throw jeLinesError;
-
-      const { error: jeError } = await supabase
-        .from('journal_entries')
-        .delete()
-        .eq('profile_id', profileId);
-
-      if (jeError) throw jeError;
-
-      if (accountIds.length > 0) {
-        const { error: accError } = await supabase
-          .from('user_chart_of_accounts')
-          .delete()
-          .in('id', accountIds);
-
-        if (accError) throw accError;
-      }
-
-      const { error: eqError } = await supabase
-        .from('user_chart_of_accounts')
-        .delete()
-        .eq('profile_id', profileId)
-        .eq('class', 'equity')
-        .eq('template_account_number', 3000);
-
-      if (eqError) throw eqError;
+      const { error } = await supabase.rpc('reset_demo_data_for_profile', {
+        p_profile_id: activeProfile.id,
+      });
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries();
@@ -173,3 +135,6 @@ export default function DemoDataTab() {
     </div>
   );
 }
+
+
+export default DemoDataTab
