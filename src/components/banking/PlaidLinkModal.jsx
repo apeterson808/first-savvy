@@ -514,7 +514,14 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
                         onValueChange={(v) => {
                           handleDestinationChange(acc.id, v);
                           if (v === 'new' && onAddNewAccount) {
-                            onAddNewAccount();
+                            onAddNewAccount({
+                              section: SECTION_MAP[acc.subtype]?.section || 'asset',
+                              detailType: acc.subtype,
+                              displayName: `${selectedInstitution.name} ${acc.label}`,
+                              institutionName: selectedInstitution.name,
+                              last4: acc.last4,
+                              openingBalance: acc.balance,
+                            });
                           }
                         }}
                         disabled={!isChecked}

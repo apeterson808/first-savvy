@@ -28,6 +28,7 @@ export default function Banking() {
 
   const [plaidOpen, setPlaidOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardPrefill, setWizardPrefill] = useState(null);
 
   // State for filtered transactions table on spending tab
   const [spendingTableFilters, setSpendingTableFilters] = useState(null);
@@ -231,15 +232,16 @@ export default function Banking() {
         </TabsContent>
 
         <TabsContent value="accounts" className="space-y-4">
-          <AccountsTable wizardOpen={wizardOpen} setWizardOpen={setWizardOpen} />
+          <AccountsTable wizardOpen={wizardOpen} setWizardOpen={setWizardOpen} wizardPrefill={wizardPrefill} setWizardPrefill={setWizardPrefill} />
         </TabsContent>
       </Tabs>
 
       <PlaidLinkModal
         open={plaidOpen}
         onOpenChange={setPlaidOpen}
-        onAddNewAccount={() => {
+        onAddNewAccount={(prefill) => {
           setPlaidOpen(false);
+          setWizardPrefill(prefill);
           setWizardOpen(true);
         }}
       />

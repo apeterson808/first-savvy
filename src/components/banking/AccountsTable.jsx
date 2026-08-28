@@ -39,7 +39,7 @@ const getAccountTypeDisplayName = (type) => {
 };
 
 
-export default function AccountsTable({ wizardOpen, setWizardOpen }) {
+export default function AccountsTable({ wizardOpen, setWizardOpen, wizardPrefill, setWizardPrefill }) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
@@ -831,8 +831,12 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
       {/* Account Creation Wizard */}
       <AccountCreationDialog
         open={wizardOpen}
-        onOpenChange={setWizardOpen}
+        onOpenChange={(v) => {
+          setWizardOpen(v);
+          if (!v) setWizardPrefill(null);
+        }}
         onAccountCreated={handleSuccess}
+        prefillData={wizardPrefill}
       />
 
       {/* Amazon Order Importer */}
