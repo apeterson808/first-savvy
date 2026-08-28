@@ -142,20 +142,24 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
       const fullName = `${formData.first_name.trim()} ${formData.last_name.trim()}`.trim();
       const displayName = formData.display_name.trim() || fullName;
       const payload = {
-        ...formData,
         first_name: formData.first_name.trim(),
         last_name: formData.last_name.trim(),
         display_name: displayName,
         full_name: fullName,
         email: user.email,
+        phone: formData.phone || null,
         date_of_birth: formData.date_of_birth || null,
+        bio: formData.bio || null,
+        avatar_url: formData.avatar_url || null,
+        state_of_residence: formData.state_of_residence || null,
       };
       await upsertUserProfile(user.id, payload);
       setInitialData(formData);
       toast.success('Profile updated successfully');
       refreshUserProfile(user.id);
     } catch (error) {
-      toast.error('Failed to save profile');
+      console.error('Profile save error:', error);
+      toast.error(error.message || 'Failed to save profile');
     } finally {
       onSavingChange?.(false);
     }
