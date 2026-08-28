@@ -62,8 +62,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (!activeProfile?.id) return [];
       const { data, error } = await supabase
         .from('user_chart_of_accounts')
-        .select('id, display_name, effective_display_name')
-        .eq('profile_id', activeProfile.id);
+        .select('id, display_name, effective_display_name, class, section, is_active, parent_account_id')
+        .eq('profile_id', activeProfile.id)
+        .eq('is_active', true)
+        .order('display_name');
       if (error) return [];
       return data || [];
     },
@@ -77,6 +79,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [selectedAccountType, setSelectedAccountType] = useState(null);
   const [selectedDetailType, setSelectedDetailType] = useState(null);
   const [displayName, setDisplayName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isSubaccount, setIsSubaccount] = useState(false);
+  const [parentAccountId, setParentAccountId] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState(null);
   const [institutionName, setInstitutionName] = useState('');
   const [last4, setLast4] = useState('');
@@ -136,6 +141,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setSelectedAccountType(null);
     setSelectedDetailType(null);
     setDisplayName('');
+    setDescription('');
+    setIsSubaccount(false);
+    setParentAccountId('');
     setSelectedTemplateId(null);
     setInstitutionName('');
     setLast4('');
@@ -201,24 +209,24 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     }
   }, [open, prefillData, cascade]);
 
-  const handleSectionChange = (val) => {
-    setSelectedSection(val);
-    setSelectedAccountType(null);
-    setSelectedDetailType(null);
-    setDisplayName('');
-    setSelectedTemplateId(null);
-  };
-
   const handleAccountTypeChange = (val) => {
-    setSelectedAccountType(val);
+    const [section, accountType] = (val || '').split(':');
+    setSelectedSection(section || null);
+    setSelectedAccountType(accountType || null);
     setSelectedDetailType(null);
     setDisplayName('');
+    setDescription('');
+    setIsSubaccount(false);
+    setParentAccountId('');
     setSelectedTemplateId(null);
   };
 
   const handleDetailTypeChange = (val) => {
     setSelectedDetailType(val);
     setDisplayName('');
+    setDescription('');
+    setIsSubaccount(false);
+    setParentAccountId('');
     setSelectedTemplateId(null);
   };
 
@@ -237,6 +245,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (!selectedDetail) return false;
     if (!displayName.trim()) return false;
     if (nameIsDuplicate) return false;
+    if (isSubaccount && !parentAccountId) return false;
     if (showBalanceField && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
     if (hasLoan && loanBalance == null) return false;
@@ -277,8 +286,11 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         if (acquiredBeforeMarriage) updates.acquired_before_marriage = true;
         if (isCustodial) updates.is_custodial = true;
 
+        if (description.trim()) updates.notes = description.trim();
+        if (isSubaccount && parentAccountId) updates.parent_account_id = parentAccountId;
+
         if (isVehicle || isProperty) {
-          const notes = {};
+          const notes = description.trim() ? { description: description.trim() } : {};
           if (isVehicle) {
             if (vehicleYear) notes.year = vehicleYear;
             if (vehicleMake) notes.make = vehicleMake;
@@ -356,6 +368,22 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
   const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
   const availableTemplates = selectedDetail?.templates || [];
+  const accountTypeOptions = cascade.sections.flatMap(section =>
+    section.accountTypes.map(accountType => ({
+      value: `${section.value}:${accountType.value}`,
+      label: accountType.label,
+      sectionLabel: section.label,
+      sectionValue: section.value,
+      accountTypeValue: accountType.value,
+    }))
+  );
+  const selectedAccountTypeOption = selectedSection && selectedAccountType
+    ? `${selectedSection}:${selectedAccountType}`
+    : '';
+  const parentAccounts = existingAccounts.filter(account =>
+    account.id !== parentAccountId &&
+    (account.class === selectedDetail?.rootData?.section || account.section === selectedDetail?.rootData?.section)
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -366,49 +394,46 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
         <ScrollArea className="max-h-[70vh]">
           <div className="px-5 pb-5 space-y-4">
-            {/* Class Dropdown */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Class</Label>
-              <Select
-                value={selectedSection || ''}
-                onValueChange={handleSectionChange}
-                disabled={libraryLoading}
-              >
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="Select class..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {cascade.sections.map(s => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Account Name — first field, like QuickBooks */}
+            <DisplayNameCombobox
+              templates={availableTemplates}
+              value={displayName}
+              onChange={handleDisplayNameChange}
+              existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+              disabled={!selectedDetailType}
+              label="Account Name"
+              placeholder="Enter account name..."
+            />
 
-            {/* Account Type Dropdown */}
+            {/* Account Type — grouped dropdown like QuickBooks */}
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Account Type</Label>
               <Select
-                value={selectedAccountType || ''}
+                value={selectedAccountTypeOption}
                 onValueChange={handleAccountTypeChange}
-                disabled={!selectedSection}
+                disabled={libraryLoading}
               >
                 <SelectTrigger className="h-10">
-                  <SelectValue placeholder={selectedSection ? 'Select account type...' : 'Select a class first...'} />
+                  <SelectValue placeholder="Select account type..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableAccountTypes.map(at => (
-                    <SelectItem key={at.value} value={at.value}>
-                      {at.label}
-                    </SelectItem>
+                  {cascade.sections.map(section => (
+                    <React.Fragment key={section.value}>
+                      <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide select-none">
+                        {section.label}
+                      </div>
+                      {section.accountTypes.map(at => (
+                        <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                          {at.label}
+                        </SelectItem>
+                      ))}
+                    </React.Fragment>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Detail Type Dropdown */}
+            {/* Detail Type */}
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Detail Type</Label>
               <Select
@@ -429,16 +454,53 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               </Select>
             </div>
 
-            {/* Display Name Combobox */}
-            <DisplayNameCombobox
-              templates={availableTemplates}
-              value={displayName}
-              onChange={handleDisplayNameChange}
-              existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
-              disabled={!selectedDetailType}
-              label="Display Name"
-              placeholder="Select a name..."
-            />
+            {/* Make this a subaccount — like QuickBooks */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="is-subaccount"
+                  checked={isSubaccount}
+                  onCheckedChange={(checked) => {
+                    setIsSubaccount(!!checked);
+                    if (!checked) setParentAccountId('');
+                  }}
+                />
+                <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
+                  Make this a subaccount
+                </Label>
+              </div>
+              {isSubaccount && (
+                <Select
+                  value={parentAccountId}
+                  onValueChange={setParentAccountId}
+                >
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder="Select parent account..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {parentAccounts.map(account => {
+                      const name = account.display_name || account.effective_display_name || 'Unnamed';
+                      return (
+                        <SelectItem key={account.id} value={account.id}>
+                          {name}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
+            {/* Description — like QuickBooks */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Description</Label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional description for this account..."
+                className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              />
+            </div>
 
             {/* Institution + Last 4 */}
             <div className="grid grid-cols-2 gap-3">
