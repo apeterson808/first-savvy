@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount } from '@/api/chartOfAccounts';
@@ -12,17 +12,25 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import AppearancePicker from '@/components/common/AppearancePicker';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
+import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { getIconComponent } from '../utils/iconMapper';
 import { buildCascade, findDetailType, isDuplicateName, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
-import { Loader2, Check } from 'lucide-react';
+import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
+
+const SECTION_COLORS = {
+  asset: 'bg-emerald-500',
+  liability: 'bg-rose-500',
+  income: 'bg-blue-500',
+  expense: 'bg-amber-500',
+  equity: 'bg-violet-500',
+};
 
 function getInitials(firstName, lastName) {
   return `${(firstName || '').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase() || '?';
@@ -75,6 +83,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const cascade = useMemo(() => buildCascade(library), [library]);
 
+  const [step, setStep] = useState(1);
   const [selectedSection, setSelectedSection] = useState(null);
   const [selectedAccountType, setSelectedAccountType] = useState(null);
   const [selectedDetailType, setSelectedDetailType] = useState(null);
@@ -112,6 +121,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [propertyBathrooms, setPropertyBathrooms] = useState('');
   const [propertySquareFeet, setPropertySquareFeet] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
     () => {
@@ -137,6 +147,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   }, [selectedDetail]);
 
   const resetForm = () => {
+    setStep(1);
     setSelectedSection(null);
     setSelectedAccountType(null);
     setSelectedDetailType(null);
@@ -206,8 +217,18 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (prefillData.institutionName) setInstitutionName(prefillData.institutionName);
       if (prefillData.last4) setLast4(prefillData.last4);
       if (prefillData.openingBalance != null) setOpeningBalance(String(prefillData.openingBalance));
+      setStep(2);
     }
   }, [open, prefillData, cascade]);
+
+  useEffect(() => {
+    if (open && step === 2) {
+      setTimeout(() => {
+        const input = nameInputRef.current?.querySelector?.('input');
+        if (input) input.focus();
+      }, 100);
+    }
+  }, [open, step]);
 
   const handleAccountTypeChange = (val) => {
     const [section, accountType] = (val || '').split(':');
@@ -239,6 +260,30 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     } else {
       setSelectedTemplateId(null);
     }
+  };
+
+  const handleOwnerToggle = (personName) => {
+    if (ownerTag === personName) {
+      setOwnerTag('household');
+    } else {
+      setOwnerTag(personName);
+    }
+  };
+
+  const handleChildSelect = (child) => {
+    const childName = child.display_name || child.child_name;
+    if (ownerTag === childName) {
+      setOwnerTag('household');
+    } else {
+      setOwnerTag(childName);
+      setIsCustodial(true);
+    }
+  };
+
+  const canProceedStep1 = () => {
+    if (!selectedDetail) return false;
+    if (isSubaccount && !parentAccountId) return false;
+    return true;
   };
 
   const canSubmit = () => {
@@ -353,12 +398,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     }
   };
 
-  const handleChildSelect = (child) => {
-    const childName = child.display_name || child.child_name;
-    setOwnerTag(childName);
-    setIsCustodial(true);
-  };
-
   const owner = householdPeople?.owner;
   const member = householdPeople?.member;
   const ownerSelected = ownerTag === 'household' || ownerTag === (owner?.name || 'owner');
@@ -368,15 +407,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
   const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
   const availableTemplates = selectedDetail?.templates || [];
-  const accountTypeOptions = cascade.sections.flatMap(section =>
-    section.accountTypes.map(accountType => ({
-      value: `${section.value}:${accountType.value}`,
-      label: accountType.label,
-      sectionLabel: section.label,
-      sectionValue: section.value,
-      accountTypeValue: accountType.value,
-    }))
-  );
   const selectedAccountTypeOption = selectedSection && selectedAccountType
     ? `${selectedSection}:${selectedAccountType}`
     : '';
@@ -389,512 +419,537 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[560px] max-w-[90vw] p-0">
         <DialogHeader className="px-5 pt-5 pb-3">
-          <DialogTitle className="text-lg">New Account</DialogTitle>
+          <DialogTitle className="text-lg">
+            New Account {step === 1 ? '- Step 1 of 2' : '- Step 2 of 2'}
+          </DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="max-h-[70vh]">
           <div className="px-5 pb-5 space-y-4">
-            {/* Account Name — first field, like QuickBooks */}
-            <DisplayNameCombobox
-              templates={availableTemplates}
-              value={displayName}
-              onChange={handleDisplayNameChange}
-              existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
-              disabled={!selectedDetailType}
-              label="Account Name"
-              placeholder="Enter account name..."
-            />
+            {step === 1 ? (
+              <>
+                {/* Account Type — grouped dropdown with improved header distinction */}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Account Type</Label>
+                  <Select
+                    value={selectedAccountTypeOption}
+                    onValueChange={handleAccountTypeChange}
+                    disabled={libraryLoading}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Select account type..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cascade.sections.map(section => (
+                        <React.Fragment key={section.value}>
+                          <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
+                            <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
+                            <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                              {section.label}
+                            </span>
+                          </div>
+                          {section.accountTypes.map(at => (
+                            <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                              <span className="pl-3">{at.label}</span>
+                            </SelectItem>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            {/* Account Type — grouped dropdown like QuickBooks */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Account Type</Label>
-              <Select
-                value={selectedAccountTypeOption}
-                onValueChange={handleAccountTypeChange}
-                disabled={libraryLoading}
-              >
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="Select account type..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {cascade.sections.map(section => (
-                    <React.Fragment key={section.value}>
-                      <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide select-none">
-                        {section.label}
-                      </div>
-                      {section.accountTypes.map(at => (
-                        <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                          {at.label}
+                {/* Detail Type */}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Detail Type</Label>
+                  <Select
+                    value={selectedDetailType || ''}
+                    onValueChange={handleDetailTypeChange}
+                    disabled={!selectedAccountType}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder={selectedAccountType ? 'Select detail type...' : 'Select an account type first...'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableDetailTypes.map(dt => (
+                        <SelectItem key={dt.value} value={dt.value}>
+                          {dt.label}
                         </SelectItem>
                       ))}
-                    </React.Fragment>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            {/* Detail Type */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Detail Type</Label>
-              <Select
-                value={selectedDetailType || ''}
-                onValueChange={handleDetailTypeChange}
-                disabled={!selectedAccountType}
-              >
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder={selectedAccountType ? 'Select detail type...' : 'Select an account type first...'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableDetailTypes.map(dt => (
-                    <SelectItem key={dt.value} value={dt.value}>
-                      {dt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                {/* Make this a subaccount */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="is-subaccount"
+                      checked={isSubaccount}
+                      onCheckedChange={(checked) => {
+                        setIsSubaccount(!!checked);
+                        if (!checked) setParentAccountId('');
+                      }}
+                    />
+                    <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
+                      Make this a subaccount
+                    </Label>
+                  </div>
+                  {isSubaccount && (
+                    <Select
+                      value={parentAccountId}
+                      onValueChange={setParentAccountId}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Select parent account..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {parentAccounts.map(account => {
+                          const name = account.display_name || account.effective_display_name || 'Unnamed';
+                          return (
+                            <SelectItem key={account.id} value={account.id}>
+                              {name}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
 
-            {/* Make this a subaccount — like QuickBooks */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="is-subaccount"
-                  checked={isSubaccount}
-                  onCheckedChange={(checked) => {
-                    setIsSubaccount(!!checked);
-                    if (!checked) setParentAccountId('');
-                  }}
-                />
-                <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
-                  Make this a subaccount
-                </Label>
-              </div>
-              {isSubaccount && (
-                <Select
-                  value={parentAccountId}
-                  onValueChange={setParentAccountId}
-                >
-                  <SelectTrigger className="h-10">
-                    <SelectValue placeholder="Select parent account..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {parentAccounts.map(account => {
-                      const name = account.display_name || account.effective_display_name || 'Unnamed';
-                      return (
-                        <SelectItem key={account.id} value={account.id}>
-                          {name}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
+                {/* Ownership */}
+                <div className="space-y-3 border-t pt-3">
+                  {!isCustodial && (owner || member) && (
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Ownership</Label>
+                      <p className="text-xs text-slate-500">Who owns this account?</p>
+                      <div className="flex items-center gap-3 pt-1">
+                        {owner && (
+                          <button type="button" onClick={() => handleOwnerToggle(owner.name)} className="group flex flex-col items-center gap-1">
+                            <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
+                              <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                              <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
+                          </button>
+                        )}
+                        {member && (
+                          <button type="button" onClick={() => handleOwnerToggle(member.name)} className="group flex flex-col items-center gap-1">
+                            <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
+                              <AvatarImage src={member.avatarUrl} alt={member.name} />
+                              <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
-            {/* Description — like QuickBooks */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Description</Label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description for this account..."
-                className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              />
-            </div>
+                  {isCustodial && children.length > 0 && (
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Owned by</Label>
+                      <p className="text-xs text-slate-500">Which child owns this account?</p>
+                      <div className="flex items-center gap-3 pt-1 flex-wrap">
+                        {children.map(child => {
+                          const childName = child.display_name || child.child_name;
+                          const isSelected = ownerTag === childName;
+                          return (
+                            <button key={child.id} type="button" onClick={() => handleChildSelect(child)} className="group flex flex-col items-center gap-1">
+                              <ChildAvatar child={child} className={`w-10 h-10 text-xs transition-all ${isSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`} />
+                              <span className="text-xs text-slate-600">{childName}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-            {/* Institution + Last 4 */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Institution</Label>
-                <Input
-                  value={institutionName}
-                  onChange={(e) => setInstitutionName(e.target.value)}
-                  placeholder="e.g., Chase, Vanguard"
-                  className="h-10"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Last 4 Digits</Label>
-                <Input
-                  value={last4}
-                  onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  placeholder="1234"
-                  maxLength={4}
-                  className="h-10"
-                />
-              </div>
-            </div>
+                  {!isCustodial && (
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="new-acct-abm"
+                        checked={acquiredBeforeMarriage}
+                        onCheckedChange={(checked) => setAcquiredBeforeMarriage(!!checked)}
+                        className="mt-0.5"
+                      />
+                      <div>
+                        <Label htmlFor="new-acct-abm" className="text-sm font-medium cursor-pointer">Acquired before marriage</Label>
+                        <p className="text-xs text-slate-500">Marks this as separate property</p>
+                      </div>
+                    </div>
+                  )}
 
-            {/* Current Balance */}
-            {showBalanceField && (
-              <div className="grid grid-cols-2 gap-3">
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      id="new-acct-custodial"
+                      checked={isCustodial}
+                      onCheckedChange={(checked) => {
+                        setIsCustodial(!!checked);
+                        if (!checked) setOwnerTag('household');
+                      }}
+                      className="mt-0.5"
+                    />
+                    <div>
+                      <Label htmlFor="new-acct-custodial" className="text-sm font-medium cursor-pointer">Custodial account</Label>
+                      <p className="text-xs text-slate-500">Belongs to a child — excluded from net worth</p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Account Name + Inline Appearance Picker */}
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">
-                    Current Balance
-                  </Label>
-                  <CalculatorAmountInput
-                    value={parseFloat(openingBalance) || 0}
-                    onChange={(val) => setOpeningBalance(val.toFixed(2))}
-                    placeholder="0.00"
-                    className="h-10"
+                  <Label className="text-sm font-medium">Account Name</Label>
+                  <div className="flex items-start gap-2">
+                    <InlineAppearancePicker
+                      color={color}
+                      icon={icon}
+                      onColorChange={setColor}
+                      onIconChange={setIcon}
+                    />
+                    <div ref={nameInputRef} className="flex-1">
+                      <DisplayNameCombobox
+                        templates={availableTemplates}
+                        value={displayName}
+                        onChange={handleDisplayNameChange}
+                        existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+                        placeholder="Enter account name..."
+                        label={null}
+                      />
+                    </div>
+                  </div>
+                  {nameIsDuplicate && (
+                    <p className="text-xs text-red-500">
+                      An account with this name already exists. Please choose a different name.
+                    </p>
+                  )}
+                </div>
+
+                {/* Description */}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Description</Label>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Optional description for this account..."
+                    className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">As of Date</Label>
-                  <Input
-                    type="date"
-                    value={openingBalanceDate}
-                    onChange={(e) => setOpeningBalanceDate(e.target.value)}
-                    className="h-10"
-                  />
-                </div>
-              </div>
-            )}
 
-            {/* Vehicle Fields */}
-            {isVehicle && (
-              <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
-                <div className="text-sm font-medium text-slate-700">Vehicle Details</div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Year</Label>
-                    <Input
-                      type="number"
-                      value={vehicleYear}
-                      onChange={(e) => setVehicleYear(e.target.value)}
-                      placeholder="2024"
-                      min="1900"
-                      max={new Date().getFullYear() + 1}
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Make</Label>
-                    <Input
-                      value={vehicleMake}
-                      onChange={(e) => setVehicleMake(e.target.value)}
-                      placeholder="Toyota"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Model</Label>
-                    <Input
-                      value={vehicleModel}
-                      onChange={(e) => setVehicleModel(e.target.value)}
-                      placeholder="Camry"
-                      className="h-9"
-                    />
-                  </div>
-                </div>
+                {/* Institution + Last 4 */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Type</Label>
-                    <Select value={vehicleType} onValueChange={setVehicleType}>
-                      <SelectTrigger className="h-9"><SelectValue placeholder="Select..." /></SelectTrigger>
-                      <SelectContent>
-                        {VEHICLE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">VIN</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Institution</Label>
                     <Input
-                      value={vehicleVin}
-                      onChange={(e) => setVehicleVin(e.target.value)}
-                      placeholder="1HGBH41JXMN109186"
-                      maxLength={17}
-                      className="h-9"
+                      value={institutionName}
+                      onChange={(e) => setInstitutionName(e.target.value)}
+                      placeholder="e.g., Chase, Vanguard"
+                      className="h-10"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Last 4 Digits</Label>
+                    <Input
+                      value={last4}
+                      onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="1234"
+                      maxLength={4}
+                      className="h-10"
                     />
                   </div>
                 </div>
-              </div>
+
+                {/* Current Balance */}
+                {showBalanceField && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">
+                        Current Balance
+                      </Label>
+                      <CalculatorAmountInput
+                        value={parseFloat(openingBalance) || 0}
+                        onChange={(val) => setOpeningBalance(val.toFixed(2))}
+                        placeholder="0.00"
+                        className="h-10"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">As of Date</Label>
+                      <Input
+                        type="date"
+                        value={openingBalanceDate}
+                        onChange={(e) => setOpeningBalanceDate(e.target.value)}
+                        className="h-10"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Vehicle Fields */}
+                {isVehicle && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
+                    <div className="text-sm font-medium text-slate-700">Vehicle Details</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Year</Label>
+                        <Input
+                          type="number"
+                          value={vehicleYear}
+                          onChange={(e) => setVehicleYear(e.target.value)}
+                          placeholder="2024"
+                          min="1900"
+                          max={new Date().getFullYear() + 1}
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Make</Label>
+                        <Input
+                          value={vehicleMake}
+                          onChange={(e) => setVehicleMake(e.target.value)}
+                          placeholder="Toyota"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Model</Label>
+                        <Input
+                          value={vehicleModel}
+                          onChange={(e) => setVehicleModel(e.target.value)}
+                          placeholder="Camry"
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Type</Label>
+                        <Select value={vehicleType} onValueChange={setVehicleType}>
+                          <SelectTrigger className="h-9"><SelectValue placeholder="Select..." /></SelectTrigger>
+                          <SelectContent>
+                            {VEHICLE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">VIN</Label>
+                        <Input
+                          value={vehicleVin}
+                          onChange={(e) => setVehicleVin(e.target.value)}
+                          placeholder="1HGBH41JXMN109186"
+                          maxLength={17}
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Property Fields */}
+                {isProperty && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
+                    <div className="text-sm font-medium text-slate-700">Property Details</div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Address</Label>
+                      <Input
+                        value={propertyAddress}
+                        onChange={(e) => setPropertyAddress(e.target.value)}
+                        placeholder="123 Main St"
+                        className="h-9"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">City</Label>
+                        <Input
+                          value={propertyCity}
+                          onChange={(e) => setPropertyCity(e.target.value)}
+                          placeholder="New York"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">State</Label>
+                        <Input
+                          value={propertyState}
+                          onChange={(e) => setPropertyState(e.target.value)}
+                          placeholder="NY"
+                          maxLength={2}
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">ZIP</Label>
+                        <Input
+                          value={propertyZip}
+                          onChange={(e) => setPropertyZip(e.target.value)}
+                          placeholder="10001"
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-4 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Type</Label>
+                        <Select value={propertyType} onValueChange={setPropertyType}>
+                          <SelectTrigger className="h-9"><SelectValue placeholder="..." /></SelectTrigger>
+                          <SelectContent>
+                            {PROPERTY_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Beds</Label>
+                        <Input
+                          type="number"
+                          value={propertyBedrooms}
+                          onChange={(e) => setPropertyBedrooms(e.target.value)}
+                          placeholder="3"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Baths</Label>
+                        <Input
+                          type="number"
+                          value={propertyBathrooms}
+                          onChange={(e) => setPropertyBathrooms(e.target.value)}
+                          placeholder="2"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Sq Ft</Label>
+                        <Input
+                          type="number"
+                          value={propertySquareFeet}
+                          onChange={(e) => setPropertySquareFeet(e.target.value)}
+                          placeholder="2000"
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Loan Toggle */}
+                {showLoanToggle && (
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="has-loan"
+                      checked={hasLoan}
+                      onCheckedChange={(checked) => setHasLoan(!!checked)}
+                    />
+                    <Label htmlFor="has-loan" className="text-sm font-medium cursor-pointer">
+                      {isVehicle ? 'I have an auto loan on this vehicle' : 'I have a mortgage on this property'}
+                    </Label>
+                  </div>
+                )}
+
+                {/* Loan Fields */}
+                {hasLoan && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-orange-50">
+                    <div className="text-sm font-medium text-slate-700">
+                      {isVehicle ? 'Auto Loan Details' : 'Mortgage Details'}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Lender Name</Label>
+                      <Input
+                        value={loanInstitution}
+                        onChange={(e) => setLoanInstitution(e.target.value)}
+                        placeholder="e.g., Wells Fargo, Chase"
+                        className="h-9"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Current Balance</Label>
+                        <CalculatorAmountInput
+                          value={parseFloat(loanBalance) || 0}
+                          onChange={(val) => setLoanBalance(val.toFixed(2))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Interest Rate (%)</Label>
+                        <Input
+                          type="text"
+                          value={loanInterestRate}
+                          onChange={(e) => setLoanInterestRate(e.target.value.replace(/[^0-9.]/g, ''))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Monthly Payment</Label>
+                        <CalculatorAmountInput
+                          value={parseFloat(loanMonthlyPayment) || 0}
+                          onChange={(val) => setLoanMonthlyPayment(val.toFixed(2))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Loan Start Date</Label>
+                      <Input
+                        type="date"
+                        value={loanStartDate}
+                        onChange={(e) => setLoanStartDate(e.target.value)}
+                        className="h-9"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
-
-            {/* Property Fields */}
-            {isProperty && (
-              <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
-                <div className="text-sm font-medium text-slate-700">Property Details</div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Address</Label>
-                  <Input
-                    value={propertyAddress}
-                    onChange={(e) => setPropertyAddress(e.target.value)}
-                    placeholder="123 Main St"
-                    className="h-9"
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">City</Label>
-                    <Input
-                      value={propertyCity}
-                      onChange={(e) => setPropertyCity(e.target.value)}
-                      placeholder="New York"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">State</Label>
-                    <Input
-                      value={propertyState}
-                      onChange={(e) => setPropertyState(e.target.value)}
-                      placeholder="NY"
-                      maxLength={2}
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">ZIP</Label>
-                    <Input
-                      value={propertyZip}
-                      onChange={(e) => setPropertyZip(e.target.value)}
-                      placeholder="10001"
-                      className="h-9"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Type</Label>
-                    <Select value={propertyType} onValueChange={setPropertyType}>
-                      <SelectTrigger className="h-9"><SelectValue placeholder="..." /></SelectTrigger>
-                      <SelectContent>
-                        {PROPERTY_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Beds</Label>
-                    <Input
-                      type="number"
-                      value={propertyBedrooms}
-                      onChange={(e) => setPropertyBedrooms(e.target.value)}
-                      placeholder="3"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Baths</Label>
-                    <Input
-                      type="number"
-                      value={propertyBathrooms}
-                      onChange={(e) => setPropertyBathrooms(e.target.value)}
-                      placeholder="2"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Sq Ft</Label>
-                    <Input
-                      type="number"
-                      value={propertySquareFeet}
-                      onChange={(e) => setPropertySquareFeet(e.target.value)}
-                      placeholder="2000"
-                      className="h-9"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Loan Toggle */}
-            {showLoanToggle && (
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="has-loan"
-                  checked={hasLoan}
-                  onCheckedChange={(checked) => setHasLoan(!!checked)}
-                />
-                <Label htmlFor="has-loan" className="text-sm font-medium cursor-pointer">
-                  {isVehicle ? 'I have an auto loan on this vehicle' : 'I have a mortgage on this property'}
-                </Label>
-              </div>
-            )}
-
-            {/* Loan Fields */}
-            {hasLoan && (
-              <div className="space-y-3 border rounded-lg p-3 bg-orange-50">
-                <div className="text-sm font-medium text-slate-700">
-                  {isVehicle ? 'Auto Loan Details' : 'Mortgage Details'}
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Lender Name</Label>
-                  <Input
-                    value={loanInstitution}
-                    onChange={(e) => setLoanInstitution(e.target.value)}
-                    placeholder="e.g., Wells Fargo, Chase"
-                    className="h-9"
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Current Balance</Label>
-                    <CalculatorAmountInput
-                      value={parseFloat(loanBalance) || 0}
-                      onChange={(val) => setLoanBalance(val.toFixed(2))}
-                      placeholder="0.00"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Interest Rate (%)</Label>
-                    <Input
-                      type="text"
-                      value={loanInterestRate}
-                      onChange={(e) => setLoanInterestRate(e.target.value.replace(/[^0-9.]/g, ''))}
-                      placeholder="0.00"
-                      className="h-9"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Monthly Payment</Label>
-                    <CalculatorAmountInput
-                      value={parseFloat(loanMonthlyPayment) || 0}
-                      onChange={(val) => setLoanMonthlyPayment(val.toFixed(2))}
-                      placeholder="0.00"
-                      className="h-9"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Loan Start Date</Label>
-                  <Input
-                    type="date"
-                    value={loanStartDate}
-                    onChange={(e) => setLoanStartDate(e.target.value)}
-                    className="h-9"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Appearance Picker */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Appearance</Label>
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: color || '#52A5CE' }}
-                >
-                  <SelectedIcon className="w-5 h-5 text-white" />
-                </div>
-                <AppearancePicker
-                  color={color}
-                  icon={icon}
-                  onColorChange={setColor}
-                  onIconChange={setIcon}
-                  inline
-                  useTabs
-                  showPreview={false}
-                />
-              </div>
-            </div>
-
-            {/* Ownership */}
-            <div className="space-y-3 border-t pt-3">
-              {!isCustodial && (owner || member) && (
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Ownership</Label>
-                  <p className="text-xs text-slate-500">Who owns this account?</p>
-                  <div className="flex items-center gap-3 pt-1">
-                    {owner && (
-                      <button type="button" onClick={() => setOwnerTag(owner.name)} className="group flex flex-col items-center gap-1">
-                        <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
-                      </button>
-                    )}
-                    {member && (
-                      <button type="button" onClick={() => setOwnerTag(member.name)} className="group flex flex-col items-center gap-1">
-                        <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
-                          <AvatarImage src={member.avatarUrl} alt={member.name} />
-                          <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {isCustodial && children.length > 0 && (
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Owned by</Label>
-                  <p className="text-xs text-slate-500">Which child owns this account?</p>
-                  <div className="flex items-center gap-3 pt-1 flex-wrap">
-                    {children.map(child => {
-                      const childName = child.display_name || child.child_name;
-                      const isSelected = ownerTag === childName;
-                      return (
-                        <button key={child.id} type="button" onClick={() => handleChildSelect(child)} className="group flex flex-col items-center gap-1">
-                          <ChildAvatar child={child} className={`w-10 h-10 text-xs transition-all ${isSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`} />
-                          <span className="text-xs text-slate-600">{childName}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {!isCustodial && (
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="new-acct-abm"
-                    checked={acquiredBeforeMarriage}
-                    onCheckedChange={(checked) => setAcquiredBeforeMarriage(!!checked)}
-                    className="mt-0.5"
-                  />
-                  <div>
-                    <Label htmlFor="new-acct-abm" className="text-sm font-medium cursor-pointer">Acquired before marriage</Label>
-                    <p className="text-xs text-slate-500">Marks this as separate property</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-start gap-3">
-                <Checkbox
-                  id="new-acct-custodial"
-                  checked={isCustodial}
-                  onCheckedChange={(checked) => {
-                    setIsCustodial(!!checked);
-                    if (!checked) setOwnerTag('household');
-                  }}
-                  className="mt-0.5"
-                />
-                <div>
-                  <Label htmlFor="new-acct-custodial" className="text-sm font-medium cursor-pointer">Custodial account</Label>
-                  <p className="text-xs text-slate-500">Belongs to a child — excluded from net worth</p>
-                </div>
-              </div>
-            </div>
           </div>
         </ScrollArea>
 
         {/* Footer */}
         <div className="flex justify-end gap-3 px-5 py-4 border-t">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!canSubmit() || isSubmitting}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                Creating...
-              </>
-            ) : (
-              <>
-                <Check className="w-4 h-4 mr-1" />
-                Create Account
-              </>
-            )}
-          </Button>
+          {step === 1 ? (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => setStep(2)}
+                disabled={!canProceedStep1() || isSubmitting}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                Continue
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => setStep(1)} disabled={isSubmitting}>
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Back
+              </Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={!canSubmit() || isSubmitting}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4 mr-1" />
+                    Create Account
+                  </>
+                )}
+              </Button>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

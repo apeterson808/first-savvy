@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,14 @@ export default function DisplayNameCombobox({
     const normalized = inputValue.trim().toLowerCase();
     return (existingNames || []).some(n => (n || '').trim().toLowerCase() === normalized);
   })();
+
+  const filteredTemplates = useMemo(() => {
+    if (!inputValue || !inputValue.trim()) return templates;
+    const normalized = inputValue.trim().toLowerCase();
+    return templates.filter(t =>
+      (t.default_display_name || '').toLowerCase().includes(normalized)
+    );
+  }, [templates, inputValue]);
 
   const handleSelectTemplate = (template) => {
     const name = template.default_display_name || '';
@@ -120,59 +128,39 @@ export default function DisplayNameCombobox({
               )}
             </div>
           </PopoverAnchor>
-          <PopoverContent
-            className="w-[--radix-popover-trigger-width] p-0"
-            align="start"
-            onOpenAutoFocus={(e) => e.preventDefault()}
-          >
-            <div className="max-h-[280px] overflow-auto p-1">
-              {templates.length === 0 ? (
-                <div className="px-3 py-4 text-sm text-muted-foreground text-center">
-                  No default names available. Start typing to create your own.
+          {open && filteredTemplates.length > 0 && (
+            <PopoverContent
+              className="w-[--radix-popover-trigger-width] p-0"
+              align="start"
+              onOpenAutoFocus={(e) => e.preventDefault()}
+            >
+              <div className="max-h-[280px] overflow-auto p-1">
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Suggested Names
                 </div>
-              ) : (
-                <>
-                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Suggested Names
-                  </div>
-                  {templates.map((template, idx) => (
-                    <button
-                      key={template.id || idx}
-                      type="button"
-                      onMouseDown={(e) => { e.preventDefault(); }}
-                      onClick={() => handleSelectTemplate(template)}
+                {filteredTemplates.map((template, idx) => (
+                  <button
+                    key={template.id || idx}
+                    type="button"
+                    onMouseDown={(e) => { e.preventDefault(); }}
+                    onClick={() => handleSelectTemplate(template)}
+                    className={cn(
+                      'w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors',
+                      inputValue === template.default_display_name && 'bg-accent'
+                    )}
+                  >
+                    <Check
                       className={cn(
-                        'w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors',
-                        inputValue === template.default_display_name && 'bg-accent'
+                        'h-4 w-4 flex-shrink-0',
+                        inputValue === template.default_display_name ? 'opacity-100' : 'opacity-0'
                       )}
-                    >
-                      <Check
-                        className={cn(
-                          'h-4 w-4 flex-shrink-0',
-                          inputValue === template.default_display_name ? 'opacity-100' : 'opacity-0'
-                        )}
-                      />
-                      <span>{template.default_display_name}</span>
-                    </button>
-                  ))}
-                  <div className="border-t mt-1 pt-1">
-                    <button
-                      type="button"
-                      onMouseDown={(e) => { e.preventDefault(); }}
-                      onClick={() => {
-                        setInputValue('');
-                        setOpen(false);
-                        setTimeout(() => inputRef.current?.focus(), 0);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors text-blue-600"
-                    >
-                      <span className="text-xs">Type a custom name...</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </PopoverContent>
+                    />
+                    <span>{template.default_display_name}</span>
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          )}
         </div>
       </Popover>
       {isDuplicate && (
