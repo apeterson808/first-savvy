@@ -41,7 +41,7 @@ export async function adminGetReferralStats() {
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, status, notes, sort_order, default_icon, default_color')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_contra, status, notes, sort_order, default_icon, default_color')
     .order('account_number');
   if (error) throw error;
   return data || [];
@@ -51,7 +51,8 @@ export async function adminGetAccountTemplates() {
   const { data, error } = await supabase
     .from('account_templates')
     .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order, default_icon, default_color')
-    .order('account_number, sub_order');
+    .order('account_number')
+    .order('sub_order', { nullsFirst: false });
   if (error) throw error;
   return data || [];
 }
@@ -112,8 +113,9 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       notes: updates.notes,
       entity_types: updates.entity_types,
       is_bridge: updates.is_bridge,
-      default_icon: null,
-      default_color: null,
+      default_icon: updates.default_icon || null,
+      default_color: updates.default_color || null,
+      is_contra: updates.is_contra || false,
       updated_at: new Date().toISOString(),
     })
     .eq('account_number', accountNumber);

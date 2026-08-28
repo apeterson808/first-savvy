@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Download, RefreshCw, Search, Pencil, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Download, RefreshCw, Search, Pencil, ChevronRight, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -150,6 +150,9 @@ export default function CoaTemplatesTab() {
       notes: account.notes || '',
       entity_types: account.entity_types || ['personal'],
       is_bridge: account.is_bridge || false,
+      is_contra: account.is_contra || false,
+      default_icon: account.default_icon || '',
+      default_color: account.default_color || '',
     });
   };
 
@@ -182,9 +185,9 @@ export default function CoaTemplatesTab() {
   };
 
   const handleDownloadCsv = () => {
-    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Status,Notes\n';
+    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Notes\n';
     const rows = templates.map(t =>
-      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}","${(t.entity_types || []).join(';')}",${t.is_bridge},${t.status},"${(t.notes || '').replace(/"/g, '""')}"`
+      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}","${(t.entity_types || []).join(';')}",${t.is_bridge},${t.is_contra || false},${t.status},"${(t.notes || '').replace(/"/g, '""')}"`
     ).join('\n');
     const csv = header + rows;
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -213,16 +216,20 @@ export default function CoaTemplatesTab() {
 
   const handleAddTemplate = (accountNumber) => {
     const existing = accountTemplates.filter(t => t.account_number === accountNumber);
-    const nextSubOrder = existing.length > 0 ? Math.max(...existing.map(t => t.sub_order || 0)) + 1 : 1;
+    const maxSubOrder = existing.filter(t => t.sub_order != null).length > 0
+      ? Math.max(...existing.filter(t => t.sub_order != null).map(t => t.sub_order)) + 1
+      : 1;
     setShowAddTemplate(accountNumber);
     setNewTemplate({
       account_number: accountNumber,
-      sub_order: nextSubOrder,
+      sub_order: null,
       tier: 'library',
       default_display_name: '',
       entity_types: ['personal'],
       notes: '',
-      sort_order: nextSubOrder - 1,
+      sort_order: maxSubOrder - 1,
+      default_icon: '',
+      default_color: '',
     });
   };
 
@@ -463,7 +470,11 @@ export default function CoaTemplatesTab() {
                 <tbody>
                   {accounts.map((a) => {
                     const isExpanded = expandedRoots.has(a.account_number);
-                    const rootTemplates = (templatesByRoot[a.account_number] || []).sort((x, y) => (x.sub_order || 0) - (y.sub_order || 0));
+                    const rootTemplates = (templatesByRoot[a.account_number] || []).sort((x, y) => {
+                      const xOrder = x.sub_order == null ? 9999 : x.sub_order;
+                      const yOrder = y.sub_order == null ? 9999 : y.sub_order;
+                      return xOrder - yOrder;
+                    });
                     const rootBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-100/60';
                     rowIdx++;
                     return (
@@ -483,8 +494,23 @@ export default function CoaTemplatesTab() {
                           <td className="px-1.5 py-1 font-mono text-[11px] text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{a.account_number}</td>
                           <td className="px-1.5 py-1 text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">{a.account_type}</td>
                           <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
-                          <td className="px-1.5 py-1 text-slate-400 italic whitespace-nowrap overflow-hidden text-ellipsis">{a.default_display_name || '—'}</td>
-                          <td className="px-1.5 py-1 text-slate-300">—</td>
+                          <td className="px-1.5 py-1 text-slate-400 italic whitespace-nowrap overflow-hidden text-ellipsis">
+                            {a.is_contra && <AlertTriangle className="inline w-3 h-3 text-amber-500 mr-1" />}
+                            {a.default_display_name || '—'}
+                          </td>
+                          <td className="px-1.5 py-1">
+                            <div className="flex items-center gap-1">
+                              <span
+                                className="inline-flex items-center justify-center w-5 h-5 rounded shrink-0"
+                                style={{ backgroundColor: a.default_color || '#e2e8f0' }}
+                              >
+                                {(() => {
+                                  const Icon = getIconComponent(a.default_icon);
+                                  return <Icon className="w-3 h-3 text-white" />;
+                                })()}
+                              </span>
+                            </div>
+                          </td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
                           <td className="px-1.5 py-1">
@@ -575,7 +601,7 @@ export default function CoaTemplatesTab() {
         <div className="text-center py-10 text-slate-400 text-sm">No accounts match this filter.</div>
       )}
 
-      {/* Edit Dialog — No icon/color for roots */}
+      {/* Edit Dialog */}
       <Dialog open={!!editingAccount} onOpenChange={(open) => !open && setEditingAccount(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
@@ -618,6 +644,26 @@ export default function CoaTemplatesTab() {
                   className="mt-1"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Icon</Label>
+                  <div className="mt-1">
+                    <IconPicker
+                      value={editForm.default_icon}
+                      onChange={(icon) => setEditForm({ ...editForm, default_icon: icon })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Color</Label>
+                  <div className="mt-1">
+                    <ColorPicker
+                      value={editForm.default_color}
+                      onChange={(color) => setEditForm({ ...editForm, default_color: color })}
+                    />
+                  </div>
+                </div>
+              </div>
               <div className="pt-1">
                 <Label className="text-xs mb-2">Entity Visibility</Label>
                 <div className="flex items-center gap-4 flex-wrap">
@@ -642,6 +688,13 @@ export default function CoaTemplatesTab() {
                       onCheckedChange={v => setEditForm({ ...editForm, is_bridge: !!v })}
                     />
                     <span className="text-sm">Bridge</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox
+                      checked={editForm.is_contra}
+                      onCheckedChange={v => setEditForm({ ...editForm, is_contra: !!v })}
+                    />
+                    <span className="text-sm">Contra Account</span>
                   </label>
                 </div>
               </div>
@@ -675,16 +728,6 @@ export default function CoaTemplatesTab() {
                 />
               </div>
               <div>
-                <Label className="text-xs">Sort Order</Label>
-                <Input
-                  type="number"
-                  value={newTemplate.sub_order}
-                  onChange={e => setNewTemplate({ ...newTemplate, sub_order: parseInt(e.target.value) || 1 })}
-                  className="mt-1"
-                />
-                <p className="text-[10px] text-slate-400 mt-1">Controls display ordering. Not shown as a suffix to users.</p>
-              </div>
-              <div>
                 <Label className="text-xs">Tier</Label>
                 <select
                   value={newTemplate.tier}
@@ -694,6 +737,36 @@ export default function CoaTemplatesTab() {
                   <option value="library">Library (available but not seeded)</option>
                   <option value="default">Default (seeded for new profiles)</option>
                 </select>
+                <p className="text-[10px] text-slate-400 mt-1">Library templates have no sort order (NULL). Default templates get auto-assigned the next available sub_order.</p>
+              </div>
+              <div>
+                <Label className="text-xs">Notes</Label>
+                <Input
+                  value={newTemplate.notes || ''}
+                  onChange={e => setNewTemplate({ ...newTemplate, notes: e.target.value })}
+                  className="mt-1"
+                  placeholder="Optional guidance for this template"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Icon</Label>
+                  <div className="mt-1">
+                    <IconPicker
+                      value={newTemplate.default_icon || ''}
+                      onChange={(icon) => setNewTemplate({ ...newTemplate, default_icon: icon })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Color</Label>
+                  <div className="mt-1">
+                    <ColorPicker
+                      value={newTemplate.default_color || ''}
+                      onChange={(color) => setNewTemplate({ ...newTemplate, default_color: color })}
+                    />
+                  </div>
+                </div>
               </div>
               <div>
                 <Label className="text-xs mb-2">Entity Visibility</Label>
