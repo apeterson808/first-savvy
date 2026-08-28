@@ -268,6 +268,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const handleOwnerToggle = (personName) => {
     if (ownerTag === personName) {
       setOwnerTag('household');
+      setAcquiredBeforeMarriage(false);
     } else {
       setOwnerTag(personName);
     }
@@ -569,7 +570,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </div>
                   )}
 
-                  {!isCustodial && (
+                  {!isCustodial && ownerTag !== 'household' && (
                     <div className="flex items-start gap-3">
                       <Checkbox
                         id="new-acct-abm"
