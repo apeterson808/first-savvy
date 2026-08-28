@@ -297,6 +297,106 @@ export const getExpenseAccounts = async (profileId) => {
   return getUserChartOfAccounts(profileId, { class: 'expense' });
 };
 
+export const getCategoryAccounts = async (profileId, accountClass) => {
+  const [userAccounts, roots, templates] = await Promise.all([
+    getUserChartOfAccounts(profileId, { class: accountClass }),
+    supabase.from('chart_of_accounts')
+      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color')
+      .eq('section', accountClass)
+      .order('sort_order, account_number')
+      .then(({ data, error }) => { if (error) throw error; return data || []; }),
+    supabase.from('account_templates')
+      .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
+      .order('account_number, sub_order')
+      .then(({ data, error }) => { if (error) throw error; return data || []; }),
+  ]);
+
+  const userKey = (acc) => `${acc.account_number}-${acc.sub_account_order || 1}`;
+  const userMap = new Map();
+  userAccounts.forEach(acc => userMap.set(userKey(acc), acc));
+
+  const personalRoots = roots.filter(r => r.entity_types?.includes('personal'));
+  const personalTemplates = templates.filter(t => t.entity_types?.includes('personal'));
+
+  const merged = [];
+
+  personalRoots.forEach(root => {
+    const rootTemplates = personalTemplates.filter(t => t.account_number === root.account_number);
+    if (rootTemplates.length === 0) {
+      const key = `${root.account_number}-1`;
+      const existing = userMap.get(key);
+      if (existing) {
+        merged.push(existing);
+      } else {
+        merged.push({
+          id: null,
+          account_number: root.account_number,
+          display_name: root.default_display_name,
+          class: accountClass,
+          account_type: root.account_type,
+          account_detail: root.sub_type,
+          is_active: false,
+          is_user_created: false,
+          icon: root.default_icon,
+          color: root.default_color,
+          sub_account_order: 1,
+          parent_id: null,
+          depth: 1,
+          _isLibraryOnly: true,
+          _templateId: null,
+        });
+      }
+    } else {
+      rootTemplates.forEach(tmpl => {
+        const key = `${root.account_number}-${tmpl.sub_order}`;
+        const existing = userMap.get(key);
+        if (existing) {
+          merged.push(existing);
+        } else {
+          merged.push({
+            id: null,
+            account_number: root.account_number,
+            display_name: tmpl.default_display_name,
+            class: accountClass,
+            account_type: root.account_type,
+            account_detail: root.sub_type,
+            is_active: false,
+            is_user_created: false,
+            icon: tmpl.default_icon || root.default_icon,
+            color: tmpl.default_color || root.default_color,
+            sub_account_order: tmpl.sub_order,
+            parent_id: null,
+            depth: 1,
+            _isLibraryOnly: true,
+            _templateId: tmpl.id,
+          });
+        }
+      });
+    }
+  });
+
+  userAccounts.forEach(acc => {
+    if (!merged.some(m => m.id === acc.id)) {
+      merged.push(acc);
+    }
+  });
+
+  return merged.sort((a, b) => {
+    if (a.account_number !== b.account_number) return a.account_number - b.account_number;
+    return (a.sub_account_order || 0) - (b.sub_account_order || 0);
+  });
+};
+
+export const getBudgetedAccountIds = async (profileId) => {
+  const { data, error } = await supabase
+    .from('budgets')
+    .select('chart_account_id, is_active')
+    .eq('profile_id', profileId)
+    .eq('is_active', true);
+  if (error) throw error;
+  return new Set((data || []).map(b => b.chart_account_id));
+};
+
 export const getAssetAccounts = async (profileId) => {
   return getUserChartOfAccounts(profileId, { class: 'asset', isActive: true });
 };
