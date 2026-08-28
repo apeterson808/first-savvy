@@ -151,6 +151,7 @@ export default function CoaTemplatesTab() {
       entity_types: account.entity_types || ['personal'],
       is_bridge: account.is_bridge || false,
       is_contra: account.is_contra || false,
+      is_custodial_eligible: account.is_custodial_eligible || false,
     });
   };
 
@@ -661,6 +662,13 @@ export default function CoaTemplatesTab() {
                       onCheckedChange={v => setEditForm({ ...editForm, is_contra: !!v })}
                     />
                     <span className="text-sm">Contra Account</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox
+                      checked={editForm.is_custodial_eligible}
+                      onCheckedChange={v => setEditForm({ ...editForm, is_custodial_eligible: !!v })}
+                    />
+                    <span className="text-sm">Custodial Eligible</span>
                   </label>
                 </div>
               </div>

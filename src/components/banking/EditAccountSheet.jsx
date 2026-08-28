@@ -20,6 +20,7 @@ import IconPicker from '@/components/common/IconPicker';
 import ColorPicker from '@/components/common/ColorPicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getAccountTemplatesLibrary } from '@/api/chartOfAccounts';
 import { SEPARATE_PROPERTY_REASONS } from '@/utils/communityPropertyRules';
 
 function getInitials(firstName, lastName) {
@@ -36,6 +37,14 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
   const { activeProfile } = useProfile();
 
   const { data: householdPeople } = useHouseholdPeople(activeProfile?.id);
+
+  const entityType = activeProfile?.profile_type === 'household' ? 'personal' : (activeProfile?.profile_type || 'personal');
+  const { data: coaLibrary = [] } = useQuery({
+    queryKey: ['account-templates-library', entityType],
+    queryFn: () => getAccountTemplatesLibrary(entityType),
+    enabled: !!open,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const { data: children = [] } = useQuery({
     queryKey: ['child-profiles', activeProfile?.id],
@@ -163,6 +172,20 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
     updateMutation.mutate(formData);
   };
 
+  const isCustodialEligible = (() => {
+    if (!account) return false;
+    if (formData.is_custodial) return true;
+    const subType = formData.account_detail || account.account_detail || account.account_type;
+    const template = coaLibrary.find(t => t.sub_type === subType);
+    return !!(template && template.is_custodial_eligible);
+  })();
+
+  useEffect(() => {
+    if (formData.is_custodial && !isCustodialEligible) {
+      setFormData(f => ({ ...f, is_custodial: false, owner_tag: 'household' }));
+    }
+  }, [isCustodialEligible]);
+
   const isCategory = account?.entityType === 'Income' || account?.entityType === 'Expense';
   const isBankAccount = !isCategory && (account?.entityType === 'Asset' || account?.entityType === 'Liability') &&
     BANK_DETAILS.includes(account?.account_detail);
@@ -194,8 +217,8 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
               classFilter={account?.entityType === 'Asset' ? 'asset' : account?.entityType === 'Liability' ? 'liability' : 'equity'}
               accountType={formData.account_type}
               accountDetail={formData.account_detail}
-              onTypeChange={(type) => setFormData(f => ({ ...f, account_type: type, account_detail: null }))}
-              onDetailChange={(detail) => setFormData(f => ({ ...f, account_detail: detail }))}
+              onTypeChange={(type) => setFormData(f => ({ ...f, account_type: type, account_detail: null, is_custodial: false, owner_tag: 'household' }))}
+              onDetailChange={(detail) => setFormData(f => ({ ...f, account_detail: detail, is_custodial: false, owner_tag: 'household' }))}
               typeLabel="Account Type"
               detailLabel="Account Detail"
             />
@@ -381,6 +404,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                   </div>
                 )}
 
+                {isCustodialEligible && (
                 <div className="flex items-start gap-3 pt-1">
                   <Checkbox
                     id="is-custodial"
@@ -395,6 +419,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
                     <p className="text-xs text-slate-500">Belongs to a child — excluded from all net worth calculations</p>
                   </div>
                 </div>
+                )}
               </>
             )}
           </div>

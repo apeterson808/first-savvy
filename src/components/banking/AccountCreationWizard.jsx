@@ -418,6 +418,24 @@ export default function AccountCreationWizard({
     }
   };
 
+  const isCustodialEligible = (() => {
+    if (cascadeDetail?.rootData) return !!cascadeDetail.rootData.is_custodial_eligible;
+    if (selectedSubtype && chartAccounts.length > 0) {
+      const detailMap = { 'checking': 'Checking', 'savings': 'Savings', 'credit_card': 'Credit Card' };
+      const accountSubType = detailMap[selectedSubtype.value] || selectedSubtype.value;
+      const templateAccount = chartAccounts.find(a => a.sub_type === accountSubType);
+      return !!(templateAccount && templateAccount.is_custodial_eligible);
+    }
+    return false;
+  })();
+
+  useEffect(() => {
+    if (formData.is_custodial && !isCustodialEligible) {
+      updateFormData('is_custodial', false);
+      updateFormData('owner_tag', 'household');
+    }
+  }, [isCustodialEligible]);
+
   const handleChildSelect = (child) => updateFormData('owner_tag', getChildName(child));
 
 
@@ -2593,6 +2611,7 @@ export default function AccountCreationWizard({
         </div>
       )}
 
+      {isCustodialEligible && (
       <div className="flex items-start gap-3 pt-1">
         <Checkbox
           id="wiz-is-custodial"
@@ -2605,6 +2624,7 @@ export default function AccountCreationWizard({
           <p className="text-xs text-slate-500">Belongs to a child — excluded from all net worth calculations</p>
         </div>
       </div>
+      )}
     </div>
   );
 

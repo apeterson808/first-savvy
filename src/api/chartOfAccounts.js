@@ -13,7 +13,7 @@ export const getChartOfAccountsTemplates = async () => {
 export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, default_icon, default_color')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color')
     .order('sort_order, account_number');
 
   if (rootsError) throw rootsError;

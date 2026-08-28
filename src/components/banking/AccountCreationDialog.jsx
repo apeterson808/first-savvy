@@ -140,6 +140,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const isAssetOrLiability = selectedDetail?.rootData?.section === 'asset' || selectedDetail?.rootData?.section === 'liability';
   const showBalanceField = isAssetOrLiability;
   const showLoanToggle = isVehicle || isProperty;
+  const isCustodialEligible = !!selectedDetail?.rootData?.is_custodial_eligible;
 
   const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
 
@@ -244,6 +245,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
+    setIsCustodial(false);
+    setOwnerTag('household');
   };
 
   const handleDetailTypeChange = (val) => {
@@ -253,6 +256,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
+    setIsCustodial(false);
+    setOwnerTag('household');
   };
 
   const handleDisplayNameChange = (name, template) => {
@@ -586,6 +591,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </div>
                   )}
 
+                  {isCustodialEligible && (
                   <div className="flex items-start gap-3">
                     <Checkbox
                       id="new-acct-custodial"
@@ -601,6 +607,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       <p className="text-xs text-slate-500">Belongs to a child — excluded from net worth</p>
                     </div>
                   </div>
+                  )}
                 </div>
               </>
             ) : (
