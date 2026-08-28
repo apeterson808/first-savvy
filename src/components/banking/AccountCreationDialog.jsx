@@ -463,12 +463,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               </div>
             </div>
 
-            {/* Opening Balance */}
+            {/* Current Balance */}
             {showBalanceField && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">
-                    {selectedDetail?.rootData?.section === 'liability' ? 'Current Balance' : 'Opening Balance'}
+                    Current Balance
                   </Label>
                   <CalculatorAmountInput
                     value={parseFloat(openingBalance) || 0}

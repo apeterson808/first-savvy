@@ -215,9 +215,14 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       const displayName = `${selectedInstitution.name} ${demoAccount.label}`;
       const today = new Date().toISOString().split('T')[0];
 
+      const sampleTxns = generateSampleTransactions(demoAccount.type, new Date());
+      const txnSum = sampleTxns.reduce((sum, t) =>
+        sum + (t.type === 'expense' ? -Math.abs(t.amount) : Math.abs(t.amount)), 0);
+      const openingBalance = demoAccount.balance - txnSum;
+
       const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
         displayName,
-        initialBalance: demoAccount.balance,
+        initialBalance: openingBalance,
         institutionName: selectedInstitution.name,
         accountNumberLast4: demoAccount.last4,
         openingBalanceDate: today,
@@ -226,6 +231,13 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       if (!accountId) {
         throw new Error('Failed to create account');
       }
+
+      const { error: bankBalError } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update({ bank_balance: demoAccount.balance })
+        .eq('id', accountId);
+
+      if (bankBalError) throw bankBalError;
 
       return accountId;
     } catch (error) {
@@ -250,7 +262,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
       type: txn.type,
       status: 'pending',
-      source: 'plaid_demo',
+      source: 'api',
       include_in_reports: true,
     }));
 
