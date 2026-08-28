@@ -7,7 +7,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Lock, ShieldCheck, ChevronLeft, Loader2, CheckCircle2, Building2, CreditCard, Wallet, Landmark, Sparkles, Plus } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount, getUserChartOfAccounts } from '@/api/chartOfAccounts';
@@ -50,7 +49,6 @@ function AccountTypeIcon({ type }) {
 export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
-  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState('search');
@@ -212,37 +210,23 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
     if (transactions.length === 0) return 0;
 
-    const transactionsWithAccount = transactions.map(txn => ({
-      profile_id: activeProfile.id,
-      user_id: user?.id,
-      bank_account_id: accountId,
-      date: txn.date,
-      description: txn.description,
-      original_description: txn.description,
-      amount: txn.amount,
-      type: txn.amount > 0 ? 'income' : 'expense',
-      status: 'pending',
-      source: 'api',
-      fitid: txn.fitid,
-      include_in_reports: true,
-    }));
+    const { data: importedCount, error } = await firstsavvy.rpc('import_demo_transactions', {
+      p_profile_id: activeProfile.id,
+      p_bank_account_id: accountId,
+      p_transactions: transactions.map(txn => ({
+        txn_date: txn.date,
+        description: txn.description,
+        amount: txn.amount,
+        fitid: txn.fitid,
+      })),
+    });
 
-    const { error } = await firstsavvy
-      .from('transactions')
-      .insert(transactionsWithAccount);
-
-    if (error) {
-      if (error.code === '23505') {
-        const { data: existing } = await firstsavvy
-          .from('transactions')
-          .select('id')
-          .eq('bank_account_id', accountId)
-          .in('fitid', transactions.map(t => t.fitid));
-        return existing?.length || 0;
-      }
-      throw error;
+    if (error) throw error;
+    if (typeof importedCount !== 'number') {
+      throw new Error('The bank returned an invalid transaction count');
     }
-    return transactions.length;
+
+    return importedCount;
   };
 
   const handleConnectAll = async () => {
