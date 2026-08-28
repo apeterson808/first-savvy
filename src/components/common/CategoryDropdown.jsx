@@ -200,10 +200,12 @@ export default function CategoryDropdown({
           {incomeHierarchy.filter(acc => acc.id !== effectiveAiSuggestion).map((parent) => {
             const parentDisplayName = getDisplayName(parent);
             const hasChildren = parent.children && parent.children.length > 0;
+            const ParentIcon = getIconComponent(parent.icon);
             return (
               <React.Fragment key={parent.id}>
                 {hasChildren ? (
-                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50">
+                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50 flex items-center gap-1.5">
+                    <ParentIcon className="w-3 h-3 flex-shrink-0" style={{ color: parent.color }} />
                     {parentDisplayName}
                   </div>
                 ) : (
@@ -212,6 +214,7 @@ export default function CategoryDropdown({
                     data-display={parentDisplayName}
                     className="flex items-center gap-2 whitespace-nowrap"
                   >
+                    <ParentIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: parent.color }} />
                     <span className="truncate flex-1">{parentDisplayName}</span>
                   </ClickThroughSelectItem>
                 )}
@@ -247,10 +250,12 @@ export default function CategoryDropdown({
           {expenseHierarchy.filter(acc => acc.id !== effectiveAiSuggestion).map((parent) => {
             const parentDisplayName = getDisplayName(parent);
             const hasChildren = parent.children && parent.children.length > 0;
+            const ParentIcon = getIconComponent(parent.icon);
             return (
               <React.Fragment key={parent.id}>
                 {hasChildren ? (
-                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50">
+                  <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50 flex items-center gap-1.5">
+                    <ParentIcon className="w-3 h-3 flex-shrink-0" style={{ color: parent.color }} />
                     {parentDisplayName}
                   </div>
                 ) : (
@@ -259,6 +264,7 @@ export default function CategoryDropdown({
                     data-display={parentDisplayName}
                     className="flex items-center gap-2 whitespace-nowrap"
                   >
+                    <ParentIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: parent.color }} />
                     <span className="truncate flex-1">{parentDisplayName}</span>
                   </ClickThroughSelectItem>
                 )}
