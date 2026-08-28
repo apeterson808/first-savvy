@@ -12,26 +12,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount, getUserChartOfAccounts } from '@/api/chartOfAccounts';
 import { toast } from 'sonner';
-
-const DEMO_INSTITUTIONS = [
-  { name: 'Chase', color: '#117ACA', logo: 'C' },
-  { name: 'Citi', color: '#003B70', logo: 'C' },
-];
-
-const DEMO_CREDENTIALS = {
-  username: 'demo_user',
-  password: 'demo_pass',
-};
-
-const DEMO_ACCOUNTS = {
-  Chase: [
-    { id: 'chase-checking', type: 'checking', label: 'Checking', last4: '1234', subtype: 'Checking', balance: 4250, icon: Wallet },
-    { id: 'chase-savings', type: 'savings', label: 'Savings', last4: '5678', subtype: 'Savings', balance: 12800, icon: Landmark },
-  ],
-  Citi: [
-    { id: 'citi-credit', type: 'credit_card', label: 'Credit Card', last4: '9012', subtype: 'Credit Card', balance: -1847, icon: CreditCard },
-  ],
-};
+import {
+  INSTITUTIONS,
+  CREDENTIALS,
+  ACCOUNTS,
+  buildTransactions,
+  lastDayOfPrevMonth,
+} from './plaidSampleData';
 
 const SECTION_MAP = {
   'Checking': { section: 'asset', accountType: 'Bank Account' },
@@ -58,72 +45,6 @@ function AccountTypeIcon({ type }) {
   };
   const Icon = iconMap[type] || Building2;
   return <Icon className="w-5 h-5 text-slate-500" />;
-}
-
-function generateSampleTransactions(accountType, today) {
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const daysAgo = (n) => {
-    const d = new Date(year, month, today.getDate() - n);
-    return d.toISOString().split('T')[0];
-  };
-
-  if (accountType === 'checking') {
-    return [
-      { date: daysAgo(2), description: 'ACME CORP PAYROLL', amount: 3200, type: 'income' },
-      { date: daysAgo(3), description: 'WHOLE FOODS MARKET', amount: 87.43, type: 'expense' },
-      { date: daysAgo(4), description: 'SHELL GAS STATION', amount: 52.10, type: 'expense' },
-      { date: daysAgo(5), description: 'NETFLIX SUBSCRIPTION', amount: 15.49, type: 'expense' },
-      { date: daysAgo(6), description: 'STARBUCKS COFFEE', amount: 6.75, type: 'expense' },
-      { date: daysAgo(7), description: 'TRANSFER TO SAVINGS', amount: 500, type: 'expense' },
-      { date: daysAgo(8), description: 'CHIPOTLE MEXICAN GRILL', amount: 14.20, type: 'expense' },
-      { date: daysAgo(10), description: 'ATM WITHDRAWAL', amount: 200, type: 'expense' },
-      { date: daysAgo(12), description: 'AMAZON.COM PURCHASE', amount: 34.99, type: 'expense' },
-      { date: daysAgo(14), description: 'VERIZON WIRELESS', amount: 85.00, type: 'expense' },
-      { date: daysAgo(15), description: 'TRADER JOES', amount: 42.18, type: 'expense' },
-      { date: daysAgo(17), description: 'ACME CORP PAYROLL', amount: 3200, type: 'income' },
-      { date: daysAgo(19), description: 'COSTCO WHOLESALE', amount: 156.32, type: 'expense' },
-      { date: daysAgo(21), description: 'UBER RIDE', amount: 18.40, type: 'expense' },
-      { date: daysAgo(23), description: 'COMED ELECTRIC BILL', amount: 124.50, type: 'expense' },
-      { date: daysAgo(25), description: 'CHEVRON GAS', amount: 48.75, type: 'expense' },
-      { date: daysAgo(28), description: 'CITI CARD PAYMENT', amount: 850, type: 'expense' },
-      { date: daysAgo(30), description: 'TARGET STORE', amount: 67.89, type: 'expense' },
-      { date: daysAgo(33), description: 'DUNKIN DONUTS', amount: 4.25, type: 'expense' },
-      { date: daysAgo(35), description: 'SPOTIFY PREMIUM', amount: 11.99, type: 'expense' },
-    ];
-  }
-
-  if (accountType === 'savings') {
-    return [
-      { date: daysAgo(7), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
-      { date: daysAgo(14), description: 'INTEREST PAYMENT', amount: 12.83, type: 'income' },
-      { date: daysAgo(21), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
-      { date: daysAgo(28), description: 'INTEREST PAYMENT', amount: 13.41, type: 'income' },
-      { date: daysAgo(35), description: 'EMERGENCY WITHDRAWAL', amount: 200, type: 'expense' },
-      { date: daysAgo(42), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
-    ];
-  }
-
-  if (accountType === 'credit_card') {
-    return [
-      { date: daysAgo(1), description: 'APPLE STORE PURCHASE', amount: 129.99, type: 'expense' },
-      { date: daysAgo(3), description: 'DOORDASH DELIVERY', amount: 28.45, type: 'expense' },
-      { date: daysAgo(5), description: 'HULU SUBSCRIPTION', amount: 17.99, type: 'expense' },
-      { date: daysAgo(7), description: 'AMAZON PRIME', amount: 14.99, type: 'expense' },
-      { date: daysAgo(9), description: 'OLIVE GARDEN', amount: 62.30, type: 'expense' },
-      { date: daysAgo(11), description: 'BEST BUY', amount: 89.99, type: 'expense' },
-      { date: daysAgo(13), description: 'UBER EATS', amount: 22.18, type: 'expense' },
-      { date: daysAgo(15), description: 'NETFLIX', amount: 15.49, type: 'expense' },
-      { date: daysAgo(17), description: 'MARRIOTT HOTEL', amount: 245.00, type: 'expense' },
-      { date: daysAgo(20), description: 'COSTCO GAS', amount: 52.40, type: 'expense' },
-      { date: daysAgo(23), description: 'PANERA BREAD', amount: 16.85, type: 'expense' },
-      { date: daysAgo(26), description: 'ADOBE CREATIVE CLOUD', amount: 54.99, type: 'expense' },
-      { date: daysAgo(28), description: 'PAYMENT FROM CHECKING', amount: 850, type: 'income' },
-      { date: daysAgo(31), description: 'TARGET ONLINE', amount: 43.21, type: 'expense' },
-    ];
-  }
-
-  return [];
 }
 
 export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) {
@@ -157,8 +78,8 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
   });
 
   const filteredInstitutions = useMemo(() => {
-    if (!searchQuery.trim()) return DEMO_INSTITUTIONS;
-    return DEMO_INSTITUTIONS.filter((inst) =>
+    if (!searchQuery.trim()) return INSTITUTIONS;
+    return INSTITUTIONS.filter((inst) =>
       inst.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [searchQuery]);
@@ -184,8 +105,8 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
   const handleSelectInstitution = (institution) => {
     setSelectedInstitution(institution);
-    setUsername(DEMO_CREDENTIALS.username);
-    setPassword(DEMO_CREDENTIALS.password);
+    setUsername(CREDENTIALS.username);
+    setPassword(CREDENTIALS.password);
     setStep('credentials');
   };
 
@@ -193,7 +114,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     e.preventDefault();
     setStep('connecting');
     setTimeout(() => {
-      const accounts = DEMO_ACCOUNTS[selectedInstitution.name] || [];
+      const accounts = ACCOUNTS[selectedInstitution.name] || [];
       const initialChecked = {};
       accounts.forEach((acc) => { initialChecked[acc.id] = false; });
       setCheckedAccounts(initialChecked);
@@ -226,7 +147,6 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     }
 
     const section = SECTION_MAP[demoAccount.subtype]?.section || 'asset';
-    const accountType = SECTION_MAP[demoAccount.subtype]?.accountType || 'Bank Account';
 
     try {
       const { data: library } = await getAccountTemplatesLibrary('personal');
@@ -239,28 +159,28 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       }
 
       const displayName = `${selectedInstitution.name} ${demoAccount.label}`;
-      const today = new Date().toISOString().split('T')[0];
-
-      const sampleTxns = generateSampleTransactions(demoAccount.type, new Date());
-      const txnSum = sampleTxns.reduce((sum, t) =>
-        sum + (t.type === 'expense' ? -Math.abs(t.amount) : Math.abs(t.amount)), 0);
-      const openingBalance = demoAccount.balance - txnSum;
+      const openingDate = lastDayOfPrevMonth();
 
       const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
         displayName,
-        initialBalance: openingBalance,
+        initialBalance: demoAccount.endingBalanceLastMonth,
         institutionName: selectedInstitution.name,
         accountNumberLast4: demoAccount.last4,
-        openingBalanceDate: today,
+        openingBalanceDate: openingDate,
       });
 
       if (!accountId) {
         throw new Error('Failed to create account');
       }
 
+      const updates = { bank_balance: demoAccount.currentBalance };
+      if (demoAccount.creditLimit != null) {
+        updates.credit_limit = demoAccount.creditLimit;
+      }
+
       const { error: bankBalError } = await firstsavvy
         .from('user_chart_of_accounts')
-        .update({ bank_balance: demoAccount.balance })
+        .update(updates)
         .eq('id', accountId);
 
       if (bankBalError) throw bankBalError;
@@ -272,9 +192,9 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     }
   };
 
-  const handleImportTransactions = async (accountId, accountType) => {
-    const today = new Date();
-    const transactions = generateSampleTransactions(accountType, today);
+  const handleImportTransactions = async (accountId, demoAccountId) => {
+    const allTxns = buildTransactions();
+    const transactions = allTxns[demoAccountId] || [];
 
     if (transactions.length === 0) return 0;
 
@@ -285,10 +205,11 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       date: txn.date,
       description: txn.description,
       original_description: txn.description,
-      amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
-      type: txn.type,
+      amount: txn.amount,
+      type: txn.amount > 0 ? 'income' : 'expense',
       status: 'pending',
       source: 'api',
+      fitid: txn.fitid,
       include_in_reports: true,
     }));
 
@@ -301,7 +222,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
   };
 
   const handleConnectAll = async () => {
-    const accounts = DEMO_ACCOUNTS[selectedInstitution.name] || [];
+    const accounts = ACCOUNTS[selectedInstitution.name] || [];
     const accountsToCreate = accounts.filter(acc => checkedAccounts[acc.id]);
 
     if (accountsToCreate.length === 0) {
@@ -320,7 +241,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
         if (accountId) {
           newAccountIds[demoAccount.id] = accountId;
           totalCreated++;
-          const txnCount = await handleImportTransactions(accountId, demoAccount.type);
+          const txnCount = await handleImportTransactions(accountId, demoAccount.id);
           totalTransactions += txnCount;
         }
       }
@@ -343,7 +264,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     }
   };
 
-  const accountsForInstitution = selectedInstitution ? (DEMO_ACCOUNTS[selectedInstitution.name] || []) : [];
+  const accountsForInstitution = selectedInstitution ? (ACCOUNTS[selectedInstitution.name] || []) : [];
   const anyChecked = accountsForInstitution.some(acc => checkedAccounts[acc.id]);
 
   return (
@@ -537,7 +458,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
                           {selectedInstitution.name} {acc.label}
                         </p>
                         <p className="text-xs text-slate-500">
-                          ...{acc.last4} · ${Math.abs(acc.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          ...{acc.last4} · ${Math.abs(acc.currentBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                         </p>
                       </div>
                     </div>
@@ -558,7 +479,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
                               displayName: `${selectedInstitution.name} ${acc.label}`,
                               institutionName: selectedInstitution.name,
                               last4: acc.last4,
-                              openingBalance: acc.balance,
+                              openingBalance: acc.endingBalanceLastMonth,
                             });
                           }
                         }}
