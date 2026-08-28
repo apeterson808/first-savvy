@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Lock, ShieldCheck, ChevronLeft, Loader2, CheckCircle2, Building2, CreditCard, Wallet, Landmark, Sparkles } from 'lucide-react';
+import { Search, Lock, ShieldCheck, ChevronLeft, Loader2, CheckCircle2, Building2, CreditCard, Wallet, Landmark, Sparkles, Plus } from 'lucide-react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { getAccountTemplatesLibrary, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { getAccountTemplatesLibrary, activateTemplateAccount, getUserChartOfAccounts } from '@/api/chartOfAccounts';
 import { toast } from 'sonner';
 
 const DEMO_INSTITUTIONS = [
@@ -141,6 +141,20 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
   const [accountDestinations, setAccountDestinations] = useState({});
   const [createdAccounts, setCreatedAccounts] = useState({});
   const [isImporting, setIsImporting] = useState(false);
+
+  const { data: existingAccounts = [] } = useQuery({
+    queryKey: ['plaid-existing-accounts', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return [];
+      const accounts = await getUserChartOfAccounts(activeProfile.id, { isActive: true });
+      return accounts.filter(a =>
+        (a.class === 'asset' && ['checking_account', 'savings_account', 'Checking', 'Savings'].includes(a.account_detail)) ||
+        (a.class === 'liability' && (a.account_type === 'credit_card' || a.account_type === 'Credit Card'))
+      );
+    },
+    enabled: !!activeProfile?.id && open,
+    staleTime: 30000,
+  });
 
   const filteredInstitutions = useMemo(() => {
     if (!searchQuery.trim()) return DEMO_INSTITUTIONS;
@@ -542,7 +556,23 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
                           <SelectValue placeholder="Select..." />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="new">Add New Account</SelectItem>
+                          {existingAccounts.length > 0 && (
+                            <>
+                              <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 uppercase">Existing Accounts</div>
+                              {existingAccounts.map(ea => (
+                                <SelectItem key={ea.id} value={ea.id}>
+                                  {ea.display_name}
+                                </SelectItem>
+                              ))}
+                              <div className="h-px bg-slate-200 my-1" />
+                            </>
+                          )}
+                          <SelectItem value="new">
+                            <span className="text-blue-600 font-medium flex items-center gap-1">
+                              <Plus className="w-3 h-3" />
+                              Add New Account
+                            </span>
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     )}
