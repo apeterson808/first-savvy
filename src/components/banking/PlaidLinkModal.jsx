@@ -1,51 +1,43 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Lock, ShieldCheck, ChevronLeft, Loader2, CheckCircle2, Building2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Search, Lock, ShieldCheck, ChevronLeft, Loader2, CheckCircle2, Building2, CreditCard, Wallet, Landmark, Sparkles } from 'lucide-react';
+import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { firstsavvy } from '@/api/firstsavvyClient';
+import { getAccountTemplatesLibrary, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { toast } from 'sonner';
 
-const POPULAR_INSTITUTIONS = [
+const DEMO_INSTITUTIONS = [
   { name: 'Chase', color: '#117ACA', logo: 'C' },
-  { name: 'Bank of America', color: '#012169', logo: 'B' },
-  { name: 'Wells Fargo', color: '#D71E28', logo: 'W' },
   { name: 'Citi', color: '#003B70', logo: 'C' },
-  { name: 'Capital One', color: '#004977', logo: 'C' },
-  { name: 'American Express', color: '#006FCF', logo: 'A' },
-  { name: 'Discover', color: '#FF6000', logo: 'D' },
-  { name: 'US Bank', color: '#0055A5', logo: 'U' },
-  { name: 'PNC Bank', color: '#00549F', logo: 'P' },
-  { name: 'Charles Schwab', color: '#00A0DF', logo: 'S' },
-  { name: 'Fidelity', color: '#009B3A', logo: 'F' },
-  { name: 'Vanguard', color: '#96151D', logo: 'V' },
-  { name: 'TD Bank', color: '#22B14C', logo: 'T' },
-  { name: 'Ally Bank', color: '#6E2585', logo: 'A' },
-  { name: 'Marcus by Goldman Sachs', color: '#7CC242', logo: 'M' },
-  { name: 'Synchrony Bank', color: '#005EB8', logo: 'S' },
-  { name: 'Navy Federal Credit Union', color: '#003B5C', logo: 'N' },
-  { name: 'USAA', color: '#003E51', logo: 'U' },
-  { name: 'Truist', color: '#5C2D91', logo: 'T' },
-  { name: 'Regions Bank', color: '#00875C', logo: 'R' },
-  { name: 'Fifth Third Bank', color: '#B01C2E', logo: '5' },
-  { name: 'KeyBank', color: '#C7A01A', logo: 'K' },
-  { name: 'Huntington Bank', color: '#006B3C', logo: 'H' },
-  { name: 'BMO Harris', color: '#00A0E3', logo: 'B' },
 ];
 
-const ALL_INSTITUTIONS = [
-  ...POPULAR_INSTITUTIONS,
-  { name: 'Goldman Sachs', color: '#7CC242', logo: 'G' },
-  { name: 'Morgan Stanley', color: '#1E3A8A', logo: 'M' },
-  { name: 'Merrill Edge', color: '#012169', logo: 'M' },
-  { name: 'E*TRADE', color: '#0033A0', logo: 'E' },
-  { name: 'Robinhood', color: '#00C805', logo: 'R' },
-  { name: 'SoFi', color: '#00D4B5', logo: 'S' },
-  { name: 'Chime', color: '#00D4B5', logo: 'C' },
-  { name: 'Axos Bank', color: '#1B5E20', logo: 'A' },
-  { name: 'Citizens Bank', color: '#003D7A', logo: 'C' },
-  { name: 'First Republic Bank', color: '#1A3B5C', logo: 'F' },
-  { name: 'Silicon Valley Bank', color: '#0033A0', logo: 'S' },
-  { name: 'Signature Bank', color: '#0055A5', logo: 'S' },
-];
+const DEMO_CREDENTIALS = {
+  username: 'demo_user',
+  password: 'demo_pass',
+};
+
+const DEMO_ACCOUNTS = {
+  Chase: [
+    { id: 'chase-checking', type: 'checking', label: 'Checking', last4: '1234', subtype: 'Checking', balance: 4250, icon: Wallet },
+    { id: 'chase-savings', type: 'savings', label: 'Savings', last4: '5678', subtype: 'Savings', balance: 12800, icon: Landmark },
+  ],
+  Citi: [
+    { id: 'citi-credit', type: 'credit_card', label: 'Credit Card', last4: '9012', subtype: 'Credit Card', balance: -1847, icon: CreditCard },
+  ],
+};
+
+const SECTION_MAP = {
+  'Checking': { section: 'asset', accountType: 'Bank Account' },
+  'Savings': { section: 'asset', accountType: 'Bank Account' },
+  'Credit Card': { section: 'liability', accountType: 'Credit Card' },
+};
 
 function InstitutionLogo({ institution, size = 'w-7 h-7', textSize = 'text-xs' }) {
   return (
@@ -58,22 +50,121 @@ function InstitutionLogo({ institution, size = 'w-7 h-7', textSize = 'text-xs' }
   );
 }
 
+function AccountTypeIcon({ type }) {
+  const iconMap = {
+    checking: Wallet,
+    savings: Landmark,
+    credit_card: CreditCard,
+  };
+  const Icon = iconMap[type] || Building2;
+  return <Icon className="w-5 h-5 text-slate-500" />;
+}
+
+function generateSampleTransactions(accountType, today) {
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysAgo = (n) => {
+    const d = new Date(year, month, today.getDate() - n);
+    return d.toISOString().split('T')[0];
+  };
+
+  if (accountType === 'checking') {
+    return [
+      { date: daysAgo(2), description: 'ACME CORP PAYROLL', amount: 3200, type: 'income' },
+      { date: daysAgo(3), description: 'WHOLE FOODS MARKET', amount: 87.43, type: 'expense' },
+      { date: daysAgo(4), description: 'SHELL GAS STATION', amount: 52.10, type: 'expense' },
+      { date: daysAgo(5), description: 'NETFLIX SUBSCRIPTION', amount: 15.49, type: 'expense' },
+      { date: daysAgo(6), description: 'STARBUCKS COFFEE', amount: 6.75, type: 'expense' },
+      { date: daysAgo(7), description: 'TRANSFER TO SAVINGS', amount: 500, type: 'expense' },
+      { date: daysAgo(8), description: 'CHIPOTLE MEXICAN GRILL', amount: 14.20, type: 'expense' },
+      { date: daysAgo(10), description: 'ATM WITHDRAWAL', amount: 200, type: 'expense' },
+      { date: daysAgo(12), description: 'AMAZON.COM PURCHASE', amount: 34.99, type: 'expense' },
+      { date: daysAgo(14), description: 'VERIZON WIRELESS', amount: 85.00, type: 'expense' },
+      { date: daysAgo(15), description: 'TRADER JOES', amount: 42.18, type: 'expense' },
+      { date: daysAgo(17), description: 'ACME CORP PAYROLL', amount: 3200, type: 'income' },
+      { date: daysAgo(19), description: 'COSTCO WHOLESALE', amount: 156.32, type: 'expense' },
+      { date: daysAgo(21), description: 'UBER RIDE', amount: 18.40, type: 'expense' },
+      { date: daysAgo(23), description: 'COMED ELECTRIC BILL', amount: 124.50, type: 'expense' },
+      { date: daysAgo(25), description: 'CHEVRON GAS', amount: 48.75, type: 'expense' },
+      { date: daysAgo(28), description: 'CITI CARD PAYMENT', amount: 850, type: 'expense' },
+      { date: daysAgo(30), description: 'TARGET STORE', amount: 67.89, type: 'expense' },
+      { date: daysAgo(33), description: 'DUNKIN DONUTS', amount: 4.25, type: 'expense' },
+      { date: daysAgo(35), description: 'SPOTIFY PREMIUM', amount: 11.99, type: 'expense' },
+    ];
+  }
+
+  if (accountType === 'savings') {
+    return [
+      { date: daysAgo(7), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
+      { date: daysAgo(14), description: 'INTEREST PAYMENT', amount: 12.83, type: 'income' },
+      { date: daysAgo(21), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
+      { date: daysAgo(28), description: 'INTEREST PAYMENT', amount: 13.41, type: 'income' },
+      { date: daysAgo(35), description: 'EMERGENCY WITHDRAWAL', amount: 200, type: 'expense' },
+      { date: daysAgo(42), description: 'TRANSFER FROM CHECKING', amount: 500, type: 'income' },
+    ];
+  }
+
+  if (accountType === 'credit_card') {
+    return [
+      { date: daysAgo(1), description: 'APPLE STORE PURCHASE', amount: 129.99, type: 'expense' },
+      { date: daysAgo(3), description: 'DOORDASH DELIVERY', amount: 28.45, type: 'expense' },
+      { date: daysAgo(5), description: 'HULU SUBSCRIPTION', amount: 17.99, type: 'expense' },
+      { date: daysAgo(7), description: 'AMAZON PRIME', amount: 14.99, type: 'expense' },
+      { date: daysAgo(9), description: 'OLIVE GARDEN', amount: 62.30, type: 'expense' },
+      { date: daysAgo(11), description: 'BEST BUY', amount: 89.99, type: 'expense' },
+      { date: daysAgo(13), description: 'UBER EATS', amount: 22.18, type: 'expense' },
+      { date: daysAgo(15), description: 'NETFLIX', amount: 15.49, type: 'expense' },
+      { date: daysAgo(17), description: 'MARRIOTT HOTEL', amount: 245.00, type: 'expense' },
+      { date: daysAgo(20), description: 'COSTCO GAS', amount: 52.40, type: 'expense' },
+      { date: daysAgo(23), description: 'PANERA BREAD', amount: 16.85, type: 'expense' },
+      { date: daysAgo(26), description: 'ADOBE CREATIVE CLOUD', amount: 54.99, type: 'expense' },
+      { date: daysAgo(28), description: 'PAYMENT FROM CHECKING', amount: 850, type: 'income' },
+      { date: daysAgo(31), description: 'TARGET ONLINE', amount: 43.21, type: 'expense' },
+    ];
+  }
+
+  return [];
+}
+
 export default function PlaidLinkModal({ open, onOpenChange }) {
+  const navigate = useNavigate();
+  const { activeProfile } = useProfile();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
   const [step, setStep] = useState('search');
   const [selectedInstitution, setSelectedInstitution] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [checkedAccounts, setCheckedAccounts] = useState({});
+  const [accountDestinations, setAccountDestinations] = useState({});
+  const [createdAccounts, setCreatedAccounts] = useState({});
+  const [isImporting, setIsImporting] = useState(false);
 
   const filteredInstitutions = useMemo(() => {
-    if (!searchQuery.trim()) return ALL_INSTITUTIONS;
-    return ALL_INSTITUTIONS.filter((inst) =>
+    if (!searchQuery.trim()) return DEMO_INSTITUTIONS;
+    return DEMO_INSTITUTIONS.filter((inst) =>
       inst.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [searchQuery]);
 
+  const resetState = useCallback(() => {
+    setStep('search');
+    setSelectedInstitution(null);
+    setSearchQuery('');
+    setUsername('');
+    setPassword('');
+    setCheckedAccounts({});
+    setAccountDestinations({});
+    setCreatedAccounts({});
+    setIsImporting(false);
+  }, []);
+
   const handleSelectInstitution = (institution) => {
     setSelectedInstitution(institution);
+    setUsername(DEMO_CREDENTIALS.username);
+    setPassword(DEMO_CREDENTIALS.password);
     setStep('credentials');
   };
 
@@ -81,20 +172,141 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
     e.preventDefault();
     setStep('connecting');
     setTimeout(() => {
-      setStep('success');
+      const accounts = DEMO_ACCOUNTS[selectedInstitution.name] || [];
+      const initialChecked = {};
+      accounts.forEach((acc) => { initialChecked[acc.id] = false; });
+      setCheckedAccounts(initialChecked);
+      setStep('accounts');
     }, 2200);
   };
 
   const handleClose = () => {
     onOpenChange(false);
-    setTimeout(() => {
-      setStep('search');
-      setSelectedInstitution(null);
-      setSearchQuery('');
-      setUsername('');
-      setPassword('');
-    }, 300);
+    setTimeout(() => resetState(), 300);
   };
+
+  const handleToggleAccount = (accountId) => {
+    setCheckedAccounts(prev => ({ ...prev, [accountId]: !prev[accountId] }));
+  };
+
+  const handleDestinationChange = (accountId, value) => {
+    setAccountDestinations(prev => ({ ...prev, [accountId]: value }));
+  };
+
+  const handleCreateAccount = async (demoAccount) => {
+    if (!activeProfile?.id) {
+      toast.error('No active profile found');
+      return null;
+    }
+
+    const section = SECTION_MAP[demoAccount.subtype]?.section || 'asset';
+    const accountType = SECTION_MAP[demoAccount.subtype]?.accountType || 'Bank Account';
+
+    try {
+      const { data: library } = await getAccountTemplatesLibrary('personal');
+      const template = library.find(
+        (r) => r.section === section && r.sub_type === demoAccount.subtype
+      );
+
+      if (!template) {
+        throw new Error(`No template found for ${demoAccount.subtype}`);
+      }
+
+      const displayName = `${selectedInstitution.name} ${demoAccount.label}`;
+      const today = new Date().toISOString().split('T')[0];
+
+      const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
+        displayName,
+        initialBalance: demoAccount.balance,
+        institutionName: selectedInstitution.name,
+        accountNumberLast4: demoAccount.last4,
+        openingBalanceDate: today,
+      });
+
+      if (!accountId) {
+        throw new Error('Failed to create account');
+      }
+
+      return accountId;
+    } catch (error) {
+      toast.error(`Failed to create ${demoAccount.label}: ${error.message}`);
+      return null;
+    }
+  };
+
+  const handleImportTransactions = async (accountId, accountType) => {
+    const today = new Date();
+    const transactions = generateSampleTransactions(accountType, today);
+
+    if (transactions.length === 0) return 0;
+
+    const transactionsWithAccount = transactions.map(txn => ({
+      profile_id: activeProfile.id,
+      user_id: user?.id,
+      bank_account_id: accountId,
+      date: txn.date,
+      description: txn.description,
+      original_description: txn.description,
+      amount: txn.type === 'expense' ? -Math.abs(txn.amount) : Math.abs(txn.amount),
+      type: txn.type,
+      status: 'pending',
+      source: 'plaid_demo',
+      include_in_reports: true,
+    }));
+
+    const { error } = await firstsavvy
+      .from('transactions')
+      .insert(transactionsWithAccount);
+
+    if (error) throw error;
+    return transactions.length;
+  };
+
+  const handleConnectAll = async () => {
+    const accounts = DEMO_ACCOUNTS[selectedInstitution.name] || [];
+    const accountsToCreate = accounts.filter(acc => checkedAccounts[acc.id]);
+
+    if (accountsToCreate.length === 0) {
+      toast.error('Please select at least one account to connect');
+      return;
+    }
+
+    setIsImporting(true);
+    let totalCreated = 0;
+    let totalTransactions = 0;
+    const newAccountIds = {};
+
+    try {
+      for (const demoAccount of accountsToCreate) {
+        const accountId = await handleCreateAccount(demoAccount);
+        if (accountId) {
+          newAccountIds[demoAccount.id] = accountId;
+          totalCreated++;
+          const txnCount = await handleImportTransactions(accountId, demoAccount.type);
+          totalTransactions += txnCount;
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
+      queryClient.invalidateQueries({ queryKey: ['activeAccounts'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+
+      setCreatedAccounts(newAccountIds);
+      setStep('success');
+
+      toast.success(`Demo complete: ${totalCreated} account${totalCreated !== 1 ? 's' : ''} created with ${totalTransactions} sample transactions`);
+    } catch (error) {
+      toast.error(`Import failed: ${error.message}`);
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const accountsForInstitution = selectedInstitution ? (DEMO_ACCOUNTS[selectedInstitution.name] || []) : [];
+  const anyChecked = accountsForInstitution.some(acc => checkedAccounts[acc.id]);
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
@@ -110,9 +322,15 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            {step === 'credentials' && (
+            {(step === 'credentials' || step === 'accounts') && (
               <button
-                onClick={() => setStep('search')}
+                onClick={() => {
+                  if (step === 'accounts') {
+                    setStep('credentials');
+                  } else {
+                    setStep('search');
+                  }
+                }}
                 className="p-1 -ml-1 rounded-md hover:bg-slate-100 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4 text-slate-600" />
@@ -122,8 +340,15 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
               {step === 'search' && 'Link your account'}
               {step === 'credentials' && selectedInstitution?.name}
               {step === 'connecting' && 'Connecting...'}
-              {step === 'success' && 'Account connected'}
+              {step === 'accounts' && 'Select accounts'}
+              {step === 'success' && 'Accounts connected'}
             </span>
+            {step === 'search' && (
+              <span className="ml-1 inline-flex items-center gap-1 text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">
+                <Sparkles className="w-2.5 h-2.5" />
+                Demo
+              </span>
+            )}
           </div>
           <button
             onClick={handleClose}
@@ -165,7 +390,7 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
                 <div className="space-y-0.5">
                   {!searchQuery.trim() && (
                     <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide px-2 pb-1.5 pt-1">
-                      Popular
+                      Demo Banks
                     </p>
                   )}
                   {filteredInstitutions.map((inst) => (
@@ -242,6 +467,85 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
           </div>
         )}
 
+        {/* Account Selection Step */}
+        {step === 'accounts' && selectedInstitution && (
+          <div className="flex flex-col">
+            <div className="px-5 pt-4 pb-2">
+              <p className="text-xs text-slate-500">
+                Select the accounts you'd like to connect. Unchecked accounts will be skipped.
+              </p>
+            </div>
+
+            <div className="px-5 pb-3 space-y-2">
+              {accountsForInstitution.map((acc) => {
+                const isChecked = !!checkedAccounts[acc.id];
+                const isCreated = !!createdAccounts[acc.id];
+                return (
+                  <div
+                    key={acc.id}
+                    className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                      isChecked ? 'border-blue-200 bg-blue-50/50' : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <Checkbox
+                      checked={isChecked}
+                      onCheckedChange={() => handleToggleAccount(acc.id)}
+                      disabled={isCreated}
+                    />
+                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                      <AccountTypeIcon type={acc.type} />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {selectedInstitution.name} {acc.label}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          ...{acc.last4} · ${Math.abs(acc.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </p>
+                      </div>
+                    </div>
+                    {isCreated ? (
+                      <span className="text-xs text-green-600 font-medium flex items-center gap-1 shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Created
+                      </span>
+                    ) : (
+                      <Select
+                        value={accountDestinations[acc.id] || 'new'}
+                        onValueChange={(v) => handleDestinationChange(acc.id, v)}
+                        disabled={!isChecked}
+                      >
+                        <SelectTrigger className="h-8 w-[130px] text-xs shrink-0">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">Add New Account</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-5 pb-5 pt-1">
+              <Button
+                onClick={handleConnectAll}
+                className="w-full h-9 text-sm font-medium"
+                disabled={!anyChecked || isImporting}
+              >
+                {isImporting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                    Importing...
+                  </>
+                ) : (
+                  'Connect Accounts'
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Success Step */}
         {step === 'success' && (
           <div className="flex flex-col items-center justify-center py-12 px-5">
@@ -250,7 +554,7 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
             </div>
             <p className="text-base font-semibold text-slate-900 mb-1">Successfully linked!</p>
             <p className="text-xs text-slate-500 text-center max-w-[280px] mb-6">
-              Your {selectedInstitution?.name} account has been connected. Transaction data will appear shortly.
+              Your {selectedInstitution?.name} account{accountsForInstitution.filter(a => checkedAccounts[a.id]).length !== 1 ? 's have' : ' has'} been connected. Sample transactions have been imported and are ready to review.
             </p>
             <Button
               onClick={handleClose}
