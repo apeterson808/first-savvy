@@ -1,8 +1,7 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import React, { useState, useRef, useEffect } from 'react';
+import { Popover, PopoverContent } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Check, ChevronDown, X } from 'lucide-react';
 
@@ -16,19 +15,17 @@ export default function DisplayNameCombobox({
   label = 'Display Name',
 }) {
   const [open, setOpen] = useState(false);
-  const [editMode, setEditMode] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef(null);
+  const containerRef = useRef(null);
 
   useEffect(() => {
     if (value) {
       setInputValue(value);
-      setEditMode(true);
     } else {
       setInputValue('');
-      setEditMode(templates.length === 0);
     }
-  }, [value, templates.length]);
+  }, [value]);
 
   const isDuplicate = (() => {
     if (!inputValue || !inputValue.trim()) return false;
@@ -39,7 +36,6 @@ export default function DisplayNameCombobox({
   const handleSelectTemplate = (template) => {
     const name = template.default_display_name || '';
     setInputValue(name);
-    setEditMode(true);
     setOpen(false);
     onChange?.(name, template);
     setTimeout(() => inputRef.current?.focus(), 0);
@@ -53,31 +49,21 @@ export default function DisplayNameCombobox({
 
   const handleClear = () => {
     setInputValue('');
-    setEditMode(false);
     setOpen(false);
     onChange?.('', null);
-  };
-
-  const handleTriggerClick = () => {
-    if (disabled) return;
-    setEditMode(true);
-    setOpen(true);
     setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const handleInputFocus = () => {
-    if (!disabled) {
-      setOpen(true);
-    }
+    if (!disabled) setOpen(true);
   };
 
   const handleInputBlur = () => {
-    if (inputValue.trim() === '') {
-      setEditMode(false);
-      setOpen(false);
-    } else {
-      setOpen(false);
-    }
+    setTimeout(() => {
+      if (!containerRef.current?.contains(document.activeElement)) {
+        setOpen(false);
+      }
+    }, 150);
   };
 
   if (disabled) {
@@ -92,50 +78,42 @@ export default function DisplayNameCombobox({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" ref={containerRef}>
       {label && <Label className="text-sm font-medium">{label}</Label>}
       <Popover open={open} onOpenChange={setOpen}>
         <div className="relative">
-          {editMode ? (
-            <>
-              <Input
-                ref={inputRef}
-                type="text"
-                value={inputValue}
-                onChange={handleInputChange}
-                onFocus={handleInputFocus}
-                onBlur={handleInputBlur}
-                placeholder="Type or edit the name..."
-                className={cn(
-                  'h-10 pr-8',
-                  isDuplicate && 'border-red-500 focus-visible:ring-red-500'
-                )}
-              />
-              {inputValue && (
-                <button
-                  type="button"
-                  onMouseDown={(e) => { e.preventDefault(); }}
-                  onClick={handleClear}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </>
+          <Input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={handleInputChange}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            placeholder={placeholder}
+            className={cn(
+              'h-10 pr-8',
+              isDuplicate && 'border-red-500 focus-visible:ring-red-500'
+            )}
+          />
+          {inputValue ? (
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); }}
+              onClick={handleClear}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-4 h-4" />
+            </button>
           ) : (
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                role="combobox"
-                aria-expanded={open}
-                className="h-10 w-full justify-between font-normal text-muted-foreground"
-                onClick={handleTriggerClick}
-              >
-                {placeholder}
-                <ChevronDown className="h-4 w-4 opacity-50" />
-              </Button>
-            </PopoverTrigger>
+            <button
+              type="button"
+              tabIndex={-1}
+              onMouseDown={(e) => { e.preventDefault(); }}
+              onClick={() => { setOpen(true); inputRef.current?.focus(); }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
           )}
           {open && (
             <PopoverContent
@@ -178,7 +156,6 @@ export default function DisplayNameCombobox({
                         type="button"
                         onMouseDown={(e) => { e.preventDefault(); }}
                         onClick={() => {
-                          setEditMode(true);
                           setInputValue('');
                           setOpen(false);
                           setTimeout(() => inputRef.current?.focus(), 0);
