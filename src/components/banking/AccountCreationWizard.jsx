@@ -308,6 +308,12 @@ export default function AccountCreationWizard({
   });
 
   useEffect(() => {
+    if (open && householdPeople && formData.owner_tag === undefined) {
+      updateFormData('owner_tag', 'household');
+    }
+  }, [open, householdPeople]);
+
+  useEffect(() => {
     if (!open) {
       resetWizard();
       return;

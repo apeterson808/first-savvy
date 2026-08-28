@@ -319,8 +319,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const owner = householdPeople?.owner;
   const member = householdPeople?.member;
-  const ownerSelected = ownerTag === (owner?.name || 'owner');
-  const memberSelected = ownerTag === (member?.name || 'member');
+  const ownerSelected = ownerTag === 'household' || ownerTag === (owner?.name || 'owner');
+  const memberSelected = ownerTag === 'household' || ownerTag === (member?.name || 'member');
 
   const SelectedIcon = getIconComponent(icon);
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
