@@ -26,9 +26,9 @@ export default function DisplayNameCombobox({
       setEditMode(true);
     } else {
       setInputValue('');
-      setEditMode(false);
+      setEditMode(templates.length === 0);
     }
-  }, [value]);
+  }, [value, templates.length]);
 
   const isDuplicate = (() => {
     if (!inputValue || !inputValue.trim()) return false;
@@ -60,7 +60,9 @@ export default function DisplayNameCombobox({
 
   const handleTriggerClick = () => {
     if (disabled) return;
+    setEditMode(true);
     setOpen(true);
+    setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const handleInputFocus = () => {
