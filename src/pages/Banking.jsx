@@ -233,7 +233,7 @@ export default function Banking() {
         </TabsContent>
 
         <TabsContent value="accounts" className="space-y-4">
-          <AccountsTable wizardOpen={wizardOpen} setWizardOpen={setWizardOpen} wizardPrefill={wizardPrefill} setWizardPrefill={setWizardPrefill} />
+          <AccountsTable wizardOpen={wizardOpen} setWizardOpen={setWizardOpen} />
         </TabsContent>
       </Tabs>
 

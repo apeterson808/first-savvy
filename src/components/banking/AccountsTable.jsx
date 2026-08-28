@@ -38,7 +38,7 @@ const getAccountTypeDisplayName = (type) => {
 };
 
 
-export default function AccountsTable({ wizardOpen, setWizardOpen, wizardPrefill, setWizardPrefill }) {
+export default function AccountsTable({ wizardOpen, setWizardOpen }) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const [editSheetOpen, setEditSheetOpen] = useState(false);

@@ -268,7 +268,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         openingBalanceDate: openingBalanceDate || null,
         icon: icon || null,
         color: color || null,
-        customSubOrder: selectedTemplateId || null,
+        templateId: selectedTemplateId || null,
       });
 
       if (accountId) {
