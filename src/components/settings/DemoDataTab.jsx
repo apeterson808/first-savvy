@@ -53,14 +53,21 @@ export default function DemoDataTab() {
 
       if (txnError) throw txnError;
 
+      const { error: jeLinesError } = await supabase
+        .from('journal_entry_lines')
+        .delete()
+        .eq('profile_id', profileId);
+
+      if (jeLinesError) throw jeLinesError;
+
+      const { error: jeError } = await supabase
+        .from('journal_entries')
+        .delete()
+        .eq('profile_id', profileId);
+
+      if (jeError) throw jeError;
+
       if (accountIds.length > 0) {
-        const { error: jeError } = await supabase
-          .from('journal_entry_lines')
-          .delete()
-          .in('account_id', accountIds);
-
-        if (jeError) throw jeError;
-
         const { error: accError } = await supabase
           .from('user_chart_of_accounts')
           .delete()
