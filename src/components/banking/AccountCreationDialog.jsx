@@ -81,7 +81,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     staleTime: 30 * 1000,
   });
 
-  const cascade = useMemo(() => buildCascade(library), [library]);
+  const cascade = useMemo(() => {
+    const built = buildCascade(library);
+    return { sections: built.sections.filter(s => s.value !== 'equity') };
+  }, [library]);
 
   const [step, setStep] = useState(1);
   const [selectedSection, setSelectedSection] = useState(null);
@@ -428,56 +431,57 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Account Type — grouped dropdown with improved header distinction */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Account Type</Label>
-                  <Select
-                    value={selectedAccountTypeOption}
-                    onValueChange={handleAccountTypeChange}
-                    disabled={libraryLoading}
-                  >
-                    <SelectTrigger className="h-10">
-                      <SelectValue placeholder="Select account type..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cascade.sections.map(section => (
-                        <React.Fragment key={section.value}>
-                          <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
-                            <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
-                            <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                              {section.label}
-                            </span>
-                          </div>
-                          {section.accountTypes.map(at => (
-                            <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                              <span className="pl-3">{at.label}</span>
-                            </SelectItem>
-                          ))}
-                        </React.Fragment>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Account Type + Detail Type on same row */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Account Type</Label>
+                    <Select
+                      value={selectedAccountTypeOption}
+                      onValueChange={handleAccountTypeChange}
+                      disabled={libraryLoading}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Select..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cascade.sections.map(section => (
+                          <React.Fragment key={section.value}>
+                            <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
+                              <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
+                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                {section.label}
+                              </span>
+                            </div>
+                            {section.accountTypes.map(at => (
+                              <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                                <span className="pl-3">{at.label}</span>
+                              </SelectItem>
+                            ))}
+                          </React.Fragment>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                {/* Detail Type */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Detail Type</Label>
-                  <Select
-                    value={selectedDetailType || ''}
-                    onValueChange={handleDetailTypeChange}
-                    disabled={!selectedAccountType}
-                  >
-                    <SelectTrigger className="h-10">
-                      <SelectValue placeholder={selectedAccountType ? 'Select detail type...' : 'Select an account type first...'} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableDetailTypes.map(dt => (
-                        <SelectItem key={dt.value} value={dt.value}>
-                          {dt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Detail Type</Label>
+                    <Select
+                      value={selectedDetailType || ''}
+                      onValueChange={handleDetailTypeChange}
+                      disabled={!selectedAccountType}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableDetailTypes.map(dt => (
+                          <SelectItem key={dt.value} value={dt.value}>
+                            {dt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 {/* Make this a subaccount */}
