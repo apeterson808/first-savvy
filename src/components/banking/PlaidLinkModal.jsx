@@ -142,37 +142,19 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
   const handleCreateAccount = async (demoAccount) => {
     if (!activeProfile?.id) {
-      toast.error('No active profile found');
-      return null;
+      throw new Error('No active profile found');
     }
 
     const section = SECTION_MAP[demoAccount.subtype]?.section || 'asset';
+    const displayName = `${selectedInstitution.name} ${demoAccount.label}`;
 
-    try {
-      const { data: library } = await getAccountTemplatesLibrary('personal');
-      const template = library.find(
-        (r) => r.section === section && r.sub_type === demoAccount.subtype
-      );
+    const existing = existingAccounts.find(
+      (a) => a.display_name === displayName ||
+            (a.institution_name === selectedInstitution.name &&
+             a.account_number_last4 === demoAccount.last4)
+    );
 
-      if (!template) {
-        throw new Error(`No template found for ${demoAccount.subtype}`);
-      }
-
-      const displayName = `${selectedInstitution.name} ${demoAccount.label}`;
-      const openingDate = lastDayOfPrevMonth();
-
-      const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
-        displayName,
-        initialBalance: demoAccount.endingBalanceLastMonth,
-        institutionName: selectedInstitution.name,
-        accountNumberLast4: demoAccount.last4,
-        openingBalanceDate: openingDate,
-      });
-
-      if (!accountId) {
-        throw new Error('Failed to create account');
-      }
-
+    if (existing) {
       const updates = { bank_balance: demoAccount.currentBalance };
       if (demoAccount.creditLimit != null) {
         updates.credit_limit = demoAccount.creditLimit;
@@ -181,15 +163,48 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       const { error: bankBalError } = await firstsavvy
         .from('user_chart_of_accounts')
         .update(updates)
-        .eq('id', accountId);
+        .eq('id', existing.id);
 
       if (bankBalError) throw bankBalError;
-
-      return accountId;
-    } catch (error) {
-      toast.error(`Failed to create ${demoAccount.label}: ${error.message}`);
-      return null;
+      return existing.id;
     }
+
+    const { data: library } = await getAccountTemplatesLibrary('personal');
+    const template = library.find(
+      (r) => r.section === section && r.sub_type === demoAccount.subtype
+    );
+
+    if (!template) {
+      throw new Error(`No template found for ${demoAccount.subtype}`);
+    }
+
+    const openingDate = lastDayOfPrevMonth();
+
+    const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
+      displayName,
+      initialBalance: demoAccount.endingBalanceLastMonth,
+      institutionName: selectedInstitution.name,
+      accountNumberLast4: demoAccount.last4,
+      openingBalanceDate: openingDate,
+    });
+
+    if (!accountId) {
+      throw new Error('Failed to create account');
+    }
+
+    const updates = { bank_balance: demoAccount.currentBalance };
+    if (demoAccount.creditLimit != null) {
+      updates.credit_limit = demoAccount.creditLimit;
+    }
+
+    const { error: bankBalError } = await firstsavvy
+      .from('user_chart_of_accounts')
+      .update(updates)
+      .eq('id', accountId);
+
+    if (bankBalError) throw bankBalError;
+
+    return accountId;
   };
 
   const handleImportTransactions = async (accountId, demoAccountId) => {
@@ -217,7 +232,17 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       .from('transactions')
       .insert(transactionsWithAccount);
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23505') {
+        const { data: existing } = await firstsavvy
+          .from('transactions')
+          .select('id')
+          .eq('bank_account_id', accountId)
+          .in('fitid', transactions.map(t => t.fitid));
+        return existing?.length || 0;
+      }
+      throw error;
+    }
     return transactions.length;
   };
 
@@ -237,12 +262,15 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
     try {
       for (const demoAccount of accountsToCreate) {
-        const accountId = await handleCreateAccount(demoAccount);
-        if (accountId) {
+        try {
+          const accountId = await handleCreateAccount(demoAccount);
           newAccountIds[demoAccount.id] = accountId;
           totalCreated++;
           const txnCount = await handleImportTransactions(accountId, demoAccount.id);
           totalTransactions += txnCount;
+        } catch (err) {
+          console.error(`Failed for ${demoAccount.label}:`, err);
+          throw err;
         }
       }
 
@@ -258,6 +286,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
 
       toast.success(`Demo complete: ${totalCreated} account${totalCreated !== 1 ? 's' : ''} created with ${totalTransactions} sample transactions`);
     } catch (error) {
+      console.error('Import failed:', error);
       toast.error(`Import failed: ${error.message}`);
     } finally {
       setIsImporting(false);
