@@ -116,9 +116,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     [cascade, selectedSection, selectedAccountType, selectedDetailType]
   );
 
-  const isVehicle = selectedDetail?.rootData?.sub_type === VEHICLE_SUB_TYPE && selectedDetail?.rootData?.section === 'assets';
-  const isProperty = selectedDetail?.rootData?.sub_type === REAL_ESTATE_SUB_TYPE && selectedDetail?.rootData?.section === 'assets';
-  const isAssetOrLiability = selectedDetail?.rootData?.section === 'assets' || selectedDetail?.rootData?.section === 'liabilities';
+  const isVehicle = selectedDetail?.rootData?.sub_type === VEHICLE_SUB_TYPE && selectedDetail?.rootData?.section === 'asset';
+  const isProperty = selectedDetail?.rootData?.sub_type === REAL_ESTATE_SUB_TYPE && selectedDetail?.rootData?.section === 'asset';
+  const isAssetOrLiability = selectedDetail?.rootData?.section === 'asset' || selectedDetail?.rootData?.section === 'liability';
   const showBalanceField = isAssetOrLiability;
   const showLoanToggle = isVehicle || isProperty;
 
@@ -215,10 +215,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const findLoanTemplate = () => {
     if (isVehicle) {
-      return library.find(r => r.sub_type === 'Auto Loan' && r.section === 'liabilities');
+      return library.find(r => r.sub_type === 'Auto Loan' && r.section === 'liability');
     }
     if (isProperty) {
-      return library.find(r => r.sub_type === 'Mortgage' && r.section === 'liabilities');
+      return library.find(r => r.sub_type === 'Mortgage' && r.section === 'liability');
     }
     return null;
   };
@@ -438,7 +438,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">
-                    {selectedDetail?.rootData?.section === 'liabilities' ? 'Current Balance' : 'Opening Balance'}
+                    {selectedDetail?.rootData?.section === 'liability' ? 'Current Balance' : 'Opening Balance'}
                   </Label>
                   <CalculatorAmountInput
                     value={parseFloat(openingBalance) || 0}

@@ -85,11 +85,11 @@ export function useChartOfAccountsTemplates(classFilter = null) {
 
       if (classFilter) {
         const sectionMap = {
-          'asset': 'assets',
-          'liability': 'liabilities',
+          'asset': 'asset',
+          'liability': 'liability',
           'equity': 'equity',
-          'income': 'revenue',
-          'expense': 'expenses'
+          'income': 'income',
+          'expense': 'expense'
         };
         const targetSection = sectionMap[classFilter] || classFilter;
         return templates.filter(template => template.section === targetSection);

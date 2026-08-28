@@ -175,8 +175,8 @@ export default function QuickAddCategorySheet({
     mutationFn: async (data) => {
       const matchingRoot = rootAccounts.find(
         r => r.sub_type === data.accountDetail &&
-        ((selectedClass === 'income' && r.section === 'revenue') ||
-         (selectedClass === 'expense' && r.section === 'expenses'))
+        ((selectedClass === 'income' && r.section === 'income') ||
+         (selectedClass === 'expense' && r.section === 'expense'))
       );
 
       if (!matchingRoot) {

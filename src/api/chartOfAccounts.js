@@ -109,11 +109,11 @@ export const getUserChartOfAccountsHierarchy = async (profileId, classFilter = n
 
   const classOrder = ['asset', 'liability', 'equity', 'income', 'expense'];
   const classLabels = {
-    'asset': 'Assets',
-    'liability': 'Liabilities',
+    'asset': 'Asset',
+    'liability': 'Liability',
     'equity': 'Equity',
     'income': 'Income',
-    'expense': 'Expenses'
+    'expense': 'Expense'
   };
 
   const grouped = {};
@@ -311,11 +311,11 @@ export const getEquityAccounts = async (profileId) => {
 
 export const getAccountNumberRanges = async (classValue) => {
   const sectionMap = {
-    'asset': 'assets',
-    'liability': 'liabilities',
+    'asset': 'asset',
+    'liability': 'liability',
     'equity': 'equity',
-    'income': 'revenue',
-    'expense': 'expenses'
+    'income': 'income',
+    'expense': 'expense'
   };
 
   const { data, error } = await supabase

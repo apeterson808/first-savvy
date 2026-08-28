@@ -1661,7 +1661,7 @@ export default function AccountCreationWizard({
       let cardId = 'loans';
       let subtypeValue = subType.toLowerCase().replace(/\s+/g, '_');
 
-      if (section === 'assets') {
+      if (section === 'asset') {
         if (subType === 'Checking') { cardId = 'banking'; subtypeValue = 'checking'; }
         else if (subType === 'Savings') { cardId = 'banking'; subtypeValue = 'savings'; }
         else if (subType === 'Credit Card') { cardId = 'banking'; subtypeValue = 'credit_card'; }
@@ -1669,7 +1669,7 @@ export default function AccountCreationWizard({
         else if (subType === REAL_ESTATE_SUB_TYPE) { cardId = 'property'; subtypeValue = 'property'; }
         else if (rootData.account_type === 'Investment Account') { cardId = 'investments'; subtypeValue = subType.toLowerCase().replace(/\s+/g, '_'); }
         else { cardId = 'investments'; }
-      } else if (section === 'liabilities') {
+      } else if (section === 'liability') {
         if (subType === 'Mortgage') { cardId = 'property'; subtypeValue = 'property'; }
         else if (subType === 'Auto Loan') { cardId = 'vehicle'; subtypeValue = 'vehicle'; }
         else if (subType === 'Credit Card') { cardId = 'banking'; subtypeValue = 'credit_card'; }

@@ -1,13 +1,13 @@
 export const SECTION_LABELS = {
-  assets: 'Assets',
-  liabilities: 'Liabilities',
+  asset: 'Asset',
+  liability: 'Liability',
   equity: 'Equity',
-  revenue: 'Income',
-  expenses: 'Expenses',
+  income: 'Income',
+  expense: 'Expense',
   cogs: 'Cost of Goods Sold',
 };
 
-export const SECTION_ORDER = ['assets', 'liabilities', 'equity', 'revenue', 'expenses', 'cogs'];
+export const SECTION_ORDER = ['asset', 'liability', 'equity', 'income', 'expense', 'cogs'];
 
 export const VEHICLE_SUB_TYPE = 'Vehicle & Valuables';
 export const REAL_ESTATE_SUB_TYPE = 'Real Estate';
