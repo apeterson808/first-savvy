@@ -77,6 +77,7 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
             first_name: firstName, last_name: lastName, display_name: fullName,
             full_name: fullName, email: user.email, phone,
             bio: '', avatar_url: meta.avatar_url || '',
+            date_of_birth: null,
           };
           profile = await upsertUserProfile(user.id, seedData);
         }
@@ -146,7 +147,8 @@ export default function ProfileTab({ onDirtyChange, onSavingChange, registerSave
         last_name: formData.last_name.trim(),
         display_name: displayName,
         full_name: fullName,
-        email: user.email
+        email: user.email,
+        date_of_birth: formData.date_of_birth || null,
       };
       await upsertUserProfile(user.id, payload);
       setInitialData(formData);
