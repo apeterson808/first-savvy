@@ -135,6 +135,3 @@ export default function DemoDataTab() {
     </div>
   );
 }
-
-
-export default DemoDataTab
