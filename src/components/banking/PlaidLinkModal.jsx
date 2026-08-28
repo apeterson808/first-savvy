@@ -169,6 +169,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       return existing.id;
     }
 
+
     const { data: library } = await getAccountTemplatesLibrary('personal');
     const template = library.find(
       (r) => r.section === section && r.sub_type === demoAccount.subtype
@@ -183,6 +184,7 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
     const accountId = await activateTemplateAccount(activeProfile.id, template.account_number, {
       displayName,
       initialBalance: demoAccount.endingBalanceLastMonth,
+      bankBalance: demoAccount.currentBalance,
       institutionName: selectedInstitution.name,
       accountNumberLast4: demoAccount.last4,
       openingBalanceDate: openingDate,
@@ -192,17 +194,14 @@ export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) 
       throw new Error('Failed to create account');
     }
 
-    const updates = { bank_balance: demoAccount.currentBalance };
     if (demoAccount.creditLimit != null) {
-      updates.credit_limit = demoAccount.creditLimit;
+      const { error: creditLimitError } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update({ credit_limit: demoAccount.creditLimit })
+        .eq('id', accountId);
+
+      if (creditLimitError) throw creditLimitError;
     }
-
-    const { error: bankBalError } = await firstsavvy
-      .from('user_chart_of_accounts')
-      .update(updates)
-      .eq('id', accountId);
-
-    if (bankBalError) throw bankBalError;
 
     return accountId;
   };

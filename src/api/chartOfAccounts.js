@@ -375,6 +375,7 @@ export const activateTemplateAccount = async (profileId, templateAccountNumber, 
     p_custom_icon: options.icon || null,
     p_custom_color: options.color || null,
     p_template_id: options.templateId || null,
+    p_bank_balance: options.bankBalance ?? null,
   });
 
   if (error) throw error;
