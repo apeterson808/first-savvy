@@ -39,11 +39,10 @@ const getAccountTypeDisplayName = (type) => {
 };
 
 
-export default function AccountsTable() {
+export default function AccountsTable({ wizardOpen, setWizardOpen }) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
-  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
   const [amazonImporterOpen, setAmazonImporterOpen] = useState(false);
   const [showCreateJE, setShowCreateJE] = useState(false);

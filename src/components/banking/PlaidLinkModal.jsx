@@ -126,7 +126,7 @@ function generateSampleTransactions(accountType, today) {
   return [];
 }
 
-export default function PlaidLinkModal({ open, onOpenChange }) {
+export default function PlaidLinkModal({ open, onOpenChange, onAddNewAccount }) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const { user } = useAuth();
@@ -510,12 +510,17 @@ export default function PlaidLinkModal({ open, onOpenChange }) {
                       </span>
                     ) : (
                       <Select
-                        value={accountDestinations[acc.id] || 'new'}
-                        onValueChange={(v) => handleDestinationChange(acc.id, v)}
+                        value={accountDestinations[acc.id] || ''}
+                        onValueChange={(v) => {
+                          handleDestinationChange(acc.id, v);
+                          if (v === 'new' && onAddNewAccount) {
+                            onAddNewAccount();
+                          }
+                        }}
                         disabled={!isChecked}
                       >
                         <SelectTrigger className="h-8 w-[130px] text-xs shrink-0">
-                          <SelectValue />
+                          <SelectValue placeholder="Select..." />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="new">Add New Account</SelectItem>
