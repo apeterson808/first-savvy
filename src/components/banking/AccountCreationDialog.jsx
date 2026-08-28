@@ -32,7 +32,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const { activeProfile } = useProfile();
   const queryClient = useQueryClient();
 
-  const entityType = activeProfile?.profile_type || 'personal';
+  const entityType = activeProfile?.profile_type === 'household' ? 'personal' : (activeProfile?.profile_type || 'personal');
 
   const { data: library = [], isLoading: libraryLoading } = useQuery({
     queryKey: ['account-templates-library', entityType],

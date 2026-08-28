@@ -136,7 +136,7 @@ export default function AccountCreationWizard({
 }) {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
-  const entityType = activeProfile?.profile_type || 'personal';
+  const entityType = activeProfile?.profile_type === 'household' ? 'personal' : (activeProfile?.profile_type || 'personal');
   const [currentStep, setCurrentStep] = useState('select-type');
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedSubtype, setSelectedSubtype] = useState(null);

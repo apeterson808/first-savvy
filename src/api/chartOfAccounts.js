@@ -20,7 +20,7 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   const { data: templates, error: templatesError } = await supabase
     .from('account_templates')
-    .select('id, account_number, sub_order, tier, default_display_name, entity_types')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
     .order('account_number, sub_order');
 
   if (templatesError) throw templatesError;
