@@ -10,6 +10,7 @@ import SpendingChartCard from '../components/banking/SpendingChartCard';
 import AccountsTable from '../components/banking/AccountsTable';
 import FilteredTransactionsTable from '../components/banking/FilteredTransactionsTable';
 import PlaidLinkModal from '../components/banking/PlaidLinkModal';
+import AccountCreationDialog from '../components/banking/AccountCreationDialog';
 import useAllAccounts from '../components/hooks/useAllAccounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -244,6 +245,20 @@ export default function Banking() {
           setWizardPrefill(prefill);
           setWizardOpen(true);
         }}
+      />
+
+      <AccountCreationDialog
+        open={wizardOpen}
+        onOpenChange={(v) => {
+          setWizardOpen(v);
+          if (!v) setWizardPrefill(null);
+        }}
+        onAccountCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+          queryClient.invalidateQueries({ queryKey: ['transactions'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+        }}
+        prefillData={wizardPrefill}
       />
     </div>
   );
