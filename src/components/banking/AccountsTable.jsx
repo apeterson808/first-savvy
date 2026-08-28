@@ -21,7 +21,7 @@ import {
 import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp } from 'lucide-react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
-import AccountCreationWizard from './AccountCreationWizard';
+import AccountCreationDialog from './AccountCreationDialog';
 import EditAccountSheet from './EditAccountSheet';
 import AmazonOrderImporter from './AmazonOrderImporter';
 import { getGroupedAccountsForTable } from './accountSortUtils';
@@ -830,7 +830,7 @@ export default function AccountsTable() {
       />
 
       {/* Account Creation Wizard */}
-      <AccountCreationWizard
+      <AccountCreationDialog
         open={wizardOpen}
         onOpenChange={setWizardOpen}
         onAccountCreated={handleSuccess}
