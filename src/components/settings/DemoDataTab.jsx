@@ -43,7 +43,7 @@ export default function DemoDataTab() {
 
   const loadSampleMutation = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc('setup_sample_data', {
+      const { data, error } = await supabase.rpc('setup_sample_data_with_palette', {
         p_profile_id: activeProfile.id,
       });
       if (error) throw error;
