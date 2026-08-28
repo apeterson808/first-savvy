@@ -56,7 +56,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       const { data, error } = await supabase
         .from('child_profiles')
         .select('id, child_name, display_name, avatar_url, avatar_color, avatar_emoji')
-        .eq('parent_profile_id', activeProfile.id)
+        .or(`parent_profile_id.eq.${activeProfile.id},owned_by_profile_id.eq.${activeProfile.id}`)
+        .eq('is_active', true)
         .order('child_name');
       if (error) throw error;
       return data || [];
