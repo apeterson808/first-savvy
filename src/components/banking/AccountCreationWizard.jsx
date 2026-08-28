@@ -24,8 +24,10 @@ import { formatLabel, formatCurrency } from '../utils/formatters';
 import { toast } from 'sonner';
 import { createVehicleAsset, createAutoLoan, createAssetLiabilityLink } from '@/api/vehiclesAndLoans';
 import { createPropertyAsset, createMortgage } from '@/api/propertiesAndMortgages';
-import { activateTemplateAccount } from '@/api/chartOfAccounts';
+import { activateTemplateAccount, getAccountTemplatesLibrary } from '@/api/chartOfAccounts';
 import TypeDetailSelector from '@/components/common/TypeDetailSelector';
+import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
+import { buildCascade, findDetailType, isDuplicateName, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import AppearancePicker from '@/components/common/AppearancePicker';
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import { getIconComponent, suggestIconForName } from '../utils/iconMapper';
@@ -87,162 +89,7 @@ const PROPERTY_TYPES = [
   'Other',
 ];
 
-const buildAccountTypeCardsFromTemplates = (templates) => {
-  if (!templates || templates.length === 0) {
-    return [];
-  }
-
-  const cards = [];
-
-  const bankingSubtypes = [];
-  const checkingTemplate = templates.find(t => t.sub_type === 'Checking' && (t.entity_types || []).includes('personal'));
-  if (checkingTemplate) {
-    bankingSubtypes.push({
-      value: 'checking',
-      label: checkingTemplate.default_display_name,
-      icon: Wallet,
-      templateId: checkingTemplate.account_number
-    });
-  }
-
-  const savingsTemplate = templates.find(t => t.sub_type === 'Savings' && (t.entity_types || []).includes('personal'));
-  if (savingsTemplate) {
-    bankingSubtypes.push({
-      value: 'savings',
-      label: savingsTemplate.default_display_name,
-      icon: PiggyBank,
-      templateId: savingsTemplate.account_number
-    });
-  }
-
-  const creditCardTemplate = templates.find(t => t.sub_type === 'Credit Card' && (t.entity_types || []).includes('personal'));
-  if (creditCardTemplate) {
-    bankingSubtypes.push({
-      value: 'credit_card',
-      label: creditCardTemplate.default_display_name,
-      icon: CreditCard,
-      templateId: creditCardTemplate.account_number
-    });
-  }
-
-  if (bankingSubtypes.length > 0) {
-    cards.push({
-      id: 'banking',
-      title: 'Banking',
-      icon: Building2,
-      bgColor: '#52A5CE',
-      iconColor: 'text-white',
-      subtypes: bankingSubtypes
-    });
-  }
-
-  const hasVehicles = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Vehicle' && (t.entity_types || []).includes('personal'));
-  if (hasVehicles) {
-    cards.push({
-      id: 'vehicle',
-      title: 'Vehicle',
-      icon: Car,
-      bgColor: '#AACC96',
-      iconColor: 'text-white',
-      subtypes: []
-    });
-  }
-
-  const hasRealEstate = templates.some(t => t.account_type === 'Fixed Asset' && t.sub_type === 'Real Estate' && (t.entity_types || []).includes('personal'));
-  if (hasRealEstate) {
-    cards.push({
-      id: 'property',
-      title: 'Property',
-      icon: Home,
-      bgColor: '#EF6F3C',
-      iconColor: 'text-white',
-      subtypes: []
-    });
-  }
-
-  const investmentSubtypes = [];
-  const investmentTemplates = templates.filter(t =>
-    t.account_type === 'Investment Account' && (t.entity_types || []).includes('personal')
-  );
-
-  investmentTemplates.forEach(template => {
-    if (template.sub_type === 'Retirement') {
-      investmentSubtypes.push({
-        value: 'retirement',
-        label: template.default_display_name,
-        icon: Landmark,
-        templateId: template.account_number,
-        accountDetail: template.sub_type
-      });
-    } else if (template.sub_type === 'Digital Assets') {
-      investmentSubtypes.push({
-        value: 'crypto',
-        label: template.default_display_name,
-        icon: BadgeDollarSign,
-        templateId: template.account_number,
-        accountDetail: template.sub_type
-      });
-    } else if (template.sub_type === 'Brokerage') {
-      investmentSubtypes.push({
-        value: 'stocks',
-        label: template.default_display_name,
-        icon: TrendingUp,
-        templateId: template.account_number,
-        accountDetail: template.sub_type
-      });
-    } else {
-      investmentSubtypes.push({
-        value: 'investment',
-        label: template.default_display_name,
-        icon: TrendingUp,
-        templateId: template.account_number,
-        accountDetail: template.sub_type
-      });
-    }
-  });
-
-  if (investmentSubtypes.length > 0) {
-    cards.push({
-      id: 'investments',
-      title: 'Investments',
-      icon: TrendingUp,
-      bgColor: '#FF7BAC',
-      iconColor: 'text-white',
-      subtypes: investmentSubtypes
-    });
-  }
-
-  const loanSubtypes = [];
-  const loanTemplates = templates.filter(t =>
-    t.section === 'liabilities' && (t.entity_types || []).includes('personal') &&
-    !['Mortgage', 'Auto Loan', 'Credit Card'].includes(t.sub_type)
-  );
-
-  loanTemplates.forEach(template => {
-    const value = template.sub_type.toLowerCase().replace(/\s+/g, '_');
-
-    loanSubtypes.push({
-      value,
-      label: template.default_display_name,
-      icon: FileText,
-      templateId: template.account_number,
-      accountDetail: template.sub_type
-    });
-  });
-
-  if (loanSubtypes.length > 0) {
-    cards.push({
-      id: 'loans',
-      title: 'Loans & Debts',
-      icon: FileText,
-      bgColor: '#6D1F42',
-      iconColor: 'text-white',
-      subtypes: loanSubtypes
-    });
-  }
-
-  return cards;
-};
+// Cascade-based selection replaces the old card-based approach
 
 const formatAccountDisplayLabel = (displayName, last4, showSuffix) => {
   if (!displayName || !displayName.trim()) {
@@ -289,6 +136,7 @@ export default function AccountCreationWizard({
 }) {
   const { user } = useAuth();
   const { activeProfile } = useProfile();
+  const entityType = activeProfile?.profile_type || 'personal';
   const [currentStep, setCurrentStep] = useState('select-type');
   const [selectedCard, setSelectedCard] = useState(null);
   const [selectedSubtype, setSelectedSubtype] = useState(null);
@@ -323,6 +171,15 @@ export default function AccountCreationWizard({
   const [selectedStatements, setSelectedStatements] = useState([]);
   const [cacheImportMode, setCacheImportMode] = useState(false);
 
+  // Cascade selection state
+  const [selectedSection, setSelectedSection] = useState(null);
+  const [selectedAccountType, setSelectedAccountType] = useState(null);
+  const [selectedDetailType, setSelectedDetailType] = useState(null);
+  const [cascadeDisplayName, setCascadeDisplayName] = useState('');
+  const [cascadeTemplateId, setCascadeTemplateId] = useState(null);
+  const [cascadeIcon, setCascadeIcon] = useState(null);
+  const [cascadeColor, setCascadeColor] = useState(null);
+
   // Category Management state
 
   const { data: chartAccounts = [], isLoading: isLoadingTemplates } = useQuery({
@@ -345,6 +202,59 @@ export default function AccountCreationWizard({
   const accountTypeCards = React.useMemo(() => {
     return buildAccountTypeCardsFromTemplates(chartAccounts);
   }, [chartAccounts]);
+
+  const { data: libraryData = [] } = useQuery({
+    queryKey: ['account-templates-library', entityType],
+    queryFn: () => getAccountTemplatesLibrary(entityType),
+    enabled: open && !!user,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const cascade = React.useMemo(() => buildCascade(libraryData), [libraryData]);
+
+  const cascadeDetail = React.useMemo(() => {
+    if (!selectedSection || !selectedAccountType || !selectedDetailType) return null;
+    return findDetailType(cascade, selectedSection, selectedAccountType, selectedDetailType);
+  }, [cascade, selectedSection, selectedAccountType, selectedDetailType]);
+
+  const cascadeNameIsDuplicate = isDuplicateName(cascadeDisplayName, userChartAccounts);
+
+  const handleCascadeSectionChange = (val) => {
+    setSelectedSection(val);
+    setSelectedAccountType(null);
+    setSelectedDetailType(null);
+    setCascadeDisplayName('');
+    setCascadeTemplateId(null);
+  };
+
+  const handleCascadeAccountTypeChange = (val) => {
+    setSelectedAccountType(val);
+    setSelectedDetailType(null);
+    setCascadeDisplayName('');
+    setCascadeTemplateId(null);
+  };
+
+  const handleCascadeDetailTypeChange = (val) => {
+    setSelectedDetailType(val);
+    setCascadeDisplayName('');
+    setCascadeTemplateId(null);
+    const dt = findDetailType(cascade, selectedSection, selectedAccountType, val);
+    if (dt) {
+      setCascadeIcon(dt.rootData?.default_icon || null);
+      setCascadeColor(dt.rootData?.default_color || null);
+    }
+  };
+
+  const handleCascadeDisplayNameChange = (name, template) => {
+    setCascadeDisplayName(name);
+    if (template) {
+      setCascadeTemplateId(template.id || null);
+      if (template.default_icon) setCascadeIcon(template.default_icon);
+      if (template.default_color) setCascadeColor(template.default_color);
+    } else {
+      setCascadeTemplateId(null);
+    }
+  };
 
   const { data: userChartAccounts = [] } = useQuery({
     queryKey: ['user-chart-accounts', activeProfile?.id],
@@ -446,6 +356,13 @@ export default function AccountCreationWizard({
     setShowMappingSuccess(false);
     setCsvHadBalanceColumn(false);
     setCsvMappingConfig(null);
+    setSelectedSection(null);
+    setSelectedAccountType(null);
+    setSelectedDetailType(null);
+    setCascadeDisplayName('');
+    setCascadeTemplateId(null);
+    setCascadeIcon(null);
+    setCascadeColor(null);
   };
 
   const getInitials = (firstName, lastName) => {
@@ -589,7 +506,7 @@ export default function AccountCreationWizard({
       setCurrentStep('select-type');
       setSelectedCard(null);
     } else if (currentStep === 'upload-statement') {
-      setCurrentStep('select-subtype');
+      setCurrentStep('select-type');
       setSelectedSubtype(null);
       setFormData({});
       setUploadedFile(null);
@@ -609,7 +526,7 @@ export default function AccountCreationWizard({
         setProcessingStatus(null);
         setShowMappingSuccess(false);
       } else if (selectedCard?.subtypes && selectedCard.subtypes.length > 0) {
-        setCurrentStep('select-subtype');
+        setCurrentStep('select-type');
         setSelectedSubtype(null);
         setFormData({});
         setSelectedCachedAccount(null);
@@ -626,11 +543,11 @@ export default function AccountCreationWizard({
     } else if (currentStep === 'loan-details') {
       setCurrentStep('loan-search');
     } else if (currentStep === 'review') {
-      if (selectedCard.id === 'vehicle' && !formData.skipLoanDetails) {
+      if (selectedCard?.id === 'vehicle' && !formData.skipLoanDetails) {
         setCurrentStep('loan-details');
-      } else if (selectedCard.id === 'property' && !formData.skipMortgageDetails) {
+      } else if (selectedCard?.id === 'property' && !formData.skipMortgageDetails) {
         setCurrentStep('loan-details');
-      } else if (selectedCard.id === 'banking') {
+      } else if (selectedCard?.id === 'banking') {
         setCurrentStep('balance');
       } else {
         setCurrentStep('details');
@@ -1537,26 +1454,30 @@ export default function AccountCreationWizard({
   };
 
   const canProceed = () => {
+    if (currentStep === 'select-type') {
+      return selectedSection && selectedAccountType && selectedDetailType &&
+             cascadeDisplayName.trim() && !cascadeNameIsDuplicate;
+    }
     if (currentStep === 'upload-statement') {
       return uploadedFile && mappedTransactions.length > 0 && processingStatus === 'success';
     }
     if (currentStep === 'details') {
-      if (selectedCard.id === 'banking') {
+      if (selectedCard?.id === 'banking') {
         return (formData.displayName && formData.displayName.trim() &&
                 uploadedFile &&
                 mappedTransactions.length > 0 &&
                 processingStatus === 'success');
       }
-      if (selectedCard.id === 'vehicle') {
+      if (selectedCard?.id === 'vehicle') {
         return formData.displayName && formData.displayName.trim() && formData.currentValue;
       }
-      if (selectedCard.id === 'property') {
+      if (selectedCard?.id === 'property') {
         return formData.displayName && formData.displayName.trim() && formData.currentValue;
       }
-      if (selectedCard.id === 'investments') {
+      if (selectedCard?.id === 'investments') {
         return formData.name && formData.name.trim() && formData.institutionName;
       }
-      if (selectedCard.id === 'loans') {
+      if (selectedCard?.id === 'loans') {
         return formData.name && formData.name.trim() && formData.currentBalance && formData.lenderName;
       }
     }
@@ -1718,7 +1639,59 @@ export default function AccountCreationWizard({
   };
 
   const handleNext = async () => {
-    if (selectedCard.id === 'banking') {
+    if (currentStep === 'select-type') {
+      if (!canProceed()) {
+        toast.error('Please complete all selections');
+        return;
+      }
+
+      const dt = cascadeDetail;
+      if (!dt) return;
+
+      const rootData = dt.rootData;
+      const section = rootData.section;
+      const subType = rootData.sub_type;
+
+      let cardId = 'loans';
+      let subtypeValue = subType.toLowerCase().replace(/\s+/g, '_');
+
+      if (section === 'assets') {
+        if (subType === 'Checking') { cardId = 'banking'; subtypeValue = 'checking'; }
+        else if (subType === 'Savings') { cardId = 'banking'; subtypeValue = 'savings'; }
+        else if (subType === 'Credit Card') { cardId = 'banking'; subtypeValue = 'credit_card'; }
+        else if (subType === VEHICLE_SUB_TYPE) { cardId = 'vehicle'; subtypeValue = 'vehicle'; }
+        else if (subType === REAL_ESTATE_SUB_TYPE) { cardId = 'property'; subtypeValue = 'property'; }
+        else if (rootData.account_type === 'Investment Account') { cardId = 'investments'; subtypeValue = subType.toLowerCase().replace(/\s+/g, '_'); }
+        else { cardId = 'investments'; }
+      } else if (section === 'liabilities') {
+        if (subType === 'Mortgage') { cardId = 'property'; subtypeValue = 'property'; }
+        else if (subType === 'Auto Loan') { cardId = 'vehicle'; subtypeValue = 'vehicle'; }
+        else if (subType === 'Credit Card') { cardId = 'banking'; subtypeValue = 'credit_card'; }
+        else { cardId = 'loans'; }
+      }
+
+      const card = accountTypeCards.find(c => c.id === cardId) || { id: cardId, title: subType, subtypes: [] };
+      setSelectedCard(card);
+      setSelectedSubtype({ value: subtypeValue, label: subType });
+
+      setFormData({
+        subtype: subtypeValue,
+        displayName: cascadeDisplayName,
+        templateId: cascadeTemplateId,
+        icon: cascadeIcon,
+        color: cascadeColor,
+        templateAccountNumber: dt.rootAccountNumber,
+      });
+
+      if (cardId === 'banking') {
+        setCurrentStep('upload-statement');
+      } else {
+        setCurrentStep('details');
+      }
+      return;
+    }
+
+    if (selectedCard?.id === 'banking') {
       if (currentStep === 'bank-search') {
         setCurrentStep('details');
       } else if (currentStep === 'upload-statement') {
@@ -1832,7 +1805,7 @@ export default function AccountCreationWizard({
       );
     }
 
-    if (accountTypeCards.length === 0) {
+    if (cascade.sections.length === 0) {
       return (
         <div className="text-center py-12 text-muted-foreground">
           No account types available. Please contact support.
@@ -1840,53 +1813,92 @@ export default function AccountCreationWizard({
       );
     }
 
+    const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
+    const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
+    const availableTemplates = cascadeDetail?.templates || [];
+
     return (
-      <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-        {accountTypeCards.map(card => {
-          const IconComponent = card.icon;
-          return (
-            <div
-              key={card.id}
-              className="flex flex-col items-center cursor-pointer transition-all hover:scale-105"
-              onClick={() => handleCardSelect(card)}
-            >
-              <div
-                className="rounded-[22%] w-20 h-20 flex items-center justify-center shadow-lg hover:shadow-xl transition-all mb-2"
-                style={{ backgroundColor: card.bgColor }}
-              >
-                <IconComponent className={`w-10 h-10 ${card.iconColor}`} strokeWidth={2} />
-              </div>
-              <span className="text-xs font-medium text-gray-700 text-center leading-tight max-w-[80px]">{card.title}</span>
-            </div>
-          );
-        })}
+      <div className="space-y-4 max-w-md mx-auto">
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">Class</Label>
+          <Select
+            value={selectedSection || ''}
+            onValueChange={handleCascadeSectionChange}
+          >
+            <SelectTrigger className="h-10">
+              <SelectValue placeholder="Select class..." />
+            </SelectTrigger>
+            <SelectContent>
+              {cascade.sections.map(s => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">Account Type</Label>
+          <Select
+            value={selectedAccountType || ''}
+            onValueChange={handleCascadeAccountTypeChange}
+            disabled={!selectedSection}
+          >
+            <SelectTrigger className="h-10">
+              <SelectValue placeholder={selectedSection ? 'Select account type...' : 'Select a class first...'} />
+            </SelectTrigger>
+            <SelectContent>
+              {availableAccountTypes.map(at => (
+                <SelectItem key={at.value} value={at.value}>
+                  {at.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium">Detail Type</Label>
+          <Select
+            value={selectedDetailType || ''}
+            onValueChange={handleCascadeDetailTypeChange}
+            disabled={!selectedAccountType}
+          >
+            <SelectTrigger className="h-10">
+              <SelectValue placeholder={selectedAccountType ? 'Select detail type...' : 'Select an account type first...'} />
+            </SelectTrigger>
+            <SelectContent>
+              {availableDetailTypes.map(dt => (
+                <SelectItem key={dt.value} value={dt.value}>
+                  {dt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <DisplayNameCombobox
+          templates={availableTemplates}
+          value={cascadeDisplayName}
+          onChange={handleCascadeDisplayNameChange}
+          existingNames={userChartAccounts.map(a => a.display_name || a.effective_display_name || '')}
+          disabled={!selectedDetailType}
+          label="Display Name"
+          placeholder="Select a name..."
+        />
+
+        {cascadeNameIsDuplicate && (
+          <p className="text-xs text-red-500">
+            An account with this name already exists. Please choose a different name.
+          </p>
+        )}
       </div>
     );
   };
 
   const renderSelectSubtype = () => {
-    return (
-      <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-        {selectedCard.subtypes.map(subtype => {
-          const IconComponent = subtype.icon || selectedCard.icon;
-          return (
-            <div
-              key={subtype.value}
-              className="flex flex-col items-center cursor-pointer transition-all hover:scale-105"
-              onClick={() => handleSubtypeSelect(subtype)}
-            >
-              <div
-                className="rounded-[22%] w-20 h-20 flex items-center justify-center shadow-lg hover:shadow-xl transition-all mb-2"
-                style={{ backgroundColor: selectedCard.bgColor }}
-              >
-                <IconComponent className={`w-10 h-10 ${selectedCard.iconColor}`} strokeWidth={2} />
-              </div>
-              <span className="text-xs font-medium text-gray-700 text-center leading-tight max-w-[80px]">{subtype.label}</span>
-            </div>
-          );
-        })}
-      </div>
-    );
+    return null;
   };
 
   const renderUploadStatementStep = () => {
@@ -2891,7 +2903,7 @@ export default function AccountCreationWizard({
   };
 
   const getStepTitle = () => {
-    if (currentStep === 'select-type') return 'Select Account Type';
+    if (currentStep === 'select-type') return 'New Account';
     if (currentStep === 'connect-bank') return 'Select Account Type';
     if (currentStep === 'select-subtype') return `Select ${selectedCard?.title} Type`;
     if (currentStep === 'upload-statement') return 'Upload Bank Statement';
@@ -2922,6 +2934,7 @@ export default function AccountCreationWizard({
   };
 
   const dialogHeight = currentStep === 'connect-bank' ? 'h-[380px]'
+    : currentStep === 'select-type' ? 'h-[520px]'
     : currentStep === 'bank-info' ? 'h-[480px]'
     : currentStep === 'upload-statement' ? 'h-[440px]'
     : currentStep === 'details' && selectedCard?.id === 'banking' ? 'h-[520px]'
@@ -2931,7 +2944,7 @@ export default function AccountCreationWizard({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className={`${currentStep === 'connect-bank' ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
+        <DialogContent className={`${currentStep === 'connect-bank' ? 'w-[500px] max-w-[90vw]' : 'w-[550px]'} p-0 ${(currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank') ? 'bg-gradient-to-br from-slate-50 to-blue-50' : ''}`}>
           <div className={`relative flex flex-col ${dialogHeight}`}>
             <DialogHeader className="pt-2.5 px-4 flex-shrink-0 relative">
               {(
@@ -2949,12 +2962,24 @@ export default function AccountCreationWizard({
               <DialogTitle className="text-center text-base">{getStepTitle()}</DialogTitle>
             </DialogHeader>
 
-            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'select-type' || currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank') ? 'flex items-center justify-center' : ''}`}>
+            <div className={`py-4 px-4 flex-1 overflow-y-auto ${(currentStep === 'select-subtype' || currentStep === 'upload-statement' || currentStep === 'connect-bank') ? 'flex items-center justify-center' : ''}`}>
               {renderCurrentStep()}
             </div>
 
-            {currentStep !== 'select-type' && currentStep !== 'connect-bank' && currentStep !== 'select-subtype' && currentStep !== 'loan-search' && (
+            {currentStep !== 'connect-bank' && currentStep !== 'select-subtype' && currentStep !== 'loan-search' && (
               <div className="flex justify-end gap-4 pt-2 pb-2.5 px-4 flex-shrink-0">
+
+                {currentStep === 'select-type' && (
+                  <Button
+                    type="button"
+                    className="ml-auto bg-blue-600 hover:bg-blue-700 rounded-full px-6"
+                    onClick={handleNext}
+                    disabled={!canProceed() || isLoading}
+                  >
+                    Next
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                )}
 
                 {currentStep === 'bank-info' && (
                   <Button

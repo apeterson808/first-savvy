@@ -14,27 +14,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import AppearancePicker from '@/components/common/AppearancePicker';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
+import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { getIconComponent } from '../utils/iconMapper';
+import { buildCascade, findDetailType, isDuplicateName, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
-import { Loader2, ChevronDown, ChevronUp, Check } from 'lucide-react';
-
-const SECTION_LABELS = {
-  assets: 'Assets',
-  liabilities: 'Liabilities',
-  equity: 'Equity',
-  revenue: 'Income',
-  expenses: 'Expenses',
-  cogs: 'Cost of Goods Sold',
-};
-
-const SECTION_ORDER = ['assets', 'liabilities', 'equity', 'revenue', 'expenses', 'cogs'];
+import { Loader2, Check } from 'lucide-react';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
-
-const PROPERTY_TYPE = 'Real Estate';
-const VEHICLE_TYPE = 'Vehicle';
 
 function getInitials(firstName, lastName) {
   return `${(firstName || '').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase() || '?';
@@ -68,9 +56,28 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     enabled: !!open && !!activeProfile?.id,
   });
 
-  const [selectedRootAccountNumber, setSelectedRootAccountNumber] = useState(null);
-  const [selectedTemplateId, setSelectedTemplateId] = useState(null);
+  const { data: existingAccounts = [] } = useQuery({
+    queryKey: ['user-chart-of-accounts', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return [];
+      const { data, error } = await supabase
+        .from('user_chart_of_accounts')
+        .select('id, display_name, effective_display_name')
+        .eq('profile_id', activeProfile.id);
+      if (error) return [];
+      return data || [];
+    },
+    enabled: !!open && !!activeProfile?.id,
+    staleTime: 30 * 1000,
+  });
+
+  const cascade = useMemo(() => buildCascade(library), [library]);
+
+  const [selectedSection, setSelectedSection] = useState(null);
+  const [selectedAccountType, setSelectedAccountType] = useState(null);
+  const [selectedDetailType, setSelectedDetailType] = useState(null);
   const [displayName, setDisplayName] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState(null);
   const [institutionName, setInstitutionName] = useState('');
   const [last4, setLast4] = useState('');
   const [openingBalance, setOpeningBalance] = useState(0);
@@ -101,38 +108,35 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [propertySquareFeet, setPropertySquareFeet] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const selectedRoot = useMemo(
-    () => library.find(r => r.account_number === selectedRootAccountNumber) || null,
-    [library, selectedRootAccountNumber]
+  const selectedDetail = useMemo(
+    () => {
+      if (!selectedSection || !selectedAccountType || !selectedDetailType) return null;
+      return findDetailType(cascade, selectedSection, selectedAccountType, selectedDetailType);
+    },
+    [cascade, selectedSection, selectedAccountType, selectedDetailType]
   );
 
-  const selectedTemplate = useMemo(
-    () => selectedRoot?.templates?.find(t => t.id === selectedTemplateId) || null,
-    [selectedRoot, selectedTemplateId]
-  );
-
-  const isVehicle = selectedRoot?.sub_type === VEHICLE_TYPE && selectedRoot?.section === 'assets';
-  const isProperty = selectedRoot?.sub_type === PROPERTY_TYPE && selectedRoot?.section === 'assets';
-  const isAssetOrLiability = selectedRoot?.section === 'assets' || selectedRoot?.section === 'liabilities';
+  const isVehicle = selectedDetail?.rootData?.sub_type === VEHICLE_SUB_TYPE && selectedDetail?.rootData?.section === 'assets';
+  const isProperty = selectedDetail?.rootData?.sub_type === REAL_ESTATE_SUB_TYPE && selectedDetail?.rootData?.section === 'assets';
+  const isAssetOrLiability = selectedDetail?.rootData?.section === 'assets' || selectedDetail?.rootData?.section === 'liabilities';
   const showBalanceField = isAssetOrLiability;
   const showLoanToggle = isVehicle || isProperty;
 
+  const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
+
   useEffect(() => {
-    if (selectedTemplate) {
-      setDisplayName(selectedTemplate.default_display_name || selectedRoot?.default_display_name || '');
-      setIcon(selectedTemplate.default_icon || selectedRoot?.default_icon || null);
-      setColor(selectedTemplate.default_color || selectedRoot?.default_color || null);
-    } else if (selectedRoot) {
-      setDisplayName(selectedRoot.default_display_name || '');
-      setIcon(selectedRoot.default_icon || null);
-      setColor(selectedRoot.default_color || null);
+    if (selectedDetail) {
+      setIcon(selectedDetail.rootData?.default_icon || null);
+      setColor(selectedDetail.rootData?.default_color || null);
     }
-  }, [selectedTemplate, selectedRoot]);
+  }, [selectedDetail]);
 
   const resetForm = () => {
-    setSelectedRootAccountNumber(null);
-    setSelectedTemplateId(null);
+    setSelectedSection(null);
+    setSelectedAccountType(null);
+    setSelectedDetailType(null);
     setDisplayName('');
+    setSelectedTemplateId(null);
     setInstitutionName('');
     setLast4('');
     setOpeningBalance(0);
@@ -167,28 +171,49 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (!open) resetForm();
   }, [open]);
 
-  const groupedLibrary = useMemo(() => {
-    const grouped = {};
-    for (const root of library) {
-      const section = root.section || 'other';
-      if (!grouped[section]) grouped[section] = [];
-      grouped[section].push(root);
+  const handleSectionChange = (val) => {
+    setSelectedSection(val);
+    setSelectedAccountType(null);
+    setSelectedDetailType(null);
+    setDisplayName('');
+    setSelectedTemplateId(null);
+  };
+
+  const handleAccountTypeChange = (val) => {
+    setSelectedAccountType(val);
+    setSelectedDetailType(null);
+    setDisplayName('');
+    setSelectedTemplateId(null);
+  };
+
+  const handleDetailTypeChange = (val) => {
+    setSelectedDetailType(val);
+    setDisplayName('');
+    setSelectedTemplateId(null);
+  };
+
+  const handleDisplayNameChange = (name, template) => {
+    setDisplayName(name);
+    if (template) {
+      setSelectedTemplateId(template.id || null);
+      if (template.default_icon) setIcon(template.default_icon);
+      if (template.default_color) setColor(template.default_color);
+    } else {
+      setSelectedTemplateId(null);
     }
-    return SECTION_ORDER
-      .filter(s => grouped[s] && grouped[s].length > 0)
-      .map(s => ({ section: s, label: SECTION_LABELS[s] || s, roots: grouped[s] }));
-  }, [library]);
+  };
 
   const canSubmit = () => {
-    if (!selectedRootAccountNumber) return false;
+    if (!selectedDetail) return false;
     if (!displayName.trim()) return false;
+    if (nameIsDuplicate) return false;
     if (showBalanceField && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
     if (hasLoan && loanBalance == null) return false;
     return true;
   };
 
-  const findLoanTemplate = (rootAccountNumber) => {
+  const findLoanTemplate = () => {
     if (isVehicle) {
       return library.find(r => r.sub_type === 'Auto Loan' && r.section === 'liabilities');
     }
@@ -203,7 +228,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubmitting(true);
     try {
       const profileId = activeProfile.id;
-      const templateAccountNumber = selectedRootAccountNumber;
+      const templateAccountNumber = selectedDetail.rootAccountNumber;
 
       const accountId = await activateTemplateAccount(profileId, templateAccountNumber, {
         displayName: displayName.trim(),
@@ -213,7 +238,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         openingBalanceDate: openingBalanceDate || null,
         icon: icon || null,
         color: color || null,
-        templateId: selectedTemplateId || null,
+        customSubOrder: selectedTemplateId || null,
       });
 
       if (accountId) {
@@ -249,19 +274,19 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         }
 
         if (hasLoan) {
-          const loanTemplate = findLoanTemplate(templateAccountNumber);
+          const loanTemplate = findLoanTemplate();
           if (loanTemplate) {
             const loanAccountId = await activateTemplateAccount(profileId, loanTemplate.account_number, {
               displayName: `${loanInstitution.trim()} ${isVehicle ? 'Auto Loan' : 'Mortgage'}`,
               initialBalance: parseFloat(loanBalance) || 0,
               institutionName: loanInstitution.trim() || null,
               openingBalanceDate: loanStartDate || null,
-              ownerTag: ownerTag !== 'household' ? ownerTag : null,
               templateId: loanTemplate.templates?.[0]?.id || null,
             });
 
             if (loanAccountId) {
               const loanUpdates = {};
+              if (ownerTag !== 'household') loanUpdates.owner_tag = ownerTag;
               if (loanInterestRate) loanUpdates.interest_rate = parseFloat(loanInterestRate) || null;
               if (loanMonthlyPayment) loanUpdates.monthly_payment = parseFloat(loanMonthlyPayment) || null;
               if (Object.keys(loanUpdates).length > 0) {
@@ -298,6 +323,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const memberSelected = ownerTag === (member?.name || 'member');
 
   const SelectedIcon = getIconComponent(icon);
+  const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
+  const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
+  const availableTemplates = selectedDetail?.templates || [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -308,79 +336,79 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
         <ScrollArea className="max-h-[70vh]">
           <div className="px-5 pb-5 space-y-4">
-            {/* Account Type Dropdown */}
+            {/* Class Dropdown */}
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Account Type</Label>
+              <Label className="text-sm font-medium">Class</Label>
               <Select
-                value={selectedRootAccountNumber?.toString() || ''}
-                onValueChange={(val) => {
-                  setSelectedRootAccountNumber(parseInt(val));
-                  setSelectedTemplateId(null);
-                }}
+                value={selectedSection || ''}
+                onValueChange={handleSectionChange}
+                disabled={libraryLoading}
               >
                 <SelectTrigger className="h-10">
-                  <SelectValue placeholder="Select account type..." />
+                  <SelectValue placeholder="Select class..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {groupedLibrary.map(group => (
-                    <React.Fragment key={group.section}>
-                      <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {group.label}
-                      </div>
-                      {group.roots.map(root => (
-                        <SelectItem key={root.account_number} value={root.account_number.toString()}>
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
-                              style={{ backgroundColor: root.default_color || '#7B8A8E' }}
-                            >
-                              {(() => {
-                                const Icon = getIconComponent(root.default_icon);
-                                return <Icon className="w-3.5 h-3.5 text-white" />;
-                              })()}
-                            </div>
-                            <span>{root.default_display_name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </React.Fragment>
+                  {cascade.sections.map(s => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Template Variant Dropdown (only if root has multiple templates) */}
-            {selectedRoot && selectedRoot.templates && selectedRoot.templates.length > 1 && (
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Account Detail</Label>
-                <Select
-                  value={selectedTemplateId || ''}
-                  onValueChange={(val) => setSelectedTemplateId(val || null)}
-                >
-                  <SelectTrigger className="h-10">
-                    <SelectValue placeholder="Select type..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {selectedRoot.templates.map(t => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.default_display_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* Display Name */}
+            {/* Account Type Dropdown */}
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Display Name</Label>
-              <Input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Account name..."
-                className="h-10"
-              />
+              <Label className="text-sm font-medium">Account Type</Label>
+              <Select
+                value={selectedAccountType || ''}
+                onValueChange={handleAccountTypeChange}
+                disabled={!selectedSection}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder={selectedSection ? 'Select account type...' : 'Select a class first...'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableAccountTypes.map(at => (
+                    <SelectItem key={at.value} value={at.value}>
+                      {at.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+
+            {/* Detail Type Dropdown */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Detail Type</Label>
+              <Select
+                value={selectedDetailType || ''}
+                onValueChange={handleDetailTypeChange}
+                disabled={!selectedAccountType}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder={selectedAccountType ? 'Select detail type...' : 'Select an account type first...'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableDetailTypes.map(dt => (
+                    <SelectItem key={dt.value} value={dt.value}>
+                      {dt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Display Name Combobox */}
+            <DisplayNameCombobox
+              templates={availableTemplates}
+              value={displayName}
+              onChange={handleDisplayNameChange}
+              existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+              disabled={!selectedDetailType}
+              label="Display Name"
+              placeholder="Select a name..."
+            />
 
             {/* Institution + Last 4 */}
             <div className="grid grid-cols-2 gap-3">
@@ -410,7 +438,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">
-                    {selectedRoot?.section === 'liabilities' ? 'Current Balance' : 'Opening Balance'}
+                    {selectedDetail?.rootData?.section === 'liabilities' ? 'Current Balance' : 'Opening Balance'}
                   </Label>
                   <CalculatorAmountInput
                     value={parseFloat(openingBalance) || 0}
