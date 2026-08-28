@@ -1,0 +1,143 @@
+-- Fix seed_chart_of_accounts: use sub_order as sub_account_order
+-- instead of hardcoding 1. This was causing accounts with multiple
+-- sub-templates (e.g. 6200 Food & Dining with 4 sub-accounts) to
+-- collapse into a single row, losing the sub-account distinctions.
+
+CREATE OR REPLACE FUNCTION seed_chart_of_accounts(p_profile_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_entity_type text;
+  r_template     record;
+  v_class        text;
+  v_is_active    boolean;
+BEGIN
+  SELECT entity_type
+  INTO   v_entity_type
+  FROM   profiles
+  WHERE  id = p_profile_id;
+
+  IF v_entity_type IS NULL THEN
+    RAISE EXCEPTION 'seed_chart_of_accounts: profile % has no entity_type set', p_profile_id;
+  END IF;
+
+  DELETE FROM user_chart_of_accounts WHERE profile_id = p_profile_id;
+
+  FOR r_template IN
+    SELECT
+      coa.account_number,
+      coa.section,
+      coa.account_type,
+      coa.sub_type,
+      coa.is_bridge,
+      coa.is_contra,
+      coa.default_icon,
+      coa.default_color,
+      at.default_display_name,
+      at.account_number AS template_account_number,
+      at.sub_order
+    FROM   account_templates at
+    JOIN   chart_of_accounts coa ON coa.account_number = at.account_number
+    WHERE  at.tier        = 'default'
+      AND  at.sub_order   IS NOT NULL
+      AND  (
+             coa.entity_types @> ARRAY[v_entity_type]::text[]
+             OR coa.is_bridge = true
+           )
+      AND  (
+             at.entity_types @> ARRAY[v_entity_type]::text[]
+             OR coa.is_bridge = true
+           )
+    ORDER BY coa.account_number, at.sub_order
+  LOOP
+    v_class := CASE r_template.section
+      WHEN 'cogs' THEN 'expense'
+      ELSE r_template.section
+    END;
+
+    v_is_active := (
+      r_template.is_bridge = true
+      OR r_template.account_number IN (3000, 9999)
+    );
+
+    INSERT INTO user_chart_of_accounts (
+      profile_id,
+      account_number,
+      template_account_number,
+      display_name,
+      account_type,
+      account_detail,
+      section,
+      sub_type,
+      class,
+      is_active,
+      is_bridge,
+      is_contra,
+      is_user_created,
+      is_system_account,
+      current_balance,
+      icon,
+      color,
+      sub_account_order,
+      created_at,
+      updated_at
+    ) VALUES (
+      p_profile_id,
+      r_template.account_number,
+      r_template.template_account_number,
+      r_template.default_display_name,
+      r_template.account_type,
+      r_template.sub_type,
+      r_template.section,
+      r_template.sub_type,
+      v_class,
+      v_is_active,
+      r_template.is_bridge,
+      r_template.is_contra,
+      false,
+      (r_template.account_number IN (3000, 9999)),
+      0,
+      COALESCE(r_template.default_icon, ''),
+      COALESCE(r_template.default_color, ''),
+      COALESCE(r_template.sub_order, 1),
+      now(),
+      now()
+    )
+    ON CONFLICT (profile_id, account_number, sub_account_order) DO UPDATE
+      SET display_name            = EXCLUDED.display_name,
+          account_type            = EXCLUDED.account_type,
+          account_detail          = EXCLUDED.account_detail,
+          section                 = EXCLUDED.section,
+          sub_type                = EXCLUDED.sub_type,
+          class                   = EXCLUDED.class,
+          is_bridge               = EXCLUDED.is_bridge,
+          is_contra               = EXCLUDED.is_contra,
+          template_account_number = EXCLUDED.template_account_number,
+          icon                    = EXCLUDED.icon,
+          color                   = EXCLUDED.color,
+          updated_at              = now();
+  END LOOP;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION seed_chart_of_accounts(uuid) TO authenticated;
+
+-- Re-seed all profiles with the fixed function
+SET session_replication_role = 'replica';
+DELETE FROM user_chart_of_accounts;
+SET session_replication_role = 'origin';
+
+DO $$
+DECLARE
+  r_profile record;
+BEGIN
+  FOR r_profile IN
+    SELECT id FROM profiles WHERE entity_type IS NOT NULL
+  LOOP
+    PERFORM seed_chart_of_accounts(r_profile.id);
+  END LOOP;
+END;
+$$;
