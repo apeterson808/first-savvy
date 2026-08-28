@@ -151,8 +151,6 @@ export default function CoaTemplatesTab() {
       entity_types: account.entity_types || ['personal'],
       is_bridge: account.is_bridge || false,
       is_contra: account.is_contra || false,
-      default_icon: account.default_icon || '',
-      default_color: account.default_color || '',
     });
   };
 
@@ -498,19 +496,7 @@ export default function CoaTemplatesTab() {
                             {a.is_contra && <AlertTriangle className="inline w-3 h-3 text-amber-500 mr-1" />}
                             {a.default_display_name || '—'}
                           </td>
-                          <td className="px-1.5 py-1">
-                            <div className="flex items-center gap-1">
-                              <span
-                                className="inline-flex items-center justify-center w-5 h-5 rounded shrink-0"
-                                style={{ backgroundColor: a.default_color || '#e2e8f0' }}
-                              >
-                                {(() => {
-                                  const Icon = getIconComponent(a.default_icon);
-                                  return <Icon className="w-3 h-3 text-white" />;
-                                })()}
-                              </span>
-                            </div>
-                          </td>
+                          <td className="px-1.5 py-1 text-slate-300">—</td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
                           <td className="px-1.5 py-1">
@@ -643,26 +629,6 @@ export default function CoaTemplatesTab() {
                   onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
                   className="mt-1"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label className="text-xs">Icon</Label>
-                  <div className="mt-1">
-                    <IconPicker
-                      value={editForm.default_icon}
-                      onChange={(icon) => setEditForm({ ...editForm, default_icon: icon })}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-xs">Color</Label>
-                  <div className="mt-1">
-                    <ColorPicker
-                      value={editForm.default_color}
-                      onChange={(color) => setEditForm({ ...editForm, default_color: color })}
-                    />
-                  </div>
-                </div>
               </div>
               <div className="pt-1">
                 <Label className="text-xs mb-2">Entity Visibility</Label>
