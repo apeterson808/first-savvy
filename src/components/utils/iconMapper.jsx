@@ -13,7 +13,24 @@ import {
   Moon, Star, Sparkles, Crown, Trophy, Award,
   Film, Camera, Video, Headphones, Mic, Radio,
   Dog, Cat, Fish, Bird, Bone, PawPrint, Circle, Baby,
-  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown
+  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown,
+  Building2, Calculator, FileText, BookOpen, Coins,
+  CircleDollarSign, HandHeart, HelpCircle, KeyRound, Landmark,
+  LineChart, Settings, Handshake, Globe, Newspaper,
+  Banknote, Percent, BadgeDollarSign, Archive, Folder,
+  Repeat, RefreshCw, Bell, Send, Monitor, School,
+  Bookmark, Library, Pencil, PenTool, NotebookPen,
+  AlertCircle, CheckCircle, XCircle, Info, HandCoins,
+  ShoppingBasket, Ticket, Barcode, QrCode, Truck,
+  Ship, Sailboat, Rocket, Navigation, MapPin, Compass,
+  Sofa, Bed, Bath, Refrigerator, WashingMachine, AirVent,
+  Heater, Fan, Drill, PaintRoller, Ruler, Shovel, Key,
+  Flame, Thermometer, BatteryCharging, Droplets, Wind, TreePine,
+  Popcorn, Guitar, Piano, Mountain, Tent, Footprints,
+  Sandwich, Salad, Soup, Wine, CupSoda, Cherry, Carrot, Croissant, Milk,
+  ChefHat, UtensilsCrossed, CookingPot, ConciergeBell,
+  Ambulance, Syringe, Glasses, Bandage,
+  Smile, Flower, UserPlus, ChartBar, ChartLine, ChartPie
 } from 'lucide-react';
 
 export const ICON_MAP = {
@@ -31,7 +48,24 @@ export const ICON_MAP = {
   Film, Camera, Video, Headphones, Mic, Radio,
   Dog, Cat, Fish, Bird, Bone, PawPrint, Circle, Baby,
   Toothbrush, Tooth,
-  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown
+  Scale, Clock, Shield, Cloud, Receipt, Calendar, Users, Bitcoin, TrendingDown,
+  Building2, Calculator, FileText, BookOpen, Coins,
+  CircleDollarSign, HandHeart, HelpCircle, KeyRound, Landmark,
+  LineChart, Settings, Handshake, Globe, Newspaper,
+  Banknote, Percent, BadgeDollarSign, Archive, Folder,
+  Repeat, RefreshCw, Bell, Send, Monitor, School,
+  Bookmark, Library, Pencil, PenTool, NotebookPen,
+  AlertCircle, CheckCircle, XCircle, Info, HandCoins,
+  ShoppingBasket, Ticket, Barcode, QrCode, Truck,
+  Ship, Sailboat, Rocket, Navigation, MapPin, Compass,
+  Sofa, Bed, Bath, Refrigerator, WashingMachine, AirVent,
+  Heater, Fan, Drill, PaintRoller, Ruler, Shovel, Key,
+  Flame, Thermometer, BatteryCharging, Droplets, Wind, TreePine,
+  Popcorn, Guitar, Piano, Mountain, Tent, Footprints,
+  Sandwich, Salad, Soup, Wine, CupSoda, Cherry, Carrot, Croissant, Milk,
+  ChefHat, UtensilsCrossed, CookingPot, ConciergeBell,
+  Ambulance, Syringe, Glasses, Bandage,
+  Smile, Flower, UserPlus, ChartBar, ChartLine, ChartPie
 };
 
 export const getIconComponent = (iconName) => {
