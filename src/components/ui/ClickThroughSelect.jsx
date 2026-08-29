@@ -185,7 +185,7 @@ export function ClickThroughSelect({
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, [isOpen, selectedValue, dropdownPosition]);
+  }, [isOpen, selectedValue]);
 
   const handleSelect = (val, isAction) => {
     isSelectingRef.current = true;
