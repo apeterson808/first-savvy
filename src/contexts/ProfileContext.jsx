@@ -278,6 +278,7 @@ export const ProfileProvider = ({ children }) => {
         `)
         .eq('owner_user_id', user.id)
         .eq('is_active', true)
+        .not('profile_id', 'is', null)
         .maybeSingle();
 
       if (tabError && tabError.code !== 'PGRST116') {
