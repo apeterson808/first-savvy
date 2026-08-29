@@ -376,11 +376,19 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
     }
   });
 
+  const seenKeys = new Set();
+  const deduped = merged.filter(m => {
+    const key = `${m.account_number}-${m.sub_account_order || 1}`;
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
+
   const activeIdentities = new Set(
     userAccounts.map(acc => `${acc.account_number}:${(getDisplayName(acc) || '').toLowerCase()}`)
   );
 
-  const filtered = merged.filter(m => {
+  const filtered = deduped.filter(m => {
     if (!m._isLibraryOnly) return true;
     const identity = `${m.account_number}:${(m.display_name || '').toLowerCase()}`;
     return !activeIdentities.has(identity);
