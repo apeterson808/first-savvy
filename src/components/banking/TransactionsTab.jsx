@@ -1897,23 +1897,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
                                       let categoryValue = value === '' ? null : value;
 
-                                      if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
-                                        try {
-                                          const realId = await resolveLibraryCategoryId(categoryValue, activeProfile.id);
-                                          if (!realId) {
-                                            toast.error('Failed to activate category. Please try again.');
-                                            return;
-                                          }
-                                          categoryValue = realId;
-                                          queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
-                                          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-                                          queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-                                        } catch (err) {
-                                          toast.error('Failed to activate category. Please try again.');
-                                          return;
-                                        }
-                                      }
-
                                       const updateData = { category_account_id: categoryValue };
 
                                       if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {

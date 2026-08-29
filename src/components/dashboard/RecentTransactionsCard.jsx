@@ -203,18 +203,8 @@ export default function RecentTransactionsCard() {
                 </span>
                 <CategoryDropdown
                   value={transaction.category_account_id}
-                  onValueChange={async (value) => {
-                    let categoryValue = value;
-                    if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
-                      try {
-                        categoryValue = await resolveLibraryCategoryId(categoryValue, user.id);
-                        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-                        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-                      } catch (err) {
-                        toast.error('Failed to activate category. Please try again.');
-                        return;
-                      }
-                    }
+                  onValueChange={(value) => {
+                    let categoryValue = value === '' ? null : value;
                     updateMutation.mutate({
                       id: transaction.id,
                       data: { ...transaction, category_account_id: categoryValue }
@@ -232,7 +222,23 @@ export default function RecentTransactionsCard() {
                   size="sm"
                   className="h-6 text-[10px] px-2 hover:opacity-90"
                   style={{ backgroundColor: '#52A5CE' }}
-                  onClick={() => {
+                  onClick={async () => {
+                    let categoryAccountId = transaction.category_account_id;
+                    if (categoryAccountId && typeof categoryAccountId === 'string' && categoryAccountId.startsWith('library-')) {
+                      try {
+                        categoryAccountId = await resolveLibraryCategoryId(categoryAccountId, user.id);
+                        if (!categoryAccountId) {
+                          toast.error('Failed to activate category. Please try again.');
+                          return;
+                        }
+                        await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: categoryAccountId });
+                        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+                        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+                      } catch (err) {
+                        toast.error('Failed to activate category. Please try again.');
+                        return;
+                      }
+                    }
                     updateMutation.mutate({
                       id: transaction.id,
                       data: { ...transaction, status: 'posted' }
