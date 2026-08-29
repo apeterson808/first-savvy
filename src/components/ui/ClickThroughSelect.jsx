@@ -171,17 +171,21 @@ export function ClickThroughSelect({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !selectedValue || !dropdownListRef.current) return;
+    if (!isOpen || !selectedValue) return;
 
-    const selectedItem = itemRefs.current[selectedValue];
-    if (!selectedItem) return;
+    let frameId = requestAnimationFrame(() => {
+      const dropdownList = dropdownListRef.current;
+      const selectedItem = itemRefs.current[selectedValue];
+      if (!dropdownList || !selectedItem) return;
 
-    if (isOpeningUpward) {
-      dropdownListRef.current.scrollTop = Math.max(0, selectedItem.offsetTop - 4);
-    } else {
-      selectedItem.scrollIntoView({ block: 'nearest' });
-    }
-  }, [isOpen, isOpeningUpward, selectedValue, dropdownPosition]);
+      const listRect = dropdownList.getBoundingClientRect();
+      const itemRect = selectedItem.getBoundingClientRect();
+      const itemTop = dropdownList.scrollTop + itemRect.top - listRect.top;
+      dropdownList.scrollTop = Math.max(0, itemTop - 4);
+    });
+
+    return () => cancelAnimationFrame(frameId);
+  }, [isOpen, selectedValue, dropdownPosition]);
 
   const handleSelect = (val, isAction) => {
     isSelectingRef.current = true;
