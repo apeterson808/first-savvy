@@ -1234,9 +1234,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       transaction = { ...transaction, category_account_id: realId, pending_category_id: null };
     }
 
+    // Optimistically move the transaction to posted in the cache for instant UI feedback
+    const previousPending = queryClient.getQueryData(['fullPendingTransactions']);
+    const previousPosted = queryClient.getQueryData(['fullPostedTransactions']);
+
+    const updatedTransaction = { ...transaction, status: 'posted' };
+    queryClient.setQueryData(['fullPendingTransactions'],
+      (previousPending || []).filter(t => t.id !== transaction.id)
+    );
+    queryClient.setQueryData(['fullPostedTransactions'],
+      [...(previousPosted || []).filter(t => t.id !== transaction.id), updatedTransaction]
+    );
+
     // Post single transaction
     const result = await transactionService.postTransaction(transaction.id);
     if (result.error) {
+      queryClient.setQueryData(['fullPendingTransactions'], previousPending);
+      queryClient.setQueryData(['fullPostedTransactions'], previousPosted);
       toast.error('Failed to post transaction. Please try again.');
       return false;
     }
