@@ -17,7 +17,7 @@
  * For more information, see the Protected Configurations documentation.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
@@ -28,6 +28,7 @@ export default function ContactDropdown({
   onValueChange,
   transactionDescription = '',
   aiSuggestionId,
+  aiSuggestionIds,
   disabled = false,
   onAddNew,
   triggerClassName = "h-7 border-slate-300",
@@ -44,14 +45,29 @@ export default function ContactDropdown({
   let availableContacts = contacts.filter(c => c.status === 'active');
   let currentDisplayValue = value || (aiSuggestionId ? aiSuggestionId : value);
 
-  const suggestedContact = aiSuggestionId ? contacts.find(c => c.id === aiSuggestionId) : null;
+  const allSuggestionIds = useMemo(() => {
+    if (aiSuggestionIds && aiSuggestionIds.length > 0) return aiSuggestionIds;
+    if (aiSuggestionId) return [aiSuggestionId];
+    return [];
+  }, [aiSuggestionIds, aiSuggestionId]);
 
-  if (suggestedContact && !availableContacts.find(c => c.id === aiSuggestionId)) {
-    availableContacts = [suggestedContact, ...availableContacts];
+  const suggestedContacts = useMemo(() =>
+    allSuggestionIds
+      .map(id => contacts.find(c => c.id === id))
+      .filter(Boolean),
+    [allSuggestionIds, contacts]
+  );
+
+  const topSuggestion = suggestedContacts.length > 0 ? suggestedContacts[0] : null;
+
+  for (const s of suggestedContacts) {
+    if (!availableContacts.find(c => c.id === s.id)) {
+      availableContacts = [s, ...availableContacts];
+    }
   }
 
   const selectedContact = contacts.find(c => c.id === currentDisplayValue);
-  const displayValue = selectedContact ? selectedContact.name : null;
+  const displayValue = selectedContact ? selectedContact.name : (!value && topSuggestion ? topSuggestion.name : null);
 
   const handleOpenChange = (open) => {
     setIsOpen(open);
@@ -82,21 +98,26 @@ export default function ContactDropdown({
           + Add new contact{searchTerm ? `: "${searchTerm}"` : ''}
         </ClickThroughSelectItem>
       )}
-      {suggestedContact && (
+      {suggestedContacts.length > 0 && (
         <>
-          <ClickThroughSelectItem
-            key={`suggested-${suggestedContact.id}`}
-            value={suggestedContact.id}
-            isRecommended={true}
-            data-display={suggestedContact.name}
-            className="flex items-center justify-between whitespace-nowrap"
-          >
-            <span className="truncate">{suggestedContact.name}</span>
-            <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
-          </ClickThroughSelectItem>
+          <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+            Suggested
+          </div>
+          {suggestedContacts.map((contact) => (
+            <ClickThroughSelectItem
+              key={`suggested-${contact.id}`}
+              value={contact.id}
+              isRecommended={true}
+              data-display={contact.name}
+              className="flex items-center justify-between whitespace-nowrap"
+            >
+              <span className="truncate">{contact.name}</span>
+              <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
+            </ClickThroughSelectItem>
+          ))}
         </>
       )}
-      {availableContacts.filter(contact => contact.id !== aiSuggestionId).map((contact) => (
+      {availableContacts.filter(contact => !allSuggestionIds.includes(contact.id)).map((contact) => (
         <ClickThroughSelectItem key={contact.id} value={contact.id} data-display={contact.name} className="flex items-center justify-between whitespace-nowrap">
           <span className="truncate">{contact.name}</span>
         </ClickThroughSelectItem>

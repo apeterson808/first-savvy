@@ -57,6 +57,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { findSimilarUncategorized, findSimilarWithoutContact } from '@/utils/similarTransactions';
 import { autoLearnRule } from '@/utils/autoLearnRule';
 import { buildCategorySuggestions } from '@/utils/categorySuggester';
+import { buildContactSuggestions } from '@/utils/contactSuggester';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
 import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
@@ -886,6 +887,13 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   const categorySuggestions = useMemo(() => {
     return buildCategorySuggestions(fullPendingTransactions, {
+      postedTransactions: fullPostedTransactions,
+      rules: categorizationRules,
+    });
+  }, [fullPendingTransactions, fullPostedTransactions, categorizationRules]);
+
+  const contactSuggestions = useMemo(() => {
+    return buildContactSuggestions(fullPendingTransactions, {
       postedTransactions: fullPostedTransactions,
       rules: categorizationRules,
     });
@@ -1834,6 +1842,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                               <div onClick={(e) => e.stopPropagation()}>
                                 <ContactDropdown
                                   value={transaction.contact_id}
+                                  aiSuggestionId={contactSuggestions[transaction.id]?.contactId}
+                                  aiSuggestionIds={contactSuggestions[transaction.id]?.allSuggestions}
                                   onValueChange={(value) => {
                                     if (!activeAccountIds.includes(transaction.bank_account_id)) return;
                                     updateMutation.mutate({
