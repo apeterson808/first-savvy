@@ -43,6 +43,13 @@ export function ClickThroughSelect({
     if (open) {
       originalValueRef.current = selectedValue;
       setHighlightedIndex(-1);
+      if (selectedValue) {
+        setTimeout(() => {
+          if (itemRefs.current[selectedValue]) {
+            itemRefs.current[selectedValue].scrollIntoView({ block: 'nearest' });
+          }
+        }, 0);
+      }
     }
     if (!open) {
       setIsEditing(false);
@@ -254,10 +261,28 @@ export function ClickThroughSelect({
     } else if (e.key === 'Enter' || e.key === 'Tab') {
       const visibleItems = getVisibleItems();
 
+      const nonActionItems = visibleItems.filter(child => !child.props.isAction);
+
       if (highlightedIndex >= 0 && visibleItems[highlightedIndex]) {
         e.preventDefault();
         const highlightedItem = visibleItems[highlightedIndex];
         handleSelect(highlightedItem.props.value, highlightedItem.props.isAction);
+        return;
+      }
+
+      if (nonActionItems.length > 0) {
+        e.preventDefault();
+        const exactMatch = nonActionItems.find(child => {
+          const dt = child.props['data-display'] || getDisplayText(child.props.children);
+          return dt.toLowerCase() === searchTerm.toLowerCase();
+        });
+        if (exactMatch) {
+          handleSelect(exactMatch.props.value, false);
+        } else if (nonActionItems.length === 1) {
+          handleSelect(nonActionItems[0].props.value, false);
+        } else {
+          handleSelect(nonActionItems[0].props.value, false);
+        }
         return;
       }
 
@@ -295,25 +320,12 @@ export function ClickThroughSelect({
       };
 
       const flatChildren = flattenChildren(children);
-      const nonActionItems = visibleItems.filter(child => !child.props.isAction);
-
-      const exactMatch = nonActionItems.find(child => {
-        const displayText = child.props['data-display'] || getDisplayText(child.props.children);
-        return displayText.toLowerCase() === searchTerm.toLowerCase();
-      });
-
       const actionItems = flatChildren.filter(child =>
         isSelectItem(child) && child.props.isAction
       );
 
-      if (exactMatch) {
-        handleSelect(exactMatch.props.value, false);
-      } else if (nonActionItems.length === 1) {
-        handleSelect(nonActionItems[0].props.value, false);
-      } else if (searchTerm && actionItems.length > 0) {
+      if (searchTerm && actionItems.length > 0) {
         handleSelect(actionItems[0].props.value, true);
-      } else if (nonActionItems.length > 0) {
-        handleSelect(nonActionItems[0].props.value, false);
       }
     } else if (e.key === 'Backspace' || e.key === 'Delete') {
       if (searchTerm === '') {
@@ -351,11 +363,13 @@ export function ClickThroughSelect({
               if (disabled) return;
               setSearchTerm(e.target.value);
               onSearchTermChange?.(e.target.value);
-              setHighlightedIndex(-1);
               if (!isOpen) {
                 handleOpenChange(true);
               }
               setIsEditing(true);
+              const visible = getVisibleItems();
+              const firstNonAction = visible.find(c => !c.props.isAction);
+              setHighlightedIndex(firstNonAction ? visible.indexOf(firstNonAction) : -1);
             }}
             onFocus={() => {
               if (disabled) return;
@@ -394,7 +408,6 @@ export function ClickThroughSelect({
                 triggerInputRef.current?.blur();
               } else {
                 handleOpenChange(true);
-                triggerInputRef.current?.focus();
               }
             }}
           />
