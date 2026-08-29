@@ -21,7 +21,7 @@ import { Link2 } from 'lucide-react';
 export default function Banking() {
   const { activeProfile } = useProfile();
   const urlParams = new URLSearchParams(window.location.search);
-  const [activeTab, setActiveTab] = useState(urlParams.get('tab') || 'accounts');
+  const [activeTab, setActiveTab] = useState(urlParams.get('tab') || 'spending');
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [selectedMonth, setSelectedMonth] = useState('0');
   const [selectedPastMonth, setSelectedPastMonth] = useState('avg3');
@@ -56,7 +56,7 @@ export default function Banking() {
   React.useEffect(() => {
     const syncTabWithUrl = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const newTab = urlParams.get('tab') || 'accounts';
+      const newTab = urlParams.get('tab') || 'spending';
       setActiveTab(newTab);
 
       const dateParam = urlParams.get('date');
@@ -146,8 +146,8 @@ export default function Banking() {
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6 overflow-x-hidden">
       <PageTabs
-        tabs={['accounts', 'spending', 'transactions', 'rules', 'recurring']}
-        defaultTab="accounts"
+        tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']}
+        defaultTab="spending"
         actions={
           <button
             onClick={() => setPlaidOpen(true)}
