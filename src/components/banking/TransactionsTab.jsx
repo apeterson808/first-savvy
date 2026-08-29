@@ -1938,7 +1938,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                 )}
                                 <div className="flex-1 min-w-0">
                                   <CategoryDropdown
-                                    value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (transaction.pending_category_id || transaction.category_account_id)}
+                                    value={(transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (transaction.pending_category_id || transaction.category_account_id)}
                                     aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
                                     aiSuggestionIds={categorySuggestions[transaction.id]?.allSuggestions}
                                     matchMode={isInMatchMode}
