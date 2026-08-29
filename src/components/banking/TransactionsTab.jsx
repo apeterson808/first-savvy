@@ -794,6 +794,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     fetchSuggestions();
   }, [fullPendingTransactions, activeProfile?.id]);
 
+  const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
+    queryKey: ['activeAccounts', activeProfile?.id],
+    queryFn: async () => {
+      const accounts = await getUserChartOfAccounts(activeProfile.id);
+      return accounts.filter(a => a.is_active);
+    },
+    enabled: !!activeProfile?.id,
+    staleTime: 60000
+  });
+
+  const accounts = fetchedAccounts.map(acc => ({
+    ...acc,
+    account_name: acc.display_name || acc.account_name,
+    institution: acc.institution_name,
+    entityType: (acc.account_type === 'credit_card' || acc.account_type === 'Credit Card') ? 'CreditCard' : 'BankAccount'
+  }));
+
   // Auto-pair high-confidence transfer matches as soon as transactions load,
   // without requiring the user to expand a row.
   const autoPairRunRef = React.useRef(new Set());
@@ -835,23 +852,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       handlePairClick(transaction, match);
     });
   }, [fullPendingTransactions, activeProfile?.id, fetchedAccounts]);
-
-  const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
-    queryKey: ['activeAccounts', activeProfile?.id],
-    queryFn: async () => {
-      const accounts = await getUserChartOfAccounts(activeProfile.id);
-      return accounts.filter(a => a.is_active);
-    },
-    enabled: !!activeProfile?.id,
-    staleTime: 60000
-  });
-
-  const accounts = fetchedAccounts.map(acc => ({
-    ...acc,
-    account_name: acc.display_name || acc.account_name,
-    institution: acc.institution_name,
-    entityType: (acc.account_type === 'credit_card' || acc.account_type === 'Credit Card') ? 'CreditCard' : 'BankAccount'
-  }));
 
   // Reset saved account filter if the account no longer exists
   React.useEffect(() => {
