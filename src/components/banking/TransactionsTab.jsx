@@ -1787,7 +1787,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                         <td className="border-r border-slate-200 py-1 px-4 pl-2" style={{ width: columnWidths.fromTo, minWidth: columnWidths.fromTo, maxWidth: columnWidths.fromTo }}>
                           {(() => {
                             // For transfers/credit card payments that are actually paired, show the paired account name (not editable)
-                            if ((transaction.paired_transfer_id || transaction.transfer_pair_id || transaction.cc_payment_pair_id || transaction.is_transfer_pair) && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || transaction.is_transfer_pair)) {
+                            if (isMatched(transaction) && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || transaction.is_transfer_pair)) {
                               const paired = findPairedTransfer(transaction);
                               if (paired) {
                                 const pairedAccount = allActiveAccounts.find(a => a.id === paired.bank_account_id) || accounts.find(a => a.id === paired.bank_account_id);
@@ -1802,7 +1802,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                               if (override === 'post') return false;
 
                               // Default logic
-                              if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
+                              if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))) {
                                 return !!findPairedTransfer(transaction);
                               }
 
@@ -1904,12 +1904,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
 
                             // For transfers and credit card payments in posted, show read-only labels
-                            if (statusFilter === 'posted' && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment')) {
-                              if (transaction.type === 'transfer') {
-                                return <span className="text-xs px-1">Bank Transfer</span>;
-                              } else if (transaction.type === 'credit_card_payment') {
+                            if (statusFilter === 'posted' && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction)))) {
+                              if (transaction.type === 'credit_card_payment') {
                                 return <span className="text-xs px-1">Credit Card Payment</span>;
                               }
+                              return <span className="text-xs px-1">Bank Transfer</span>;
                             }
 
                             // Determine if we're in Match mode
@@ -1919,7 +1918,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                               if (override === 'post') return false;
 
                               // Default logic
-                              if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
+                              if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))) {
                                 return !!findPairedTransfer(transaction);
                               }
 
@@ -1938,7 +1937,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                 )}
                                 <div className="flex-1 min-w-0">
                                   <CategoryDropdown
-                                    value={(transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (transaction.pending_category_id || transaction.category_account_id)}
+                                    value={(transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))) ? (transaction.type === 'credit_card_payment' ? 'credit_card_payment' : 'transfer') : (transaction.pending_category_id || transaction.category_account_id)}
                                     aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
                                     aiSuggestionIds={categorySuggestions[transaction.id]?.allSuggestions}
                                     matchMode={isInMatchMode}
@@ -2061,7 +2060,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                     }}
                                     triggerClassName="w-full h-7 border-transparent bg-transparent shadow-none hover:border-slate-300 hover:bg-white focus:border-slate-300 focus:bg-white transition-colors text-xs"
                                     placeholder="Select category"
-                                    isTransactionTransfer={transaction.type === 'transfer' || transaction.type === 'credit_card_payment'}
+                                    isTransactionTransfer={transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))}
                                     transactionAmount={transaction.amount}
                                   />
                                 </div>
@@ -2086,7 +2085,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   const currentTab = (() => {
                                     if (isMatched(transaction)) return 'match';
                                     if (manualActionOverrides[transaction.id]) return manualActionOverrides[transaction.id];
-                                    if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
+                                    if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))) {
                                       return findPairedTransfer(transaction) ? 'match' : 'post';
                                     }
                                     const matches = findPotentialMatches(transaction);
@@ -2671,7 +2670,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                           )}
                                         </div>
 
-                                        {(transaction.type === 'transfer' || transaction.type === 'credit_card_payment') && (() => {
+                                        {(transaction.type === 'transfer' || transaction.type === 'credit_card_payment' || (transaction.is_transfer_pair && isMatched(transaction))) && (() => {
                                           const override = manualActionOverrides[transaction.id];
                                           const isCategorizeMode = override === 'post' || (override !== 'match' && !findPairedTransfer(transaction));
                                           return !isCategorizeMode;
