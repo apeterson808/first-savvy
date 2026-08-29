@@ -113,7 +113,6 @@ export default function CategoryDropdown({
   const hasActualCategory = !!(value && value !== 'transfer' && value !== 'credit_card_payment' && selectedAccount);
 
   let displayValue;
-  let isPrefilledSuggestion = false;
   if (isMatchedTransfer && matchedAccountName) {
     displayValue = matchedAccountName;
   } else if (value === 'transfer') {
@@ -124,7 +123,6 @@ export default function CategoryDropdown({
     displayValue = getDisplayName(selectedAccount);
   } else if (!hasActualCategory && topSuggestion) {
     displayValue = getDisplayName(topSuggestion);
-    isPrefilledSuggestion = true;
   } else {
     displayValue = placeholder;
   }
@@ -196,7 +194,7 @@ export default function CategoryDropdown({
       onOpenChange={handleOpenChange}
       onSearchTermChange={setSearchTerm}
       placeholder={placeholder}
-      triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'opacity-50 pointer-events-none' : ''} ${isPrefilledSuggestion ? 'text-blue-600' : ''}`}
+      triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'opacity-50 pointer-events-none' : ''}`}
       enableSearch={!isMatchedTransfer}
       disabled={disabled || (isTransactionTransfer && !isMatchedTransfer)}
       displayValue={displayValue}
