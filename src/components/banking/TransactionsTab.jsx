@@ -2061,7 +2061,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                     }}
                                     triggerClassName="w-full h-7 border-transparent bg-transparent shadow-none hover:border-slate-300 hover:bg-white focus:border-slate-300 focus:bg-white transition-colors text-xs"
                                     placeholder="Select category"
-                                    isTransactionTransfer={transaction.type === 'transfer'}
+                                    isTransactionTransfer={transaction.type === 'transfer' || transaction.type === 'credit_card_payment'}
                                     transactionAmount={transaction.amount}
                                   />
                                 </div>

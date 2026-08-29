@@ -56,7 +56,7 @@ export default function CategoryDropdown({
 
   let currentDisplayValue = value;
 
-  if (isTransactionTransfer) {
+  if (isTransactionTransfer && value === 'transfer') {
     const targetTransferAccount = transactionAmount > 0
       ? accounts.find(a => a.account_detail === 'Transfer Income')
       : accounts.find(a => a.account_detail === 'Transfer Expense');
