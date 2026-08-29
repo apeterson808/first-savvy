@@ -47,7 +47,7 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
   const [showCreateJE, setShowCreateJE] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
-  const initialFilter = urlParams.get('filter') || 'all';
+  const initialFilter = urlParams.get('filter') || 'balance_sheet';
 
   const [accountTypeFilter, setAccountTypeFilter] = useState(initialFilter);
   const [showInactive, setShowInactive] = useState(false);
