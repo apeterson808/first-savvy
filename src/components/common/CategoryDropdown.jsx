@@ -53,8 +53,6 @@ export default function CategoryDropdown({
     staleTime: 30000,
   });
 
-  const transferAccount = accounts.find(a => a.account_detail === (accountClass === 'income' ? 'Transfer Income' : 'Transfer Expense'));
-
   let currentDisplayValue = value;
 
   if (isTransactionTransfer) {
@@ -76,15 +74,6 @@ export default function CategoryDropdown({
     }
   };
 
-  const buildHierarchy = (accountList) => {
-    const parents = accountList.filter(acc => !acc.parent_account_id);
-    return parents.map(parent => ({
-      ...parent,
-      children: accountList.filter(acc => acc.parent_account_id === parent.id)
-        .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)))
-    })).sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)));
-  };
-
   const filteredAccounts = useMemo(() => {
     if (!searchTerm) return accounts;
     return accounts.filter(account => {
@@ -94,17 +83,16 @@ export default function CategoryDropdown({
   }, [accounts, searchTerm]);
 
   const budgetedAccounts = useMemo(() =>
-    filteredAccounts.filter(a => a.id && budgetedIds.has(a.id)),
+    filteredAccounts.filter(a => a.id && budgetedIds.has(a.id))
+      .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
     [filteredAccounts, budgetedIds]
   );
 
   const unbudgetedAccounts = useMemo(() =>
-    filteredAccounts.filter(a => !a.id || !budgetedIds.has(a.id)),
+    filteredAccounts.filter(a => !a.id || !budgetedIds.has(a.id))
+      .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
     [filteredAccounts, budgetedIds]
   );
-
-  const budgetedHierarchy = useMemo(() => buildHierarchy(budgetedAccounts), [budgetedAccounts]);
-  const unbudgetedHierarchy = useMemo(() => buildHierarchy(unbudgetedAccounts), [unbudgetedAccounts]);
 
   const selectedAccount = accounts.find(a => a.id === currentDisplayValue);
 
@@ -150,8 +138,8 @@ export default function CategoryDropdown({
     onValueChange?.(val);
   };
 
-  const renderHierarchy = (hierarchy, sectionLabel) => {
-    if (hierarchy.length === 0) return null;
+  const renderFlatList = (accountList, sectionLabel) => {
+    if (accountList.length === 0) return null;
 
     return (
       <>
@@ -160,46 +148,19 @@ export default function CategoryDropdown({
             {sectionLabel}
           </div>
         )}
-        {hierarchy.filter(acc => acc.id !== effectiveAiSuggestion).map((parent) => {
-          const parentDisplayName = getDisplayName(parent);
-          const hasChildren = parent.children && parent.children.length > 0;
-          const ParentIcon = getIconComponent(parent.icon);
+        {accountList.filter(acc => acc.id !== effectiveAiSuggestion).map((account) => {
+          const displayName = getDisplayName(account);
+          const Icon = getIconComponent(account.icon);
           return (
-            <React.Fragment key={parent.id || `${parent.account_number}-${parent.sub_account_order}`}>
-              {hasChildren ? (
-                <div className="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wide bg-slate-50/50 flex items-center gap-1.5">
-                  <ParentIcon className="w-3 h-3 flex-shrink-0" style={{ color: parent.color }} />
-                  {parentDisplayName}
-                </div>
-              ) : (
-                <ClickThroughSelectItem
-                  value={parent.id}
-                  data-display={parentDisplayName}
-                  className="flex items-center gap-2 whitespace-nowrap"
-                >
-                  <ParentIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: parent.color }} />
-                  <span className="truncate flex-1">{parentDisplayName}</span>
-                </ClickThroughSelectItem>
-              )}
-              {hasChildren && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
-                const childDisplayName = getDisplayName(child);
-                const ChildIcon = getIconComponent(child.icon);
-                return (
-                  <ClickThroughSelectItem
-                    key={child.id}
-                    value={child.id}
-                    data-display={childDisplayName}
-                    className="flex items-center gap-2 whitespace-nowrap pl-6"
-                  >
-                    <ChildIcon
-                      className="w-3.5 h-3.5 flex-shrink-0"
-                      style={{ color: child.color }}
-                    />
-                    <span className="truncate flex-1">{childDisplayName}</span>
-                  </ClickThroughSelectItem>
-                );
-              })}
-            </React.Fragment>
+            <ClickThroughSelectItem
+              key={account.id || `${account.account_number}-${account.sub_account_order}`}
+              value={account.id}
+              data-display={displayName}
+              className="flex items-center gap-2 whitespace-nowrap"
+            >
+              <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
+              <span className="truncate flex-1">{displayName}</span>
+            </ClickThroughSelectItem>
           );
         })}
       </>
@@ -278,13 +239,13 @@ export default function CategoryDropdown({
             </>
           )}
 
-          {renderHierarchy(budgetedHierarchy, 'Budgeted')}
+          {renderFlatList(budgetedAccounts, 'Budgeted')}
 
-          {budgetedHierarchy.length > 0 && unbudgetedHierarchy.length > 0 && (
+          {budgetedAccounts.length > 0 && unbudgetedAccounts.length > 0 && (
             <ClickThroughSelectSeparator />
           )}
 
-          {renderHierarchy(unbudgetedHierarchy, 'All Categories')}
+          {renderFlatList(unbudgetedAccounts, 'All Categories')}
 
           <ClickThroughSelectSeparator />
           <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
