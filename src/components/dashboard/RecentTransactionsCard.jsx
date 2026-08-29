@@ -15,6 +15,7 @@ import { Sparkles, CheckCircle, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserChartOfAccounts, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import { buildCategorySuggestions } from '@/utils/categorySuggester';
 
 export default function RecentTransactionsCard() {
   const navigate = useNavigate();
@@ -85,6 +86,13 @@ export default function RecentTransactionsCard() {
 
 
   const recentTransactions = pendingTransactions;
+
+  const categorySuggestions = useMemo(() => {
+    return buildCategorySuggestions(pendingTransactions, {
+      postedTransactions: transactions,
+      rules: categorizationRules,
+    });
+  }, [pendingTransactions, transactions, categorizationRules]);
 
   const handleSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
@@ -203,6 +211,7 @@ export default function RecentTransactionsCard() {
                 </span>
                 <CategoryDropdown
                   value={transaction.pending_category_id || transaction.category_account_id}
+                  aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
                   onValueChange={(value) => {
                     let categoryValue = value === '' ? null : value;
                     if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {

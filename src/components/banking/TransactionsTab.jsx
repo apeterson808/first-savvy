@@ -56,6 +56,7 @@ import { deleteViewPreferences } from '@/api/viewPreferences';
 import { useAuth } from '@/contexts/AuthContext';
 import { findSimilarUncategorized, findSimilarWithoutContact } from '@/utils/similarTransactions';
 import { autoLearnRule } from '@/utils/autoLearnRule';
+import { buildCategorySuggestions } from '@/utils/categorySuggester';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
 import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
@@ -882,6 +883,13 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const categoryRuleIds = new Set(
     categorizationRules.filter(r => r.action_set_category_id).map(r => r.id)
   );
+
+  const categorySuggestions = useMemo(() => {
+    return buildCategorySuggestions(fullPendingTransactions, {
+      postedTransactions: fullPostedTransactions,
+      rules: categorizationRules,
+    });
+  }, [fullPendingTransactions, fullPostedTransactions, categorizationRules]);
 
   const { data: contacts = [] } = useQuery({
     queryKey: ['contacts', activeProfile?.id],
@@ -1829,6 +1837,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                 <div className="flex-1 min-w-0">
                                   <CategoryDropdown
                                     value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (transaction.pending_category_id || transaction.category_account_id)}
+                                    aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
                                     matchMode={isInMatchMode}
                                     onValueChange={async (value) => {
                                       if (!activeAccountIds.includes(transaction.bank_account_id)) return;
