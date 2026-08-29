@@ -26,60 +26,73 @@ function ruleMatchesTransaction(rule, transaction) {
   return target.includes(pattern);
 }
 
+const MAX_SUGGESTIONS = 3;
+
 export function suggestCategoryForTransaction(transaction, { postedTransactions = [], rules = [] }) {
   if (!transaction) return null;
-  if (transaction.category_account_id || transaction.pending_category_id) return null;
   if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') return null;
 
   const desc = transaction.original_description || transaction.description || '';
   if (!desc) return null;
 
+  const normalizedDesc = normalizeText(desc);
+
+  const ruleMatches = [];
   for (const rule of rules) {
     if (ruleMatchesTransaction(rule, transaction) && rule.action_set_category_id) {
-      return { categoryId: rule.action_set_category_id, confidence: 'high', source: 'rule' };
+      ruleMatches.push({ categoryId: rule.action_set_category_id, score: 100, source: 'rule' });
     }
   }
 
-  const normalizedDesc = normalizeText(desc);
-  const matches = [];
+  const similarMatches = [];
   for (const txn of postedTransactions) {
     if (txn.id === transaction.id) continue;
-    if (!txn.category_account_id) continue;
+    if (!txn.category_account_id && !txn.pending_category_id) continue;
     const txnDesc = txn.original_description || txn.description || '';
     if (!txnDesc) continue;
     if (isSimilarDescription(desc, txnDesc)) {
       const txnNorm = normalizeText(txnDesc);
-      const confidence = txnNorm === normalizedDesc ? 'high' : 'medium';
-      matches.push({ categoryId: txn.category_account_id, confidence });
+      const exactMatch = txnNorm === normalizedDesc;
+      const catId = txn.category_account_id || txn.pending_category_id;
+      similarMatches.push({
+        categoryId: catId,
+        score: exactMatch ? 50 : 25,
+        source: 'similar',
+      });
     }
   }
 
-  if (matches.length === 0) return null;
+  const allMatches = [...ruleMatches, ...similarMatches];
+  if (allMatches.length === 0) return null;
 
   const counts = {};
-  for (const m of matches) {
+  for (const m of allMatches) {
     const key = m.categoryId;
-    if (!counts[key]) counts[key] = { count: 0, maxConfidence: 'low' };
+    if (!counts[key]) counts[key] = { count: 0, maxScore: 0, source: m.source };
     counts[key].count++;
-    if (m.confidence === 'high') counts[key].maxConfidence = 'high';
-    else if (m.confidence === 'medium' && counts[key].maxConfidence !== 'high') counts[key].maxConfidence = 'medium';
+    if (m.score > counts[key].maxScore) counts[key].maxScore = m.score;
+    if (m.source === 'rule') counts[key].source = 'rule';
   }
 
   const sorted = Object.entries(counts).sort((a, b) => {
-    if (b[1].count !== a[1].count) return b[1].count - a[1].count;
-    const confOrder = { high: 3, medium: 2, low: 1 };
-    return confOrder[b[1].maxConfidence] - confOrder[a[1].maxConfidence];
+    if (b[1].maxScore !== a[1].maxScore) return b[1].maxScore - a[1].maxScore;
+    return b[1].count - a[1].count;
   });
 
   if (sorted.length === 0) return null;
 
-  const [categoryId, info] = sorted[0];
-  return { categoryId, confidence: info.maxConfidence, source: 'similar' };
+  const topSuggestions = sorted.slice(0, MAX_SUGGESTIONS).map(([categoryId]) => categoryId);
+
+  return {
+    categoryId: topSuggestions[0],
+    allSuggestions: topSuggestions,
+  };
 }
 
 export function buildCategorySuggestions(transactions, { postedTransactions = [], rules = [] }) {
   const suggestions = {};
   for (const txn of transactions) {
+    if (txn.category_account_id || txn.pending_category_id) continue;
     const suggestion = suggestCategoryForTransaction(txn, { postedTransactions, rules });
     if (suggestion) {
       suggestions[txn.id] = suggestion;

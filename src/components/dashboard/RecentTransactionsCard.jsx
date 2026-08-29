@@ -212,6 +212,7 @@ export default function RecentTransactionsCard() {
                 <CategoryDropdown
                   value={transaction.pending_category_id || transaction.category_account_id}
                   aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
+                  aiSuggestionIds={categorySuggestions[transaction.id]?.allSuggestions}
                   onValueChange={(value) => {
                     let categoryValue = value === '' ? null : value;
                     if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
@@ -240,6 +241,9 @@ export default function RecentTransactionsCard() {
                   style={{ backgroundColor: '#52A5CE' }}
                   onClick={async () => {
                     let categoryAccountId = transaction.pending_category_id || transaction.category_account_id;
+                    if (!categoryAccountId && categorySuggestions[transaction.id]?.categoryId) {
+                      categoryAccountId = categorySuggestions[transaction.id].categoryId;
+                    }
                     if (categoryAccountId && typeof categoryAccountId === 'string' && categoryAccountId.startsWith('library-')) {
                       try {
                         categoryAccountId = await resolveLibraryCategoryId(categoryAccountId, user.id);

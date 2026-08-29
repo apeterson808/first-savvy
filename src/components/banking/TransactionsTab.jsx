@@ -1205,8 +1205,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const pendingCategoryId = transaction.pending_category_id || transaction.category_account_id;
 
     if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && !pendingCategoryId) {
-      toast.error('Please select a category before posting');
-      return false;
+      const suggestion = categorySuggestions[transaction.id];
+      if (suggestion?.categoryId) {
+        const suggestedId = suggestion.categoryId;
+        if (typeof suggestedId === 'string' && suggestedId.startsWith('library-')) {
+          const realId = await resolveLibraryCategoryId(suggestedId, activeProfile.id);
+          if (realId) {
+            await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: realId, pending_category_id: null });
+            transaction = { ...transaction, category_account_id: realId, pending_category_id: null };
+          }
+        } else {
+          await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: suggestedId, pending_category_id: null });
+          transaction = { ...transaction, category_account_id: suggestedId, pending_category_id: null };
+        }
+      } else {
+        toast.error('Please select a category before posting');
+        return false;
+      }
     }
 
     if (pendingCategoryId && typeof pendingCategoryId === 'string' && pendingCategoryId.startsWith('library-')) {
@@ -1838,6 +1853,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                   <CategoryDropdown
                                     value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (transaction.pending_category_id || transaction.category_account_id)}
                                     aiSuggestionId={categorySuggestions[transaction.id]?.categoryId}
+                                    aiSuggestionIds={categorySuggestions[transaction.id]?.allSuggestions}
                                     matchMode={isInMatchMode}
                                     onValueChange={async (value) => {
                                       if (!activeAccountIds.includes(transaction.bank_account_id)) return;

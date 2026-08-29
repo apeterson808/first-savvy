@@ -13,6 +13,7 @@ export default function CategoryDropdown({
   transactionType = 'expense',
   aiSuggestionId,
   aiSuggestion,
+  aiSuggestionIds,
   disabled = false,
   onAddNew,
   triggerClassName = "h-7 border-slate-300",
@@ -64,8 +65,21 @@ export default function CategoryDropdown({
     }
   }
 
-  const effectiveAiSuggestion = aiSuggestion || aiSuggestionId;
-  const suggestedAccount = effectiveAiSuggestion ? accounts.find(a => a.id === effectiveAiSuggestion) : null;
+  const singleSuggestionId = aiSuggestion || aiSuggestionId;
+  const allSuggestionIds = useMemo(() => {
+    if (aiSuggestionIds && aiSuggestionIds.length > 0) return aiSuggestionIds;
+    if (singleSuggestionId) return [singleSuggestionId];
+    return [];
+  }, [aiSuggestionIds, singleSuggestionId]);
+
+  const suggestedAccounts = useMemo(() =>
+    allSuggestionIds
+      .map(id => accounts.find(a => a.id === id))
+      .filter(Boolean),
+    [allSuggestionIds, accounts]
+  );
+
+  const topSuggestion = suggestedAccounts.length > 0 ? suggestedAccounts[0] : null;
 
   const handleOpenChange = (open) => {
     setIsOpen(open);
@@ -96,7 +110,10 @@ export default function CategoryDropdown({
 
   const selectedAccount = accounts.find(a => a.id === currentDisplayValue);
 
+  const hasActualCategory = !!(value && value !== 'transfer' && value !== 'credit_card_payment' && selectedAccount);
+
   let displayValue;
+  let isPrefilledSuggestion = false;
   if (isMatchedTransfer && matchedAccountName) {
     displayValue = matchedAccountName;
   } else if (value === 'transfer') {
@@ -105,6 +122,9 @@ export default function CategoryDropdown({
     displayValue = 'Credit Card Payment';
   } else if (selectedAccount) {
     displayValue = getDisplayName(selectedAccount);
+  } else if (!hasActualCategory && topSuggestion) {
+    displayValue = getDisplayName(topSuggestion);
+    isPrefilledSuggestion = true;
   } else {
     displayValue = placeholder;
   }
@@ -140,6 +160,7 @@ export default function CategoryDropdown({
 
   const renderFlatList = (accountList, sectionLabel) => {
     if (accountList.length === 0) return null;
+    const suggestionIdSet = new Set(allSuggestionIds);
 
     return (
       <>
@@ -148,7 +169,7 @@ export default function CategoryDropdown({
             {sectionLabel}
           </div>
         )}
-        {accountList.filter(acc => acc.id !== effectiveAiSuggestion).map((account) => {
+        {accountList.filter(acc => !suggestionIdSet.has(acc.id)).map((account) => {
           const displayName = getDisplayName(account);
           const Icon = getIconComponent(account.icon);
           return (
@@ -169,17 +190,17 @@ export default function CategoryDropdown({
 
   return (
     <>
-      <ClickThroughSelect
-        value={currentDisplayValue || ''}
-        onValueChange={handleSelect}
-        onOpenChange={handleOpenChange}
-        onSearchTermChange={setSearchTerm}
-        placeholder={placeholder}
-        triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'opacity-50 pointer-events-none' : ''}`}
-        enableSearch={!isMatchedTransfer}
-        disabled={disabled || (isTransactionTransfer && !isMatchedTransfer)}
-        displayValue={displayValue}
-      >
+    <ClickThroughSelect
+      value={currentDisplayValue || ''}
+      onValueChange={handleSelect}
+      onOpenChange={handleOpenChange}
+      onSearchTermChange={setSearchTerm}
+      placeholder={placeholder}
+      triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'opacity-50 pointer-events-none' : ''} ${isPrefilledSuggestion ? 'text-blue-600' : ''}`}
+      enableSearch={!isMatchedTransfer}
+      disabled={disabled || (isTransactionTransfer && !isMatchedTransfer)}
+      displayValue={displayValue}
+    >
       {isMatchedTransfer ? (
         <>
           <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
@@ -222,20 +243,31 @@ export default function CategoryDropdown({
             </>
           )}
 
-          {!matchMode && suggestedAccount && (
+          {!matchMode && suggestedAccounts.length > 0 && (
             <>
-              <ClickThroughSelectItem
-                key={`suggested-${suggestedAccount.id}`}
-                value={suggestedAccount.id}
-                isRecommended={true}
-                data-display={getDisplayName(suggestedAccount)}
-                className="flex items-center justify-between whitespace-nowrap"
-              >
-                <span className="truncate">
-                  {getDisplayName(suggestedAccount)}
-                </span>
-                <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
-              </ClickThroughSelectItem>
+              <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+                Suggested
+              </div>
+              {suggestedAccounts.map((account) => {
+                const displayName = getDisplayName(account);
+                const Icon = getIconComponent(account.icon);
+                return (
+                  <ClickThroughSelectItem
+                    key={`suggested-${account.id}`}
+                    value={account.id}
+                    isRecommended={true}
+                    data-display={displayName}
+                    className="flex items-center justify-between whitespace-nowrap"
+                  >
+                    <span className="truncate flex items-center gap-2">
+                      <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
+                      {displayName}
+                    </span>
+                    <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
+                  </ClickThroughSelectItem>
+                );
+              })}
+              <ClickThroughSelectSeparator />
             </>
           )}
 
