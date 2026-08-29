@@ -1914,14 +1914,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         }
                                       }
 
-                                      await queryClient.refetchQueries({ queryKey: ['user-chart-accounts'] });
-                                      await queryClient.refetchQueries({ queryKey: ['chart-accounts'] });
-
-                                      const updatedChartAccounts = queryClient.getQueryData(['chart-accounts', 'expense', activeProfile?.id]) ||
-                                                                  queryClient.getQueryData(['chart-accounts', 'income', activeProfile?.id]) ||
-                                                                  chartAccounts;
-                                      const selectedCategory = categoryValue ? updatedChartAccounts.find(c => c.id === categoryValue) : null;
-
                                       const updateData = { category_account_id: categoryValue };
 
                                       if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
