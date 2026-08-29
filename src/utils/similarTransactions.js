@@ -42,9 +42,9 @@ export function isSimilarDescription(desc1, desc2) {
   const longer = norm1.length > norm2.length ? norm1 : norm2;
   const shorter = norm1.length > norm2.length ? norm2 : norm1;
 
-  if (shorter.length >= 8 && longer.includes(shorter)) return true;
+  if (shorter.length >= 4 && longer.includes(shorter)) return true;
   const shortTokens = extractTokens(shorter);
-  if (shortTokens.length >= 2 && shortTokens.every(t => longer.includes(t))) return true;
+  if (shortTokens.length >= 1 && shortTokens.every(t => longer.includes(t))) return true;
 
   return false;
 }
