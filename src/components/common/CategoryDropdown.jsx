@@ -194,7 +194,7 @@ export default function CategoryDropdown({
       onOpenChange={handleOpenChange}
       onSearchTermChange={setSearchTerm}
       placeholder={placeholder}
-      triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'opacity-50 pointer-events-none' : ''}`}
+      triggerClassName={`${triggerClassName} ${disabled || (isTransactionTransfer && !isMatchedTransfer) ? 'pointer-events-none' : ''}`}
       enableSearch={!isMatchedTransfer}
       disabled={disabled || (isTransactionTransfer && !isMatchedTransfer)}
       displayValue={displayValue}
