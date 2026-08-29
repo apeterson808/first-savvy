@@ -1389,6 +1389,24 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 ...prev,
                 [expandedTransactionId]: 'match'
               }));
+
+              // Auto-select the best (highest confidence) potential match
+              const bestMatch = potentialMatches.reduce((best, match) => {
+                const conf = calculateMatchConfidence(transaction, match);
+                const bestConf = calculateMatchConfidence(transaction, best);
+                return conf > bestConf ? match : best;
+              });
+
+              setSuggestedMatches(prev => ({
+                ...prev,
+                [expandedTransactionId]: bestMatch.id,
+              }));
+
+              setSelectedMatches(prev => ({
+                ...prev,
+                [expandedTransactionId]: bestMatch.id,
+                [bestMatch.id]: expandedTransactionId,
+              }));
             }
           }
         }
