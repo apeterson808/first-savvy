@@ -118,6 +118,7 @@ export default function CategoryManagementSheet({
   const [isDirty, setIsDirty] = useState(false);
   const [justSavedCategoryId, setJustSavedCategoryId] = useState(null);
   const [existingBudgetId, setExistingBudgetId] = useState(null);
+  const [showParentSelector, setShowParentSelector] = useState(false);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
     open: false,
     parentCategory: null,
@@ -201,6 +202,7 @@ export default function CategoryManagementSheet({
         budgetCadence: existingBudget?.cadence || 'monthly',
       });
       setCurrentlyEditingCategoryId(editingCategory.id);
+      setShowParentSelector(!!editingCategory.parent_account_id);
       setIsDirty(false);
     } else {
       setExistingBudgetId(null);
@@ -216,6 +218,7 @@ export default function CategoryManagementSheet({
         budgetCadence: 'monthly',
       });
       setCurrentlyEditingCategoryId(null);
+      setShowParentSelector(false);
       if (initialCategoryName) setIsDirty(true);
     }
     setSelectedCategoryIdForTransaction(null);
@@ -559,6 +562,7 @@ export default function CategoryManagementSheet({
     setCurrentlyEditingCategoryId(null);
     setExistingBudgetId(null);
     setSelectedCategoryIdForTransaction(null);
+    setShowParentSelector(false);
     setFormData({
       categoryClass: formData.categoryClass || initialClass || '',
       accountDetail: '',
@@ -891,7 +895,11 @@ export default function CategoryManagementSheet({
                 <div className="flex items-center gap-2">
                   <Checkbox
                     id="mgmt-cat-subaccount"
-                    checked={!!formData.parentAccountId}
+                    checked={showParentSelector}
+                    onCheckedChange={(checked) => {
+                      setShowParentSelector(!!checked);
+                      if (!checked) updateFormData('parentAccountId', null);
+                    }}
                     onCheckedChange={(checked) => {
                       if (!checked) updateFormData('parentAccountId', null);
                     }}
@@ -900,7 +908,7 @@ export default function CategoryManagementSheet({
                     Make this a subaccount
                   </Label>
                 </div>
-                {formData.parentAccountId && (
+                {showParentSelector && (
                   <ClickThroughSelect
                     value={formData.parentAccountId || ''}
                     onValueChange={(val) =>

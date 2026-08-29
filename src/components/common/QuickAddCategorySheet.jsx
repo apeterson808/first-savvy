@@ -60,6 +60,7 @@ export default function QuickAddCategorySheet({
     accountDetail: '',
     parentAccountId: null,
   });
+  const [showParentSelector, setShowParentSelector] = useState(false);
 
   const { data: accountTemplates = [] } = useQuery({
     queryKey: ['account-templates-library'],
@@ -116,6 +117,7 @@ export default function QuickAddCategorySheet({
       accountDetail: '',
       parentAccountId: null,
     });
+    setShowParentSelector(false);
   }, [open, initialClass, initialName]);
 
   const updateFormData = (key, value) => {
@@ -441,8 +443,9 @@ export default function QuickAddCategorySheet({
             <div className="flex items-center gap-2">
               <Checkbox
                 id="quick-cat-subaccount"
-                checked={!!formData.parentAccountId}
+                checked={showParentSelector}
                 onCheckedChange={(checked) => {
+                  setShowParentSelector(!!checked);
                   if (!checked) updateFormData('parentAccountId', null);
                 }}
               />
@@ -450,7 +453,7 @@ export default function QuickAddCategorySheet({
                 Make this a subaccount
               </Label>
             </div>
-            {formData.parentAccountId && (
+            {showParentSelector && (
               <ClickThroughSelect
                 value={formData.parentAccountId || ''}
                 onValueChange={(val) => updateFormData('parentAccountId', val || null)}
