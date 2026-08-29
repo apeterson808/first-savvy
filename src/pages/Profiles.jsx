@@ -156,7 +156,36 @@ export default function Profiles() {
       const filteredMembers = (linkedContacts || []).filter(
         m => m.linked_user_id !== currentUser.id
       );
-      setHouseholdMembers(filteredMembers);
+
+      // Also show co-owners from profile_memberships who don't have a contact row
+      const { data: coOwnerMemberships } = await supabase
+        .from('profile_memberships')
+        .select('user_id, role')
+        .eq('profile_id', householdProfile.id)
+        .neq('role', 'owner')
+        .neq('user_id', currentUser.id);
+
+      const existingLinkedUserIds = new Set(filteredMembers.map(m => m.linked_user_id).filter(Boolean));
+      const syntheticMembers = [];
+      for (const m of (coOwnerMemberships || [])) {
+        if (!existingLinkedUserIds.has(m.user_id)) {
+          const { data: coOwnerSettings } = await supabase
+            .from('user_settings')
+            .select('display_name')
+            .eq('id', m.user_id)
+            .maybeSingle();
+          const coOwnerName = coOwnerSettings?.display_name?.trim() || 'Household Member';
+          syntheticMembers.push({
+            id: `membership-synthetic-${m.user_id}`,
+            name: coOwnerName,
+            linked_user_id: m.user_id,
+            family_role: 'spouse_partner',
+            merge_status: 'linked',
+          });
+        }
+      }
+      const allHouseholdMembers = [...filteredMembers, ...syntheticMembers];
+      setHouseholdMembers(allHouseholdMembers);
 
       // Load all contacts with family_role for canvas, excluding the current
       // user's own contact (a co-owner viewing the owner's contact that links
@@ -167,6 +196,29 @@ export default function Profiles() {
         .eq('profile_id', householdProfile.id)
         .not('family_role', 'is', null);
       const canvasContacts = (allContacts || []).filter(c => c.linked_user_id !== currentUser.id);
+
+      // Synthesize contacts for co-owners from profile_memberships so they
+      // appear on the family web canvas even without a contact row.
+      const canvasExistingUserIds = new Set(canvasContacts.map(c => c.linked_user_id).filter(Boolean));
+      for (const m of (coOwnerMemberships || [])) {
+        if (!canvasExistingUserIds.has(m.user_id)) {
+          const { data: coOwnerSettings } = await supabase
+            .from('user_settings')
+            .select('display_name')
+            .eq('id', m.user_id)
+            .maybeSingle();
+          const coOwnerName = coOwnerSettings?.display_name?.trim() || 'Household Member';
+          canvasContacts.push({
+            id: `membership-synthetic-${m.user_id}`,
+            name: coOwnerName,
+            display_name: coOwnerName,
+            family_role: 'spouse_partner',
+            linked_user_id: m.user_id,
+            merge_status: 'linked',
+          });
+          canvasExistingUserIds.add(m.user_id);
+        }
+      }
 
       // When the current user is a co-owner, the owner is their spouse but has
       // no contact row on their own profile — synthesize one so the canvas
@@ -179,7 +231,7 @@ export default function Profiles() {
           .eq('role', 'owner')
           .maybeSingle();
 
-        if (ownerMembership) {
+        if (ownerMembership && !canvasExistingUserIds.has(ownerMembership.user_id)) {
           const { data: ownerSettings } = await supabase
             .from('user_settings')
             .select('display_name')
