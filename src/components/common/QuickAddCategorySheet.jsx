@@ -70,21 +70,6 @@ export default function QuickAddCategorySheet({
   });
   const [showParentSelector, setShowParentSelector] = useState(false);
 
-  const { data: accountTemplates = [] } = useQuery({
-    queryKey: ['account-templates-library'],
-    queryFn: async () => {
-      const { data, error } = await firstsavvy
-        .from('account_templates')
-        .select('id, account_number, sub_order, tier, default_display_name, entity_types')
-        .order('account_number, sub_order');
-      if (error) return [];
-      return data || [];
-    },
-    enabled: open && !!activeProfile?.id,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
-
   const { data: rootAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts-roots'],
     queryFn: async () => {
@@ -150,26 +135,6 @@ export default function QuickAddCategorySheet({
     ) || null;
   }, [existingCategoriesByClass, formData.name]);
 
-  const availableLibraryTemplates = useMemo(() => {
-    if (!formData.accountDetail) return [];
-    const targetSection = selectedClass === 'income' ? 'income' : 'expense';
-
-    const matchingRoots = rootAccounts.filter(
-      r => r.sub_type === formData.accountDetail && r.section === targetSection
-    );
-    const rootNumbers = new Set(matchingRoots.map(r => r.account_number));
-
-    return accountTemplates.filter(t => rootNumbers.has(t.account_number));
-  }, [formData.accountDetail, selectedClass, rootAccounts, accountTemplates]);
-
-  const activatedTemplateNumbers = useMemo(() => {
-    const numbers = new Set();
-    existingCategoriesByClass.forEach(acc => {
-      if (acc.template_account_number) numbers.add(acc.template_account_number);
-    });
-    return numbers;
-  }, [existingCategoriesByClass]);
-
   const saveCategoryMutation = useMutation({
     mutationFn: async (data) => {
       const matchingRoot = rootAccounts.find(
@@ -232,39 +197,6 @@ export default function QuickAddCategorySheet({
     onOpenChange(false);
   };
 
-  const handleActivateLibraryTemplate = async (template) => {
-    try {
-      const { data: newAccountId, error } = await firstsavvy
-        .rpc('activate_template_account', {
-          p_profile_id: activeProfile.id,
-          p_template_account_number: template.account_number,
-          p_custom_display_name: template.default_display_name,
-          p_custom_icon: null,
-          p_custom_color: null,
-        });
-
-      if (error) throw error;
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['categories'] }),
-        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
-        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] }),
-        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
-        queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
-      ]);
-
-      toast.success(`Activated "${template.default_display_name}"`);
-
-      if (onCategoryCreated) {
-        onCategoryCreated({ account: { id: newAccountId } });
-      }
-      onOpenChange(false);
-    } catch (error) {
-      logError(error, { action: 'activateLibraryTemplate' });
-      showErrorToast(error);
-    }
-  };
-
   const handleSave = () => {
     if (!formData.name || !formData.name.trim()) {
       toast.error('Please enter a category name');
@@ -316,7 +248,7 @@ export default function QuickAddCategorySheet({
         <DialogHeader className="px-6 pt-6 pb-3 border-b flex-shrink-0">
           <DialogTitle>New Category</DialogTitle>
           <DialogDescription className="text-xs">
-            Activate a category from the library or create a custom one
+            Create a custom income or expense category
           </DialogDescription>
         </DialogHeader>
 
@@ -417,43 +349,6 @@ export default function QuickAddCategorySheet({
               </ClickThroughSelect>
             </div>
           </div>
-
-          {/* Library Templates */}
-          {availableLibraryTemplates.length > 0 && (
-            <div>
-              <Label className="text-xs mb-1.5">Available from Library</Label>
-              <p className="text-[10px] text-slate-400 mb-2">
-                Click to activate a pre-made category. You can rename it after activation.
-              </p>
-              <div className="space-y-1 max-h-32 overflow-y-auto">
-                {availableLibraryTemplates.map((t) => {
-                  const isAlreadyActivated = activatedTemplateNumbers.has(t.account_number);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      disabled={isAlreadyActivated}
-                      onClick={() => handleActivateLibraryTemplate(t)}
-                      className={`w-full flex items-center gap-2 px-3 py-1.5 rounded text-xs border transition-colors ${
-                        isAlreadyActivated
-                          ? 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50'
-                      }`}
-                    >
-                      <span className="font-medium flex-1 text-left truncate">
-                        {t.default_display_name}
-                      </span>
-                      {isAlreadyActivated ? (
-                        <Check className="w-3 h-3 text-emerald-500 flex-shrink-0" />
-                      ) : (
-                        <span className="text-[10px] text-blue-600 font-medium flex-shrink-0">Activate</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           {/* Make this a subaccount */}
           <div className="space-y-2">
