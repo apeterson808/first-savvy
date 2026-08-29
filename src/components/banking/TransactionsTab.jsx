@@ -249,47 +249,34 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         }
       }
 
-      const transactionAccount = chartAccounts.find(a => a.id === transaction.bank_account_id);
-      const matchedAccount = chartAccounts.find(a => a.id === matchedTransaction.bank_account_id);
-      const isCC = transactionAccount?.account_type === 'credit_card' || transactionAccount?.account_type === 'Credit Card'
-        || matchedAccount?.account_type === 'credit_card' || matchedAccount?.account_type === 'Credit Card';
+      const transactionAccount = allActiveAccounts.find(a => a.id === transaction.bank_account_id) || accounts.find(a => a.id === transaction.bank_account_id);
+      const matchedAccount = allActiveAccounts.find(a => a.id === matchedTransaction.bank_account_id) || accounts.find(a => a.id === matchedTransaction.bank_account_id);
+      const isCC = (transactionAccount?.account_type?.toLowerCase().includes('credit card') || transactionAccount?.account_detail?.toLowerCase().includes('credit'))
+        || (matchedAccount?.account_type?.toLowerCase().includes('credit card') || matchedAccount?.account_detail?.toLowerCase().includes('credit'));
       const transferType = isCC ? 'credit_card_payment' : 'transfer';
 
       const originalType1 = transaction.original_type || transaction.type;
       const originalType2 = matchedTransaction.original_type || matchedTransaction.type;
 
-      // Use the database pairing function — it sets paired_transfer_id and
-      // is_transfer_pair on both rows and sets type='transfer' on both.
+      // Use the database pairing function — it sets paired_transfer_id,
+      // is_transfer_pair, and type (transfer or credit_card_payment) on both rows.
       const { error: pairError } = await firstsavvy.rpc('pair_transfer_transactions', {
         p_tx_id_1: transaction.id,
         p_tx_id_2: matchedTransaction.id
       });
       if (pairError) throw pairError;
 
-      // The RPC sets type='transfer' on both; override with cc_payment if needed
-      if (isCC) {
-        await Promise.all([
-          updateMutation.mutateAsync({
-            id: transaction.id,
-            data: { type: transferType, original_type: originalType1 }
-          }),
-          updateMutation.mutateAsync({
-            id: matchedTransaction.id,
-            data: { type: transferType, original_type: originalType2 }
-          })
-        ]);
-      } else {
-        await Promise.all([
-          updateMutation.mutateAsync({
-            id: transaction.id,
-            data: { original_type: originalType1 }
-          }),
-          updateMutation.mutateAsync({
-            id: matchedTransaction.id,
-            data: { original_type: originalType2 }
-          })
-        ]);
-      }
+      // The RPC now sets the correct type on both rows; just save original_type
+      await Promise.all([
+        updateMutation.mutateAsync({
+          id: transaction.id,
+          data: { original_type: originalType1 }
+        }),
+        updateMutation.mutateAsync({
+          id: matchedTransaction.id,
+          data: { original_type: originalType2 }
+        })
+      ]);
 
       setSelectedMatches(prev => ({
         ...prev,
@@ -847,7 +834,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     pairs.forEach(({ transaction, match }) => {
       handlePairClick(transaction, match);
     });
-  }, [fullPendingTransactions, activeProfile?.id]);
+  }, [fullPendingTransactions, activeProfile?.id, accounts]);
 
   const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
