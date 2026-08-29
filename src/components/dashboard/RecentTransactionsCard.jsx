@@ -25,7 +25,6 @@ export default function RecentTransactionsCard() {
   const [editingId, setEditingId] = useState(null);
   const [editingValue, setEditingValue] = useState('');
   const [accountWizardOpen, setAccountWizardOpen] = useState(false);
-  const [pendingCategoryOverrides, setPendingCategoryOverrides] = useState({});
   const inputRef = useRef(null);
 
   const { data: chartOfAccounts = [] } = useQuery({
@@ -203,25 +202,19 @@ export default function RecentTransactionsCard() {
                   {transaction.type === 'expense' ? '-' : '+'}${Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 <CategoryDropdown
-                  value={pendingCategoryOverrides[transaction.id] ?? transaction.category_account_id}
+                  value={transaction.pending_category_id || transaction.category_account_id}
                   onValueChange={(value) => {
                     let categoryValue = value === '' ? null : value;
                     if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
-                      setPendingCategoryOverrides(prev => ({
-                        ...prev,
-                        [transaction.id]: categoryValue
-                      }));
+                      updateMutation.mutate({
+                        id: transaction.id,
+                        data: { pending_category_id: categoryValue, category_account_id: null }
+                      });
                       return;
                     }
-                    setPendingCategoryOverrides(prev => {
-                      if (!(transaction.id in prev)) return prev;
-                      const next = { ...prev };
-                      delete next[transaction.id];
-                      return next;
-                    });
                     updateMutation.mutate({
                       id: transaction.id,
-                      data: { ...transaction, category_account_id: categoryValue }
+                      data: { category_account_id: categoryValue, pending_category_id: null }
                     });
                   }}
                   transactionType={transaction.type}
@@ -237,7 +230,7 @@ export default function RecentTransactionsCard() {
                   className="h-6 text-[10px] px-2 hover:opacity-90"
                   style={{ backgroundColor: '#52A5CE' }}
                   onClick={async () => {
-                    let categoryAccountId = pendingCategoryOverrides[transaction.id] || transaction.category_account_id;
+                    let categoryAccountId = transaction.pending_category_id || transaction.category_account_id;
                     if (categoryAccountId && typeof categoryAccountId === 'string' && categoryAccountId.startsWith('library-')) {
                       try {
                         categoryAccountId = await resolveLibraryCategoryId(categoryAccountId, user.id);
@@ -245,7 +238,7 @@ export default function RecentTransactionsCard() {
                           toast.error('Failed to activate category. Please try again.');
                           return;
                         }
-                        await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: categoryAccountId });
+                        await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: categoryAccountId, pending_category_id: null });
                         queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
                         queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
                       } catch (err) {
