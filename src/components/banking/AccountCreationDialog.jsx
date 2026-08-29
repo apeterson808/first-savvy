@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
-import { getAccountTemplatesLibrary, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { getAccountTemplatesLibrary, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
 import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { useProfile } from '@/contexts/ProfileContext';
 import { Button } from '@/components/ui/button';
@@ -342,7 +343,18 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         if (isCustodial) updates.is_custodial = true;
 
         if (description.trim()) updates.notes = description.trim();
-        if (isSubaccount && parentAccountId) updates.parent_account_id = parentAccountId;
+        let resolvedParentId = parentAccountId;
+        if (isSubaccount && resolvedParentId && typeof resolvedParentId === 'string' && resolvedParentId.startsWith('library-')) {
+          try {
+            resolvedParentId = await resolveLibraryCategoryId(resolvedParentId, profileId);
+          } catch (err) {
+            toast.error('Could not activate parent category from library');
+            setIsSubmitting(false);
+            return;
+          }
+        }
+
+        if (isSubaccount && resolvedParentId) updates.parent_account_id = resolvedParentId;
 
         if (isVehicle || isProperty) {
           const notes = description.trim() ? { description: description.trim() } : {};
@@ -420,10 +432,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const selectedAccountTypeOption = selectedSection && selectedAccountType
     ? `${selectedSection}:${selectedAccountType}`
     : '';
-  const parentAccounts = existingAccounts.filter(account =>
-    account.id !== parentAccountId &&
-    (account.class === selectedDetail?.rootData?.section || account.section === selectedDetail?.rootData?.section)
-  );
+  const parentAccountSection = selectedDetail?.rootData?.section || null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -507,24 +516,13 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </Label>
                   </div>
                   {isSubaccount && (
-                    <Select
-                      value={parentAccountId}
-                      onValueChange={setParentAccountId}
-                    >
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select parent account..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {parentAccounts.map(account => {
-                          const name = account.display_name || account.effective_display_name || 'Unnamed';
-                          return (
-                            <SelectItem key={account.id} value={account.id}>
-                              {name}
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
+                    <ParentAccountDropdown
+                      accountClass={parentAccountSection}
+                      value={parentAccountId || null}
+                      onChange={(val) => setParentAccountId(val || '')}
+                      triggerClassName="h-10 text-sm"
+                      enabled={open}
+                    />
                   )}
                 </div>
 

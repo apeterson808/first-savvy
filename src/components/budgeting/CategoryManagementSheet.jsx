@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,8 @@ import { Check, AlertCircle, Plus, Minus, ChevronDown, ChevronRight } from 'luci
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import { convertCadence } from '@/utils/cadenceUtils';
 import ParentBudgetDialog from '@/components/budgeting/ParentBudgetDialog';
-import { getCategoryAccounts, getDisplayName as getCoaDisplayName, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
 
 const INCOME_TYPES = [
   { value: 'earned_income', label: 'Earned Income' },
@@ -609,23 +610,6 @@ export default function CategoryManagementSheet({
   const getDisplayName = (cat) =>
     cat.display_name || cat.account_detail || 'Unnamed';
 
-  const { data: allCategoryAccounts = [] } = useQuery({
-    queryKey: ['category-accounts', selectedClass || 'expense', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id || !selectedClass) return [];
-      return await getCategoryAccounts(activeProfile.id, selectedClass);
-    },
-    enabled: !!activeProfile?.id && open && !!selectedClass,
-    staleTime: 30000,
-  });
-
-  const parentCategories = useMemo(() => {
-    if (!selectedClass) return [];
-    return allCategoryAccounts
-      .filter((cat) => !cat.parent_account_id)
-      .sort((a, b) => getCoaDisplayName(a).localeCompare(getCoaDisplayName(b)));
-  }, [allCategoryAccounts, selectedClass]);
-
   const currentIcon = formData.icon || suggestIconForName(formData.name) || 'Circle';
   const currentColor = formData.color || '#52A5CE';
 
@@ -925,40 +909,20 @@ export default function CategoryManagementSheet({
                       setShowParentSelector(!!checked);
                       if (!checked) updateFormData('parentAccountId', null);
                     }}
-                    onCheckedChange={(checked) => {
-                      if (!checked) updateFormData('parentAccountId', null);
-                    }}
                   />
                   <Label htmlFor="mgmt-cat-subaccount" className="text-xs font-medium cursor-pointer">
                     Make this a subaccount
                   </Label>
                 </div>
                 {showParentSelector && (
-                  <ClickThroughSelect
-                    value={formData.parentAccountId || ''}
-                    onValueChange={(val) =>
-                      updateFormData('parentAccountId', val || null)
-                    }
-                    placeholder="Select parent account"
+                  <ParentAccountDropdown
+                    accountClass={selectedClass || null}
+                    value={formData.parentAccountId}
+                    onChange={(val) => updateFormData('parentAccountId', val)}
+                    excludeId={currentlyEditingCategoryId}
                     triggerClassName="h-8 text-sm"
-                    enableSearch
-                  >
-                    {parentCategories.map((cat) => {
-                      const Icon = getIconComponent(cat.icon);
-                      const name = getCoaDisplayName(cat);
-                      return (
-                        <ClickThroughSelectItem
-                          key={cat.id}
-                          value={cat.id}
-                          data-display={name}
-                          className="flex items-center gap-2 whitespace-nowrap"
-                        >
-                          {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: cat.color }} />}
-                          <span className="truncate flex-1">{name}</span>
-                        </ClickThroughSelectItem>
-                      );
-                    })}
-                  </ClickThroughSelect>
+                    enabled={open}
+                  />
                 )}
               </div>
 

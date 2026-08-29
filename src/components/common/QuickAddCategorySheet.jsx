@@ -12,7 +12,8 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 import { toast } from 'sonner';
 import { AlertCircle, Check, ArrowRight } from 'lucide-react';
-import { getCategoryAccounts, getDisplayName as getCoaDisplayName, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
 
 const INCOME_TYPES = [
   { value: 'earned_income', label: 'Earned Income' },
@@ -142,23 +143,6 @@ export default function QuickAddCategorySheet({
       (cat) => getDisplayName(cat).toLowerCase() === trimmedName
     ) || null;
   }, [existingCategoriesByClass, formData.name]);
-
-  const { data: allCategoryAccounts = [] } = useQuery({
-    queryKey: ['category-accounts', selectedClass || 'expense', activeProfile?.id],
-    queryFn: async () => {
-      if (!activeProfile?.id || !selectedClass) return [];
-      return await getCategoryAccounts(activeProfile.id, selectedClass);
-    },
-    enabled: !!activeProfile?.id && open && !!selectedClass,
-    staleTime: 30000,
-  });
-
-  const parentCategories = useMemo(() => {
-    if (!selectedClass) return [];
-    return allCategoryAccounts
-      .filter((cat) => !cat.parent_account_id)
-      .sort((a, b) => getCoaDisplayName(a).localeCompare(getCoaDisplayName(b)));
-  }, [allCategoryAccounts, selectedClass]);
 
   const availableLibraryTemplates = useMemo(() => {
     if (!formData.accountDetail) return [];
@@ -478,29 +462,12 @@ export default function QuickAddCategorySheet({
               </Label>
             </div>
             {showParentSelector && (
-              <ClickThroughSelect
-                value={formData.parentAccountId || ''}
-                onValueChange={(val) => updateFormData('parentAccountId', val || null)}
-                placeholder="Select parent account"
-                triggerClassName="h-9 text-sm"
-                enableSearch
-              >
-                {parentCategories.map((cat) => {
-                  const Icon = getIconComponent(cat.icon);
-                  const name = getCoaDisplayName(cat);
-                  return (
-                    <ClickThroughSelectItem
-                      key={cat.id}
-                      value={cat.id}
-                      data-display={name}
-                      className="flex items-center gap-2 whitespace-nowrap"
-                    >
-                      {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: cat.color }} />}
-                      <span className="truncate flex-1">{name}</span>
-                    </ClickThroughSelectItem>
-                  );
-                })}
-              </ClickThroughSelect>
+              <ParentAccountDropdown
+                accountClass={selectedClass || null}
+                value={formData.parentAccountId}
+                onChange={(val) => updateFormData('parentAccountId', val)}
+                enabled={open}
+              />
             )}
           </div>
         </div>
