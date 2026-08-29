@@ -12,6 +12,7 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 import { toast } from 'sonner';
 import { AlertCircle, Check, ArrowRight } from 'lucide-react';
+import { getCategoryAccounts, getDisplayName as getCoaDisplayName, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 
 const INCOME_TYPES = [
   { value: 'earned_income', label: 'Earned Income' },
@@ -142,12 +143,22 @@ export default function QuickAddCategorySheet({
     ) || null;
   }, [existingCategoriesByClass, formData.name]);
 
+  const { data: allCategoryAccounts = [] } = useQuery({
+    queryKey: ['category-accounts', selectedClass || 'expense', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id || !selectedClass) return [];
+      return await getCategoryAccounts(activeProfile.id, selectedClass);
+    },
+    enabled: !!activeProfile?.id && open && !!selectedClass,
+    staleTime: 30000,
+  });
+
   const parentCategories = useMemo(() => {
     if (!selectedClass) return [];
-    return existingCategoriesByClass
+    return allCategoryAccounts
       .filter((cat) => !cat.parent_account_id)
-      .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)));
-  }, [existingCategoriesByClass, selectedClass]);
+      .sort((a, b) => getCoaDisplayName(a).localeCompare(getCoaDisplayName(b)));
+  }, [allCategoryAccounts, selectedClass]);
 
   const availableLibraryTemplates = useMemo(() => {
     if (!formData.accountDetail) return [];
@@ -279,10 +290,23 @@ export default function QuickAddCategorySheet({
       return;
     }
 
-    saveCategoryMutation.mutate({
-      name: formData.name.trim(),
-      accountDetail: formData.accountDetail,
-      parentAccountId: formData.parentAccountId || null,
+    const resolveParent = async () => {
+      if (!formData.parentAccountId) return null;
+      if (typeof formData.parentAccountId === 'string' && formData.parentAccountId.startsWith('library-')) {
+        return await resolveLibraryCategoryId(formData.parentAccountId, activeProfile.id);
+      }
+      return formData.parentAccountId;
+    };
+
+    resolveParent().then((resolvedParentId) => {
+      saveCategoryMutation.mutate({
+        name: formData.name.trim(),
+        accountDetail: formData.accountDetail,
+        parentAccountId: resolvedParentId,
+      });
+    }).catch((error) => {
+      logError(error, { action: 'quickAddCategoryResolveParent' });
+      showErrorToast(error);
     });
   };
 
@@ -459,18 +483,20 @@ export default function QuickAddCategorySheet({
                 onValueChange={(val) => updateFormData('parentAccountId', val || null)}
                 placeholder="Select parent account"
                 triggerClassName="h-9 text-sm"
+                enableSearch
               >
                 {parentCategories.map((cat) => {
                   const Icon = getIconComponent(cat.icon);
+                  const name = getCoaDisplayName(cat);
                   return (
                     <ClickThroughSelectItem
                       key={cat.id}
                       value={cat.id}
-                      data-display={getDisplayName(cat)}
+                      data-display={name}
                       className="flex items-center gap-2 whitespace-nowrap"
                     >
                       {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: cat.color }} />}
-                      <span className="truncate flex-1">{getDisplayName(cat)}</span>
+                      <span className="truncate flex-1">{name}</span>
                     </ClickThroughSelectItem>
                   );
                 })}

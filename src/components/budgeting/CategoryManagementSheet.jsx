@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { Check, AlertCircle, Plus, Minus, ChevronDown, ChevronRight } from 'luci
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import { convertCadence } from '@/utils/cadenceUtils';
 import ParentBudgetDialog from '@/components/budgeting/ParentBudgetDialog';
+import { getCategoryAccounts, getDisplayName as getCoaDisplayName, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 
 const INCOME_TYPES = [
   { value: 'earned_income', label: 'Earned Income' },
@@ -534,12 +535,23 @@ export default function CategoryManagementSheet({
       return;
     }
 
+    let resolvedParentId = formData.parentAccountId || null;
+    if (resolvedParentId && typeof resolvedParentId === 'string' && resolvedParentId.startsWith('library-')) {
+      try {
+        resolvedParentId = await resolveLibraryCategoryId(resolvedParentId, activeProfile.id);
+      } catch (error) {
+        logError(error, { action: 'saveCategoryResolveParent' });
+        showErrorToast(error);
+        return;
+      }
+    }
+
     const result = await saveCategoryMutation.mutateAsync({
       categoryId: currentlyEditingCategoryId,
       name: formData.name,
       accountDetail: formData.accountDetail,
       type: formData.categoryClass,
-      parentAccountId: formData.parentAccountId || null,
+      parentAccountId: resolvedParentId,
       icon: formData.icon || suggestIconForName(formData.name) || 'Circle',
       color: formData.color || '#52A5CE',
       budgetAmount: formData.budgetAmount,
@@ -552,7 +564,7 @@ export default function CategoryManagementSheet({
           result.category.id,
           amount,
           formData.budgetCadence,
-          formData.parentAccountId
+          resolvedParentId
         );
       }
     }
@@ -597,9 +609,22 @@ export default function CategoryManagementSheet({
   const getDisplayName = (cat) =>
     cat.display_name || cat.account_detail || 'Unnamed';
 
-  const parentCategories = existingCategoriesByClass.filter(
-    (cat) => !cat.parent_account_id
-  );
+  const { data: allCategoryAccounts = [] } = useQuery({
+    queryKey: ['category-accounts', selectedClass || 'expense', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id || !selectedClass) return [];
+      return await getCategoryAccounts(activeProfile.id, selectedClass);
+    },
+    enabled: !!activeProfile?.id && open && !!selectedClass,
+    staleTime: 30000,
+  });
+
+  const parentCategories = useMemo(() => {
+    if (!selectedClass) return [];
+    return allCategoryAccounts
+      .filter((cat) => !cat.parent_account_id)
+      .sort((a, b) => getCoaDisplayName(a).localeCompare(getCoaDisplayName(b)));
+  }, [allCategoryAccounts, selectedClass]);
 
   const currentIcon = formData.icon || suggestIconForName(formData.name) || 'Circle';
   const currentColor = formData.color || '#52A5CE';
@@ -916,18 +941,20 @@ export default function CategoryManagementSheet({
                     }
                     placeholder="Select parent account"
                     triggerClassName="h-8 text-sm"
+                    enableSearch
                   >
                     {parentCategories.map((cat) => {
                       const Icon = getIconComponent(cat.icon);
+                      const name = getCoaDisplayName(cat);
                       return (
                         <ClickThroughSelectItem
                           key={cat.id}
                           value={cat.id}
-                          data-display={getDisplayName(cat)}
+                          data-display={name}
                           className="flex items-center gap-2 whitespace-nowrap"
                         >
                           {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: cat.color }} />}
-                          <span className="truncate flex-1">{getDisplayName(cat)}</span>
+                          <span className="truncate flex-1">{name}</span>
                         </ClickThroughSelectItem>
                       );
                     })}
