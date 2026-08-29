@@ -814,7 +814,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     if (!activeProfile?.id || !fullPendingTransactions || fullPendingTransactions.length === 0) return;
 
     const unmatchedTransfers = fullPendingTransactions.filter(t =>
-      (t.type === 'transfer' || t.type === 'credit_card_payment') &&
       t.status === 'pending' &&
       !isMatched(t) &&
       !autoPairRunRef.current.has(t.id)
