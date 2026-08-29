@@ -87,6 +87,3 @@ export function buildCategorySuggestions(transactions, { postedTransactions = []
   }
   return suggestions;
 }
-
-
-export { buildCategorySuggestions }
