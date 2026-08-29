@@ -996,13 +996,20 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       showErrorToast(error);
     },
     onSettled: (updatedTransaction, error, variables) => {
+      const isStatusChange = 'status' in (variables?.data || {});
+
       queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
       queryClient.invalidateQueries({ queryKey: ['fullPostedTransactions'] });
       queryClient.invalidateQueries({ queryKey: ['fullExcludedTransactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['journal-lines-paginated'] });
-      queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
+
+      // Only invalidate balance/account data when status changes (posting/unposting)
+      // Category and contact changes don't affect balances or journal entries
+      if (isStatusChange) {
+        queryClient.invalidateQueries({ queryKey: ['accounts'] });
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['journal-lines-paginated'] });
+        queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
+      }
 
       if (!error && updatedTransaction?.id && variables?.data?.status === 'posted') {
         detectNewPayments([updatedTransaction.id]);
@@ -1018,8 +1025,28 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         const source = allTxns.find(t => t.id === variables.id) || { id: variables.id, description: '', original_description: '' };
         if (!isLibraryOnly) {
           const similar = findSimilarUncategorized(source, allTxns);
-          for (const txn of similar) {
-            updateMutation.mutate({ id: txn.id, data: { category_account_id: catId } });
+          if (similar.length > 0) {
+            const similarIds = similar.map(t => t.id);
+            // Batch-update all similar transactions in a single server call
+            // instead of N individual mutations that each trigger a full refetch cascade
+            const updateInCache = (transactions) => {
+              if (!transactions) return transactions;
+              return transactions.map(t =>
+                similarIds.includes(t.id) ? { ...t, category_account_id: catId } : t
+              );
+            };
+            queryClient.setQueryData(['fullPendingTransactions'], updateInCache(queryClient.getQueryData(['fullPendingTransactions'])));
+            queryClient.setQueryData(['fullPostedTransactions'], updateInCache(queryClient.getQueryData(['fullPostedTransactions'])));
+
+            firstsavvy
+              .from('transactions')
+              .update({ category_account_id: catId })
+              .in('id', similarIds)
+              .then(() => {
+                queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
+                queryClient.invalidateQueries({ queryKey: ['fullPostedTransactions'] });
+              })
+              .catch(() => {});
           }
         }
         if (activeProfile?.id) {
@@ -1046,8 +1073,26 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         ];
         const source = allTxns.find(t => t.id === variables.id) || { id: variables.id, description: '', original_description: '' };
         const similar = findSimilarWithoutContact(source, allTxns);
-        for (const txn of similar) {
-          updateMutation.mutate({ id: txn.id, data: { contact_id: variables.data.contact_id, contact_manually_set: true } });
+        if (similar.length > 0) {
+          const similarIds = similar.map(t => t.id);
+          const updateInCache = (transactions) => {
+            if (!transactions) return transactions;
+            return transactions.map(t =>
+              similarIds.includes(t.id) ? { ...t, contact_id: variables.data.contact_id, contact_manually_set: true } : t
+            );
+          };
+          queryClient.setQueryData(['fullPendingTransactions'], updateInCache(queryClient.getQueryData(['fullPendingTransactions'])));
+          queryClient.setQueryData(['fullPostedTransactions'], updateInCache(queryClient.getQueryData(['fullPostedTransactions'])));
+
+          firstsavvy
+            .from('transactions')
+            .update({ contact_id: variables.data.contact_id, contact_manually_set: true })
+            .in('id', similarIds)
+            .then(() => {
+              queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
+              queryClient.invalidateQueries({ queryKey: ['fullPostedTransactions'] });
+            })
+            .catch(() => {});
         }
         if (activeProfile?.id) {
           autoLearnRule(activeProfile.id, source, { contactId: variables.data.contact_id });
