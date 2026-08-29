@@ -171,10 +171,9 @@ export default function QuickAddCategorySheet({
 
   const saveCategoryMutation = useMutation({
     mutationFn: async (data) => {
+      const expectedSection = selectedClass === 'income' ? 'revenue' : 'expenses';
       const matchingRoot = rootAccounts.find(
-        r => r.sub_type === data.accountDetail &&
-        ((selectedClass === 'income' && r.section === 'income') ||
-         (selectedClass === 'expense' && r.section === 'expense'))
+        r => r.sub_type === data.accountDetail && r.section === expectedSection
       );
 
       if (!matchingRoot) {
