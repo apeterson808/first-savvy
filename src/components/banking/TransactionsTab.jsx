@@ -834,7 +834,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     pairs.forEach(({ transaction, match }) => {
       handlePairClick(transaction, match);
     });
-  }, [fullPendingTransactions, activeProfile?.id, accounts]);
+  }, [fullPendingTransactions, activeProfile?.id, fetchedAccounts]);
 
   const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
