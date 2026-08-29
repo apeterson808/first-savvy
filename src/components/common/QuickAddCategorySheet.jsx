@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
+import { Checkbox } from '@/components/ui/checkbox';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
@@ -358,43 +359,44 @@ export default function QuickAddCategorySheet({
             </div>
           )}
 
-          {/* Income or Expense */}
-          <div>
-            <Label className="text-xs mb-1">Income or Expense*</Label>
-            <ClickThroughSelect
-              value={selectedClass}
-              onValueChange={(val) => {
-                updateFormData('categoryClass', val);
-                updateFormData('accountDetail', '');
-                updateFormData('parentAccountId', null);
-              }}
-              placeholder="Select Income or Expense"
-              triggerClassName="h-9 text-sm"
-            >
-              {CLASS_OPTIONS.map((opt) => (
-                <ClickThroughSelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </ClickThroughSelectItem>
-              ))}
-            </ClickThroughSelect>
-          </div>
+          {/* Type and Detail on the same row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs mb-1">Type*</Label>
+              <ClickThroughSelect
+                value={selectedClass}
+                onValueChange={(val) => {
+                  updateFormData('categoryClass', val);
+                  updateFormData('accountDetail', '');
+                  updateFormData('parentAccountId', null);
+                }}
+                placeholder="Select type"
+                triggerClassName="h-9 text-sm"
+              >
+                {CLASS_OPTIONS.map((opt) => (
+                  <ClickThroughSelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </ClickThroughSelectItem>
+                ))}
+              </ClickThroughSelect>
+            </div>
 
-          {/* Category Type (Detail) */}
-          <div>
-            <Label className="text-xs mb-1">Category Type*</Label>
-            <ClickThroughSelect
-              value={formData.accountDetail || ''}
-              onValueChange={(val) => updateFormData('accountDetail', val)}
-              placeholder="Select type"
-              triggerClassName="h-9 text-sm"
-              disabled={!selectedClass}
-            >
-              {(selectedClass === 'income' ? INCOME_TYPES : EXPENSE_TYPES).map((type) => (
-                <ClickThroughSelectItem key={type.value} value={type.value}>
-                  {type.label}
-                </ClickThroughSelectItem>
-              ))}
-            </ClickThroughSelect>
+            <div>
+              <Label className="text-xs mb-1">Detail*</Label>
+              <ClickThroughSelect
+                value={formData.accountDetail || ''}
+                onValueChange={(val) => updateFormData('accountDetail', val)}
+                placeholder="Select detail"
+                triggerClassName="h-9 text-sm"
+                disabled={!selectedClass}
+              >
+                {(selectedClass === 'income' ? INCOME_TYPES : EXPENSE_TYPES).map((type) => (
+                  <ClickThroughSelectItem key={type.value} value={type.value}>
+                    {type.label}
+                  </ClickThroughSelectItem>
+                ))}
+              </ClickThroughSelect>
+            </div>
           </div>
 
           {/* Library Templates */}
@@ -434,25 +436,43 @@ export default function QuickAddCategorySheet({
             </div>
           )}
 
-          {/* Parent Category */}
-          <div>
-            <Label className="text-xs mb-1">Parent Category (Optional)</Label>
-            <ClickThroughSelect
-              value={formData.parentAccountId || ''}
-              onValueChange={(val) => updateFormData('parentAccountId', val || null)}
-              placeholder="No parent"
-              triggerClassName="h-9 text-sm"
-              disabled={!selectedClass}
-            >
-              {parentCategories.map((cat) => (
-                <ClickThroughSelectItem key={cat.id} value={cat.id}>
-                  {getDisplayName(cat)}
-                </ClickThroughSelectItem>
-              ))}
-            </ClickThroughSelect>
-            <p className="text-[10px] text-muted-foreground mt-1">
-              Choose a parent account from the same detail type
-            </p>
+          {/* Make this a subaccount */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="quick-cat-subaccount"
+                checked={!!formData.parentAccountId}
+                onCheckedChange={(checked) => {
+                  if (!checked) updateFormData('parentAccountId', null);
+                }}
+              />
+              <Label htmlFor="quick-cat-subaccount" className="text-xs font-medium cursor-pointer">
+                Make this a subaccount
+              </Label>
+            </div>
+            {formData.parentAccountId && (
+              <ClickThroughSelect
+                value={formData.parentAccountId || ''}
+                onValueChange={(val) => updateFormData('parentAccountId', val || null)}
+                placeholder="Select parent account"
+                triggerClassName="h-9 text-sm"
+              >
+                {parentCategories.map((cat) => {
+                  const Icon = getIconComponent(cat.icon);
+                  return (
+                    <ClickThroughSelectItem
+                      key={cat.id}
+                      value={cat.id}
+                      data-display={getDisplayName(cat)}
+                      className="flex items-center gap-2 whitespace-nowrap"
+                    >
+                      {Icon && <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: cat.color }} />}
+                      <span className="truncate flex-1">{getDisplayName(cat)}</span>
+                    </ClickThroughSelectItem>
+                  );
+                })}
+              </ClickThroughSelect>
+            )}
           </div>
         </div>
 
