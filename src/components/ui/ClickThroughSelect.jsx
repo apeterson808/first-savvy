@@ -25,11 +25,13 @@ export function ClickThroughSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState(value || defaultValue || '');
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
+  const [isOpeningUpward, setIsOpeningUpward] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const containerRef = useRef(null);
   const dropdownRef = useRef(null);
+  const dropdownListRef = useRef(null);
   const triggerInputRef = useRef(null);
   const isSelectingRef = useRef(false);
   const isCancelingRef = useRef(false);
@@ -43,13 +45,6 @@ export function ClickThroughSelect({
     if (open) {
       originalValueRef.current = selectedValue;
       setHighlightedIndex(-1);
-      if (selectedValue) {
-        setTimeout(() => {
-          if (itemRefs.current[selectedValue]) {
-            itemRefs.current[selectedValue].scrollIntoView({ block: 'nearest' });
-          }
-        }, 0);
-      }
     }
     if (!open) {
       setIsEditing(false);
@@ -125,6 +120,7 @@ export function ClickThroughSelect({
         const dropdownMaxHeight = 208;
 
         const shouldOpenUpward = spaceBelow < dropdownMaxHeight && spaceAbove > spaceBelow;
+        setIsOpeningUpward(shouldOpenUpward);
 
         setDropdownPosition({
           top: shouldOpenUpward ? rect.top - dropdownMaxHeight - 4 : rect.bottom + 4,
@@ -173,6 +169,19 @@ export function ClickThroughSelect({
       }
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !selectedValue || !dropdownListRef.current) return;
+
+    const selectedItem = itemRefs.current[selectedValue];
+    if (!selectedItem) return;
+
+    if (isOpeningUpward) {
+      dropdownListRef.current.scrollTop = Math.max(0, selectedItem.offsetTop - 4);
+    } else {
+      selectedItem.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen, isOpeningUpward, selectedValue, dropdownPosition]);
 
   const handleSelect = (val, isAction) => {
     isSelectingRef.current = true;
@@ -460,6 +469,7 @@ export function ClickThroughSelect({
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div
+            ref={dropdownListRef}
             className="overflow-y-auto overflow-x-hidden p-1"
             style={{
               maxHeight: '200px',
