@@ -297,7 +297,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         return next;
       });
 
-      toast.success('Transactions paired');
     } catch (error) {
       toast.error('Failed to pair transactions');
     }
