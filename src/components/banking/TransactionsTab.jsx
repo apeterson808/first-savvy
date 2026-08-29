@@ -120,6 +120,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [matchingTransaction, setMatchingTransaction] = useState(null);
   const [potentialMatches, setPotentialMatches] = useState([]);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
+  const [pendingCategoryOverrides, setPendingCategoryOverrides] = useState({});
 
   const getTransactionAccountId = (transaction) => {
     return transaction.bank_account_id;
@@ -1194,20 +1195,27 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     const isCCPayment = transaction.type === 'credit_card_payment';
     const isSplit = transaction.is_split;
 
-    if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && !transaction.category_account_id) {
+    const pendingCategoryId = pendingCategoryOverrides[transaction.id] || transaction.category_account_id;
+
+    if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && !pendingCategoryId) {
       toast.error('Please select a category before posting');
       return false;
     }
 
-    // If category is a library-only synthetic ID, activate it before posting
-    if (transaction.category_account_id && transaction.category_account_id.startsWith('library-')) {
-      const realId = await resolveLibraryCategoryId(transaction.category_account_id, activeProfile.id);
+    if (pendingCategoryId && typeof pendingCategoryId === 'string' && pendingCategoryId.startsWith('library-')) {
+      const realId = await resolveLibraryCategoryId(pendingCategoryId, activeProfile.id);
       if (!realId) {
         toast.error('Failed to activate category. Please try again.');
         return false;
       }
       await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: realId });
       transaction = { ...transaction, category_account_id: realId };
+      setPendingCategoryOverrides(prev => {
+        if (!(transaction.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[transaction.id];
+        return next;
+      });
     }
 
     // Post single transaction
@@ -1827,7 +1835,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                 )}
                                 <div className="flex-1 min-w-0">
                                   <CategoryDropdown
-                                    value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : transaction.category_account_id}
+                                    value={isInMatchMode && (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') ? transaction.type : (pendingCategoryOverrides[transaction.id] ?? transaction.category_account_id)}
                                     matchMode={isInMatchMode}
                                     onValueChange={async (value) => {
                                       if (!activeAccountIds.includes(transaction.bank_account_id)) return;
@@ -1896,6 +1904,21 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                       }
 
                                       let categoryValue = value === '' ? null : value;
+
+                                      if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
+                                        setPendingCategoryOverrides(prev => ({
+                                          ...prev,
+                                          [transaction.id]: categoryValue
+                                        }));
+                                        return;
+                                      }
+
+                                      setPendingCategoryOverrides(prev => {
+                                        if (!(transaction.id in prev)) return prev;
+                                        const next = { ...prev };
+                                        delete next[transaction.id];
+                                        return next;
+                                      });
 
                                       const updateData = { category_account_id: categoryValue };
 

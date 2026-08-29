@@ -25,6 +25,7 @@ export default function RecentTransactionsCard() {
   const [editingId, setEditingId] = useState(null);
   const [editingValue, setEditingValue] = useState('');
   const [accountWizardOpen, setAccountWizardOpen] = useState(false);
+  const [pendingCategoryOverrides, setPendingCategoryOverrides] = useState({});
   const inputRef = useRef(null);
 
   const { data: chartOfAccounts = [] } = useQuery({
@@ -202,9 +203,22 @@ export default function RecentTransactionsCard() {
                   {transaction.type === 'expense' ? '-' : '+'}${Math.abs(transaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 <CategoryDropdown
-                  value={transaction.category_account_id}
+                  value={pendingCategoryOverrides[transaction.id] ?? transaction.category_account_id}
                   onValueChange={(value) => {
                     let categoryValue = value === '' ? null : value;
+                    if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
+                      setPendingCategoryOverrides(prev => ({
+                        ...prev,
+                        [transaction.id]: categoryValue
+                      }));
+                      return;
+                    }
+                    setPendingCategoryOverrides(prev => {
+                      if (!(transaction.id in prev)) return prev;
+                      const next = { ...prev };
+                      delete next[transaction.id];
+                      return next;
+                    });
                     updateMutation.mutate({
                       id: transaction.id,
                       data: { ...transaction, category_account_id: categoryValue }
@@ -223,7 +237,7 @@ export default function RecentTransactionsCard() {
                   className="h-6 text-[10px] px-2 hover:opacity-90"
                   style={{ backgroundColor: '#52A5CE' }}
                   onClick={async () => {
-                    let categoryAccountId = transaction.category_account_id;
+                    let categoryAccountId = pendingCategoryOverrides[transaction.id] || transaction.category_account_id;
                     if (categoryAccountId && typeof categoryAccountId === 'string' && categoryAccountId.startsWith('library-')) {
                       try {
                         categoryAccountId = await resolveLibraryCategoryId(categoryAccountId, user.id);
