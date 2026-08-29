@@ -181,6 +181,7 @@ export default function QuickAddCategorySheet({
       if (onCategoryCreated) {
         onCategoryCreated({ account: { id: category } });
       }
+      onOpenChange(false);
     },
     onError: (error) => {
       logError(error, { action: 'quickAddCategory' });
