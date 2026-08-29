@@ -348,13 +348,14 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
       }
     } else {
       rootTemplates.forEach(tmpl => {
-        const key = `${root.account_number}-${tmpl.sub_order}`;
+        const subOrder = tmpl.sub_order || 1;
+        const key = `${root.account_number}-${subOrder}`;
         const existing = userMap.get(key);
         if (existing) {
           merged.push(existing);
         } else {
           merged.push({
-            id: `library-${root.account_number}-${tmpl.sub_order}`,
+            id: `library-${root.account_number}-${subOrder}`,
             account_number: root.account_number,
             display_name: tmpl.default_display_name,
             class: accountClass,
@@ -364,7 +365,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
             is_user_created: false,
             icon: tmpl.default_icon || root.default_icon,
             color: tmpl.default_color || root.default_color,
-            sub_account_order: tmpl.sub_order,
+            sub_account_order: subOrder,
             parent_id: null,
             depth: 1,
             _isLibraryOnly: true,
@@ -375,13 +376,26 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
     }
   });
 
+  const activeIdentities = new Set(
+    userAccounts.map(acc => `${acc.account_number}:${(getDisplayName(acc) || '').toLowerCase()}`)
+  );
+
+  const filtered = merged.filter(m => {
+    if (!m._isLibraryOnly) return true;
+    const identity = `${m.account_number}:${(m.display_name || '').toLowerCase()}`;
+    return !activeIdentities.has(identity);
+  });
+
+  const mergedKeys = new Set(filtered.map(m => `${m.account_number}-${m.sub_account_order || 1}`));
   userAccounts.forEach(acc => {
-    if (!merged.some(m => m.id === acc.id)) {
-      merged.push(acc);
+    const key = userKey(acc);
+    if (!mergedKeys.has(key)) {
+      mergedKeys.add(key);
+      filtered.push(acc);
     }
   });
 
-  return merged.sort((a, b) => {
+  return filtered.sort((a, b) => {
     if (a.account_number !== b.account_number) return a.account_number - b.account_number;
     return (a.sub_account_order || 0) - (b.sub_account_order || 0);
   });
