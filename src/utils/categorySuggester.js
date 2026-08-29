@@ -66,9 +66,9 @@ export function suggestCategoryForTransaction(transaction, { postedTransactions 
   }
 
   const sorted = Object.entries(counts).sort((a, b) => {
-    if (b.value.count !== a.value.count) return b.value.count - a.value.count;
+    if (b[1].count !== a[1].count) return b[1].count - a[1].count;
     const confOrder = { high: 3, medium: 2, low: 1 };
-    return confOrder[b.value.maxConfidence] - confOrder[a.value.maxConfidence];
+    return confOrder[b[1].maxConfidence] - confOrder[a[1].maxConfidence];
   });
 
   if (sorted.length === 0) return null;
@@ -87,3 +87,6 @@ export function buildCategorySuggestions(transactions, { postedTransactions = []
   }
   return suggestions;
 }
+
+
+export { buildCategorySuggestions }
