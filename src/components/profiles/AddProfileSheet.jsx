@@ -1108,9 +1108,6 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
           is_active: true,
         });
 
-      const { error: coaError } = await supabase.rpc('seed_chart_of_accounts', { p_profile_id: profile.id });
-      if (coaError) console.warn('Chart of accounts seed failed:', coaError);
-
       toast.success('Personal profile created');
       setPersonalName('');
       setProfileType(null);

@@ -175,7 +175,7 @@ export default function CoaTemplatesTab() {
     try {
       const result = await adminPushCoaToExistingUsers();
       const profileCount = Array.isArray(result) ? result.length : 0;
-      toast.success(`Updated ${profileCount} profiles with system accounts`);
+      toast.success('Master library is already shared — no per-profile push needed');
       setPushDialogOpen(false);
     } catch (err) {
       toast.error('Failed to push: ' + err.message);
