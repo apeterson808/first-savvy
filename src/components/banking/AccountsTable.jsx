@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp } from 'lucide-react';
+import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp, BookOpen, FileBarChart } from 'lucide-react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
 import EditAccountSheet from './EditAccountSheet';
@@ -47,7 +47,7 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
   const [showCreateJE, setShowCreateJE] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
-  const initialFilter = urlParams.get('filter') || 'balance_sheet';
+  const initialFilter = urlParams.get('filter') || 'all';
 
   const [accountTypeFilter, setAccountTypeFilter] = useState(initialFilter);
   const [showInactive, setShowInactive] = useState(false);
@@ -380,6 +380,16 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
             {/* Desktop cards */}
             <div className="hidden md:flex items-center gap-2">
               <button
+                onClick={() => handleFilterChange('all')}
+                className={`px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
+                  accountTypeFilter === 'all'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                All Accounts
+              </button>
+              <button
                 onClick={() => handleFilterChange(accountTypeFilter === 'balance_sheet' ? 'all' : 'balance_sheet')}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
                   accountTypeFilter === 'balance_sheet'
@@ -400,16 +410,6 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
               >
                 <TrendingUp className="w-4 h-4" />
                 Income & Expenses
-              </button>
-              <button
-                onClick={() => handleFilterChange('all')}
-                className={`px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
-                  accountTypeFilter === 'all'
-                    ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                All Accounts
               </button>
             </div>
 
@@ -665,7 +665,7 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
                     <th className="font-semibold text-slate-700 text-center px-4 py-3 whitespace-nowrap">Status</th>
                   )}
                   {visibleColumns.actions && (
-                    <th className="font-semibold text-slate-700 text-center px-4 py-3 whitespace-nowrap">Actions</th>
+                    <th className="font-semibold text-slate-700 text-center px-4 py-3 whitespace-nowrap">Register / Report</th>
                   )}
                 </tr>
               </thead>
@@ -741,12 +741,16 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
                             )}
                             {visibleColumns.savvyBalance && (
                               <td className="px-4 py-0.5 text-right whitespace-nowrap">
-                                <span className="font-semibold text-slate-900 text-xs">
-                                  {(() => {
-                                    const balance = getAccountBalance(account);
-                                    return balance < 0 ? `-$${Math.abs(balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                                  })()}
-                                </span>
+                                {account.is_register_account ? (
+                                  <span className="font-semibold text-slate-900 text-xs">
+                                    {(() => {
+                                      const balance = getAccountBalance(account);
+                                      return balance < 0 ? `-${Math.abs(balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                    })()}
+                                  </span>
+                                ) : (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
                               </td>
                             )}
                             {visibleColumns.bankBalance && (
@@ -773,33 +777,41 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
 
                               return (
                                 <td className="px-4 py-0.5 text-center" onClick={(e) => e.stopPropagation()}>
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7">
-                                        <MoreVertical className="w-4 h-4" />
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                      <DropdownMenuItem onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}>
-                                        <Eye className="w-4 h-4 mr-2" />
-                                        View
-                                      </DropdownMenuItem>
-                                      {isEditable && (
-                                        <DropdownMenuItem onClick={() => { setEditingAccount(account); setEditSheetOpen(true); }}>
-                                          <Edit2 className="w-4 h-4 mr-2" />
-                                          Edit
-                                        </DropdownMenuItem>
+                                  <div className="flex items-center justify-center gap-1">
+                                    <button
+                                      onClick={() => navigate(`/Banking/account/${account.id}?from=${encodeURIComponent(window.location.search)}`)}
+                                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-blue-600 hover:bg-blue-50 transition-colors whitespace-nowrap"
+                                    >
+                                      {account.is_register_account ? (
+                                        <><BookOpen className="w-3 h-3" />View register</>
+                                      ) : (
+                                        <><FileBarChart className="w-3 h-3" />Run report</>
                                       )}
-                                      {!isSystemAccount && (
-                                        <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ accountId: account.id, isActive: account.is_active === false })}>
-                                          {account.is_active === false
-                                            ? <><ToggleRight className="w-4 h-4 mr-2" />Mark Active</>
-                                            : <><ToggleLeft className="w-4 h-4 mr-2" />Mark Inactive</>
-                                          }
-                                        </DropdownMenuItem>
-                                      )}
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
+                                    </button>
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-7 w-7">
+                                          <MoreVertical className="w-4 h-4" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        {isEditable && (
+                                          <DropdownMenuItem onClick={() => { setEditingAccount(account); setEditSheetOpen(true); }}>
+                                            <Edit2 className="w-4 h-4 mr-2" />
+                                            Edit
+                                          </DropdownMenuItem>
+                                        )}
+                                        {!isSystemAccount && (
+                                          <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ accountId: account.id, isActive: account.is_active === false })}>
+                                            {account.is_active === false
+                                              ? <><ToggleRight className="w-4 h-4 mr-2" />Mark Active</>
+                                              : <><ToggleLeft className="w-4 h-4 mr-2" />Mark Inactive</>
+                                            }
+                                          </DropdownMenuItem>
+                                        )}
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </div>
                                 </td>
                               );
                             })()}

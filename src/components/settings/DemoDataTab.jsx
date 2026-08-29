@@ -20,7 +20,6 @@ export default function DemoDataTab() {
       const all = await getUserChartOfAccounts(activeProfile.id);
       return all.filter(a =>
         a.is_active &&
-        ['asset', 'liability'].includes(a.class) &&
         a.template_account_number !== 3000 &&
         a.template_account_number !== 3200
       );
