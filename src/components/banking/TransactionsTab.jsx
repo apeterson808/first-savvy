@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
@@ -58,7 +58,7 @@ import { findSimilarUncategorized, findSimilarWithoutContact } from '@/utils/sim
 import { autoLearnRule } from '@/utils/autoLearnRule';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
-import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount } from '@/api/chartOfAccounts';
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
@@ -120,6 +120,45 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [matchingTransaction, setMatchingTransaction] = useState(null);
   const [potentialMatches, setPotentialMatches] = useState([]);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
+
+  const activationCache = useRef(new Map());
+
+  const resolveCategoryId = async (categoryId) => {
+    if (!categoryId || !categoryId.startsWith || !categoryId.startsWith('library-')) {
+      return categoryId;
+    }
+    if (activationCache.current.has(categoryId)) {
+      return activationCache.current.get(categoryId);
+    }
+    const parts = categoryId.replace('library-', '').split('-');
+    const accountNumber = parseInt(parts[0], 10);
+    const subOrder = parseInt(parts[1], 10) || 1;
+    const [catExpense, catIncome] = await Promise.all([
+      getCategoryAccounts(activeProfile.id, 'expense'),
+      getCategoryAccounts(activeProfile.id, 'income'),
+    ]);
+    const allCatAccounts = [...catExpense, ...catIncome];
+    const account = allCatAccounts.find(a =>
+      a._isLibraryOnly &&
+      a.account_number === accountNumber &&
+      (a.sub_account_order || 1) === subOrder
+    );
+    if (!account) {
+      toast.error('Could not find category in library');
+      return null;
+    }
+    const newId = await activateTemplateAccount(activeProfile.id, account.account_number, {
+      templateId: account._templateId,
+      displayName: account.display_name,
+      icon: account.icon,
+      color: account.color,
+    });
+    queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
+    queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+    queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+    activationCache.current.set(categoryId, newId);
+    return newId;
+  };
 
   const getTransactionAccountId = (transaction) => {
     return transaction.bank_account_id;
@@ -535,16 +574,19 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
 
       try {
-        const splits = lines.map(line => ({
-          category_account_id: line.category_account_id,
-          amount: parseFloat(line.amount),
-          description: line.description
+        const resolvedSplits = await Promise.all(lines.map(async (line) => {
+          const resolvedId = await resolveCategoryId(line.category_account_id);
+          return {
+            category_account_id: resolvedId,
+            amount: parseFloat(line.amount),
+            description: line.description
+          };
         }));
 
         if (transaction.is_split) {
-          await updateTransactionSplits(transaction.id, activeProfile.id, transaction.user_id, splits);
+          await updateTransactionSplits(transaction.id, activeProfile.id, transaction.user_id, resolvedSplits);
         } else {
-          await createTransactionSplits(transaction.id, activeProfile.id, transaction.user_id, splits);
+          await createTransactionSplits(transaction.id, activeProfile.id, transaction.user_id, resolvedSplits);
         }
 
         cancelSplitMode(transaction.id, transaction);
@@ -998,17 +1040,21 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
 
       if (!error && variables?.data?.category_account_id) {
+        const catId = variables.data.category_account_id;
+        const isLibraryOnly = typeof catId === 'string' && catId.startsWith('library-');
         const allTxns = [
           ...(queryClient.getQueryData(['fullPendingTransactions']) || []),
           ...(queryClient.getQueryData(['fullPostedTransactions']) || []),
         ];
         const source = allTxns.find(t => t.id === variables.id) || { id: variables.id, description: '', original_description: '' };
-        const similar = findSimilarUncategorized(source, allTxns);
-        for (const txn of similar) {
-          updateMutation.mutate({ id: txn.id, data: { category_account_id: variables.data.category_account_id } });
+        if (!isLibraryOnly) {
+          const similar = findSimilarUncategorized(source, allTxns);
+          for (const txn of similar) {
+            updateMutation.mutate({ id: txn.id, data: { category_account_id: catId } });
+          }
         }
         if (activeProfile?.id) {
-          autoLearnRule(activeProfile.id, source, { categoryId: variables.data.category_account_id });
+          autoLearnRule(activeProfile.id, source, { categoryId: catId });
         }
         // Audit: record who categorized this transaction
         if (user && activeProfile?.id) {
@@ -1190,6 +1236,17 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && !transaction.category_account_id) {
       toast.error('Please select a category before posting');
       return false;
+    }
+
+    // If category is a library-only synthetic ID, activate it before posting
+    if (transaction.category_account_id && transaction.category_account_id.startsWith('library-')) {
+      const realId = await resolveCategoryId(transaction.category_account_id);
+      if (!realId) {
+        toast.error('Failed to activate category. Please try again.');
+        return false;
+      }
+      await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: realId });
+      transaction = { ...transaction, category_account_id: realId };
     }
 
     // Post single transaction

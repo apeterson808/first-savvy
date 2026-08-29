@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
 import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
-import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
-import { toast } from 'sonner';
 
 export default function CategoryDropdown({
   value,
@@ -27,12 +26,10 @@ export default function CategoryDropdown({
   matchMode = false
 }) {
   const { activeProfile } = useProfile();
-  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [showAddWizard, setShowAddWizard] = useState(false);
   const [wizardInitialName, setWizardInitialName] = useState('');
-  const [activatingId, setActivatingId] = useState(null);
 
   const accountClass = transactionType === 'income' ? 'income' : 'expense';
 
@@ -125,6 +122,7 @@ export default function CategoryDropdown({
   }
 
   const handleSelect = async (val) => {
+    if (!val) return;
     if (val === '__add_new__' && onAddNew) {
       setWizardInitialName(searchTerm);
       setShowAddWizard(true);
@@ -143,26 +141,9 @@ export default function CategoryDropdown({
       return;
     }
 
-    const account = accounts.find(a => a.id === val);
-    if (account && account._isLibraryOnly && activeProfile) {
-      setActivatingId(val);
-      try {
-        const newId = await activateTemplateAccount(activeProfile.id, account.account_number, {
-          templateId: account._templateId,
-          displayName: account.display_name,
-          icon: account.icon,
-          color: account.color,
-        });
-        queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
-        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-        onValueChange?.(newId);
-      } catch (err) {
-        toast.error('Failed to activate category. Please try again.');
-      } finally {
-        setActivatingId(null);
-        setIsOpen(false);
-      }
+    if (val.startsWith('library-')) {
+      onValueChange?.(val);
+      setIsOpen(false);
       return;
     }
 
@@ -195,7 +176,6 @@ export default function CategoryDropdown({
                   value={parent.id}
                   data-display={parentDisplayName}
                   className="flex items-center gap-2 whitespace-nowrap"
-                  disabled={activatingId === parent.id}
                 >
                   <ParentIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: parent.color }} />
                   <span className="truncate flex-1">{parentDisplayName}</span>
@@ -210,7 +190,6 @@ export default function CategoryDropdown({
                     value={child.id}
                     data-display={childDisplayName}
                     className="flex items-center gap-2 whitespace-nowrap pl-6"
-                    disabled={activatingId === child.id}
                   >
                     <ChildIcon
                       className="w-3.5 h-3.5 flex-shrink-0"

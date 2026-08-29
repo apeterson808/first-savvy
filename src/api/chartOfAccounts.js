@@ -329,7 +329,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
         merged.push(existing);
       } else {
         merged.push({
-          id: null,
+          id: `library-${root.account_number}-1`,
           account_number: root.account_number,
           display_name: root.default_display_name,
           class: accountClass,
@@ -354,7 +354,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
           merged.push(existing);
         } else {
           merged.push({
-            id: null,
+            id: `library-${root.account_number}-${tmpl.sub_order}`,
             account_number: root.account_number,
             display_name: tmpl.default_display_name,
             class: accountClass,
