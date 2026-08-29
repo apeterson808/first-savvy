@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import ContactDropdown from '../common/ContactDropdown';
 import CategoryDropdown from '../common/CategoryDropdown';
 import AddContactSheet from '../contacts/AddContactSheet';
+import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 import { Plus, X, Loader2, Info } from 'lucide-react';
 import { ClickThroughSelect, ClickThroughSelectItem } from '../ui/ClickThroughSelect';
 import {
@@ -395,7 +396,7 @@ export function RuleDialog({ open, onOpenChange, mode = 'create', rule = null, t
     setSelectedExistingRuleId(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!ruleName.trim()) {
       toast.error('Please enter a rule name');
       return;
@@ -415,6 +416,23 @@ export function RuleDialog({ open, onOpenChange, mode = 'create', rule = null, t
     if (autoConfirmAndPost && !categoryId) {
       toast.error('Auto-posting requires a category to create journal entries. Please select a category.');
       return;
+    }
+
+    let resolvedCategoryId = categoryId;
+    if (categoryId && typeof categoryId === 'string' && categoryId.startsWith('library-')) {
+      if (!profileId) {
+        toast.error('Cannot activate category without a profile');
+        return;
+      }
+      try {
+        resolvedCategoryId = await resolveLibraryCategoryId(categoryId, profileId);
+        setCategoryId(resolvedCategoryId);
+        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+      } catch (err) {
+        toast.error('Failed to activate category. Please try again.');
+        return;
+      }
     }
 
     const ruleData = {
@@ -474,8 +492,8 @@ export function RuleDialog({ open, onOpenChange, mode = 'create', rule = null, t
     if (newDescription) {
       ruleData.action_set_description = newDescription;
     }
-    if (categoryId) {
-      ruleData.action_set_category_id = categoryId;
+    if (resolvedCategoryId) {
+      ruleData.action_set_category_id = resolvedCategoryId;
     }
     if (contactId) {
       ruleData.action_set_contact_id = contactId;

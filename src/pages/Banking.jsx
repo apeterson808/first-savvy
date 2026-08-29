@@ -201,6 +201,7 @@ export default function Banking() {
             contacts={contacts}
             chartAccounts={chartAccounts}
             filters={spendingTableFilters}
+            profileId={profileIdToUse}
           />
         </TabsContent>
 

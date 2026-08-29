@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
@@ -58,7 +58,7 @@ import { findSimilarUncategorized, findSimilarWithoutContact } from '@/utils/sim
 import { autoLearnRule } from '@/utils/autoLearnRule';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
-import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
@@ -120,45 +120,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [matchingTransaction, setMatchingTransaction] = useState(null);
   const [potentialMatches, setPotentialMatches] = useState([]);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
-
-  const activationCache = useRef(new Map());
-
-  const resolveCategoryId = async (categoryId) => {
-    if (!categoryId || !categoryId.startsWith || !categoryId.startsWith('library-')) {
-      return categoryId;
-    }
-    if (activationCache.current.has(categoryId)) {
-      return activationCache.current.get(categoryId);
-    }
-    const parts = categoryId.replace('library-', '').split('-');
-    const accountNumber = parseInt(parts[0], 10);
-    const subOrder = parseInt(parts[1], 10) || 1;
-    const [catExpense, catIncome] = await Promise.all([
-      getCategoryAccounts(activeProfile.id, 'expense'),
-      getCategoryAccounts(activeProfile.id, 'income'),
-    ]);
-    const allCatAccounts = [...catExpense, ...catIncome];
-    const account = allCatAccounts.find(a =>
-      a._isLibraryOnly &&
-      a.account_number === accountNumber &&
-      (a.sub_account_order || 1) === subOrder
-    );
-    if (!account) {
-      toast.error('Could not find category in library');
-      return null;
-    }
-    const newId = await activateTemplateAccount(activeProfile.id, account.account_number, {
-      templateId: account._templateId,
-      displayName: account.display_name,
-      icon: account.icon,
-      color: account.color,
-    });
-    queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
-    queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-    queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-    activationCache.current.set(categoryId, newId);
-    return newId;
-  };
 
   const getTransactionAccountId = (transaction) => {
     return transaction.bank_account_id;
@@ -575,7 +536,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
       try {
         const resolvedSplits = await Promise.all(lines.map(async (line) => {
-          const resolvedId = await resolveCategoryId(line.category_account_id);
+          const resolvedId = await resolveLibraryCategoryId(line.category_account_id, activeProfile.id);
           return {
             category_account_id: resolvedId,
             amount: parseFloat(line.amount),
@@ -1240,7 +1201,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
     // If category is a library-only synthetic ID, activate it before posting
     if (transaction.category_account_id && transaction.category_account_id.startsWith('library-')) {
-      const realId = await resolveCategoryId(transaction.category_account_id);
+      const realId = await resolveLibraryCategoryId(transaction.category_account_id, activeProfile.id);
       if (!realId) {
         toast.error('Failed to activate category. Please try again.');
         return false;
@@ -1934,7 +1895,24 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         return;
                                       }
 
-                                      const categoryValue = value === '' ? null : value;
+                                      let categoryValue = value === '' ? null : value;
+
+                                      if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
+                                        try {
+                                          const realId = await resolveLibraryCategoryId(categoryValue, activeProfile.id);
+                                          if (!realId) {
+                                            toast.error('Failed to activate category. Please try again.');
+                                            return;
+                                          }
+                                          categoryValue = realId;
+                                          queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
+                                          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+                                          queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+                                        } catch (err) {
+                                          toast.error('Failed to activate category. Please try again.');
+                                          return;
+                                        }
+                                      }
 
                                       await queryClient.refetchQueries({ queryKey: ['user-chart-accounts'] });
                                       await queryClient.refetchQueries({ queryKey: ['chart-accounts'] });

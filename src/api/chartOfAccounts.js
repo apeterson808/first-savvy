@@ -462,6 +462,41 @@ export const getEffectiveBudgetTag = (account) => {
          null;
 };
 
+const _activationCache = new Map();
+
+export const resolveLibraryCategoryId = async (categoryId, profileId) => {
+  if (!categoryId || typeof categoryId !== 'string' || !categoryId.startsWith('library-')) {
+    return categoryId;
+  }
+  if (_activationCache.has(categoryId)) {
+    return _activationCache.get(categoryId);
+  }
+  const parts = categoryId.replace('library-', '').split('-');
+  const accountNumber = parseInt(parts[0], 10);
+  const subOrder = parseInt(parts[1], 10) || 1;
+  const [catExpense, catIncome] = await Promise.all([
+    getCategoryAccounts(profileId, 'expense'),
+    getCategoryAccounts(profileId, 'income'),
+  ]);
+  const allCatAccounts = [...catExpense, ...catIncome];
+  const account = allCatAccounts.find(a =>
+    a._isLibraryOnly &&
+    a.account_number === accountNumber &&
+    (a.sub_account_order || 1) === subOrder
+  );
+  if (!account) {
+    throw new Error('Could not find category in library');
+  }
+  const newId = await activateTemplateAccount(profileId, account.account_number, {
+    templateId: account._templateId,
+    displayName: account.display_name,
+    icon: account.icon,
+    color: account.color,
+  });
+  _activationCache.set(categoryId, newId);
+  return newId;
+};
+
 export const activateTemplateAccount = async (profileId, templateAccountNumber, options = {}) => {
   const { data, error } = await supabase.rpc('activate_template_account', {
     p_profile_id: profileId,

@@ -12,8 +12,9 @@ import PlaidLinkModal from '../banking/PlaidLinkModal';
 import { sanitizeForLLM } from '../utils/validation';
 import { formatTransactionDescription } from '../utils/formatters';
 import { Sparkles, CheckCircle, Link2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 
 export default function RecentTransactionsCard() {
   const navigate = useNavigate();
@@ -202,10 +203,21 @@ export default function RecentTransactionsCard() {
                 </span>
                 <CategoryDropdown
                   value={transaction.category_account_id}
-                  onValueChange={(value) => {
+                  onValueChange={async (value) => {
+                    let categoryValue = value;
+                    if (categoryValue && typeof categoryValue === 'string' && categoryValue.startsWith('library-')) {
+                      try {
+                        categoryValue = await resolveLibraryCategoryId(categoryValue, user.id);
+                        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+                        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+                      } catch (err) {
+                        toast.error('Failed to activate category. Please try again.');
+                        return;
+                      }
+                    }
                     updateMutation.mutate({
                       id: transaction.id,
-                      data: { ...transaction, category_account_id: value }
+                      data: { ...transaction, category_account_id: categoryValue }
                     });
                   }}
                   transactionType={transaction.type}

@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import CategoryDropdown from '../common/CategoryDropdown';
 import ContactDropdown from '../common/ContactDropdown';
+import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 import { Check, X } from 'lucide-react';
 
 export default function FilteredTransactionsTable({
@@ -18,7 +19,8 @@ export default function FilteredTransactionsTable({
   categories = [],
   contacts = [],
   chartAccounts = [],
-  filters = null
+  filters = null,
+  profileId = null
 }) {
   const [editingLineId, setEditingLineId] = useState(null);
   const [editingLine, setEditingLine] = useState(null);
@@ -192,9 +194,20 @@ export default function FilteredTransactionsTable({
 
     setIsSavingLine(true);
     try {
+      let resolvedAccountId = editingLine.account_id;
+      if (resolvedAccountId && typeof resolvedAccountId === 'string' && resolvedAccountId.startsWith('library-')) {
+        if (!profileId) {
+          toast.error('Cannot activate category without a profile');
+          return;
+        }
+        resolvedAccountId = await resolveLibraryCategoryId(resolvedAccountId, profileId);
+        queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+        queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
+      }
+
       await firstsavvy.entities.Transaction.update(transactionId, {
         description: editingLine.description.trim(),
-        category_account_id: editingLine.account_id,
+        category_account_id: resolvedAccountId,
         contact_id: editingLine.contact_id
       });
 
