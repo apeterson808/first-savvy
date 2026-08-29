@@ -122,12 +122,6 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
   if (error) throw error;
 }
 
-export async function adminPushCoaToExistingUsers() {
-  const { data, error } = await supabase.rpc('admin_push_coa_to_existing_users');
-  if (error) throw error;
-  return data;
-}
-
 export async function adminGetUserDetail(userId) {
   const { data, error } = await supabase.rpc('admin_get_user_detail', {
     p_user_id: userId,

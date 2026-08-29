@@ -1,21 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Download, RefreshCw, Search, Pencil, ChevronRight, Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { Download, Search, Pencil, ChevronRight, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import IconPicker from '@/components/common/IconPicker';
 import ColorPicker from '@/components/common/ColorPicker';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import {
   Dialog,
   DialogContent,
@@ -29,7 +19,6 @@ import {
   adminCreateAccountTemplate,
   adminUpdateAccountTemplate,
   adminDeleteAccountTemplate,
-  adminPushCoaToExistingUsers,
   adminUpdateCoaTemplate,
 } from '@/api/admin';
 import { toast } from 'sonner';
@@ -112,8 +101,6 @@ export default function CoaTemplatesTab() {
   const [templates, setTemplates] = useState([]);
   const [accountTemplates, setAccountTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [pushDialogOpen, setPushDialogOpen] = useState(false);
-  const [pushing, setPushing] = useState(false);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [editingAccount, setEditingAccount] = useState(null);
@@ -167,20 +154,6 @@ export default function CoaTemplatesTab() {
       toast.error('Failed to update: ' + err.message);
     } finally {
       setSavingEdit(false);
-    }
-  };
-
-  const handlePush = async () => {
-    setPushing(true);
-    try {
-      const result = await adminPushCoaToExistingUsers();
-      const profileCount = Array.isArray(result) ? result.length : 0;
-      toast.success('Master library is already shared — no per-profile push needed');
-      setPushDialogOpen(false);
-    } catch (err) {
-      toast.error('Failed to push: ' + err.message);
-    } finally {
-      setPushing(false);
     }
   };
 
@@ -308,10 +281,6 @@ export default function CoaTemplatesTab() {
           <Button variant="outline" size="sm" onClick={handleDownloadCsv}>
             <Download className="w-4 h-4 mr-2" />
             Download CSV
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setPushDialogOpen(true)}>
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Push System Accounts to Users
           </Button>
         </div>
       </div>
@@ -471,8 +440,8 @@ export default function CoaTemplatesTab() {
                   {accounts.map((a) => {
                     const isExpanded = expandedRoots.has(a.account_number);
                     const rootTemplates = (templatesByRoot[a.account_number] || []).sort((x, y) => {
-                      const xOrder = x.sub_order == null ? 9999 : x.sub_order;
-                      const yOrder = y.sub_order == null ? 9999 : y.sub_order;
+                      const xOrder = x.sub_order;
+                      const yOrder = y.sub_order;
                       return xOrder - yOrder;
                     });
                     const rootBg = rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-100/60';
@@ -781,25 +750,6 @@ export default function CoaTemplatesTab() {
         </DialogContent>
       </Dialog>
 
-      {/* Push Confirmation Dialog */}
-      <AlertDialog open={pushDialogOpen} onOpenChange={setPushDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Push system accounts to existing users?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will ensure all existing profiles have the required system accounts
-              (Opening Balance Equity and Uncategorized Expense). User-created accounts
-              and transactions will not be affected.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handlePush} disabled={pushing}>
-              {pushing ? 'Pushing...' : 'Push to All Users'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
