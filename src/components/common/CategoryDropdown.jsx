@@ -199,9 +199,6 @@ export default function CategoryDropdown({
                 >
                   <ParentIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: parent.color }} />
                   <span className="truncate flex-1">{parentDisplayName}</span>
-                  {parent._isLibraryOnly && (
-                    <span className="text-[10px] text-slate-400 italic">activate</span>
-                  )}
                 </ClickThroughSelectItem>
               )}
               {hasChildren && parent.children.filter(child => child.id !== effectiveAiSuggestion).map((child) => {
@@ -220,9 +217,6 @@ export default function CategoryDropdown({
                       style={{ color: child.color }}
                     />
                     <span className="truncate flex-1">{childDisplayName}</span>
-                    {child._isLibraryOnly && (
-                      <span className="text-[10px] text-slate-400 italic">activate</span>
-                    )}
                   </ClickThroughSelectItem>
                 );
               })}
