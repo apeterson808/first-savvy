@@ -191,6 +191,16 @@ export default function QuickAddCategorySheet({
         });
 
       if (error) throw error;
+
+      if (data.parentAccountId) {
+        const { error: updateError } = await firstsavvy
+          .from('user_chart_of_accounts')
+          .update({ parent_account_id: data.parentAccountId })
+          .eq('id', newCategory);
+
+        if (updateError) throw updateError;
+      }
+
       return { category: newCategory };
     },
     onSuccess: async ({ category }) => {
