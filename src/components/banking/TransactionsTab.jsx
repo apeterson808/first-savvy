@@ -807,6 +807,49 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     fetchSuggestions();
   }, [fullPendingTransactions, activeProfile?.id]);
 
+  // Auto-pair high-confidence transfer matches as soon as transactions load,
+  // without requiring the user to expand a row.
+  const autoPairRunRef = React.useRef(new Set());
+  React.useEffect(() => {
+    if (!activeProfile?.id || !fullPendingTransactions || fullPendingTransactions.length === 0) return;
+
+    const unmatchedTransfers = fullPendingTransactions.filter(t =>
+      (t.type === 'transfer' || t.type === 'credit_card_payment') &&
+      t.status === 'pending' &&
+      !isMatched(t) &&
+      !autoPairRunRef.current.has(t.id)
+    );
+
+    if (unmatchedTransfers.length === 0) return;
+
+    const pairs = [];
+    for (const transaction of unmatchedTransfers) {
+      if (autoPairRunRef.current.has(transaction.id)) continue;
+
+      const potentialMatches = findPotentialMatches(transaction);
+      if (potentialMatches.length === 0) continue;
+
+      const bestMatch = potentialMatches.reduce((best, match) => {
+        const conf = calculateMatchConfidence(transaction, match);
+        const bestConf = calculateMatchConfidence(transaction, best);
+        return conf > bestConf ? match : best;
+      });
+
+      const confidence = calculateMatchConfidence(transaction, bestMatch);
+      if (confidence >= 90) {
+        pairs.push({ transaction, match: bestMatch });
+        autoPairRunRef.current.add(transaction.id);
+        autoPairRunRef.current.add(bestMatch.id);
+      }
+    }
+
+    if (pairs.length === 0) return;
+
+    pairs.forEach(({ transaction, match }) => {
+      handlePairClick(transaction, match);
+    });
+  }, [fullPendingTransactions, activeProfile?.id]);
+
   const { data: fetchedAccounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ['activeAccounts', activeProfile?.id],
     queryFn: async () => {
