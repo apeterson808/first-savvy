@@ -433,10 +433,10 @@ export default function CoaTemplatesTab() {
                     <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Detail</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Display Name</th>
                     <th className="w-20 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Icon</th>
-                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Sole Prop Tax Line</th>
-                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">S-Corp Tax Line</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
                     <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Visibility</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Sole Prop Tax Line</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">S-Corp Tax Line</th>
                     <th className="w-8 px-1.5 py-1.5"></th>
                   </tr>
                 </thead>
@@ -472,10 +472,10 @@ export default function CoaTemplatesTab() {
                             {a.default_display_name || '—'}
                           </td>
                           <td className="px-1.5 py-1 text-slate-300">—</td>
-                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_sole_prop || '—'}</td>
-                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_s_corp || '—'}</td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_sole_prop || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_s_corp || '—'}</td>
                           <td className="px-1.5 py-1">
                             <button
                               onClick={(e) => { e.stopPropagation(); openEditDialog(a); }}
@@ -524,6 +524,8 @@ export default function CoaTemplatesTab() {
                                 })}
                               </div>
                             </td>
+                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5">
                               <button
                                 onClick={() => handleDeleteTemplate(t.id)}
