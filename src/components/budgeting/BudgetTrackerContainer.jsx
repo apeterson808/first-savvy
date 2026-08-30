@@ -519,6 +519,7 @@ export default function BudgetTrackerContainer({
             const typeBudgets = groupedByType[accountType];
             const typeKey = `${sectionKey}_${accountType}`;
             const isTypeCollapsed = collapsedTypes[typeKey];
+            const isSingleGroup = sortedTypes.length === 1;
 
             const parentBudgetIds = new Set(
               typeBudgets
@@ -545,22 +546,24 @@ export default function BudgetTrackerContainer({
             });
 
             return (
-              <div key={accountType} className="border border-slate-200 rounded-lg overflow-hidden">
-                <div
-                  className="flex items-center gap-2 px-4 py-2 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors"
-                  onClick={() => toggleType(typeKey)}
-                >
-                  {isTypeCollapsed ? (
-                    <ChevronRight className="h-4 w-4 text-slate-600" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-slate-600" />
-                  )}
-                  <span className="text-sm font-medium text-slate-700">
-                    {getAccountTypeLabel(accountType)}
-                  </span>
-                </div>
-                {!isTypeCollapsed && (
-                  <div className="px-4 py-3 space-y-3">
+              <div key={accountType} className={isSingleGroup ? '' : 'border border-slate-200 rounded-lg overflow-hidden'}>
+                {!isSingleGroup && (
+                  <div
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors"
+                    onClick={() => toggleType(typeKey)}
+                  >
+                    {isTypeCollapsed ? (
+                      <ChevronRight className="h-4 w-4 text-slate-600" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-slate-600" />
+                    )}
+                    <span className="text-sm font-medium text-slate-700">
+                      {getAccountTypeLabel(accountType)}
+                    </span>
+                  </div>
+                )}
+                {(!isTypeCollapsed || isSingleGroup) && (
+                  <div className={isSingleGroup ? 'space-y-3' : 'px-4 py-3 space-y-3'}>
                     {sortedBudgets.map((budget, index) => {
                       const children = childBudgets.filter(
                         (c) => c.chartAccount?.parent_account_id === budget.chart_account_id
@@ -676,7 +679,7 @@ export default function BudgetTrackerContainer({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
           {renderSection(
-            'Income Categories',
+            'Income',
             incomeBudgetsWithSuggestions,
             incomeByCategory,
             true,
