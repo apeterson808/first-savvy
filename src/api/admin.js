@@ -41,7 +41,7 @@ export async function adminGetReferralStats() {
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_contra, is_custodial_eligible, is_register_account, status, notes, sort_order, personal_group, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_contra, is_custodial_eligible, is_register_account, status, notes, sort_order, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
     .order('account_number');
   if (error) throw error;
   return data || [];
@@ -116,7 +116,6 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       is_contra: updates.is_contra || false,
       is_custodial_eligible: updates.is_custodial_eligible || false,
       is_register_account: updates.is_register_account || false,
-      personal_group: updates.personal_group || null,
       tax_line_mapping_sole_prop: updates.tax_line_mapping_sole_prop || null,
       tax_line_mapping_s_corp: updates.tax_line_mapping_s_corp || null,
       updated_at: new Date().toISOString(),

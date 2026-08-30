@@ -13,7 +13,7 @@ export const getChartOfAccountsTemplates = async () => {
 export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, personal_group, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
     .order('sort_order, account_number');
 
   if (rootsError) throw rootsError;
@@ -301,7 +301,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
   const [userAccounts, roots, templates] = await Promise.all([
     getUserChartOfAccounts(profileId, { class: accountClass }),
     supabase.from('chart_of_accounts')
-      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, personal_group, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
       .eq('section', accountClass)
       .order('sort_order, account_number')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
@@ -344,7 +344,6 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
           depth: 1,
           _isLibraryOnly: true,
           _templateId: null,
-          personal_group: root.personal_group || null,
           tax_line_mapping_sole_prop: root.tax_line_mapping_sole_prop || null,
           tax_line_mapping_s_corp: root.tax_line_mapping_s_corp || null,
         });
@@ -373,7 +372,6 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
             depth: 1,
             _isLibraryOnly: true,
             _templateId: tmpl.id,
-            personal_group: root.personal_group || null,
             tax_line_mapping_sole_prop: root.tax_line_mapping_sole_prop || null,
             tax_line_mapping_s_corp: root.tax_line_mapping_s_corp || null,
           });
