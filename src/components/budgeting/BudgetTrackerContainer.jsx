@@ -245,9 +245,10 @@ export default function BudgetTrackerContainer({
       await invalidateBudgetQueries();
       toast.success('Removed from budget');
     } catch (err) {
-      setUpdatingBudgetId(null);
       toast.error('Failed to remove budget');
       logError(err, { action: 'overviewRemoveBudget' });
+    } finally {
+      setUpdatingBudgetId(null);
     }
   };
 
