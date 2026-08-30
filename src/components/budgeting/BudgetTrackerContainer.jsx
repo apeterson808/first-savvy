@@ -115,8 +115,8 @@ export default function BudgetTrackerContainer({
     },
   });
 
-  const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income');
-  const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense');
+  const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income' && b.is_active !== false);
+  const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense' && b.is_active !== false);
 
   const calculateSpendingWithChildren = (categoryId) => {
     const directSpending = spendingByCategory[categoryId] || 0;
