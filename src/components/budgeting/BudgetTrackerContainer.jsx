@@ -2,13 +2,12 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, TrendingUp, TrendingDown, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import EditableBudgetPill from './EditableBudgetPill';
 import BudgetAllocationDonut from './BudgetAllocationDonut';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
-import { format } from 'date-fns';
 import { getAccountTypeLabel, getAccountTypeOrder } from '@/utils/accountTypeLabels';
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import { firstsavvy } from '@/api/firstsavvyClient';
@@ -20,9 +19,6 @@ export default function BudgetTrackerContainer({
   budgets,
   spendingByCategory,
   incomeByCategory,
-  monthStart,
-  monthEnd,
-  hoveredCategory,
   allIncomeCategories = [],
   allExpenseCategories = [],
   categories = [],
@@ -424,24 +420,7 @@ export default function BudgetTrackerContainer({
     return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
   }, 0);
 
-  const totalExpenseBudgeted = expenseBudgets.reduce((sum, b) => {
-    const baseAmount = parseFloat(b.allocated_amount || 0);
-    const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
-    const rolloverEnabled = b.rollover_enabled || false;
-    const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
-    return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
-  }, 0);
 
-  const totalIncomeActual = incomeBudgets.reduce((sum, b) => {
-    return sum + (incomeByCategory[b.chart_account_id] || 0);
-  }, 0);
-
-  const totalExpenseActual = expenseBudgets.reduce((sum, b) => {
-    return sum + (spendingByCategory[b.chart_account_id] || 0);
-  }, 0);
-
-  const netBudgeted = totalIncomeBudgeted - totalExpenseBudgeted;
-  const netActual = totalIncomeActual - totalExpenseActual;
 
   // Merge suggested categories into the budget lists
   const mergeSuggested = (budgetList, allCats, isIncome) => {
@@ -700,104 +679,6 @@ export default function BudgetTrackerContainer({
             groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
             totalIncome={totalIncomeBudgeted}
           />
-          <Card className="shadow-sm border-slate-200 bg-white">
-            <CardContent className="p-4">
-              {hoveredCategory ? (
-                <div>
-                  <div className="mb-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div
-                        className="w-3 h-3 rounded"
-                        style={{ backgroundColor: hoveredCategory.color }}
-                      />
-                      <h3 className="text-sm font-semibold text-slate-900">{hoveredCategory.name}</h3>
-                    </div>
-                    <p className="text-[10px] text-slate-500">
-                      {((hoveredCategory.spent / hoveredCategory.budgeted) * 100).toFixed(1)}% used
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Budgeted</div>
-                      <div className="text-xl font-bold text-slate-900">
-                        ${hoveredCategory.budgeted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Actual</div>
-                      <div className="text-xl font-bold text-slate-900">
-                        ${hoveredCategory.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div className="pt-2 border-t border-slate-200">
-                      <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Remaining</div>
-                      <div
-                        className={`text-xl font-bold ${
-                          hoveredCategory.budgeted - hoveredCategory.spent >= 0
-                            ? 'text-green-600'
-                            : 'text-red-600'
-                        }`}
-                      >
-                        {hoveredCategory.budgeted - hoveredCategory.spent >= 0 ? '+' : '-'}$
-                        {Math.abs(hoveredCategory.budgeted - hoveredCategory.spent).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="mb-3">
-                    <h3 className="text-sm font-semibold text-slate-900">Budget Overview</h3>
-                    <p className="text-[10px] text-slate-500 mt-0.5">
-                      {format(monthStart, 'MMM d')} - {format(monthEnd, 'MMM d, yyyy')}
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <TrendingUp className="w-3 h-3 text-green-600" />
-                        <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Income</span>
-                      </div>
-                      <div className="text-xl font-bold text-slate-900">
-                        ${totalIncomeActual.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        of ${totalIncomeBudgeted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} budgeted
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <TrendingDown className="w-3 h-3 text-red-600" />
-                        <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Expenses</span>
-                      </div>
-                      <div className="text-xl font-bold text-slate-900">
-                        ${totalExpenseActual.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        of ${totalExpenseBudgeted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} budgeted
-                      </div>
-                    </div>
-                    <div className="pt-2 border-t border-slate-200">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wide">Net</span>
-                      </div>
-                      <div className={`text-xl font-bold ${netActual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {netActual >= 0 ? '+' : '-'}$
-                        {Math.abs(netActual).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        vs {netBudgeted >= 0 ? '+' : '-'}$
-                        {Math.abs(netBudgeted).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} planned
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
       </div>
 

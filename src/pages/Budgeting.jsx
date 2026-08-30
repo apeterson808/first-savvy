@@ -13,6 +13,8 @@ import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContain
 import CategoriesTab from '../components/budgeting/CategoriesTab';
 import BudgetAllocationDonut from '../components/budgeting/BudgetAllocationDonut';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
+import BudgetSummaryBanner from '../components/budgeting/BudgetSummaryBanner';
+import { convertCadence } from '@/utils/cadenceUtils';
 
 export default function Budgeting() {
   const queryClient = useQueryClient();
@@ -70,6 +72,30 @@ export default function Budgeting() {
     allIncomeCategories,
     allExpenseCategories
   } = useBudgetData(selectedMonth);
+
+  const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income');
+  const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense');
+
+  const totalIncomeBudgeted = incomeBudgets.reduce((sum, b) => {
+    const baseAmount = parseFloat(b.allocated_amount || 0);
+    const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
+    const rolloverEnabled = b.rollover_enabled || false;
+    const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
+    return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
+  }, 0);
+
+  const totalExpenseBudgeted = expenseBudgets.reduce((sum, b) => {
+    const baseAmount = parseFloat(b.allocated_amount || 0);
+    const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
+    const rolloverEnabled = b.rollover_enabled || false;
+    const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
+    return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
+  }, 0);
+
+  const totalIncomeActual = incomeBudgets.reduce((sum, b) => sum + (incomeByCategory[b.chart_account_id] || 0), 0);
+  const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
+  const netActual = totalIncomeActual - totalExpenseActual;
+  const netBudgeted = totalIncomeBudgeted - totalExpenseBudgeted;
 
   if (isLoading) {
     return (
@@ -161,6 +187,20 @@ export default function Budgeting() {
             }
           />
 
+          {hasSetupStarted && (
+            <BudgetSummaryBanner
+              hoveredCategory={hoveredCategory}
+              totalIncomeActual={totalIncomeActual}
+              totalIncomeBudgeted={totalIncomeBudgeted}
+              totalExpenseActual={totalExpenseActual}
+              totalExpenseBudgeted={totalExpenseBudgeted}
+              netActual={netActual}
+              netBudgeted={netBudgeted}
+              monthStart={monthStart}
+              monthEnd={monthEnd}
+            />
+          )}
+
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsContent value="overview" className="mt-0 space-y-4">
           {hasSetupStarted && (
@@ -190,9 +230,6 @@ export default function Budgeting() {
               budgets={budgets}
               spendingByCategory={spendingByCategory}
               incomeByCategory={incomeByCategory}
-              monthStart={monthStart}
-              monthEnd={monthEnd}
-              hoveredCategory={hoveredCategory}
               allIncomeCategories={allIncomeCategories}
               allExpenseCategories={allExpenseCategories}
               categories={categories}
