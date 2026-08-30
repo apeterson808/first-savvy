@@ -2,10 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useQuery } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
-import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
+import { Sparkles, Link2Off, ArrowLeftRight, Plus } from 'lucide-react';
 import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function CategoryDropdown({
   value,
@@ -170,6 +171,7 @@ export default function CategoryDropdown({
         {accountList.filter(acc => !suggestionIdSet.has(acc.id)).map((account) => {
           const displayName = getDisplayName(account);
           const Icon = getIconComponent(account.icon);
+          const isLibraryOnly = !!account._isLibraryOnly;
           return (
             <ClickThroughSelectItem
               key={account.id || `${account.account_number}-${account.sub_account_order}`}
@@ -177,8 +179,28 @@ export default function CategoryDropdown({
               data-display={displayName}
               className="flex items-center gap-2 whitespace-nowrap"
             >
-              <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
+              <span className={`flex-shrink-0 ${isLibraryOnly ? 'inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-dashed border-slate-400' : ''}`}>
+                {isLibraryOnly ? (
+                  <Plus className="w-2.5 h-2.5 text-slate-400" />
+                ) : (
+                  <Icon className="w-3.5 h-3.5" style={{ color: account.color }} />
+                )}
+              </span>
               <span className="truncate flex-1">{displayName}</span>
+              {isLibraryOnly && (
+                <TooltipProvider delayDuration={200}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-200">
+                        New
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" className="max-w-[220px] text-xs">
+                      This category will be automatically added to your profile when you approve this transaction.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </ClickThroughSelectItem>
           );
         })}
@@ -249,6 +271,7 @@ export default function CategoryDropdown({
               {suggestedAccounts.map((account) => {
                 const displayName = getDisplayName(account);
                 const Icon = getIconComponent(account.icon);
+                const isLibraryOnly = !!account._isLibraryOnly;
                 return (
                   <ClickThroughSelectItem
                     key={`suggested-${account.id}`}
@@ -258,8 +281,19 @@ export default function CategoryDropdown({
                     className="flex items-center justify-between whitespace-nowrap"
                   >
                     <span className="truncate flex items-center gap-2">
-                      <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
+                      {isLibraryOnly ? (
+                        <span className="flex-shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-dashed border-slate-400">
+                          <Plus className="w-2.5 h-2.5 text-slate-400" />
+                        </span>
+                      ) : (
+                        <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
+                      )}
                       {displayName}
+                      {isLibraryOnly && (
+                        <span className="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-200">
+                          New
+                        </span>
+                      )}
                     </span>
                     <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
                   </ClickThroughSelectItem>
