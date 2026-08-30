@@ -8,7 +8,20 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
 import { convertCadence } from '@/utils/cadenceUtils';
 
-
+const DEFAULT_COLORS = [
+  '#52A5CE',
+  '#AACC96',
+  '#EF6F3C',
+  '#FF7BAC',
+  '#EFCE7B',
+  '#D3B6D3',
+  '#25533F',
+  '#F4BEAE',
+  '#876029',
+  '#B8CEE8',
+  '#6D1F42',
+  '#AFAB23'
+];
 
 const renderActiveShape = (props) => {
   const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
@@ -85,11 +98,11 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
 
   const getChartAccount = (id) => chartAccounts.find(c => c.id === id);
 
-  const getBudgetColor = (budget) => {
+  const getBudgetColor = (budget, index) => {
     if (budget.chartAccount?.color) return budget.chartAccount.color;
     const chartAccount = getChartAccount(budget.chart_account_id);
     if (chartAccount?.color) return chartAccount.color;
-    return '#64748b';
+    return DEFAULT_COLORS[index % DEFAULT_COLORS.length];
   };
 
   // Filter to only parent expense budgets (exclude children)
@@ -103,10 +116,10 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
   const remaining = Math.max(0, totalIncome - totalAllocated);
 
   // Build chart data
-  const chartData = parentExpenseBudgets.map((budget) => ({
+  const chartData = parentExpenseBudgets.map((budget, index) => ({
     name: budget.chartAccount?.display_name || budget.chartAccount?.account_detail || 'Unnamed',
     value: convertCadence(parseFloat(budget.allocated_amount || 0), budget.cadence || 'monthly', 'monthly'),
-    color: getBudgetColor(budget)
+    color: getBudgetColor(budget, index)
   }));
 
   // Add remaining slice if there's unallocated income
@@ -179,7 +192,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
           </div>
         ) : (
                         <div className="flex flex-col">
-                          <div className="h-[200px] relative" onMouseLeave={() => setActiveIndex(null)}>
+                          <div className="h-[240px] relative" onMouseLeave={() => setActiveIndex(null)}>
                                             {/* Gold background ring - appears at 100% */}
                                             <AnimatePresence>
                                               {isFullyAllocated && (
@@ -216,13 +229,13 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
                                   data={chartData}
                                   cx="50%"
                                   cy="50%"
-                                  innerRadius={60}
-                                  outerRadius={78}
+                                  innerRadius={78}
+                                  outerRadius={95}
                                   paddingAngle={2}
                                   cornerRadius={5}
                                   dataKey="value"
-                                  startAngle={270}
-                                  endAngle={-90}
+                                  startAngle={90}
+                                  endAngle={-270}
                                   activeIndex={activeIndex}
                                   activeShape={renderActiveShape}
                                   onMouseEnter={(_, index) => setActiveIndex(index)}
