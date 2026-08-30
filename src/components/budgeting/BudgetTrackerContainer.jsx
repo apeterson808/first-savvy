@@ -234,6 +234,23 @@ export default function BudgetTrackerContainer({
     });
   };
 
+  const handleRemoveBudget = async (budget) => {
+    try {
+      setUpdatingBudgetId(budget.id);
+      await firstsavvy.entities.Budget.update(budget.id, { is_active: false });
+      await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .update({ is_active: false })
+        .eq('id', budget.chart_account_id);
+      await invalidateBudgetQueries();
+      toast.success('Removed from budget');
+    } catch (err) {
+      setUpdatingBudgetId(null);
+      toast.error('Failed to remove budget');
+      logError(err, { action: 'overviewRemoveBudget' });
+    }
+  };
+
   const handleActivateSuggested = async (categoryWithBudget, newAmount) => {
     try {
       const suggestedAmount = newAmount > 0 ? newAmount : historicalAverages[categoryWithBudget.id] || 0;
@@ -594,6 +611,11 @@ export default function BudgetTrackerContainer({
                                       if (cat) handleActivateSuggested(cat, newAmount);
                                     }
                                   : undefined
+                              }
+                              onRemove={
+                                isSuggested
+                                  ? undefined
+                                  : () => handleRemoveBudget(budget)
                               }
                               isSuggested={isSuggested}
                               isLoading={updatingBudgetId === budget.id}

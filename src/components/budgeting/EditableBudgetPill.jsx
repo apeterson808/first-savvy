@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as Icons from 'lucide-react';
-import { ChevronDown, ChevronRight, GripVertical, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, GripVertical, Plus, X } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { Loader2 } from 'lucide-react';
@@ -25,6 +25,7 @@ export default function EditableBudgetPill({
   onToggle = null,
   onAmountChange = null,
   onActivate = null,
+  onRemove = null,
   isSuggested = false,
   isLoading = false,
   dragHandleProps = null,
@@ -263,6 +264,25 @@ export default function EditableBudgetPill({
                   </span>
                 )}
               </div>
+            )}
+            {isSuggested && onActivate && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onActivate(); }}
+                className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded px-1.5 py-0.5 transition-all"
+                title="Add this suggested category to your budget"
+              >
+                <Plus className="w-3 h-3" />
+                Add
+              </button>
+            )}
+            {!isSuggested && onRemove && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onRemove(); }}
+                className="flex-shrink-0 flex items-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded p-0.5 transition-all opacity-0 group-hover:opacity-100"
+                title="Remove from budget"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
         </div>
