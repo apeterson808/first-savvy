@@ -154,9 +154,12 @@ export default function BudgetTrackerContainer({
   const historicalAverages = useMemo(() => {
     const averages = {};
     categories.forEach((category) => {
+      const childCategories = categories.filter(c => c.parent_account_id === category.id);
+      const relevantCategoryIds = [category.id, ...childCategories.map(c => c.id)];
+
       const categoryTransactions = transactions.filter(
         (t) =>
-          t.category_account_id === category.id &&
+          relevantCategoryIds.includes(t.category_account_id) &&
           t.status === 'posted' &&
           t.type !== 'transfer'
       );
