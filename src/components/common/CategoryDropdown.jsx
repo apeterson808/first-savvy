@@ -98,13 +98,13 @@ export default function CategoryDropdown({
   }, [accounts, searchTerm]);
 
   const budgetedAccounts = useMemo(() =>
-    filteredAccounts.filter(a => a.id && budgetedIds.has(a.id))
+    filteredAccounts.filter(a => a.id && budgetedIds.has(a.id) && a.is_active !== false)
       .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
     [filteredAccounts, budgetedIds]
   );
 
   const unbudgetedAccounts = useMemo(() =>
-    filteredAccounts.filter(a => !a.id || !budgetedIds.has(a.id))
+    filteredAccounts.filter(a => (!a.id || !budgetedIds.has(a.id)) && a.is_active !== false)
       .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
     [filteredAccounts, budgetedIds]
   );

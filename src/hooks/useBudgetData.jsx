@@ -185,17 +185,23 @@ export function useBudgetData(selectedMonth = null) {
       .map(category => {
         const budget = budgetMap[category.id];
         const categoryIsActive = category.is_active !== false;
+        const budgetIsActive = budget?.is_active !== false;
         const hasNoAmount = !budget || !budget.allocated_amount || parseFloat(budget.allocated_amount) === 0;
         const hasTransactions = !!categoryUsage[category.id]?.everUsed;
-        const isSuggestion = !categoryIsActive
-          ? hasTransactions
-          : (hasNoAmount && hasTransactions);
+        let budgetStatus;
+        if (!categoryIsActive) {
+          budgetStatus = 'inactive';
+        } else if (budget && !budgetIsActive) {
+          budgetStatus = 'suggestion';
+        } else if (hasNoAmount && hasTransactions) {
+          budgetStatus = 'suggestion';
+        } else {
+          budgetStatus = 'active';
+        }
         return {
           ...category,
           budget,
-          budgetStatus: !categoryIsActive
-            ? (hasTransactions ? 'suggestion' : 'inactive')
-            : (isSuggestion ? 'suggestion' : 'active')
+          budgetStatus
         };
       })
       .sort((a, b) => {
@@ -213,17 +219,23 @@ export function useBudgetData(selectedMonth = null) {
       .map(category => {
         const budget = budgetMap[category.id];
         const categoryIsActive = category.is_active !== false;
+        const budgetIsActive = budget?.is_active !== false;
         const hasNoAmount = !budget || !budget.allocated_amount || parseFloat(budget.allocated_amount) === 0;
         const hasTransactions = !!categoryUsage[category.id]?.everUsed;
-        const isSuggestion = !categoryIsActive
-          ? hasTransactions
-          : (hasNoAmount && hasTransactions);
+        let budgetStatus;
+        if (!categoryIsActive) {
+          budgetStatus = 'inactive';
+        } else if (budget && !budgetIsActive) {
+          budgetStatus = 'suggestion';
+        } else if (hasNoAmount && hasTransactions) {
+          budgetStatus = 'suggestion';
+        } else {
+          budgetStatus = 'active';
+        }
         return {
           ...category,
           budget,
-          budgetStatus: !categoryIsActive
-            ? (hasTransactions ? 'suggestion' : 'inactive')
-            : (isSuggestion ? 'suggestion' : 'active')
+          budgetStatus
         };
       })
       .sort((a, b) => {

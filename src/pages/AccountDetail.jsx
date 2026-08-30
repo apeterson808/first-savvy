@@ -128,6 +128,9 @@ export default function AccountDetail() {
   const [budgetMonth, setBudgetMonth] = useState(new Date());
   const [goLiveDate, setGoLiveDate] = useState('');
   const [ofxParsedData, setOfxParsedData] = useState(null);
+  const [showReassignModal, setShowReassignModal] = useState(false);
+  const [reassignTargetId, setReassignTargetId] = useState('');
+  const [isReassigning, setIsReassigning] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
@@ -487,6 +490,67 @@ export default function AccountDetail() {
     },
     onError: (error) => {
       toast.error(`Failed to delete account: ${error.message}`);
+    }
+  });
+
+  const { data: transactionCount = 0 } = useQuery({
+    queryKey: ['account-transaction-count', id, activeProfile?.id],
+    queryFn: async () => {
+      if (!id || !activeProfile) return 0;
+      const { count, error } = await firstsavvy.supabase
+        .from('transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('category_account_id', id)
+        .eq('profile_id', activeProfile.id);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!id && !!activeProfile?.id
+  });
+
+  const { data: replacementCategories = [] } = useQuery({
+    queryKey: ['replacement-categories', id, activeProfile?.id, account?.account_class],
+    queryFn: async () => {
+      if (!id || !activeProfile || !account) return [];
+      const accountClass = account.account_class || account.class;
+      const { data, error } = await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .select('id, display_name, account_name, account_number')
+        .eq('profile_id', activeProfile.id)
+        .eq('class', accountClass)
+        .eq('is_active', true)
+        .neq('id', id)
+        .order('account_number');
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!id && !!activeProfile?.id && !!account && showReassignModal
+  });
+
+  const reassignAndDeleteMutation = useMutation({
+    mutationFn: async ({ targetAccountId }) => {
+      if (!targetAccountId) throw new Error('Please select a replacement category');
+      const { error: txError } = await firstsavvy.supabase
+        .from('transactions')
+        .update({ category_account_id: targetAccountId })
+        .eq('category_account_id', id)
+        .eq('profile_id', activeProfile.id);
+      if (txError) throw txError;
+      return deleteUserCreatedAccount(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      queryClient.invalidateQueries({ queryKey: ['liabilities'] });
+      queryClient.invalidateQueries({ queryKey: ['equity'] });
+      queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['journal-lines'] });
+      toast.success('Transactions moved and account deleted');
+      navigate(-1);
+    },
+    onError: (error) => {
+      toast.error(`Failed: ${error.message}`);
     }
   });
 
@@ -857,9 +921,30 @@ export default function AccountDetail() {
   };
 
   const handleDelete = () => {
+    if (transactionCount > 0) {
+      setShowReassignModal(true);
+      return;
+    }
     if (confirm('Are you sure you want to delete this account? This action cannot be undone.')) {
       deleteMutation.mutate({ id: account.id });
     }
+  };
+
+  const handleReassignAndDelete = () => {
+    if (!reassignTargetId) {
+      toast.error('Please select a replacement category');
+      return;
+    }
+    setIsReassigning(true);
+    reassignAndDeleteMutation.mutate(
+      { targetAccountId: reassignTargetId },
+      {
+        onSettled: () => {
+          setIsReassigning(false);
+          setShowReassignModal(false);
+        }
+      }
+    );
   };
 
   const handleExport = () => {
@@ -3062,6 +3147,54 @@ export default function AccountDetail() {
                 </div>
               </div>
             )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={showReassignModal} onOpenChange={setShowReassignModal}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Move Transactions Before Deleting</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-slate-600">
+                This category has <span className="font-semibold text-slate-900">{transactionCount}</span> {transactionCount === 1 ? 'transaction' : 'transactions'} assigned to it. Move {transactionCount === 1 ? 'it' : 'them'} to another category before deleting.
+              </p>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Move to category</Label>
+                <Select
+                  value={reassignTargetId}
+                  onValueChange={setReassignTargetId}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a category..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {replacementCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.display_name || cat.account_name} {cat.account_number ? `(${cat.account_number})` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {replacementCategories.length === 0 && (
+                  <p className="text-xs text-amber-600">
+                    No other active categories available. Create another category first.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t">
+              <Button variant="outline" onClick={() => setShowReassignModal(false)} disabled={isReassigning}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleReassignAndDelete}
+                disabled={isReassigning || !reassignTargetId || replacementCategories.length === 0}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {isReassigning ? 'Moving & Deleting...' : 'Move & Delete'}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>

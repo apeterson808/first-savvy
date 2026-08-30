@@ -187,8 +187,11 @@ const CategoriesTab = forwardRef((props, ref) => {
     mutationFn: async ({ categoryId, is_active, budgetId }) => {
       if (!is_active && budgetId) {
         await firstsavvy.entities.Budget.update(budgetId, {
-          allocated_amount: 0,
           is_active: false
+        });
+      } else if (is_active && budgetId) {
+        await firstsavvy.entities.Budget.update(budgetId, {
+          is_active: true
         });
       }
       const { error } = await firstsavvy.supabase
@@ -320,39 +323,39 @@ const CategoriesTab = forwardRef((props, ref) => {
         return;
       }
       setTogglingCategoryId(categoryWithBudget.id);
-      toggleCategoryActiveMutation.mutate({ categoryId: categoryWithBudget.id, is_active: false, budgetId: budget?.id });
+      if (budget) {
+        firstsavvy.entities.Budget.update(budget.id, {
+          is_active: false
+        }).then(() => {
+          queryClient.invalidateQueries({ queryKey: ['budgets'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+          queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
+          setTogglingCategoryId(null);
+          toast.success('Category removed from budget');
+        }).catch(() => {
+          setTogglingCategoryId(null);
+          toast.error('Failed to remove category from budget');
+        });
+      } else {
+        setTogglingCategoryId(null);
+      }
     } else if (budgetStatus === 'suggestion') {
       setTogglingCategoryId(categoryWithBudget.id);
-      const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
       (async () => {
         try {
           if (budget) {
             await firstsavvy.entities.Budget.update(budget.id, {
-              allocated_amount: suggestedAmount,
-              cadence: 'monthly',
               is_active: true
             });
           } else {
+            const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
             await firstsavvy.entities.Budget.create({
               chart_account_id: categoryWithBudget.id,
               allocated_amount: suggestedAmount,
               cadence: 'monthly',
               is_active: true
             });
-          }
-
-          const { error: catError } = await firstsavvy.supabase
-            .from('user_chart_of_accounts')
-            .update({ is_active: true })
-            .eq('id', categoryWithBudget.id);
-          if (catError) throw catError;
-
-          if (categoryWithBudget.parent_account_id) {
-            const { error: parentError } = await firstsavvy.supabase
-              .from('user_chart_of_accounts')
-              .update({ is_active: true })
-              .eq('id', categoryWithBudget.parent_account_id);
-            if (parentError) throw parentError;
           }
 
           await Promise.all([
@@ -613,7 +616,8 @@ const CategoriesTab = forwardRef((props, ref) => {
     const { budget, budgetStatus } = categoryWithBudget;
     const IconComponent = Icons[categoryWithBudget.icon] || Icons.Circle;
 
-    const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
+    const storedBudgetAmount = budget ? (budget.allocated_amount || 0) : 0;
+    const suggestedAmount = (budget && budget.allocated_amount) ? storedBudgetAmount : (historicalAverages[categoryWithBudget.id] || 0);
     const hasSuggestion = budgetStatus === 'suggestion';
 
     if (budgetStatus === 'inactive') {
@@ -647,13 +651,25 @@ const CategoriesTab = forwardRef((props, ref) => {
     const rolloverAmount = budget?.accumulated_rollover || 0;
     const rolloverEnabled = budget?.rollover_enabled || false;
     const effectiveAmount = rolloverEnabled ? amount + rolloverAmount : amount;
-    const values = hasSuggestion ? getAllCadenceValues(suggestedAmount, 'monthly') :
+    const values = hasSuggestion ? getAllCadenceValues(suggestedAmount, budget?.cadence || 'monthly') :
       budget ? getAllCadenceValues(effectiveAmount, cadence) :
       { daily: 0, weekly: 0, monthly: 0, yearly: 0 };
 
     const handleCreateBudgetFromInput = async (newAmount, editedCadence) => {
-      // For suggestion rows, first reactivate the category then create/update the budget
       if (hasSuggestion) {
+        if (budget) {
+          await firstsavvy.entities.Budget.update(budget.id, {
+            allocated_amount: newAmount,
+            cadence: editedCadence,
+            is_active: true
+          });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+            queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
+            queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
+          ]);
+          return;
+        }
         await firstsavvy.supabase
           .from('user_chart_of_accounts')
           .update({ is_active: true })
