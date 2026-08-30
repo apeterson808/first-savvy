@@ -110,6 +110,9 @@ export default function CoaTemplatesTab() {
   const [showAddTemplate, setShowAddTemplate] = useState(null);
   const [newTemplate, setNewTemplate] = useState(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [editTemplateForm, setEditTemplateForm] = useState(null);
+  const [savingTemplateEdit, setSavingTemplateEdit] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -230,6 +233,32 @@ export default function CoaTemplatesTab() {
       await load();
     } catch (err) {
       toast.error('Failed to remove template: ' + err.message);
+    }
+  };
+
+  const openEditTemplateDialog = (template) => {
+    setEditingTemplate(template);
+    setEditTemplateForm({
+      default_display_name: template.default_display_name || '',
+      tier: template.tier || 'library',
+      entity_types: template.entity_types || ['personal'],
+      notes: template.notes || '',
+      default_icon: template.default_icon || '',
+      default_color: template.default_color || '',
+    });
+  };
+
+  const handleSaveTemplateEdit = async () => {
+    setSavingTemplateEdit(true);
+    try {
+      await adminUpdateAccountTemplate(editingTemplate.id, editTemplateForm);
+      toast.success('Template updated');
+      setEditingTemplate(null);
+      await load();
+    } catch (err) {
+      toast.error('Failed to update template: ' + err.message);
+    } finally {
+      setSavingTemplateEdit(false);
     }
   };
 
@@ -527,12 +556,20 @@ export default function CoaTemplatesTab() {
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5">
-                              <button
-                                onClick={() => handleDeleteTemplate(t.id)}
-                                className="p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  onClick={() => openEditTemplateDialog(t)}
+                                  className="p-0.5 rounded text-slate-300 hover:text-slate-700 hover:bg-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteTemplate(t.id)}
+                                  className="p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                           );
@@ -683,6 +720,94 @@ export default function CoaTemplatesTab() {
             <Button variant="outline" onClick={() => setEditingAccount(null)}>Cancel</Button>
             <Button onClick={handleSaveEdit} disabled={savingEdit}>
               {savingEdit ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Template Dialog */}
+      <Dialog open={!!editingTemplate} onOpenChange={(open) => !open && setEditingTemplate(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Template</DialogTitle>
+          </DialogHeader>
+          {editTemplateForm && (
+            <div className="space-y-3 py-2">
+              <div>
+                <Label className="text-xs">Default Display Name</Label>
+                <Input
+                  value={editTemplateForm.default_display_name}
+                  onChange={e => setEditTemplateForm({ ...editTemplateForm, default_display_name: e.target.value })}
+                  className="mt-1"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Tier</Label>
+                <select
+                  value={editTemplateForm.tier}
+                  onChange={e => setEditTemplateForm({ ...editTemplateForm, tier: e.target.value })}
+                  className="mt-1 w-full border border-slate-200 rounded px-3 py-2 text-sm"
+                >
+                  <option value="library">Library (available but not seeded)</option>
+                  <option value="default">Default (seeded for new profiles)</option>
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs">Notes</Label>
+                <Input
+                  value={editTemplateForm.notes || ''}
+                  onChange={e => setEditTemplateForm({ ...editTemplateForm, notes: e.target.value })}
+                  className="mt-1"
+                  placeholder="Optional guidance for this template"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Icon</Label>
+                  <div className="mt-1">
+                    <IconPicker
+                      value={editTemplateForm.default_icon || ''}
+                      onChange={(icon) => setEditTemplateForm({ ...editTemplateForm, default_icon: icon })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Color</Label>
+                  <div className="mt-1">
+                    <ColorPicker
+                      value={editTemplateForm.default_color || ''}
+                      onChange={(color) => setEditTemplateForm({ ...editTemplateForm, default_color: color })}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs mb-2">Entity Visibility</Label>
+                <div className="flex items-center gap-4 flex-wrap">
+                  {ENTITY_GROUPS.map(g => (
+                    <label key={g.key} className="flex items-center gap-2 cursor-pointer">
+                      <Checkbox
+                        checked={(editTemplateForm.entity_types || []).includes(g.key)}
+                        onCheckedChange={v => {
+                          const current = editTemplateForm.entity_types || [];
+                          const next = v
+                            ? [...current, g.key]
+                            : current.filter(t => t !== g.key);
+                          setEditTemplateForm({ ...editTemplateForm, entity_types: next });
+                        }}
+                      />
+                      <span className="text-sm">{g.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingTemplate(null)}>Cancel</Button>
+            <Button onClick={handleSaveTemplateEdit} disabled={savingTemplateEdit || !editTemplateForm?.default_display_name}>
+              {savingTemplateEdit ? 'Saving...' : 'Save Changes'}
             </Button>
           </DialogFooter>
         </DialogContent>
