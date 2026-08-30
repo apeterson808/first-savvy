@@ -448,9 +448,10 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   const handleAddBudgetNoHistory = (categoryWithBudget) => {
     setTogglingBudgetId(categoryWithBudget.id);
+    const suggestedAmount = historicalAverages[categoryWithBudget.id] || 0;
     const budgetData = {
       chart_account_id: categoryWithBudget.id,
-      allocated_amount: 0,
+      allocated_amount: suggestedAmount,
       cadence: 'monthly',
       is_active: true
     };
@@ -881,7 +882,7 @@ const CategoriesTab = forwardRef((props, ref) => {
                 <DropdownMenuItem
                   onClick={() => isNoBudget ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
                   disabled={isToggling}
-                  className={budgetStatus === 'active' ? 'text-red-600 focus:text-red-600' : ''}
+                  className={budgetStatus === 'active' ? 'text-red-600 focus:text-red-600' : 'text-blue-600 focus:text-blue-600'}
                 >
                   {budgetStatus === 'active' ? (
                     <><Trash2 className="h-3.5 w-3.5 mr-2" />Remove from budget</>
@@ -892,30 +893,24 @@ const CategoriesTab = forwardRef((props, ref) => {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {/* Desktop: individual icon buttons */}
-          <div className="hidden md:flex items-center justify-end gap-1">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => isNoBudget ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
-                    className="h-7 w-7 p-0 hover:bg-slate-100"
-                    disabled={isToggling}
-                  >
-                    {budgetStatus === 'active' ? (
-                      <Trash2 className="h-3.5 w-3.5 text-slate-600" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5 text-slate-600" />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{budgetStatus === 'active' ? 'Remove from budget' : 'Add to budget'}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+          {/* Desktop: labeled action buttons */}
+          <div className="hidden md:flex items-center justify-end gap-2">
+            <Button
+              variant={budgetStatus === 'active' ? 'outline' : 'default'}
+              size="sm"
+              onClick={() => isNoBudget ? handleAddBudgetNoHistory(categoryWithBudget) : handleToggleBudget(categoryWithBudget)}
+              className={budgetStatus === 'active'
+                ? 'h-7 px-2 text-xs text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700'
+                : 'h-7 px-2 text-xs bg-blue-600 hover:bg-blue-700 text-white'
+              }
+              disabled={isToggling}
+            >
+              {budgetStatus === 'active' ? (
+                <><Trash2 className="h-3 w-3 mr-1" />Remove</>
+              ) : (
+                <><Plus className="h-3 w-3 mr-1" />Add to Budget</>
+              )}
+            </Button>
             <Button
               variant="ghost"
               size="sm"
