@@ -428,7 +428,6 @@ export default function BudgetTrackerContainer({
     const suggestedCats = allCats.filter(
       (c) =>
         c.budgetStatus === 'suggestion' &&
-        !c.parent_account_id &&
         !budgetCategoryIds.has(c.id)
     );
 
@@ -504,10 +503,20 @@ export default function BudgetTrackerContainer({
             const typeKey = `${sectionKey}_${accountType}`;
             const isTypeCollapsed = collapsedTypes[typeKey];
 
+            const parentBudgetIds = new Set(
+              typeBudgets
+                .filter((b) => !b.chartAccount?.parent_account_id)
+                .map((b) => b.chart_account_id)
+            );
             const parentBudgets = typeBudgets.filter((b) => !b.chartAccount?.parent_account_id);
-            const childBudgets = typeBudgets.filter((b) => b.chartAccount?.parent_account_id);
+            const childBudgets = typeBudgets.filter(
+              (b) => b.chartAccount?.parent_account_id && parentBudgetIds.has(b.chartAccount.parent_account_id)
+            );
+            const orphanedChildBudgets = typeBudgets.filter(
+              (b) => b.chartAccount?.parent_account_id && !parentBudgetIds.has(b.chartAccount.parent_account_id)
+            );
 
-            const sortedBudgets = [...parentBudgets].sort((a, b) => {
+            const sortedBudgets = [...parentBudgets, ...orphanedChildBudgets].sort((a, b) => {
               if (a.isSuggested && !b.isSuggested) return 1;
               if (!a.isSuggested && b.isSuggested) return -1;
               const aOrder = a.order ?? 999;

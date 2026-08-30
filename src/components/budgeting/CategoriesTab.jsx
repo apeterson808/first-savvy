@@ -950,9 +950,7 @@ const CategoriesTab = forwardRef((props, ref) => {
   };
 
   const calculateTotals = (categories) => {
-    const parentCategories = categories.filter(c => !c.parent_account_id);
-
-    return parentCategories.reduce((totals, category) => {
+    return categories.reduce((totals, category) => {
       if (category.budgetStatus !== 'active' || !category.budget) return totals;
 
       const cadence = category.budget.cadence || 'monthly';
@@ -1045,7 +1043,10 @@ const CategoriesTab = forwardRef((props, ref) => {
                   return nameA.localeCompare(nameB);
                 });
 
-                const typeTotals = sortedTypeCategories.reduce((totals, category) => {
+                const typeTotals = [...sortedTypeCategories, ...sortedTypeCategories.flatMap(parent => {
+                  const children = categories.filter(c => c.parent_account_id === parent.id);
+                  return children;
+                })].reduce((totals, category) => {
                   if (category.budgetStatus !== 'active' || !category.budget) return totals;
                   const cadence = category.budget.cadence || 'monthly';
                   const amount = category.budget.allocated_amount || 0;

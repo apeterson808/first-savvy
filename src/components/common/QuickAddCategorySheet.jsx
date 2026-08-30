@@ -152,18 +152,10 @@ export default function QuickAddCategorySheet({
           p_custom_display_name: data.name.trim(),
           p_custom_icon: suggestIconForName(data.name) || null,
           p_custom_color: null,
+          p_parent_account_id: data.parentAccountId || null,
         });
 
       if (error) throw error;
-
-      if (data.parentAccountId) {
-        const { error: updateError } = await firstsavvy
-          .from('user_chart_of_accounts')
-          .update({ parent_account_id: data.parentAccountId })
-          .eq('id', newCategory);
-
-        if (updateError) throw updateError;
-      }
 
       return { category: newCategory };
     },
