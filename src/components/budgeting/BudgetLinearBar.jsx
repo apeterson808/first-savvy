@@ -113,6 +113,8 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   const daysPassed = differenceInDays(now, monthStartDate) + 1;
   const monthProgressPercentage = (daysPassed / totalDaysInMonth) * 100;
 
+  const totalIncomeForPercentage = totalIncomeBudgeted > 0 ? totalIncomeBudgeted : totalIncomeEarned;
+
   const renderIncomeBar = () => {
     if (incomeChartData.length === 0 && totalIncomeBudgeted === 0) {
       return (
@@ -241,7 +243,6 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   }
 
   const totalForPercentage = totalBudgeted > 0 ? totalBudgeted : totalSpent;
-  const totalIncomeForPercentage = totalIncomeBudgeted > 0 ? totalIncomeBudgeted : totalIncomeEarned;
 
   return (
     <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); }}>
