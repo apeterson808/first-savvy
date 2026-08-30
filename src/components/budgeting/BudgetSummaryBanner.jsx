@@ -31,15 +31,16 @@ export default function BudgetSummaryBanner({
   totalIncomeBudgeted,
   totalExpenseActual,
   totalExpenseBudgeted,
-  netActual,
-  netBudgeted,
   monthStart,
   monthEnd,
 }) {
   const remaining = hoveredCategory
     ? hoveredCategory.budgeted - hoveredCategory.spent
-    : 0;
+    : totalExpenseBudgeted - totalExpenseActual;
   const remainingPositive = remaining >= 0;
+  const pctUsed = totalExpenseBudgeted > 0
+    ? Math.min((totalExpenseActual / totalExpenseBudgeted) * 100, 999.9).toFixed(0)
+    : '0';
 
   return (
     <Card className="shadow-sm border-slate-200 bg-white overflow-hidden">
@@ -101,10 +102,10 @@ export default function BudgetSummaryBanner({
                 />
                 <div className="border-l pl-4 md:pl-6">
                   <MetricSlot
-                    label="Net"
-                    value={`${netActual >= 0 ? '+' : '-'}${formatCurrencyDetailed(Math.abs(netActual))}`}
-                    sublabel={`vs ${netBudgeted >= 0 ? '+' : '-'}${formatCurrencyDetailed(Math.abs(netBudgeted))}`}
-                    valueClassName={netActual >= 0 ? 'text-green-600' : 'text-red-600'}
+                    label="Remaining"
+                    value={`${remainingPositive ? '+' : '-'}${formatCurrencyDetailed(Math.abs(remaining))}`}
+                    sublabel={`${pctUsed}% of budget used`}
+                    valueClassName={remainingPositive ? 'text-green-600' : 'text-red-600'}
                   />
                 </div>
               </>
@@ -115,6 +116,3 @@ export default function BudgetSummaryBanner({
     </Card>
   );
 }
-
-
-export default BudgetSummaryBanner

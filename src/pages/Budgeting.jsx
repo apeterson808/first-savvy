@@ -94,9 +94,6 @@ export default function Budgeting() {
 
   const totalIncomeActual = incomeBudgets.reduce((sum, b) => sum + (incomeByCategory[b.chart_account_id] || 0), 0);
   const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
-  const netActual = totalIncomeActual - totalExpenseActual;
-  const netBudgeted = totalIncomeBudgeted - totalExpenseBudgeted;
-
   if (isLoading) {
     return (
       <div className="p-3 mx-auto">
@@ -194,8 +191,6 @@ export default function Budgeting() {
               totalIncomeBudgeted={totalIncomeBudgeted}
               totalExpenseActual={totalExpenseActual}
               totalExpenseBudgeted={totalExpenseBudgeted}
-              netActual={netActual}
-              netBudgeted={netBudgeted}
               monthStart={monthStart}
               monthEnd={monthEnd}
             />
