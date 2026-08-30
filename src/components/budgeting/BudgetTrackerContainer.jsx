@@ -673,21 +673,20 @@ export default function BudgetTrackerContainer({
 
   return (
     <>
+      <div className="flex justify-end mb-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5"
+          onClick={toggleSuggested}
+        >
+          {hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          <span className="text-xs">{hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
-          {/* Suggested toggle */}
-          <div className="flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5"
-              onClick={toggleSuggested}
-            >
-              {hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-              <span className="text-xs">{hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-            </Button>
-          </div>
-
           {renderSection(
             'Income Categories',
             incomeBudgetsWithSuggestions,
