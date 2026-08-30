@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Slider } from '@/components/ui/slider';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   ReferenceLine, Cell,
@@ -249,18 +248,6 @@ export default function BudgetDetailPanel({
     }
   };
 
-  const handleSliderChange = (value) => {
-    setDragValue(snapToTen(value[0]));
-  };
-
-  const handleSliderCommit = () => {
-    if (dragValue !== null && dragValue !== Math.round(budgetedMonthly)) {
-      handleSaveAmount(dragValue);
-    } else {
-      setDragValue(null);
-    }
-  };
-
   const summary = historicalData?.summary;
   const getTrendIcon = () => {
     if (!summary) return null;
@@ -385,58 +372,37 @@ export default function BudgetDetailPanel({
                   </BarChart>
                 </ResponsiveContainer>
 
-                {/* Drag value label */}
-                {(isDragging || dragValue !== null) && (
-                  <div
-                    className="absolute right-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-md pointer-events-none z-30"
-                    style={{
-                      backgroundColor: lineColor,
-                      top: `${(1 - lineY / yMax) * 100}%`,
-                      transform: 'translateY(-50%)',
-                    }}
-                  >
-                    {formatCurrency(currentDragValue)}
-                  </div>
-                )}
+                {/* Budget value label - always visible on the left of the line */}
+                <div
+                  className="absolute left-0 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-sm pointer-events-none z-30"
+                  style={{
+                    backgroundColor: lineColor,
+                    top: `${(1 - lineY / yMax) * 100}%`,
+                    transform: 'translateY(-50%)',
+                  }}
+                >
+                  {showExactInput ? (
+                    <span className="flex items-center gap-0.5 pointer-events-auto">
+                      $
+                      <input
+                        ref={exactInputRef}
+                        type="text"
+                        value={exactInputValue}
+                        onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
+                        onKeyDown={handleExactKeyDown}
+                        onBlur={handleExactSubmit}
+                        className="w-16 bg-white/90 text-slate-900 rounded px-1 py-0 text-[10px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
+                        placeholder={String(Math.round(budgetedMonthly))}
+                      />
+                    </span>
+                  ) : (
+                    formatCurrency(currentDragValue)
+                  )}
+                </div>
               </div>
               <p className="text-[10px] text-slate-400 text-center mt-1">
                 Drag the line to adjust · Click to enter exact amount
               </p>
-            </div>
-
-            {/* Exact amount input */}
-            {showExactInput && (
-              <div className="flex items-center gap-2 px-1">
-                <span className="text-xs text-slate-500">Set budget:</span>
-                <div className="flex items-center">
-                  <span className="text-xs text-slate-400">$</span>
-                  <input
-                    ref={exactInputRef}
-                    type="text"
-                    value={exactInputValue}
-                    onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
-                    onKeyDown={handleExactKeyDown}
-                    onBlur={handleExactSubmit}
-                    className="w-20 text-right border border-slate-300 rounded px-1.5 py-1 text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-blue-400"
-                    placeholder={String(Math.round(budgetedMonthly))}
-                  />
-                </div>
-                <span className="text-[10px] text-slate-400">/mo · Press Enter</span>
-              </div>
-            )}
-
-            {/* Slider */}
-            <div className="px-1">
-              <Slider
-                value={[currentDragValue]}
-                min={0}
-                max={Math.max(yMax, budgetedMonthly * 1.5, 100)}
-                step={SNAP_INCREMENT}
-                onValueChange={handleSliderChange}
-                onValueCommit={handleSliderCommit}
-                disabled={isSaving}
-                className="mt-1"
-              />
             </div>
 
             {/* Summary */}
