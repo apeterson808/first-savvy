@@ -176,6 +176,10 @@ export default function Budgeting() {
               monthStart={monthStart}
               monthEnd={monthEnd}
               hoveredCategory={hoveredCategory}
+              allIncomeCategories={allIncomeCategories}
+              allExpenseCategories={allExpenseCategories}
+              categories={categories}
+              transactions={transactions}
             />
           )}
         </TabsContent>
