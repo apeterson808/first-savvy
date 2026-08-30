@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   ReferenceLine, Cell,
 } from 'recharts';
 import * as Icons from 'lucide-react';
@@ -318,21 +318,19 @@ export default function BudgetDetailPanel({
                 style={{ cursor: isDragging ? 'ns-resize' : 'pointer' }}
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 4, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <XAxis
                       dataKey="month"
-                      tick={{ fontSize: 9, fill: '#94a3b8' }}
-                      interval={1}
-                      angle={-45}
-                      textAnchor="end"
-                      height={48}
+                      tick={{ fontSize: 10, fill: '#94a3b8' }}
+                      tickFormatter={(month) => month.charAt(0)}
+                      interval={0}
+                      axisLine={false}
+                      tickLine={false}
+                      height={20}
                     />
                     <YAxis
                       domain={[0, yMax]}
-                      tick={{ fontSize: 9, fill: '#94a3b8' }}
-                      tickFormatter={(v) => formatCurrency(v)}
-                      width={48}
+                      hide
                     />
                     <Tooltip
                       cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
@@ -363,7 +361,7 @@ export default function BudgetDetailPanel({
                         );
                       }}
                     />
-                    <Bar dataKey="totalSpent" radius={[3, 3, 0, 0]} maxBarSize={28}>
+                    <Bar dataKey="totalSpent" radius={[2, 2, 0, 0]} maxBarSize={8} barSize={8}>
                       {chartData.map((entry, index) => {
                         const overBudget = entry.budget > 0 && entry.totalSpent > entry.budget;
                         return (
