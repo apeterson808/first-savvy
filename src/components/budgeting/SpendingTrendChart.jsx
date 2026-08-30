@@ -35,15 +35,15 @@ export function SpendingTrendChart({ historicalData, budget, compact = false }) 
   }));
 
   const getTrendIcon = () => {
-    if (summary.trend === 'increasing') return <TrendingUp className="h-4 w-4 text-red-500" />;
-    if (summary.trend === 'decreasing') return <TrendingDown className="h-4 w-4 text-green-500" />;
-    return <Minus className="h-4 w-4 text-gray-500" />;
+    if (summary.trend === 'increasing') return <TrendingUp className="h-4 w-4 text-burgundy" />;
+    if (summary.trend === 'decreasing') return <TrendingDown className="h-4 w-4 text-forest-green" />;
+    return <Minus className="h-4 w-4 text-muted-foreground" />;
   };
 
   const getTrendColor = () => {
-    if (summary.trend === 'increasing') return 'text-red-500';
-    if (summary.trend === 'decreasing') return 'text-green-500';
-    return 'text-gray-500';
+    if (summary.trend === 'increasing') return 'text-burgundy';
+    if (summary.trend === 'decreasing') return 'text-forest-green';
+    return 'text-muted-foreground';
   };
 
   const getTrendLabel = () => {
@@ -72,21 +72,21 @@ export function SpendingTrendChart({ historicalData, budget, compact = false }) 
               <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorSpent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                   angle={-45}
                   textAnchor="end"
                   height={80}
                 />
                 <YAxis
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(value) => `$${value}`}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                  tickFormatter={(value) => `${value}`}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
@@ -122,15 +122,15 @@ export function SpendingTrendChart({ historicalData, budget, compact = false }) 
                 {budgetAmount > 0 && (
                   <ReferenceLine
                     y={budgetAmount}
-                    stroke="#ef4444"
+                    stroke="hsl(var(--burgundy))"
                     strokeDasharray="3 3"
-                    label={{ value: 'Budget', position: 'right', fill: '#ef4444', fontSize: 12 }}
+                    label={{ value: 'Budget', position: 'right', fill: 'hsl(var(--burgundy))', fontSize: 12 }}
                   />
                 )}
                 <Area
                   type="monotone"
                   dataKey="totalSpent"
-                  stroke="#3b82f6"
+                  stroke="hsl(var(--chart-1))"
                   fillOpacity={1}
                   fill="url(#colorSpent)"
                   strokeWidth={2}
@@ -146,11 +146,11 @@ export function SpendingTrendChart({ historicalData, budget, compact = false }) 
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Highest</p>
-              <p className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-red-600`}>{formatCurrency(summary.max)}</p>
+              <p className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-burgundy`}>{formatCurrency(summary.max)}</p>
             </div>
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">Lowest</p>
-              <p className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-green-600`}>{formatCurrency(summary.min)}</p>
+              <p className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-forest-green`}>{formatCurrency(summary.min)}</p>
             </div>
           </div>
 
@@ -164,9 +164,9 @@ export function SpendingTrendChart({ historicalData, budget, compact = false }) 
               </div>
               <p className="text-sm">
                 {summary.average > budgetAmount ? (
-                  <>Average spending is <span className="font-semibold text-red-600">{formatCurrency(summary.average - budgetAmount)}</span> over budget</>
+                  <>Average spending is <span className="font-semibold text-burgundy">{formatCurrency(summary.average - budgetAmount)}</span> over budget</>
                 ) : (
-                  <>Average spending is <span className="font-semibold text-green-600">{formatCurrency(budgetAmount - summary.average)}</span> under budget</>
+                  <>Average spending is <span className="font-semibold text-forest-green">{formatCurrency(budgetAmount - summary.average)}</span> under budget</>
                 )}
               </p>
             </div>
