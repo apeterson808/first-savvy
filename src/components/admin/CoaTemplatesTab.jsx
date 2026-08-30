@@ -140,6 +140,9 @@ export default function CoaTemplatesTab() {
       is_contra: account.is_contra || false,
       is_custodial_eligible: account.is_custodial_eligible || false,
       is_register_account: account.is_register_account || false,
+      personal_group: account.personal_group || '',
+      tax_line_mapping_sole_prop: account.tax_line_mapping_sole_prop || '',
+      tax_line_mapping_s_corp: account.tax_line_mapping_s_corp || '',
     });
   };
 
@@ -158,9 +161,9 @@ export default function CoaTemplatesTab() {
   };
 
   const handleDownloadCsv = () => {
-    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Notes\n';
+    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Personal Group,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
     const rows = templates.map(t =>
-      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}","${(t.entity_types || []).join(';')}",${t.is_bridge},${t.is_contra || false},${t.status},"${(t.notes || '').replace(/"/g, '""')}"`
+      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}","${(t.entity_types || []).join(';')}",${t.is_bridge},${t.is_contra || false},${t.status},"${(t.personal_group || '').replace(/"/g, '""')}","${(t.tax_line_mapping_sole_prop || '').replace(/"/g, '""')}","${(t.tax_line_mapping_s_corp || '').replace(/"/g, '""')}","${(t.notes || '').replace(/"/g, '""')}"`
     ).join('\n');
     const csv = header + rows;
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -431,6 +434,9 @@ export default function CoaTemplatesTab() {
                     <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Detail</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Display Name</th>
                     <th className="w-20 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Icon</th>
+                    <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Personal Group</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Sole Prop Tax Line</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">S-Corp Tax Line</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
                     <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Visibility</th>
                     <th className="w-8 px-1.5 py-1.5"></th>
@@ -468,6 +474,9 @@ export default function CoaTemplatesTab() {
                             {a.default_display_name || '—'}
                           </td>
                           <td className="px-1.5 py-1 text-slate-300">—</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.personal_group || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_sole_prop || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_s_corp || '—'}</td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
                           <td className="px-1.5 py-1">
@@ -533,7 +542,7 @@ export default function CoaTemplatesTab() {
                         {/* Add template row */}
                         {isExpanded && (
                           <tr className="bg-slate-100/40 border-b border-slate-200">
-                            <td colSpan={6} className="px-1.5 py-0.5">
+                            <td colSpan={9} className="px-1.5 py-0.5">
                               <button
                                 onClick={() => handleAddTemplate(a.account_number)}
                                 className="flex items-center gap-1 pl-4 text-[11px] text-blue-600 hover:text-blue-700 font-medium"
@@ -600,6 +609,35 @@ export default function CoaTemplatesTab() {
                   onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
                   className="mt-1"
                 />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs">Personal Group</Label>
+                  <Input
+                    value={editForm.personal_group}
+                    onChange={e => setEditForm({ ...editForm, personal_group: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Housing"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Sole Prop Tax Line</Label>
+                  <Input
+                    value={editForm.tax_line_mapping_sole_prop}
+                    onChange={e => setEditForm({ ...editForm, tax_line_mapping_sole_prop: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Schedule C: Line 8"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">S-Corp Tax Line</Label>
+                  <Input
+                    value={editForm.tax_line_mapping_s_corp}
+                    onChange={e => setEditForm({ ...editForm, tax_line_mapping_s_corp: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Form 1120-S: Line 16"
+                  />
+                </div>
               </div>
               <div className="pt-1">
                 <Label className="text-xs mb-2">Entity Visibility</Label>
