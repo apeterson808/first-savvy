@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, TrendingUp, TrendingDown, Plus, Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, ChevronRight, TrendingUp, TrendingDown, Plus } from 'lucide-react';
 import EditableBudgetPill from './EditableBudgetPill';
 import BudgetAllocationDonut from './BudgetAllocationDonut';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
@@ -16,8 +16,6 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { toast } from 'sonner';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 
-const SUGGESTED_TOGGLE_KEY = 'overview_hideSuggested';
-
 export default function BudgetTrackerContainer({
   budgets,
   spendingByCategory,
@@ -30,6 +28,7 @@ export default function BudgetTrackerContainer({
   categories = [],
   transactions = [],
   onHoverChange,
+  hideSuggested = false,
 }) {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
@@ -53,16 +52,6 @@ export default function BudgetTrackerContainer({
     siblingBudgets: [],
     pendingUpdate: null,
   });
-  const [hideSuggested, setHideSuggested] = useState(() => {
-    return localStorage.getItem(SUGGESTED_TOGGLE_KEY) === 'true';
-  });
-
-  const toggleSuggested = () => {
-    const newVal = !hideSuggested;
-    setHideSuggested(newVal);
-    localStorage.setItem(SUGGESTED_TOGGLE_KEY, String(newVal));
-  };
-
   const invalidateBudgetQueries = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['budgets'] }),
@@ -673,18 +662,6 @@ export default function BudgetTrackerContainer({
 
   return (
     <>
-      <div className="flex justify-end mb-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5"
-          onClick={toggleSuggested}
-        >
-          {hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-          <span className="text-xs">{hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-        </Button>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
         <div className="space-y-4">
           {renderSection(

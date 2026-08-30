@@ -26,6 +26,9 @@ export default function Budgeting() {
   const [categoryFilters, setCategoryFilters] = useState({
     hideSuggested: false
   });
+  const [overviewHideSuggested, setOverviewHideSuggested] = useState(() => {
+    return localStorage.getItem('overview_hideSuggested') === 'true';
+  });
   const [hoveredCategory, setHoveredCategory] = useState(null);
 
   React.useEffect(() => {
@@ -140,6 +143,20 @@ export default function Budgeting() {
                   {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                   <span className="hidden md:inline">{categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
                 </Button>
+              ) : activeTab === 'overview' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
+                  onClick={() => {
+                    const newValue = !overviewHideSuggested;
+                    setOverviewHideSuggested(newValue);
+                    localStorage.setItem('overview_hideSuggested', String(newValue));
+                  }}
+                >
+                  {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
+                </Button>
               ) : null
             }
           />
@@ -180,6 +197,7 @@ export default function Budgeting() {
               allExpenseCategories={allExpenseCategories}
               categories={categories}
               transactions={transactions}
+              hideSuggested={overviewHideSuggested}
             />
           )}
         </TabsContent>
