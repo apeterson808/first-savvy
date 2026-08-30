@@ -30,7 +30,7 @@ const SECTION_CONFIG = {
   equity: { label: 'Equity', range: '3000–3999', color: '#6B40B8', stripClass: 'bg-purple-500' },
   income: { label: 'Business Revenue', range: '4000–4999', color: '#1A7A50', stripClass: 'bg-emerald-500' },
   cogs: { label: 'Cost of Goods Sold', range: '5000–5499', color: '#B07A1A', stripClass: 'bg-amber-600' },
-  expense: { label: 'Business & Personal Expenses', range: '6000–9699', color: '#555F70', stripClass: 'bg-slate-500' },
+  expense: { label: 'Business & Personal Expenses', range: '6000–8999, 9900–9999', color: '#555F70', stripClass: 'bg-slate-500' },
 };
 
 const SECTION_ORDER = ['asset', 'liability', 'equity', 'income', 'cogs', 'expense'];
@@ -359,7 +359,7 @@ export default function CoaTemplatesTab() {
         <div className="rounded-lg p-3.5 border bg-orange-50 border-orange-300">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Personal Entity</div>
           <div className="text-[15px] font-serif mb-1 text-slate-900">Lifestyle Ledger</div>
-          <div className="text-[11px] text-slate-500 leading-relaxed">Net worth, household income, personal spending. Ranges: 1000–1599, 2000–2599, 3000, 9500–9699.</div>
+          <div className="text-[11px] text-slate-500 leading-relaxed">Net worth, household income, personal spending. Ranges: 1000–1599, 2000–2599, 3000, 7900–7999, 9900–9999.</div>
         </div>
         <div className="rounded-lg p-3.5 border bg-blue-50 border-blue-300">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Business Entities</div>
