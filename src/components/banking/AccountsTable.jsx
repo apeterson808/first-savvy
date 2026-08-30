@@ -772,7 +772,7 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
                               </td>
                             )}
                             {visibleColumns.actions && (() => {
-                              const isSystemAccount = account.is_system_account || account.template_account_number === 3000 || account.template_account_number === 3200;
+                              const isSystemAccount = account.is_system_account === true;
                               const isEditable = account.is_editable !== false && !isSystemAccount;
 
                               return (

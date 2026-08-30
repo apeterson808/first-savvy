@@ -20,8 +20,7 @@ export default function DemoDataTab() {
       const all = await getUserChartOfAccounts(activeProfile.id);
       return all.filter(a =>
         a.is_active &&
-        a.template_account_number !== 3000 &&
-        a.template_account_number !== 3200
+        a.is_system_account !== true
       );
     },
     enabled: !!activeProfile?.id,

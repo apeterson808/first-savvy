@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
@@ -26,38 +26,6 @@ import { convertCadence } from '@/utils/cadenceUtils';
 import ParentBudgetDialog from '@/components/budgeting/ParentBudgetDialog';
 import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
-
-const INCOME_TYPES = [
-  { value: 'Employment Income', label: 'Earned Income' },
-  { value: 'Self-Employment Income', label: 'Self-Employment Income' },
-  { value: 'Rental Income', label: 'Rental Income' },
-  { value: 'Investment Income', label: 'Investment Income' },
-  { value: 'Interest Income', label: 'Interest Income' },
-  { value: 'Government Benefits', label: 'Government Benefits' },
-  { value: 'Royalties & Affiliates', label: 'Royalties & Affiliates' },
-  { value: 'Other Miscellaneous Income', label: 'Other Income' },
-];
-
-const EXPENSE_TYPES = [
-  { value: 'Housing', label: 'Housing' },
-  { value: 'Utilities & Bills', label: 'Utilities' },
-  { value: 'Food & Drink', label: 'Food & Dining' },
-  { value: 'Transportation', label: 'Transportation' },
-  { value: 'Insurance', label: 'Insurance' },
-  { value: 'Health', label: 'Healthcare' },
-  { value: 'Family', label: 'Kids & Family' },
-  { value: 'Education', label: 'Education' },
-  { value: 'Software & Subscriptions', label: 'Subscriptions' },
-  { value: 'Shopping', label: 'Shopping' },
-  { value: 'Travel', label: 'Travel' },
-  { value: 'Entertainment', label: 'Lifestyle' },
-  { value: 'Personal Care', label: 'Personal Care' },
-  { value: 'Legal & Professional', label: 'Professional Services' },
-  { value: 'Pets', label: 'Pets' },
-  { value: 'Bank Fees', label: 'Financial' },
-  { value: 'Giving', label: 'Giving' },
-  { value: 'Personal Taxes', label: 'Taxes' },
-];
 
 const CLASS_OPTIONS = [
   { value: 'income', label: 'Income' },
@@ -597,12 +565,13 @@ export default function CategoryManagementSheet({
   };
 
   const selectedClass = formData.categoryClass || '';
-  const categoryTypes =
-    selectedClass === 'income'
-      ? INCOME_TYPES
-      : selectedClass === 'expense'
-        ? EXPENSE_TYPES
-        : [];
+  const categoryTypes = useMemo(() => {
+    if (!selectedClass) return [];
+    return (chartAccounts || [])
+      .filter(a => a.section === selectedClass && a.status === 'current')
+      .map(a => ({ value: a.sub_type, label: a.default_display_name || a.sub_type }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [chartAccounts, selectedClass]);
 
   const allIncomeCategories = userChartAccounts.filter((acc) => acc.class === 'income');
   const allExpenseCategories = userChartAccounts.filter((acc) => acc.class === 'expense');

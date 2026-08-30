@@ -15,38 +15,6 @@ import { AlertCircle, Check, ArrowRight } from 'lucide-react';
 import { resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
 
-const INCOME_TYPES = [
-  { value: 'Employment Income', label: 'Earned Income' },
-  { value: 'Self-Employment Income', label: 'Self-Employment Income' },
-  { value: 'Rental Income', label: 'Rental Income' },
-  { value: 'Investment Income', label: 'Investment Income' },
-  { value: 'Interest Income', label: 'Interest Income' },
-  { value: 'Government Benefits', label: 'Government Benefits' },
-  { value: 'Royalties & Affiliates', label: 'Royalties & Affiliates' },
-  { value: 'Other Miscellaneous Income', label: 'Other Income' },
-];
-
-const EXPENSE_TYPES = [
-  { value: 'Housing', label: 'Housing' },
-  { value: 'Utilities & Bills', label: 'Utilities' },
-  { value: 'Food & Drink', label: 'Food & Dining' },
-  { value: 'Transportation', label: 'Transportation' },
-  { value: 'Insurance', label: 'Insurance' },
-  { value: 'Health', label: 'Healthcare' },
-  { value: 'Family', label: 'Kids & Family' },
-  { value: 'Education', label: 'Education' },
-  { value: 'Software & Subscriptions', label: 'Subscriptions' },
-  { value: 'Shopping', label: 'Shopping' },
-  { value: 'Travel', label: 'Travel' },
-  { value: 'Entertainment', label: 'Lifestyle' },
-  { value: 'Personal Care', label: 'Personal Care' },
-  { value: 'Legal & Professional', label: 'Professional Services' },
-  { value: 'Pets', label: 'Pets' },
-  { value: 'Bank Fees', label: 'Financial' },
-  { value: 'Giving', label: 'Giving' },
-  { value: 'Personal Taxes', label: 'Taxes' },
-];
-
 const CLASS_OPTIONS = [
   { value: 'income', label: 'Income' },
   { value: 'expense', label: 'Expense' },
@@ -75,7 +43,7 @@ export default function QuickAddCategorySheet({
     queryFn: async () => {
       const { data, error } = await firstsavvy
         .from('chart_of_accounts')
-        .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge')
+        .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, status')
         .order('account_number');
       if (error) return [];
       return data || [];
@@ -118,6 +86,14 @@ export default function QuickAddCategorySheet({
   };
 
   const selectedClass = formData.categoryClass || '';
+
+  const categoryTypes = useMemo(() => {
+    if (!selectedClass) return [];
+    return (rootAccounts || [])
+      .filter(a => a.section === selectedClass && a.status === 'current')
+      .map(a => ({ value: a.sub_type, label: a.default_display_name || a.sub_type }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [rootAccounts, selectedClass]);
 
   const getDisplayName = (cat) =>
     cat.display_name || cat.default_display_name || cat.account_detail || 'Unnamed';
@@ -334,7 +310,7 @@ export default function QuickAddCategorySheet({
                 triggerClassName="h-9 text-sm"
                 disabled={!selectedClass}
               >
-                {(selectedClass === 'income' ? INCOME_TYPES : EXPENSE_TYPES).map((type) => (
+                {categoryTypes.map((type) => (
                   <ClickThroughSelectItem key={type.value} value={type.value}>
                     {type.label}
                   </ClickThroughSelectItem>

@@ -208,13 +208,12 @@ const createEntityAPI = (tableName) => {
       if (tableName === 'user_chart_of_accounts') {
         const accountToUpdate = await supabase
           .from('user_chart_of_accounts')
-          .select('template_account_number')
+          .select('is_system_account')
           .eq('id', id)
           .maybeSingle();
 
         if (accountToUpdate.data) {
-          const isSystemAccount = accountToUpdate.data.template_account_number === 3000 ||
-                                   accountToUpdate.data.template_account_number === 3200;
+          const isSystemAccount = accountToUpdate.data.is_system_account === true;
           if (isSystemAccount) {
             throw new Error('System accounts cannot be modified');
           }
@@ -257,13 +256,12 @@ const createEntityAPI = (tableName) => {
       if (tableName === 'user_chart_of_accounts') {
         const accountToDelete = await supabase
           .from('user_chart_of_accounts')
-          .select('template_account_number')
+          .select('is_system_account')
           .eq('id', id)
           .maybeSingle();
 
         if (accountToDelete.data) {
-          const isSystemAccount = accountToDelete.data.template_account_number === 3000 ||
-                                   accountToDelete.data.template_account_number === 3200;
+          const isSystemAccount = accountToDelete.data.is_system_account === true;
           if (isSystemAccount) {
             throw new Error('System accounts cannot be deleted');
           }
