@@ -13,7 +13,6 @@ import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContain
 import CategoriesTab from '../components/budgeting/CategoriesTab';
 import BudgetAllocationDonut from '../components/budgeting/BudgetAllocationDonut';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
-import CategoryManagementSheet from '../components/budgeting/CategoryManagementSheet';
 
 export default function Budgeting() {
   const queryClient = useQueryClient();
@@ -28,7 +27,6 @@ export default function Budgeting() {
     hideSuggested: false
   });
   const [hoveredCategory, setHoveredCategory] = useState(null);
-  const [showCategorySheet, setShowCategorySheet] = useState(false);
 
   React.useEffect(() => {
     const handleUrlChange = () => {
@@ -81,10 +79,6 @@ export default function Budgeting() {
     );
   }
 
-  const openCategoryManager = () => {
-    setShowCategorySheet(true);
-  };
-
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       {connectionError && (
@@ -131,43 +125,22 @@ export default function Budgeting() {
             }}
             actions={
               activeTab === 'modify_budget' ? (
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
-                    onClick={() => {
-                      const newValue = !categoryFilters.hideSuggested;
-                      setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
-                      if (categoriesTabRef.current?.setFilters) {
-                        categoriesTabRef.current.setFilters(prev => ({ ...prev, hideSuggested: newValue }));
-                      }
-                    }}
-                  >
-                    {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                    <span className="hidden md:inline">{categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5"
-                    onClick={openCategoryManager}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    <span>Category Manager</span>
-                  </Button>
-                </div>
-              ) : (
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 gap-1.5"
-                  onClick={openCategoryManager}
+                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
+                  onClick={() => {
+                    const newValue = !categoryFilters.hideSuggested;
+                    setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
+                    if (categoriesTabRef.current?.setFilters) {
+                      categoriesTabRef.current.setFilters(prev => ({ ...prev, hideSuggested: newValue }));
+                    }
+                  }}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>Category Manager</span>
+                  {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  <span className="hidden md:inline">{categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
                 </Button>
-              )
+              ) : null
             }
           />
 
@@ -189,9 +162,9 @@ export default function Budgeting() {
                 <p className="text-slate-600 mb-8 leading-relaxed">
                   Start by creating your first category to begin tracking your finances.
                 </p>
-                <Button onClick={openCategoryManager} size="lg" className="bg-primary hover:bg-primary/90">
+                <Button onClick={() => setActiveTab('modify_budget')} size="lg" className="bg-primary hover:bg-primary/90">
                   <Pencil className="w-4 h-4 mr-2" />
-                  Open Category Manager
+                  Go to Modify Budget
                 </Button>
               </div>
             </div>
@@ -223,17 +196,6 @@ export default function Budgeting() {
           </div>
         )}
       </div>
-
-      <CategoryManagementSheet
-        open={showCategorySheet}
-        onOpenChange={setShowCategorySheet}
-        onCategoryCreated={() => {
-          queryClient.invalidateQueries(['chartAccounts']);
-          queryClient.invalidateQueries(['budgets']);
-          queryClient.invalidateQueries(['user-chart-accounts']);
-          queryClient.invalidateQueries(['user-chart-accounts-income-expense']);
-        }}
-      />
     </div>
   );
 }

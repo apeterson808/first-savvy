@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
 import { useBudgetData } from '@/hooks/useBudgetData';
+import { useProfile } from '@/contexts/ProfileContext';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { ChevronDown, ChevronRight, Plus, Trash2, Pencil, MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
@@ -12,6 +13,8 @@ import {
 import { formatAccountingAmountNoCents, getAllCadenceValues, convertCadence } from '@/utils/cadenceUtils';
 import { Badge } from '@/components/ui/badge';
 import InlineEditableAmount from './InlineEditableAmount';
+import InlineCategoryEditPanel from './InlineCategoryEditPanel';
+import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { toast } from 'sonner';
@@ -25,13 +28,14 @@ import {
 } from '@/components/ui/tooltip';
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import ParentBudgetDialog from './ParentBudgetDialog';
+import { showErrorToast, logError } from '@/components/utils/errorHandler';
 
 const STORAGE_KEY_PREFIX = 'categoriesTab_collapsed_';
 const STORAGE_KEY_FILTERS = 'categoriesTab_filters';
 
 const CategoriesTab = forwardRef((props, ref) => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const { activeProfile } = useProfile();
   const {
     budgets,
     transactions,
@@ -42,6 +46,70 @@ const CategoriesTab = forwardRef((props, ref) => {
     isLoading
   } = useBudgetData();
 
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [renamingId, setRenamingId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickAddClass, setQuickAddClass] = useState(null);
+  const renameInputRef = useRef(null);
+
+  const renameMutation = useMutation({
+    mutationFn: async ({ categoryId, newName }) => {
+      const { error } = await firstsavvy
+        .from('user_chart_of_accounts')
+        .update({ display_name: newName.trim() })
+        .eq('id', categoryId)
+        .eq('profile_id', activeProfile.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+      queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
+      toast.success('Category renamed');
+    },
+    onError: (error) => {
+      logError(error, { action: 'inlineRename' });
+      showErrorToast(error);
+    },
+  });
+
+  const handleStartRename = (category) => {
+    setRenamingId(category.id);
+    setRenameValue(category.display_name || '');
+  };
+
+  useEffect(() => {
+    if (renamingId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [renamingId]);
+
+  const handleSaveRename = () => {
+    if (!renameValue || !renameValue.trim()) {
+      setRenamingId(null);
+      return;
+    }
+    const originalName = categories.find(c => c.id === renamingId)?.display_name;
+    if (renameValue.trim() === originalName) {
+      setRenamingId(null);
+      return;
+    }
+    renameMutation.mutate({ categoryId: renamingId, newName: renameValue });
+    setRenamingId(null);
+  };
+
+  const handleRenameKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSaveRename();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setRenamingId(null);
+    }
+  };
 
   const [collapsedTypes, setCollapsedTypes] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY_PREFIX + 'types');
@@ -388,7 +456,7 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   const handleEditCategory = (category) => {
     if (category?.id) {
-      navigate(`/Banking/account/${category.id}`);
+      setEditingCategoryId(prev => prev === category.id ? null : category.id);
     }
   };
 
@@ -862,6 +930,16 @@ const CategoriesTab = forwardRef((props, ref) => {
       rows.push(rowContent);
     }
 
+    if (editingCategoryId === categoryWithBudget.id) {
+      rows.push(
+        <InlineCategoryEditPanel
+          key={`edit-panel-${categoryWithBudget.id}`}
+          category={categoryWithBudget}
+          onClose={() => setEditingCategoryId(null)}
+        />
+      );
+    }
+
     if (hasChildren && isParentExpanded) {
       children.forEach((childCategory, childIndex) => {
         rows.push(...renderUnifiedCategoryRow(childCategory, index + childIndex + 1, true, allCategories));
@@ -919,6 +997,8 @@ const CategoriesTab = forwardRef((props, ref) => {
     const monthlyFormatted = formatAccountingAmountNoCents(totals.monthly);
     const yearlyFormatted = formatAccountingAmountNoCents(totals.yearly);
 
+    const sectionClass = title.includes('Income') ? 'income' : 'expense';
+
     return (
       <div className="mb-6">
         {categories.length === 0 ? (
@@ -931,7 +1011,21 @@ const CategoriesTab = forwardRef((props, ref) => {
               <thead>
                 <tr className="border-b border-slate-200">
                   <th className="py-2 px-3 text-left font-medium text-slate-700 w-[55%] md:w-[30%]">
-                    {categoryColumnLabel}
+                    <div className="flex items-center gap-2">
+                      <span>{categoryColumnLabel}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-xs text-slate-500 hover:text-slate-700"
+                        onClick={() => {
+                          setQuickAddClass(sectionClass);
+                          setShowQuickAdd(true);
+                        }}
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add Category
+                      </Button>
+                    </div>
                   </th>
                   <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Daily</th>
                   <th className="py-2 px-3 text-right font-medium text-slate-700 w-[14%] hidden md:table-cell">Weekly</th>
@@ -1122,6 +1216,18 @@ const CategoriesTab = forwardRef((props, ref) => {
         siblingBudgets={parentBudgetDialog.siblingBudgets}
         onConfirm={handleParentBudgetConfirm}
         onCancel={() => setParentBudgetDialog(prev => ({ ...prev, open: false }))}
+      />
+
+      <QuickAddCategorySheet
+        open={showQuickAdd}
+        onOpenChange={setShowQuickAdd}
+        initialClass={quickAddClass}
+        onCategoryCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['budgets'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+          queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
+        }}
       />
 
     </div>
