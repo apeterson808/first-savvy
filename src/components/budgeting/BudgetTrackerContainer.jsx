@@ -687,7 +687,7 @@ export default function BudgetTrackerContainer({
             allIncomeCategories
           )}
           {renderSection(
-            'Expense Categories',
+            'Expenses',
             expenseBudgetsWithSuggestions,
             spendingByCategory,
             false,
