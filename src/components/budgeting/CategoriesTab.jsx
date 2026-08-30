@@ -1174,7 +1174,10 @@ const CategoriesTab = forwardRef((props, ref) => {
     );
   }
 
-  if (budgets.length === 0) {
+  const hasSuggestionCategories = allIncomeCategories.some(c => c.budgetStatus === 'suggestion') ||
+    allExpenseCategories.some(c => c.budgetStatus === 'suggestion');
+
+  if (budgets.length === 0 && !hasSuggestionCategories) {
     return (
       <>
       <div className="min-h-[600px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">

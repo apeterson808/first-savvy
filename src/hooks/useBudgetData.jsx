@@ -278,7 +278,9 @@ export function useBudgetData(selectedMonth = null) {
     accounts,
     categories,
     isLoading,
-    hasSetupStarted: budgets.length > 0,
+    hasSetupStarted: budgets.length > 0 ||
+      (allIncomeCategories.some(c => c.budgetStatus === 'suggestion') ||
+       allExpenseCategories.some(c => c.budgetStatus === 'suggestion')),
     categoryUsage: calculatedData.categoryUsage,
     allIncomeCategories: calculatedData.allIncomeCategories,
     allExpenseCategories: calculatedData.allExpenseCategories,
