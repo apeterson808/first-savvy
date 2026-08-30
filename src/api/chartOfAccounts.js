@@ -274,7 +274,12 @@ export const deleteUserCreatedAccount = async (accountId) => {
     .delete()
     .eq('id', accountId);
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === '23503' || /restrict/i.test(error.message)) {
+      throw new Error('This category has sub-categories linked to it. Remove or reassign them before deleting.');
+    }
+    throw error;
+  }
 };
 
 export const updateAccountIconColor = async (accountId, icon, color) => {
