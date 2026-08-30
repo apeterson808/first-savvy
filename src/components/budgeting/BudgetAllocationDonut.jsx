@@ -127,7 +127,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
     chartData.push({
       name: 'Unallocated',
       value: remaining,
-      color: 'transparent'
+      color: '#e2e8f0'
     });
   }
 
@@ -169,26 +169,6 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
         {totalIncome === 0 ? (
           <div className="flex items-center justify-center h-48 text-sm text-slate-400">
             Add income budget items first
-          </div>
-        ) : chartData.length === 0 || (chartData.length === 1 && chartData[0].name === 'Unallocated') ? (
-          <div className="flex flex-col items-center justify-center h-48">
-            <div className="relative w-32 h-32">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="40"
-                  fill="none"
-                  stroke="#e2e8f0"
-                  strokeWidth="20"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-lg font-bold text-slate-800">0%</span>
-                <span className="text-[10px] text-slate-500">Allocated</span>
-              </div>
-            </div>
-            <p className="text-sm text-slate-500 mt-2">{formatCurrency(totalIncome)} to budget</p>
           </div>
         ) : (
                         <div className="flex flex-col">
