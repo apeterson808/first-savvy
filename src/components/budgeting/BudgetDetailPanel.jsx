@@ -48,6 +48,8 @@ export default function BudgetDetailPanel({
   const [isSaving, setIsSaving] = useState(false);
   const chartContainerRef = useRef(null);
   const exactInputRef = useRef(null);
+  const dragStartPosRef = useRef(null);
+  const dragMovedRef = useRef(false);
 
   const categoryData = budget?.chartAccount;
   const IconComponent = categoryData?.icon && Icons[categoryData.icon] ? Icons[categoryData.icon] : Icons.Circle;
@@ -170,9 +172,11 @@ export default function BudgetDetailPanel({
 
   const handleDragStart = (e) => {
     if (isSaving) return;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    dragStartPosRef.current = { y: clientY, value: currentDragValue };
+    dragMovedRef.current = false;
     setIsDragging(true);
     setShowExactInput(false);
-    handleDragMove(e);
   };
 
   const pixelToValue = useCallback(
@@ -190,8 +194,11 @@ export default function BudgetDetailPanel({
 
   const handleDragMove = useCallback(
     (e) => {
-      if (!chartContainerRef.current) return;
+      if (!chartContainerRef.current || !dragStartPosRef.current) return;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      if (Math.abs(clientY - dragStartPosRef.current.y) > 4) {
+        dragMovedRef.current = true;
+      }
       const rawValue = pixelToValue(clientY);
       setDragValue(snapToTen(rawValue));
     },
@@ -201,6 +208,12 @@ export default function BudgetDetailPanel({
   const handleDragEnd = useCallback(() => {
     if (!isDragging) return;
     setIsDragging(false);
+    const moved = dragMovedRef.current;
+    dragStartPosRef.current = null;
+    if (!moved) {
+      setDragValue(null);
+      return;
+    }
     if (dragValue !== null && dragValue !== Math.round(budgetedMonthly)) {
       handleSaveAmount(dragValue);
     } else {
@@ -225,9 +238,10 @@ export default function BudgetDetailPanel({
   }, [isDragging, handleDragMove, handleDragEnd]);
 
   const handleLineClick = () => {
-    if (isDragging || isSaving) return;
+    if (isSaving) return;
+    if (dragMovedRef.current) return;
     setShowExactInput(true);
-    setExactInputValue(String(Math.round(budgetedMonthly)));
+    setExactInputValue(String(Math.round(currentDragValue)));
   };
 
   const handleExactSubmit = () => {
@@ -305,7 +319,7 @@ export default function BudgetDetailPanel({
                 style={{ cursor: 'default' }}
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <BarChart data={chartData} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
                     <XAxis
                       dataKey="month"
                       tick={{ fontSize: 10, fill: '#94a3b8' }}
