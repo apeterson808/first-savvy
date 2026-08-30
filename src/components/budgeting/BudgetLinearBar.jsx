@@ -37,7 +37,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
         name: budget.chartAccount?.display_name || budget.chartAccount?.account_detail || 'Uncategorized',
         budgeted,
         spent,
-        color: budget.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
+        color: budget.chartAccount?.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
       };
     })
     .filter(item => item.budgeted > 0 && item.spent > 0)
@@ -59,7 +59,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
         name: budget.chartAccount?.display_name || budget.chartAccount?.account_detail || 'Uncategorized',
         budgeted,
         earned,
-        color: budget.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
+        color: budget.chartAccount?.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
       };
     })
     .filter(item => item.budgeted > 0 && item.earned > 0)
