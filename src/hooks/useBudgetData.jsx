@@ -123,7 +123,7 @@ export function useBudgetData(selectedMonth = null) {
 
     const spendingByCategory = expenseTransactions.reduce((acc, t) => {
       const key = t.category_account_id || '__uncategorized__';
-      acc[key] = (acc[key] || 0) + t.amount;
+      acc[key] = (acc[key] || 0) + Math.abs(t.amount);
       return acc;
     }, {});
 
