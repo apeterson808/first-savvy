@@ -302,7 +302,7 @@ export default function BudgetDetailPanel({
               <div
                 ref={chartContainerRef}
                 className="w-full h-48 relative"
-                style={{ cursor: isDragging ? 'ns-resize' : 'pointer' }}
+                style={{ cursor: 'default' }}
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -364,25 +364,28 @@ export default function BudgetDetailPanel({
                       y={lineY}
                       stroke={lineColor}
                       strokeWidth={2}
-                      style={{ cursor: 'ns-resize' }}
-                      onMouseDown={handleDragStart}
-                      onTouchStart={handleDragStart}
-                      onClick={handleLineClick}
+                      strokeDasharray="4 3"
+                      style={{ pointerEvents: 'none' }}
                     />
                   </BarChart>
                 </ResponsiveContainer>
 
-                {/* Budget value label - always visible on the left of the line */}
+                {/* Budget value label - draggable + clickable handle on the line */}
                 <div
-                  className="absolute left-0 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-sm pointer-events-none z-30"
+                  className="absolute left-0 px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md z-30 select-none whitespace-nowrap"
                   style={{
                     backgroundColor: lineColor,
                     top: `${(1 - lineY / yMax) * 100}%`,
                     transform: 'translateY(-50%)',
+                    cursor: isDragging ? 'ns-resize' : 'pointer',
+                    touchAction: 'none',
                   }}
+                  onMouseDown={handleDragStart}
+                  onTouchStart={handleDragStart}
+                  onClick={handleLineClick}
                 >
                   {showExactInput ? (
-                    <span className="flex items-center gap-0.5 pointer-events-auto">
+                    <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
                       $
                       <input
                         ref={exactInputRef}
@@ -391,7 +394,7 @@ export default function BudgetDetailPanel({
                         onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
                         onKeyDown={handleExactKeyDown}
                         onBlur={handleExactSubmit}
-                        className="w-16 bg-white/90 text-slate-900 rounded px-1 py-0 text-[10px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
+                        className="w-14 bg-white/95 text-slate-900 rounded px-1 text-[11px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
                         placeholder={String(Math.round(budgetedMonthly))}
                       />
                     </span>
