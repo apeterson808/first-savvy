@@ -131,6 +131,7 @@ export default function AccountDetail() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const returnUrl = urlParams.get('from') || '?tab=accounts';
+  const returnTo = urlParams.get('returnTo');
 
   const dateRange = useMemo(() => getDateRangeFromPreset(datePreset), [datePreset]);
 
@@ -1244,7 +1245,7 @@ export default function AccountDetail() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate(`/Banking${returnUrl}`)}
+            onClick={() => navigate(returnTo === 'budgeting' ? '/Budgeting' : `/Banking${returnUrl}`)}
             className="h-8 w-8 p-0 text-slate-400 hover:text-slate-700"
             title="Close"
           >

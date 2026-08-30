@@ -98,7 +98,7 @@ export default function EditableBudgetPill({
 
   const handlePillClick = () => {
     if (budget?.chart_account_id) {
-      navigate(`/Banking/account/${budget.chart_account_id}`);
+      navigate(`/Banking/account/${budget.chart_account_id}?returnTo=budgeting`);
     }
   };
 

@@ -90,7 +90,7 @@ export default function BudgetProgressPill({ budget, actualAmount = 0, isIncome 
 
   const handlePillClick = () => {
     if (budget?.chart_account_id) {
-      navigate(`/Banking/account/${budget.chart_account_id}`);
+      navigate(`/Banking/account/${budget.chart_account_id}?returnTo=budgeting`);
     }
   };
 

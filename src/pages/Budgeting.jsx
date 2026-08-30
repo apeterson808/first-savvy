@@ -19,10 +19,13 @@ import { convertCadence } from '@/utils/cadenceUtils';
 export default function Budgeting() {
   const queryClient = useQueryClient();
   const { user, connectionError } = useAuth();
-  const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()));
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const saved = localStorage.getItem('budget_selected_month');
+    return saved ? new Date(saved) : startOfMonth(new Date());
+  });
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get('tab') || 'overview';
+    return urlParams.get('tab') || localStorage.getItem('budget_active_tab') || 'overview';
   });
   const categoriesTabRef = useRef();
   const [categoryFilters, setCategoryFilters] = useState({
@@ -34,10 +37,20 @@ export default function Budgeting() {
   const [hoveredCategory, setHoveredCategory] = useState(null);
 
   React.useEffect(() => {
+    localStorage.setItem('budget_selected_month', selectedMonth.toISOString());
+  }, [selectedMonth]);
+
+  React.useEffect(() => {
+    localStorage.setItem('budget_active_tab', activeTab);
+  }, [activeTab]);
+
+  React.useEffect(() => {
     const handleUrlChange = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const tab = urlParams.get('tab') || 'overview';
-      setActiveTab(tab);
+      const tab = urlParams.get('tab');
+      if (tab) {
+        setActiveTab(tab);
+      }
     };
 
     const interval = setInterval(handleUrlChange, 100);
