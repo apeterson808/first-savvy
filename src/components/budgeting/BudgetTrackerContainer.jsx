@@ -238,10 +238,6 @@ export default function BudgetTrackerContainer({
     try {
       setUpdatingBudgetId(budget.id);
       await firstsavvy.entities.Budget.update(budget.id, { is_active: false });
-      await firstsavvy.supabase
-        .from('user_chart_of_accounts')
-        .update({ is_active: false })
-        .eq('id', budget.chart_account_id);
       await invalidateBudgetQueries();
       toast.success('Removed from budget');
     } catch (err) {
