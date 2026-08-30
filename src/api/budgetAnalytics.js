@@ -2,37 +2,47 @@ import { firstsavvy } from './firstsavvyClient';
 import { startOfMonth, endOfMonth, subMonths, format, parseISO, differenceInDays } from 'date-fns';
 
 export const budgetAnalytics = {
-  async getHistoricalSpending(categoryAccountId, monthsBack = 12, profileId, childAccountIds = []) {
+  async getHistoricalSpending(categoryAccountId, monthsBack = 12, profileId, childAccountIds = [], options = {}) {
+    const isIncome = options.isIncome || false;
     const now = new Date();
-    const monthlyData = [];
+    const startDate = startOfMonth(subMonths(now, monthsBack - 1));
     const allAccountIds = [categoryAccountId, ...childAccountIds];
 
+    const { data: transactions, error } = await firstsavvy.supabase
+      .from('transactions')
+      .select('amount, date, type, original_type')
+      .eq('profile_id', profileId)
+      .in('category_account_id', allAccountIds)
+      .eq('status', 'posted')
+      .gte('date', startDate.toISOString());
+
+    if (error) throw error;
+
+    const targetTxType = isIncome ? 'income' : 'expense';
+    const filteredTxns = transactions.filter(t => t.type === targetTxType);
+
+    const monthMap = {};
+    filteredTxns.forEach(t => {
+      const date = new Date(t.date);
+      const monthKey = format(date, 'yyyy-MM');
+      if (!monthMap[monthKey]) {
+        monthMap[monthKey] = { totalSpent: 0, transactionCount: 0 };
+      }
+      monthMap[monthKey].totalSpent += Math.abs(t.amount || 0);
+      monthMap[monthKey].transactionCount += 1;
+    });
+
+    const monthlyData = [];
     for (let i = monthsBack - 1; i >= 0; i--) {
       const targetDate = subMonths(now, i);
-      const monthStart = startOfMonth(targetDate);
-      const monthEnd = endOfMonth(targetDate);
-
-      const { data: transactions, error } = await firstsavvy.supabase
-        .from('transactions')
-        .select('amount, date, type, original_type')
-        .eq('profile_id', profileId)
-        .in('category_account_id', allAccountIds)
-        .eq('status', 'posted')
-        .gte('date', monthStart.toISOString())
-        .lte('date', monthEnd.toISOString());
-
-      if (error) throw error;
-
-      const expenseTransactions = transactions.filter(t => t.type === 'expense');
-      const totalSpent = expenseTransactions.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
-      const transactionCount = expenseTransactions.length;
-
+      const monthKey = format(targetDate, 'yyyy-MM');
+      const entry = monthMap[monthKey] || { totalSpent: 0, transactionCount: 0 };
       monthlyData.push({
         month: format(targetDate, 'MMM yyyy'),
-        monthKey: format(targetDate, 'yyyy-MM'),
-        totalSpent,
-        transactionCount,
-        avgTransaction: transactionCount > 0 ? totalSpent / transactionCount : 0,
+        monthKey,
+        totalSpent: entry.totalSpent,
+        transactionCount: entry.transactionCount,
+        avgTransaction: entry.transactionCount > 0 ? entry.totalSpent / entry.transactionCount : 0,
       });
     }
 

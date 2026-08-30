@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import EditableBudgetPill from './EditableBudgetPill';
 import BudgetAllocationDonut from './BudgetAllocationDonut';
+import BudgetDetailPanel from './BudgetDetailPanel';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -36,6 +37,11 @@ export default function BudgetTrackerContainer({
   const [quickAddClass, setQuickAddClass] = useState(null);
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
+  const [selectedBudgetId, setSelectedBudgetId] = useState(null);
+
+  useEffect(() => {
+    setSelectedBudgetId(null);
+  }, [activeProfile?.id]);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
     open: false,
     parentCategory: null,
@@ -48,6 +54,29 @@ export default function BudgetTrackerContainer({
     siblingBudgets: [],
     pendingUpdate: null,
   });
+  const selectedBudget = useMemo(() => {
+    if (!selectedBudgetId) return null;
+    return budgets.find((b) => b.chart_account_id === selectedBudgetId) || null;
+  }, [selectedBudgetId, budgets]);
+
+  const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
+
+  const handleSelectBudget = useCallback((chartAccountId) => {
+    setSelectedBudgetId((prev) => (prev === chartAccountId ? null : chartAccountId));
+  }, []);
+
+  const handleBackToDonut = useCallback(() => {
+    setSelectedBudgetId(null);
+  }, []);
+
+  const handleDetailAmountChange = useCallback(
+    async (newAmount) => {
+      if (!selectedBudget) return;
+      await handleAmountChange(selectedBudget, newAmount);
+    },
+    [selectedBudget]
+  );
+
   const invalidateBudgetQueries = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['budgets'] }),
@@ -630,6 +659,8 @@ export default function BudgetTrackerContainer({
                                       onDragStart: (e) => handleDragStart(e, budget.id, sectionKey, index),
                                     }
                               }
+                              isSelected={selectedBudgetId === budget.chart_account_id}
+                              onSelect={isSuggested ? null : handleSelectBudget}
                             />
                           </div>
                           {hasChildren && isExpanded && (
@@ -655,6 +686,8 @@ export default function BudgetTrackerContainer({
                                       )}
                                       onAmountChange={(newAmount) => handleAmountChange(childBudget, newAmount)}
                                       isLoading={updatingBudgetId === childBudget.id}
+                                      isSelected={selectedBudgetId === childBudget.chart_account_id}
+                                      onSelect={handleSelectBudget}
                                     />
                                   </div>
                                 );
@@ -709,11 +742,24 @@ export default function BudgetTrackerContainer({
 
         {/* Sticky sidebar */}
         <div className="lg:sticky lg:top-4 lg:self-start space-y-4">
-          <BudgetAllocationDonut
-            budgets={budgets}
-            groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-            totalIncome={totalIncomeBudgeted}
-          />
+          {selectedBudget ? (
+            <BudgetDetailPanel
+              budget={selectedBudget}
+              isIncome={selectedBudgetIsIncome}
+              selectedMonth={new Date()}
+              categories={categories}
+              transactions={transactions}
+              onAmountChange={handleDetailAmountChange}
+              onBack={handleBackToDonut}
+              isLoading={updatingBudgetId === selectedBudget.id}
+            />
+          ) : (
+            <BudgetAllocationDonut
+              budgets={budgets}
+              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
+              totalIncome={totalIncomeBudgeted}
+            />
+          )}
         </div>
       </div>
 

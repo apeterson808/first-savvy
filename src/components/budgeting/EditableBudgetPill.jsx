@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import * as Icons from 'lucide-react';
 import { ChevronDown, ChevronRight, GripVertical, Plus, X } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -30,8 +29,9 @@ export default function EditableBudgetPill({
   isLoading = false,
   dragHandleProps = null,
   suggestedAmount = null,
+  isSelected = false,
+  onSelect = null,
 }) {
-  const navigate = useNavigate();
   const categoryData = budget.chartAccount;
   const IconComponent = categoryData?.icon && Icons[categoryData.icon] ? Icons[categoryData.icon] : Icons.Circle;
   const iconColor = categoryData?.color || '#64748b';
@@ -101,8 +101,8 @@ export default function EditableBudgetPill({
   }, [isEditing]);
 
   const handlePillClick = () => {
-    if (budget?.chart_account_id) {
-      navigate(`/Banking/account/${budget.chart_account_id}?returnTo=budgeting`);
+    if (budget?.chart_account_id && onSelect) {
+      onSelect(budget.chart_account_id);
     }
   };
 
@@ -155,6 +155,8 @@ export default function EditableBudgetPill({
 
   const pillBorderClass = isSuggested
     ? 'border-dashed border-slate-300'
+    : isSelected
+    ? 'border-2 border-blue-400 ring-1 ring-blue-200'
     : 'border-slate-200';
 
   return (
