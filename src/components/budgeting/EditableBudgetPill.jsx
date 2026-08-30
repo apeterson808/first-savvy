@@ -29,6 +29,7 @@ export default function EditableBudgetPill({
   isSuggested = false,
   isLoading = false,
   dragHandleProps = null,
+  suggestedAmount = null,
 }) {
   const navigate = useNavigate();
   const categoryData = budget.chartAccount;
@@ -45,6 +46,8 @@ export default function EditableBudgetPill({
     budget.cadence || 'monthly',
     'monthly'
   );
+
+  const suggestedDisplayAmount = isSuggested && suggestedAmount != null ? suggestedAmount : 0;
 
   const displayAmount = !isIncome ? Math.abs(actualAmount) : actualAmount;
   const percentage = budgetedAmount > 0 ? (displayAmount / budgetedAmount) * 100 : 0;
@@ -106,7 +109,8 @@ export default function EditableBudgetPill({
   const handleAmountClick = (e) => {
     e.stopPropagation();
     if (isLoading) return;
-    setInputValue(Math.round(budgetedAmount).toLocaleString('en-US'));
+    const amountToEdit = isSuggested && suggestedAmount != null ? suggestedAmount : budgetedAmount;
+    setInputValue(Math.round(amountToEdit).toLocaleString('en-US'));
     setIsEditing(true);
   };
 
@@ -260,7 +264,7 @@ export default function EditableBudgetPill({
                     onClick={handleAmountClick}
                     title={isSuggested ? 'Click to set amount and activate' : 'Click to edit budget amount'}
                   >
-                    ${Math.abs(budgetedAmount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                    ${(isSuggested ? Math.abs(suggestedDisplayAmount) : Math.abs(budgetedAmount)).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                   </span>
                 )}
               </div>

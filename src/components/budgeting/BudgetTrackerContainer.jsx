@@ -588,6 +588,7 @@ export default function BudgetTrackerContainer({
                           <div className="relative">
                             <EditableBudgetPill
                               budget={budget}
+                              suggestedAmount={isSuggested ? budget.suggestedAmount : undefined}
                               actualAmount={
                                 isSuggested
                                   ? 0
