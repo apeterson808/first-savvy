@@ -390,7 +390,7 @@ export default function BudgetDetailPanel({
                   style={{
                     backgroundColor: lineColor,
                     top: `${(1 - lineY / yMax) * 100}%`,
-                    transform: 'translateY(-50%)',
+                    transform: 'translateY(calc(-50% - 18px))',
                     cursor: isDragging ? 'ns-resize' : 'pointer',
                     touchAction: 'none',
                   }}
@@ -418,7 +418,7 @@ export default function BudgetDetailPanel({
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 text-center mt-1">
-                Drag the line to adjust · Click to enter exact amount
+                Drag the amount box to adjust · Click to enter exact amount
               </p>
             </div>
 
