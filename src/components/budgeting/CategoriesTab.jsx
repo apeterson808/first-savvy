@@ -1176,14 +1176,45 @@ const CategoriesTab = forwardRef((props, ref) => {
 
   if (budgets.length === 0) {
     return (
+      <>
       <div className="min-h-[600px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
         <div className="text-center max-w-xl px-6">
           <h2 className="text-2xl font-semibold text-slate-900 mb-3">No Budget Categories Yet</h2>
-          <p className="text-slate-600 mb-6 leading-relaxed">
+          <p className="text-slate-600 mb-8 leading-relaxed">
             Get started by creating budget categories to track your income and expenses.
           </p>
+          <div className="flex items-center justify-center gap-3 flex-wrap">
+            <Button
+              size="lg"
+              className="bg-primary hover:bg-primary/90"
+              onClick={() => { setQuickAddClass('income'); setShowQuickAdd(true); }}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Income Category
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => { setQuickAddClass('expense'); setShowQuickAdd(true); }}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Expense Category
+            </Button>
+          </div>
         </div>
       </div>
+      <QuickAddCategorySheet
+        open={showQuickAdd}
+        onOpenChange={setShowQuickAdd}
+        initialClass={quickAddClass}
+        onCategoryCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['budgets'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+          queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+          queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
+        }}
+      />
+      </>
     );
   }
 
