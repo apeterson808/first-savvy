@@ -6,9 +6,9 @@ import { formatCurrency } from '@/components/utils/formatters';
 import { Badge } from '@/components/ui/badge';
 
 const VENDOR_COLORS = [
-  '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
-  '#06b6d4', '#ec4899', '#6366f1', '#14b8a6',
-  '#f97316', '#84cc16'
+  'hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-9))',
+  'hsl(var(--chart-13))', 'hsl(var(--chart-5))', 'hsl(var(--chart-12))', 'hsl(var(--chart-6))',
+  'hsl(var(--chart-14))', 'hsl(var(--chart-11))'
 ];
 
 function mergeData(historicalData, vendorData) {
@@ -19,7 +19,7 @@ function mergeData(historicalData, vendorData) {
   const vendorColorMap = {};
   allVendors.forEach((name, i) => {
     if (name === 'Other') {
-      vendorColorMap[name] = '#94a3b8';
+      vendorColorMap[name] = 'hsl(var(--muted-foreground))';
     } else {
       vendorColorMap[name] = VENDOR_COLORS[i % VENDOR_COLORS.length];
     }
@@ -163,10 +163,10 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
   }
 
   const getTrendInfo = () => {
-    if (!summary) return { icon: <Minus className="h-3.5 w-3.5" />, label: 'Stable', color: 'text-slate-500' };
-    if (summary.trend === 'increasing') return { icon: <TrendingUp className="h-3.5 w-3.5" />, label: 'Trending Up', color: 'text-red-500' };
-    if (summary.trend === 'decreasing') return { icon: <TrendingDown className="h-3.5 w-3.5" />, label: 'Trending Down', color: 'text-green-500' };
-    return { icon: <Minus className="h-3.5 w-3.5" />, label: 'Stable', color: 'text-slate-500' };
+    if (!summary) return { icon: <Minus className="h-3.5 w-3.5" />, label: 'Stable', color: 'text-muted-foreground' };
+    if (summary.trend === 'increasing') return { icon: <TrendingUp className="h-3.5 w-3.5" />, label: 'Trending Up', color: 'text-burgundy' };
+    if (summary.trend === 'decreasing') return { icon: <TrendingDown className="h-3.5 w-3.5" />, label: 'Trending Down', color: 'text-forest-green' };
+    return { icon: <Minus className="h-3.5 w-3.5" />, label: 'Stable', color: 'text-muted-foreground' };
   };
 
   const trend = getTrendInfo();
@@ -175,7 +175,7 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
     <Card>
       <CardHeader className="pb-1 pt-3 px-4">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">12-Month Spending</p>
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">12-Month Spending</p>
           <div className={`flex items-center gap-1.5 ${trend.color}`}>
             {trend.icon}
             <span className="text-xs font-medium">{trend.label}</span>
@@ -220,7 +220,7 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
               {budgetAmount > 0 && (
                 <ReferenceLine
                   y={budgetAmount}
-                  stroke="#ef4444"
+                  stroke="hsl(var(--burgundy))"
                   strokeDasharray="6 3"
                   strokeWidth={1.5}
                 />
@@ -242,16 +242,16 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
                   <Line
                     type="monotone"
                     dataKey="stackTotal"
-                    stroke="#f59e0b"
+                    stroke="hsl(var(--chart-3))"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: 'hsl(var(--background))', stroke: '#f59e0b', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#f59e0b' }}
+                    dot={{ r: 3, fill: 'hsl(var(--background))', stroke: 'hsl(var(--chart-3))', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: 'hsl(var(--chart-3))' }}
                   />
                 </>
               ) : (
                 <Bar
                   dataKey="totalSpent"
-                  fill="#3b82f6"
+                  fill="hsl(var(--chart-1))"
                   radius={[3, 3, 0, 0]}
                 />
               )}
@@ -262,7 +262,7 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
         <div className="grid grid-cols-3 gap-3 pt-1">
           <div className="text-center">
             <p className="text-xs text-muted-foreground">Lowest</p>
-            <p className="text-base font-semibold text-green-600 tabular-nums">{formatCurrency(summary?.min || 0)}</p>
+            <p className="text-base font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.min || 0)}</p>
           </div>
           <div className="text-center">
             <p className="text-xs text-muted-foreground">Average</p>
@@ -270,7 +270,7 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
           </div>
           <div className="text-center">
             <p className="text-xs text-muted-foreground">Highest</p>
-            <p className="text-base font-semibold text-red-600 tabular-nums">{formatCurrency(summary?.max || 0)}</p>
+            <p className="text-base font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.max || 0)}</p>
           </div>
         </div>
 
@@ -278,9 +278,9 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
           <div className="flex items-center justify-between pt-3 border-t">
             <p className="text-sm">
               {summary?.average > budgetAmount ? (
-                <>Avg. <span className="font-semibold text-red-600">{formatCurrency(summary.average - budgetAmount)}</span> over budget</>
+                <>Avg. <span className="font-semibold text-burgundy">{formatCurrency(summary.average - budgetAmount)}</span> over budget</>
               ) : (
-                <>Avg. <span className="font-semibold text-green-600">{formatCurrency(budgetAmount - (summary?.average || 0))}</span> under budget</>
+                <>Avg. <span className="font-semibold text-forest-green">{formatCurrency(budgetAmount - (summary?.average || 0))}</span> under budget</>
               )}
             </p>
             <Badge variant={summary?.average > budgetAmount ? 'destructive' : 'default'} className="text-xs">
