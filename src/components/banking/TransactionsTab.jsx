@@ -913,69 +913,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     categorizationRules.filter(r => r.action_set_category_id).map(r => r.id)
   );
 
-  const activeAccountNumbers = useMemo(() => {
-    return new Set(
-      chartAccounts.map(a => `library-${a.account_number}-${a.sub_account_order || 1}`)
-    );
-  }, [chartAccounts]);
-
   const categorySuggestions = useMemo(() => {
     return buildCategorySuggestions(fullPendingTransactions, {
       postedTransactions: fullPostedTransactions,
       rules: categorizationRules,
-      activeAccountNumbers,
     });
-  }, [fullPendingTransactions, fullPostedTransactions, categorizationRules, activeAccountNumbers]);
-
-  // Persist library- category suggestions to pending_category_id for transactions
-  // that have NULL for both category_account_id and pending_category_id.
-  // This runs continuously as new pending transactions arrive.
-  useEffect(() => {
-    if (!activeProfile?.id || !fullPendingTransactions?.length) return;
-
-    const updates = [];
-    for (const txn of fullPendingTransactions) {
-      if (txn.category_account_id || txn.pending_category_id) continue;
-      const suggestion = categorySuggestions[txn.id];
-      if (!suggestion) continue;
-      const catId = suggestion.categoryId;
-      if (typeof catId === 'string' && catId.startsWith('library-')) {
-        updates.push({ id: txn.id, pending_category_id: catId });
-      }
-    }
-
-    if (updates.length === 0) return;
-
-    // Optimistically update cache so the UI reflects suggestions immediately
-    const updateInCache = (transactions) => {
-      if (!transactions) return transactions;
-      return transactions.map(t => {
-        const update = updates.find(u => u.id === t.id);
-        return update ? { ...t, pending_category_id: update.pending_category_id } : t;
-      });
-    };
-    queryClient.setQueryData(['fullPendingTransactions'], updateInCache(queryClient.getQueryData(['fullPendingTransactions'])));
-
-    // Persist to database, grouped by pending_category_id value to minimize calls
-    const byCatId = {};
-    for (const u of updates) {
-      if (!byCatId[u.pending_category_id]) byCatId[u.pending_category_id] = [];
-      byCatId[u.pending_category_id].push(u.id);
-    }
-
-    Object.entries(byCatId).forEach(([catId, ids]) => {
-      firstsavvy
-        .from('transactions')
-        .update({ pending_category_id: catId })
-        .in('id', ids)
-        .then(() => {
-          queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
-        })
-        .catch(() => {
-          queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
-        });
-    });
-  }, [categorySuggestions, fullPendingTransactions, activeProfile?.id, queryClient]);
+  }, [fullPendingTransactions, fullPostedTransactions, categorizationRules]);
 
   const contactSuggestions = useMemo(() => {
     return buildContactSuggestions(fullPendingTransactions, {
