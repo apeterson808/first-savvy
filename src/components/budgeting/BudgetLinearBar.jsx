@@ -113,8 +113,6 @@ export default function BudgetLinearBar({
     return sum + budgeted;
   }, 0);
   const totalIncomeEarned = incomeChartData.reduce((sum, item) => sum + item.earned, 0);
-  const incomeRemaining = Math.max(0, totalIncomeBudgeted - totalIncomeEarned);
-
   // Shared scale: both bars span the larger of total income budgeted or total expanded expenses
   const totalScale = Math.max(totalIncomeBudgeted, totalExpenseExpanded, 1);
 
@@ -241,7 +239,7 @@ export default function BudgetLinearBar({
                     style={{
                       width: `${pct}%`,
                       height: '100%',
-                      backgroundColor: hexToTint(item.color),
+                      backgroundColor: '#e2e8f0',
                       opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4,
                     }}
                     onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
@@ -269,18 +267,7 @@ export default function BudgetLinearBar({
                   </div>
                 );
               })}
-              {incomeRemaining > 0 && (
-                <div
-                  className="relative bg-slate-200/60 transition-all duration-200 cursor-pointer"
-                  style={{
-                    width: `${totalIncomeBudgeted > 0 ? (incomeRemaining / totalIncomeBudgeted) * 100 : 0}%`,
-                    height: '100%',
-                    opacity: activeIncomeIndex === null || activeIncomeIndex === 'remaining' ? 1 : 0.4,
-                  }}
-                  onMouseEnter={() => { setActiveIncomeIndex('remaining'); setHoveringIncomeSliver(false); }}
-                  onMouseLeave={() => setActiveIncomeIndex(null)}
-                />
-              )}
+
             </div>
           )}
         </div>
