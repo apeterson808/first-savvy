@@ -230,6 +230,7 @@ export default function QuickAddCategorySheet({
   const invalidateCategoryAndBudgetQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+      queryClient.invalidateQueries({ queryKey: ['budget-groups'] }),
       queryClient.invalidateQueries({ queryKey: ['categories'] }),
       queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
       queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
@@ -241,12 +242,41 @@ export default function QuickAddCategorySheet({
   };
 
   const addBudget = async (accountId) => {
+    // Find or create the default group for this category class
+    const defaultGroupName = categoryClass === 'income' ? 'Income' : 'General Expenses';
+    let groupId = null;
+
+    const { data: existingGroups } = await firstsavvy
+      .from('budget_groups')
+      .select('id')
+      .eq('profile_id', activeProfile.id)
+      .eq('class', categoryClass)
+      .eq('name', defaultGroupName)
+      .limit(1);
+
+    if (existingGroups && existingGroups.length > 0) {
+      groupId = existingGroups[0].id;
+    } else {
+      const { data: newGroup } = await firstsavvy
+        .from('budget_groups')
+        .insert({
+          profile_id: activeProfile.id,
+          name: defaultGroupName,
+          class: categoryClass,
+          sort_order: 0,
+        })
+        .select('id')
+        .single();
+      if (newGroup) groupId = newGroup.id;
+    }
+
     const { error } = await firstsavvy.from('budgets').insert({
       profile_id: activeProfile.id,
       chart_account_id: accountId,
       allocated_amount: 0,
       cadence: 'monthly',
       is_active: true,
+      group_id: groupId,
     });
     if (error) throw error;
   };

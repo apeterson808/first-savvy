@@ -2,7 +2,16 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+
+function formatCurrencyShort(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +21,7 @@ import {
 import EditableBudgetPill from './EditableBudgetPill';
 import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
-import GroupHeader from './GroupHeader';
+import GroupBudgetBar from './GroupBudgetBar';
 import AddGroupSheet from './AddGroupSheet';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
@@ -49,12 +58,96 @@ export default function BudgetTrackerContainer({
   const [selectedBudgetId, setSelectedBudgetId] = useState(null);
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [showAddGroup, setShowAddGroup] = useState(false);
+  const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
 
   useEffect(() => {
     setSelectedBudgetId(null);
   }, [activeProfile?.id]);
+
+  // Auto-create default groups and assign ungrouped budgets
+  useEffect(() => {
+    if (!activeProfile?.id || defaultGroupsCreated) return;
+    if (budgets.length === 0) return;
+
+    const hasAnyGroups = budgetGroups.length > 0;
+    const hasUngrouped = budgets.some((b) => !b.group_id);
+
+    if (!hasAnyGroups || hasUngrouped) {
+      (async () => {
+        try {
+          const incomeGroupName = 'Income';
+          const expenseGroupName = 'General Expenses';
+
+          let incomeGroupId = null;
+          let expenseGroupId = null;
+
+          // Find or create income default group
+          if (budgets.some((b) => b.chartAccount?.class === 'income' && !b.group_id)) {
+            const existingIncome = budgetGroups.find((g) => g.class === 'income' && g.name === incomeGroupName);
+            if (existingIncome) {
+              incomeGroupId = existingIncome.id;
+            } else {
+              const { data, error } = await firstsavvy.supabase
+                .from('budget_groups')
+                .insert({
+                  profile_id: activeProfile.id,
+                  name: incomeGroupName,
+                  class: 'income',
+                  sort_order: 0,
+                })
+                .select('id')
+                .single();
+              if (!error) incomeGroupId = data.id;
+            }
+          }
+
+          // Find or create expense default group
+          if (budgets.some((b) => b.chartAccount?.class === 'expense' && !b.group_id)) {
+            const existingExpense = budgetGroups.find((g) => g.class === 'expense' && g.name === expenseGroupName);
+            if (existingExpense) {
+              expenseGroupId = existingExpense.id;
+            } else {
+              const { data, error } = await firstsavvy.supabase
+                .from('budget_groups')
+                .insert({
+                  profile_id: activeProfile.id,
+                  name: expenseGroupName,
+                  class: 'expense',
+                  sort_order: 0,
+                })
+                .select('id')
+                .single();
+              if (!error) expenseGroupId = data.id;
+            }
+          }
+
+          // Assign ungrouped budgets to default groups
+          const ungroupedBudgets = budgets.filter((b) => !b.group_id);
+          for (const budget of ungroupedBudgets) {
+            const groupId = budget.chartAccount?.class === 'income' ? incomeGroupId : expenseGroupId;
+            if (groupId) {
+              await firstsavvy.supabase
+                .from('budgets')
+                .update({ group_id: groupId })
+                .eq('id', budget.id);
+            }
+          }
+
+          if (incomeGroupId || expenseGroupId) {
+            await invalidateBudgetQueries();
+          }
+          setDefaultGroupsCreated(true);
+        } catch (err) {
+          logError(err, { action: 'createDefaultGroups' });
+          setDefaultGroupsCreated(true);
+        }
+      })();
+    } else {
+      setDefaultGroupsCreated(true);
+    }
+  }, [activeProfile?.id, budgets, budgetGroups, defaultGroupsCreated]);
   const [parentBudgetDialog, setParentBudgetDialog] = useState({
     open: false,
     parentCategory: null,
@@ -715,82 +808,128 @@ export default function BudgetTrackerContainer({
 
     const classType = isIncome ? 'income' : 'expense';
 
-    return (
-      <Card className="shadow-sm border-slate-200 bg-white">
-        <CardHeader className="h-12 py-0 px-6">
-          <div className="flex h-full items-center justify-between">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700"
-                  aria-label={`Add to ${title}`}
+    const renderGroupCard = (group, groupBudgets, isDefaultUngrouped = false) => {
+      if (groupBudgets.length === 0) return null;
+      const isCollapsed = group.id ? (collapsedGroups[group.id] || false) : false;
+      const { totalBudgeted, totalActual } = computeGroupTotals(groupBudgets);
+      const remaining = totalBudgeted - totalActual;
+      const isOver = remaining < 0;
+
+      return (
+        <Card key={group.id || 'ungrouped'} className="shadow-sm border-slate-200 bg-white overflow-hidden">
+          <CardHeader className="py-0 px-4 cursor-pointer select-none hover:bg-slate-50/50 transition-colors" onClick={() => group.id && toggleGroupCollapse(group.id)}>
+            <div className="flex items-center justify-between py-3">
+              <div className="flex items-center gap-2 min-w-0">
+                {group.id ? (
+                  isCollapsed ? (
+                    <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+                  )
+                ) : null}
+                <span className="text-sm font-semibold text-slate-700 truncate">
+                  {group.name}
+                </span>
+                <span className="text-xs tabular-nums text-slate-400 shrink-0">
+                  {groupBudgets.length} {groupBudgets.length === 1 ? 'category' : 'categories'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs tabular-nums text-slate-500 hidden sm:inline">
+                  {formatCurrencyShort(totalActual)} / {formatCurrencyShort(totalBudgeted)}
+                </span>
+                <span
+                  className={`text-xs font-semibold tabular-nums ${
+                    isOver ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
+                  }`}
                 >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => {
-                    setQuickAddClass(classType);
-                    setShowQuickAdd(true);
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5 mr-2" />
-                  Add Category
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
-                  <Plus className="h-3.5 w-3.5 mr-2" />
-                  Add Group
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </CardHeader>
-        <CardContent className="px-6 pb-4 space-y-3">
-          {groups.map((group) => {
-            const groupBudgets = budgetsByGroup(group.id);
-            if (groupBudgets.length === 0) return null;
-            const isCollapsed = collapsedGroups[group.id] || false;
-            const { totalBudgeted, totalActual } = computeGroupTotals(groupBudgets);
-            return (
-              <div key={group.id} className="space-y-1.5">
-                <GroupHeader
-                  group={group}
-                  isCollapsed={isCollapsed}
-                  onToggle={() => toggleGroupCollapse(group.id)}
-                  totalBudgeted={totalBudgeted}
-                  totalActual={totalActual}
-                  isIncome={isIncome}
-                  onEdit={() => handleEditGroup(group)}
-                />
-                {!isCollapsed && (
-                  <div className="space-y-2 pl-2">
-                    {groupBudgets.map((budget, index) =>
-                      renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
-                    )}
-                  </div>
+                  {isOver
+                    ? `${formatCurrencyShort(Math.abs(remaining))} over`
+                    : `${formatCurrencyShort(remaining)} ${isIncome ? 'budgeted' : 'left'}`}
+                </span>
+                {group.id && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setQuickAddClass(classType);
+                          setShowQuickAdd(true);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 mr-2" />
+                        Add Category
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleEditGroup(group)}>
+                        <Pencil className="h-3.5 w-3.5 mr-2" />
+                        Edit Group
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
-            );
-          })}
-
-          {ungroupedBudgets.length > 0 && (
-            <div className={groups.length > 0 ? 'pt-2 border-t space-y-2' : 'space-y-2'}>
-              {groups.length > 0 && (
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide px-2">
-                  Ungrouped
-                </p>
-              )}
-              {ungroupedBudgets.map((budget, index) =>
-                renderBudgetItem(budget, index, sectionKey, ungroupedBudgets, childBudgets, actualByCategory, isIncome, allCats)
-              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          {isCollapsed && totalBudgeted > 0 ? (
+            <div className="px-4 pb-3">
+              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} />
+            </div>
+          ) : !isCollapsed ? (
+            <CardContent className="px-4 pb-4 space-y-2">
+              {groupBudgets.map((budget, index) =>
+                renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
+              )}
+            </CardContent>
+          ) : null}
+        </Card>
+      );
+    };
+
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-slate-500 hover:text-slate-700"
+                aria-label={`Add to ${title}`}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline ml-1">Add</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => {
+                  setQuickAddClass(classType);
+                  setShowQuickAdd(true);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5 mr-2" />
+                Add Category
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
+                <Plus className="h-3.5 w-3.5 mr-2" />
+                Add Group
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {groups.map((group) => renderGroupCard(group, budgetsByGroup(group.id)))}
+        {ungroupedBudgets.length > 0 && (
+          renderGroupCard({ id: null, name: 'Ungrouped' }, ungroupedBudgets, true)
+        )}
+      </div>
     );
   };
 
