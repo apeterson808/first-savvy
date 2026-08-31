@@ -105,8 +105,8 @@ export default function BudgetLinearBar({
         color: budget.chartAccount?.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
       };
     })
-    .filter(item => item.budgeted > 0 && item.earned > 0)
-    .sort((a, b) => b.earned - a.earned);
+    .filter(item => item.budgeted > 0)
+    .sort((a, b) => b.budgeted - a.budgeted);
 
   const totalIncomeBudgeted = incomeBudgets.reduce((sum, budget) => {
     const budgeted = convertCadence(parseFloat(budget.allocated_amount || 0), budget.cadence || 'monthly', 'monthly');
@@ -182,8 +182,6 @@ export default function BudgetLinearBar({
     );
   }
 
-  const totalIncomeForPercentage = totalIncomeBudgeted > 0 ? totalIncomeBudgeted : totalIncomeEarned;
-
   return (
     <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
       <div className="p-4">
@@ -234,7 +232,8 @@ export default function BudgetLinearBar({
           {incomeChartData.length > 0 && (
             <div className="absolute top-0 left-0 flex" style={{ height: '100%', width: `${incomeBudgetPct}%` }}>
               {incomeChartData.map((item, index) => {
-                const pct = totalIncomeForPercentage > 0 ? (item.earned / totalIncomeForPercentage) * 100 : 0;
+                const pct = totalIncomeBudgeted > 0 ? (item.budgeted / totalIncomeBudgeted) * 100 : 0;
+                const earnedPct = item.budgeted > 0 ? Math.min((item.earned / item.budgeted) * 100, 100) : 0;
                 return (
                   <div
                     key={index}
@@ -242,30 +241,31 @@ export default function BudgetLinearBar({
                     style={{
                       width: `${pct}%`,
                       height: '100%',
-                      backgroundColor: hexToRgba(item.color, 0.6),
+                      backgroundColor: hexToTint(item.color),
                       opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4,
                     }}
                     onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
                     onMouseLeave={() => setActiveIncomeIndex(null)}
                   >
-                    {pct > 8 && (() => {
-                      const earnedPct = item.budgeted > 0 ? Math.min((item.earned / item.budgeted) * 100, 100) : 100;
-                      return (
-                        <div
-                          className="absolute inset-0 z-10 flex items-center justify-center px-1 text-[10px] font-semibold"
-                          style={{
-                            color: item.color,
-                            backgroundImage: `linear-gradient(to right, #fff ${earnedPct}%, ${item.color} ${earnedPct}%)`,
-                            WebkitBackgroundClip: 'text',
-                            backgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            filter: earnedPct > 0 ? 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' : 'none',
-                          }}
-                        >
-                          <span className="truncate">{item.name}</span>
-                        </div>
-                      );
-                    })()}
+                    <div
+                      className="absolute inset-y-0 left-0 transition-all duration-300"
+                      style={{ width: `${earnedPct}%`, backgroundColor: item.color }}
+                    />
+                    {pct > 8 && (
+                      <div
+                        className="absolute inset-0 z-10 flex items-center justify-center px-1 text-[10px] font-semibold"
+                        style={{
+                          color: item.color,
+                          backgroundImage: `linear-gradient(to right, #fff ${earnedPct}%, ${item.color} ${earnedPct}%)`,
+                          WebkitBackgroundClip: 'text',
+                          backgroundClip: 'text',
+                          WebkitTextFillColor: 'transparent',
+                          filter: earnedPct > 0 ? 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' : 'none',
+                        }}
+                      >
+                        <span className="truncate">{item.name}</span>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -273,7 +273,7 @@ export default function BudgetLinearBar({
                 <div
                   className="relative bg-slate-200/60 transition-all duration-200 cursor-pointer"
                   style={{
-                    width: `${totalIncomeForPercentage > 0 ? (incomeRemaining / totalIncomeForPercentage) * 100 : 0}%`,
+                    width: `${totalIncomeBudgeted > 0 ? (incomeRemaining / totalIncomeBudgeted) * 100 : 0}%`,
                     height: '100%',
                     opacity: activeIncomeIndex === null || activeIncomeIndex === 'remaining' ? 1 : 0.4,
                   }}
