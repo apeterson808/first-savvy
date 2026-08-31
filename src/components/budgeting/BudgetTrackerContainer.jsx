@@ -742,7 +742,7 @@ export default function BudgetTrackerContainer({
                   Add Category
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
-                  <span className="mr-2 font-semibold">+</span>
+                  <Plus className="h-3.5 w-3.5 mr-2" />
                   Add Group
                 </DropdownMenuItem>
               </DropdownMenuContent>
