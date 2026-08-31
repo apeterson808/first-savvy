@@ -186,9 +186,21 @@ export default function BudgetLinearBar({
         {/* === INCOME BAR (top) === */}
         <div className="flex items-center justify-between mb-1">
           <span className="text-[11px] font-medium text-slate-500">Income</span>
-          <span className="text-[11px] font-medium tabular-nums text-slate-600">
-            {formatCurrency(totalIncomeActual)} <span className="text-slate-400">of {formatCurrency(totalIncomeBudgetedProp)}</span>
-          </span>
+          {(() => {
+            const shortfall = totalExpenseBudgetedProp - totalIncomeActual;
+            if (shortfall > 0) {
+              return (
+                <span className="text-[11px] font-semibold tabular-nums text-red-600">
+                  {formatCurrency(shortfall)} short to cover budget
+                </span>
+              );
+            }
+            return (
+              <span className="text-[11px] font-semibold tabular-nums text-green-600">
+                {formatCurrency(Math.abs(shortfall))} surplus
+              </span>
+            );
+          })()}
         </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
           {/* Opaque backing */}
