@@ -255,8 +255,14 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
             </div>
           )}
 
+          {/* Opaque backing so the income wrapper background doesn't bleed through expense segments */}
+          <div
+            className="absolute bottom-0 left-0 bg-white"
+            style={{ height: EXPENSE_BAR_HEIGHT, width: `${expenseExpandedPct}%`, zIndex: 5 }}
+          />
+
           {/* === EXPENSE SEGMENTS (nested inside, aligned at bottom) === */}
-          <div className="absolute bottom-0 left-0 flex gap-0.5" style={{ height: EXPENSE_BAR_HEIGHT, width: `${expenseExpandedPct}%` }}>
+          <div className="absolute bottom-0 left-0 flex gap-0.5" style={{ height: EXPENSE_BAR_HEIGHT, width: `${expenseExpandedPct}%`, zIndex: 6 }}>
             {expenseChartData.map((item, index) => {
               const pctOfExpense = totalExpenseExpanded > 0 ? (item.segmentWidth / totalExpenseExpanded) * 100 : 0;
               const spentPct = item.segmentWidth > 0 ? Math.min((item.spent / item.segmentWidth) * 100, 100) : 0;
