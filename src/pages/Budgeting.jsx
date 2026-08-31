@@ -2,10 +2,9 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { AlertCircle, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageTabs } from '@/components/common/PageTabs';
 import { format, subMonths, startOfMonth } from 'date-fns';
 
 import { useBudgetData } from '@/hooks/useBudgetData';
@@ -145,43 +144,54 @@ export default function Budgeting() {
       )}
 
       <div className="min-w-0">
-        <PageTabs
-          tabs={['overview']}
-          dynamicTabConfig={{
-            overview: {
-              type: 'arrows',
-              label: format(selectedMonth, 'MMMM'),
-              currentValue: selectedMonth.toISOString(),
-              options: Array.from({ length: 12 }, (_, i) => {
-                const monthDate = subMonths(startOfMonth(new Date()), i);
-                return {
-                  value: monthDate.toISOString(),
-                  label: format(monthDate, 'MMMM yyyy'),
-                };
-              }),
-              onNavigate: (value) => {
-                setSelectedMonth(new Date(value));
-              },
-            },
-          }}
-          actions={
-            activeTab === 'overview' ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
-                onClick={() => {
-                  const newValue = !overviewHideSuggested;
-                  setOverviewHideSuggested(newValue);
-                  localStorage.setItem('overview_hideSuggested', String(newValue));
-                }}
-              >
-                {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-              </Button>
-            ) : null
-          }
-        />
+        <div className="flex items-center justify-between mb-4 min-w-0">
+          <div className="inline-flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => {
+                const prev = subMonths(selectedMonth, 1);
+                if (prev >= startOfMonth(new Date())) return;
+                setSelectedMonth(prev);
+              }}
+              disabled={subMonths(selectedMonth, 1) > startOfMonth(new Date())}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm font-medium min-w-[90px] text-center">
+              {format(selectedMonth, 'MMMM yyyy')}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => {
+                const next = subMonths(selectedMonth, -1);
+                if (next > startOfMonth(new Date())) return;
+                setSelectedMonth(next);
+              }}
+              disabled={subMonths(selectedMonth, -1) > startOfMonth(new Date())}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          {activeTab === 'overview' && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
+              onClick={() => {
+                const newValue = !overviewHideSuggested;
+                setOverviewHideSuggested(newValue);
+                localStorage.setItem('overview_hideSuggested', String(newValue));
+              }}
+            >
+              {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
+            </Button>
+          )}
+        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="overview" className="mt-0 space-y-4">
