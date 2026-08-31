@@ -270,7 +270,15 @@ export default function EditableBudgetPill({
             )}
             {isSuggested && onActivate && (
               <button
-                onClick={(e) => { e.stopPropagation(); onActivate(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const numericValue = isEditing
+                    ? parseInt(inputValue.replace(/,/g, '')) || 0
+                    : (suggestedAmount != null ? suggestedAmount : 0);
+                  setIsEditing(false);
+                  setInputValue('');
+                  onActivate(numericValue);
+                }}
                 className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded px-1.5 py-0.5 transition-all"
                 title="Add this suggested category to your budget"
               >
