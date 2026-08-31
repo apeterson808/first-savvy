@@ -164,11 +164,16 @@ export default function BudgetDetailPanel({
         await onAmountChange(rounded);
       } finally {
         setIsSaving(false);
-        setDragValue(null);
       }
     },
     [onAmountChange, budgetedMonthly]
   );
+
+  useEffect(() => {
+    if (dragValue !== null && Math.round(budgetedMonthly) === dragValue) {
+      setDragValue(null);
+    }
+  }, [budgetedMonthly, dragValue]);
 
   const handleDragStart = (e) => {
     if (isSaving) return;
