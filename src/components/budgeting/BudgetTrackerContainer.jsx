@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import EditableBudgetPill from './EditableBudgetPill';
-import BudgetAllocationDonut from './BudgetAllocationDonut';
+import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
@@ -447,6 +447,16 @@ export default function BudgetTrackerContainer({
     return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
   }, 0);
 
+  const totalExpenseBudgeted = expenseBudgets.reduce((sum, b) => {
+    const baseAmount = parseFloat(b.allocated_amount || 0);
+    const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
+    const rolloverEnabled = b.rollover_enabled || false;
+    const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
+    return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
+  }, 0);
+
+  const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
+
 
 
   // Merge suggested categories into the budget lists
@@ -700,10 +710,12 @@ export default function BudgetTrackerContainer({
               isLoading={updatingBudgetId === selectedBudget.id}
             />
           ) : (
-            <BudgetAllocationDonut
+            <SpendingPaceCard
               budgets={budgets}
-              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-              totalIncome={totalIncomeBudgeted}
+              spendingByCategory={spendingByCategory}
+              selectedMonth={new Date()}
+              totalExpenseBudgeted={totalExpenseBudgeted}
+              totalExpenseActual={totalExpenseActual}
             />
           )}
         </div>

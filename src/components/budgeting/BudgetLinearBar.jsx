@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
+import { motion } from 'framer-motion';
 import { convertCadence } from '@/utils/cadenceUtils';
 
 function formatCurrency(amount) {
@@ -227,7 +228,7 @@ export default function BudgetLinearBar({
                 const pct = totalIncomeBudgeted > 0 ? (item.budgeted / totalIncomeBudgeted) * 100 : 0;
                 const earnedPct = item.budgeted > 0 ? Math.min((item.earned / item.budgeted) * 100, 100) : 0;
                 return (
-                  <div
+                  <motion.div
                     key={index}
                     className="relative transition-all duration-200 cursor-pointer overflow-hidden"
                     style={{
@@ -236,6 +237,9 @@ export default function BudgetLinearBar({
                       backgroundColor: '#e2e8f0',
                       opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4,
                     }}
+                    initial={{ width: 0, opacity: 0 }}
+                    animate={{ width: `${pct}%`, opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4 }}
+                    transition={{ duration: 0.5, ease: 'easeOut', delay: index * 0.06 }}
                     onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
                     onMouseLeave={() => setActiveIncomeIndex(null)}
                   >
@@ -258,7 +262,7 @@ export default function BudgetLinearBar({
                         <span className="truncate">{item.name}</span>
                       </div>
                     )}
-                  </div>
+                  </motion.div>
                 );
               })}
 
@@ -279,7 +283,7 @@ export default function BudgetLinearBar({
               const spentPct = item.segmentWidth > 0 ? Math.min((item.spent / item.segmentWidth) * 100, 100) : 0;
               const isOverBudget = item.spent > item.budgeted;
               return (
-                <div
+                <motion.div
                   key={index}
                   className="relative group transition-all duration-200 cursor-pointer overflow-hidden"
                   style={{
@@ -290,6 +294,9 @@ export default function BudgetLinearBar({
                     transform: activeIndex === index ? 'scaleY(1.05)' : 'scaleY(1)',
                     zIndex: activeIndex === index ? 10 : 1,
                   }}
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: `${pctOfExpense}%`, opacity: activeIndex === null || activeIndex === index ? 1 : 0.4 }}
+                  transition={{ duration: 0.5, ease: 'easeOut', delay: 0.2 + index * 0.06 }}
                   onMouseEnter={() => setActiveIndex(index)}
                   onMouseLeave={() => setActiveIndex(null)}
                 >
@@ -315,7 +322,7 @@ export default function BudgetLinearBar({
                       <span className="truncate">{item.name}</span>
                     </div>
                   )}
-                </div>
+                </motion.div>
               );
             })}
             {/* Unallocated income section */}
