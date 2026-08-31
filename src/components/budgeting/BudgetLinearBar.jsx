@@ -274,7 +274,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                   style={{
                     width: `${pctOfExpense}%`,
                     height: '100%',
-                    backgroundColor: hexToRgba(item.color, 0.25),
+                    backgroundColor: hexToRgba(item.color, 0.15),
                     opacity: activeIndex === null || activeIndex === index ? 1 : 0.4,
                     transform: activeIndex === index ? 'scaleY(1.05)' : 'scaleY(1)',
                     zIndex: activeIndex === index ? 10 : 1,
@@ -298,8 +298,8 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                     />
                   )}
                   {pctOfExpense > 8 && (
-                    <div className="absolute inset-0 flex items-center justify-center text-xs font-medium px-1 z-10"
-                      style={{ color: spentPct > 50 ? '#fff' : item.color }}>
+                    <div className="absolute inset-0 flex items-center justify-center text-xs font-medium px-1 z-10 text-white"
+                      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
                       <span className="truncate">{item.name}</span>
                     </div>
                   )}
