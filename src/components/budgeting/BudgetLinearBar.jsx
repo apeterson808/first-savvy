@@ -300,25 +300,6 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
               </div>
             );
           })}
-          {remaining > 0 && (
-            <div
-              className="relative bg-slate-200 rounded-sm cursor-pointer transition-all duration-200"
-              style={{
-                width: `${(remaining / totalForPercentage) * 100}%`,
-                opacity: activeIndex === null || activeIndex === 'remaining' ? 1 : 0.4,
-                transform: activeIndex === 'remaining' ? 'scaleY(1.1)' : 'scaleY(1)',
-                zIndex: activeIndex === 'remaining' ? 10 : 1
-              }}
-              onMouseEnter={() => setActiveIndex('remaining')}
-              onMouseLeave={() => setActiveIndex(null)}
-            >
-              {((remaining / totalForPercentage) * 100) > 8 && (
-                <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-xs font-medium px-1">
-                  <span className="truncate">Remaining</span>
-                </div>
-              )}
-            </div>
-          )}
           <div
             className="absolute top-0 h-full w-0.5 bg-slate-500 z-30 opacity-70"
             style={{ left: `${monthProgressPercentage}%` }}
