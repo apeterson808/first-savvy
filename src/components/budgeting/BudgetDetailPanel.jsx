@@ -50,6 +50,17 @@ export default function BudgetDetailPanel({
   const exactInputRef = useRef(null);
   const dragStartPosRef = useRef(null);
   const dragMovedRef = useRef(false);
+  const dragYMaxRef = useRef(null);
+  const dragValueRef = useRef(null);
+  const budgetedMonthlyRef = useRef(budgetedMonthly);
+
+  useEffect(() => {
+    budgetedMonthlyRef.current = budgetedMonthly;
+  }, [budgetedMonthly]);
+
+  useEffect(() => {
+    dragValueRef.current = dragValue;
+  }, [dragValue]);
 
   const categoryData = budget?.chartAccount;
   const IconComponent = categoryData?.icon && Icons[categoryData.icon] ? Icons[categoryData.icon] : Icons.Circle;
@@ -180,22 +191,10 @@ export default function BudgetDetailPanel({
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     dragStartPosRef.current = { y: clientY, value: currentDragValue };
     dragMovedRef.current = false;
+    dragYMaxRef.current = yMax;
     setIsDragging(true);
     setShowExactInput(false);
   };
-
-  const pixelToValue = useCallback(
-    (clientY) => {
-      if (!chartContainerRef.current) return budgetedMonthly;
-      const rect = chartContainerRef.current.getBoundingClientRect();
-      const chartHeight = rect.height;
-      const relativeY = clientY - rect.top;
-      const clampedY = Math.max(0, Math.min(chartHeight, relativeY));
-      const ratio = 1 - clampedY / chartHeight;
-      return Math.round(ratio * yMax);
-    },
-    [yMax, budgetedMonthly]
-  );
 
   const handleDragMove = useCallback(
     (e) => {
@@ -204,27 +203,34 @@ export default function BudgetDetailPanel({
       if (Math.abs(clientY - dragStartPosRef.current.y) > 4) {
         dragMovedRef.current = true;
       }
-      const rawValue = pixelToValue(clientY);
+      const rect = chartContainerRef.current.getBoundingClientRect();
+      const chartHeight = rect.height;
+      const relativeY = clientY - rect.top;
+      const clampedY = Math.max(0, Math.min(chartHeight, relativeY));
+      const ratio = 1 - clampedY / chartHeight;
+      const activeYMax = dragYMaxRef.current ?? yMax;
+      const rawValue = Math.round(ratio * activeYMax);
       setDragValue(snapToTen(rawValue));
     },
-    [pixelToValue]
+    [yMax]
   );
 
   const handleDragEnd = useCallback(() => {
-    if (!isDragging) return;
     setIsDragging(false);
     const moved = dragMovedRef.current;
     dragStartPosRef.current = null;
+    dragYMaxRef.current = null;
     if (!moved) {
       setDragValue(null);
       return;
     }
-    if (dragValue !== null && dragValue !== Math.round(budgetedMonthly)) {
-      handleSaveAmount(dragValue);
+    const finalDragValue = dragValueRef.current;
+    if (finalDragValue !== null && finalDragValue !== Math.round(budgetedMonthlyRef.current)) {
+      handleSaveAmount(finalDragValue);
     } else {
       setDragValue(null);
     }
-  }, [isDragging, dragValue, budgetedMonthly, handleSaveAmount]);
+  }, [handleSaveAmount]);
 
   useEffect(() => {
     if (!isDragging) return;
