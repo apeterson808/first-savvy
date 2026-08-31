@@ -344,18 +344,24 @@ export default function BudgetLinearBar({
         {/* Summary line */}
         <div className="mt-3 flex items-center gap-2 min-h-[24px]">
           {hoveredCategory ? (
-            <>
-              <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: hoveredCategory.color }} />
-              <span className="text-sm font-medium text-slate-900 truncate">{hoveredCategory.name}</span>
-              <span className="text-sm tabular-nums text-slate-500 whitespace-nowrap">
-                {formatCurrencyDetailed(hoveredCategory.spent)} of {formatCurrencyDetailed(hoveredCategory.budgeted)}
+            hoveredCategory.isSurplus ? (
+              <span className="text-sm font-semibold tabular-nums text-green-600">
+                {formatCurrency(hoveredCategory.budgeted)} left to allocate
               </span>
-              <span className={`text-sm font-semibold tabular-nums whitespace-nowrap ${hoveredCategory.budgeted - hoveredCategory.spent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {hoveredCategory.budgeted - hoveredCategory.spent >= 0
-                  ? `${formatCurrency(hoveredCategory.budgeted - hoveredCategory.spent)} left`
-                  : `${formatCurrency(Math.abs(hoveredCategory.budgeted - hoveredCategory.spent))} over`}
-              </span>
-            </>
+            ) : (
+              <>
+                <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: hoveredCategory.color }} />
+                <span className="text-sm font-medium text-slate-900 truncate">{hoveredCategory.name}</span>
+                <span className="text-sm tabular-nums text-slate-500 whitespace-nowrap">
+                  {formatCurrencyDetailed(hoveredCategory.spent)} of {formatCurrencyDetailed(hoveredCategory.budgeted)}
+                </span>
+                <span className={`text-sm font-semibold tabular-nums whitespace-nowrap ${hoveredCategory.budgeted - hoveredCategory.spent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {hoveredCategory.budgeted - hoveredCategory.spent >= 0
+                    ? `${formatCurrency(hoveredCategory.budgeted - hoveredCategory.spent)} left`
+                    : `${formatCurrency(Math.abs(hoveredCategory.budgeted - hoveredCategory.spent))} over`}
+                </span>
+              </>
+            )
           ) : (
             <span className={`text-sm font-semibold ${totalExpenseBudgetedProp - totalExpenseActual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
               {totalExpenseBudgetedProp - totalExpenseActual >= 0
