@@ -52,8 +52,7 @@ export default function BudgetTrackerContainer({
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [quickAddClass, setQuickAddClass] = useState(null);
-  const [draggedItem, setDraggedItem] = useState(null);
-  const [dragOverIndex, setDragOverIndex] = useState(null);
+  const [dragState, setDragState] = useState(null);
   const [selectedBudgetId, setSelectedBudgetId] = useState(null);
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [showAddGroup, setShowAddGroup] = useState(false);
@@ -240,16 +239,6 @@ export default function BudgetTrackerContainer({
     },
   });
 
-  const reorderBudgetMutation = useMutation({
-    mutationFn: async ({ budgetId, newOrder }) => {
-      await firstsavvy.entities.Budget.update(budgetId, { order: newOrder });
-    },
-    onError: (error) => {
-      toast.error('Failed to reorder');
-      logError(error, { action: 'overviewReorder' });
-    },
-  });
-
   const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income' && b.is_active !== false);
   const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense' && b.is_active !== false);
 
@@ -409,22 +398,22 @@ export default function BudgetTrackerContainer({
     }
   };
 
-  const handleActivateSuggested = async (categoryWithBudget, newAmount) => {
+  const handleActivateSuggested = async (categoryWithBudget, newAmount, targetGroupId = null) => {
     try {
       const suggestedAmount = newAmount > 0 ? newAmount : historicalAverages[categoryWithBudget.id] || 0;
+      const budgetData = {
+        allocated_amount: suggestedAmount,
+        cadence: 'monthly',
+        is_active: true,
+        ...(targetGroupId ? { group_id: targetGroupId } : {}),
+      };
 
       if (categoryWithBudget.budget) {
-        await firstsavvy.entities.Budget.update(categoryWithBudget.budget.id, {
-          allocated_amount: suggestedAmount,
-          cadence: 'monthly',
-          is_active: true,
-        });
+        await firstsavvy.entities.Budget.update(categoryWithBudget.budget.id, budgetData);
       } else {
         await firstsavvy.entities.Budget.create({
           chart_account_id: categoryWithBudget.id,
-          allocated_amount: suggestedAmount,
-          cadence: 'monthly',
-          is_active: true,
+          ...budgetData,
         });
       }
 
@@ -530,49 +519,117 @@ export default function BudgetTrackerContainer({
   };
 
   // Drag and drop handlers
-  const handleDragStart = (e, budgetId, sectionKey, index) => {
-    setDraggedItem({ budgetId, sectionKey, index });
+  const handleDragStart = (e, budget, sectionKey) => {
+    setDragState({
+      dragId: budget.id,
+      isSuggested: !!budget.isSuggested,
+      sourceSection: sectionKey,
+      hoverGroupId: null,
+      hoverBeforeBudgetId: null,
+    });
     e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', budget.id);
   };
 
-  const handleDragOver = (e, index) => {
+  const handleDragOverItem = (e, budgetId, nextBudgetId, groupId, sectionKey) => {
+    if (!dragState || dragState.sourceSection !== sectionKey) return;
+    if (dragState.dragId === budgetId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    const rect = e.currentTarget.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const beforeId = e.clientY < midY ? budgetId : (nextBudgetId || null);
+    setDragState(prev => {
+      if (!prev) return null;
+      if (prev.hoverBeforeBudgetId === beforeId && prev.hoverGroupId === groupId) return prev;
+      return { ...prev, hoverBeforeBudgetId: beforeId, hoverGroupId: groupId };
+    });
+  };
+
+  const handleDragOverGroupArea = (e, groupId, sectionKey) => {
+    if (!dragState || dragState.sourceSection !== sectionKey) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    setDragOverIndex(index);
+    setDragState(prev => {
+      if (!prev) return null;
+      if (prev.hoverBeforeBudgetId === null && prev.hoverGroupId === groupId) return prev;
+      return { ...prev, hoverBeforeBudgetId: null, hoverGroupId: groupId };
+    });
   };
 
-  const handleDrop = (e, dropIndex, sectionKey, sortedBudgets) => {
+  const handleDrop = async (e, sectionKey, flatItems, allCats) => {
     e.preventDefault();
-    if (!draggedItem || draggedItem.sectionKey !== sectionKey) {
-      setDraggedItem(null);
-      setDragOverIndex(null);
+    const current = dragState;
+    setDragState(null);
+    if (!current || current.sourceSection !== sectionKey) return;
+    if (current.hoverGroupId === null) return;
+
+    const { dragId, isSuggested, hoverGroupId, hoverBeforeBudgetId } = current;
+    const draggedItem = flatItems.find(fi => fi.budget.id === dragId);
+    if (!draggedItem) return;
+
+    if (isSuggested) {
+      const cat = allCats.find(c => c.id === draggedItem.budget.chart_account_id);
+      if (cat) {
+        await handleActivateSuggested(cat, draggedItem.budget.suggestedAmount || 0, hoverGroupId);
+      }
       return;
     }
 
-    const draggedBudget = sortedBudgets[draggedItem.index];
-    if (!draggedBudget) {
-      setDraggedItem(null);
-      setDragOverIndex(null);
-      return;
+    const targetGroupItems = flatItems
+      .filter(fi => fi.groupId === hoverGroupId && fi.budget.id !== dragId)
+      .sort((a, b) => (a.budget.order ?? 999) - (b.budget.order ?? 999));
+
+    let insertIdx = targetGroupItems.length;
+    if (hoverBeforeBudgetId !== null) {
+      insertIdx = targetGroupItems.findIndex(fi => fi.budget.id === hoverBeforeBudgetId);
+      if (insertIdx === -1) insertIdx = targetGroupItems.length;
+    }
+    const reorderedTarget = [...targetGroupItems];
+    reorderedTarget.splice(insertIdx, 0, draggedItem);
+
+    const updates = [];
+    if (draggedItem.groupId !== hoverGroupId) {
+      updates.push(
+        firstsavvy.supabase
+          .from('budgets')
+          .update({ group_id: hoverGroupId || null })
+          .eq('id', draggedItem.budget.id)
+      );
     }
 
-    const reordered = [...sortedBudgets];
-    reordered.splice(draggedItem.index, 1);
-    reordered.splice(dropIndex, 0, draggedBudget);
-
-    reordered.forEach((b, i) => {
-      if (b.order !== i) {
-        reorderBudgetMutation.mutate({ budgetId: b.id, newOrder: i });
+    reorderedTarget.forEach((fi, i) => {
+      if (fi.budget.order !== i) {
+        updates.push(firstsavvy.entities.Budget.update(fi.budget.id, { order: i }));
       }
     });
 
-    setDraggedItem(null);
-    setDragOverIndex(null);
+    if (draggedItem.groupId !== hoverGroupId) {
+      const sourceGroupItems = flatItems
+        .filter(fi => fi.groupId === draggedItem.groupId && fi.budget.id !== dragId)
+        .sort((a, b) => (a.budget.order ?? 999) - (b.budget.order ?? 999));
+      sourceGroupItems.forEach((fi, i) => {
+        if (fi.budget.order !== i) {
+          updates.push(firstsavvy.entities.Budget.update(fi.budget.id, { order: i }));
+        }
+      });
+    }
+
+    try {
+      await Promise.all(updates);
+      await invalidateBudgetQueries();
+      if (draggedItem.groupId !== hoverGroupId) {
+        toast.success('Moved to group');
+      }
+    } catch (err) {
+      toast.error('Failed to move category');
+      logError(err, { action: 'dragDrop' });
+    }
   };
 
   const handleDragEnd = () => {
-    setDraggedItem(null);
-    setDragOverIndex(null);
+    setDragState(null);
   };
 
   const totalIncomeBudgeted = incomeBudgets.reduce((sum, b) => {
@@ -645,30 +702,27 @@ export default function BudgetTrackerContainer({
     return byClass;
   }, [budgetGroups]);
 
-  const renderBudgetItem = (budget, index, sectionKey, sortedBudgets, childBudgets, actualByCategory, isIncome, allCats) => {
+  const renderBudgetItem = (budget, index, sectionKey, sortedBudgets, childBudgets, actualByCategory, isIncome, allCats, budgetId, nextBudgetId, groupId, isDragging = false) => {
     const children = childBudgets.filter(
       (c) => c.chartAccount?.parent_account_id === budget.chart_account_id
     );
     const hasChildren = children.length > 0;
     const isExpanded = expandedParents[budget.id] !== false;
-    const isDragging = draggedItem?.budgetId === budget.id;
-    const isDragOver = dragOverIndex === index && draggedItem?.sectionKey === sectionKey;
     const isSuggested = !!budget.isSuggested;
+    const showDropBefore = dragState?.dragId !== budget.id && dragState?.hoverBeforeBudgetId === budgetId && dragState?.hoverGroupId === groupId && dragState?.sourceSection === sectionKey;
 
     return (
       <div
         key={budget.id}
-        draggable={!isSuggested}
-        onDragStart={(e) => handleDragStart(e, budget.id, sectionKey, index)}
-        onDragOver={(e) => handleDragOver(e, index)}
-        onDrop={(e) => handleDrop(e, index, sectionKey, sortedBudgets)}
+        draggable
+        onDragStart={(e) => handleDragStart(e, budget, sectionKey)}
+        onDragOver={(e) => handleDragOverItem(e, budgetId, nextBudgetId, groupId, sectionKey)}
         onDragEnd={handleDragEnd}
-        className={`transition-all ${
-          isDragging ? 'opacity-40' : ''
-        } ${
-          isDragOver ? 'border-t-2 border-blue-400' : ''
-        }`}
+        className={`transition-all duration-200 ${isDragging ? 'opacity-40' : ''}`}
       >
+        {showDropBefore && (
+          <div className="h-0.5 -mx-1 mb-1 rounded-full bg-blue-500" />
+        )}
         <div className="relative">
           <EditableBudgetPill
             budget={budget}
@@ -704,13 +758,7 @@ export default function BudgetTrackerContainer({
             }
             isSuggested={isSuggested}
             isLoading={updatingBudgetId === budget.id}
-            dragHandleProps={
-              isSuggested
-                ? null
-                : {
-                    onDragStart: (e) => handleDragStart(e, budget.id, sectionKey, index),
-                  }
-            }
+            dragHandleProps={{}}
             isSelected={selectedBudgetId === budget.chart_account_id}
             onSelect={isSuggested ? null : handleSelectBudget}
           />
@@ -789,10 +837,58 @@ export default function BudgetTrackerContainer({
       sortedBudgets.filter((b) => (b.group_id || null) === groupId);
     const ungroupedBudgets = budgetsByGroup(null);
 
-    const computeGroupTotals = (groupBudgets) => {
+    // Build flat list of top-level items across all groups (for drag reorder)
+    const flatItems = [];
+    groups.forEach(group => {
+      budgetsByGroup(group.id).forEach(item => {
+        if (!item.chartAccount?.parent_account_id) {
+          flatItems.push({ budget: item, groupId: group.id });
+        }
+      });
+    });
+    ungroupedBudgets.forEach(item => {
+      if (!item.chartAccount?.parent_account_id) {
+        flatItems.push({ budget: item, groupId: null });
+      }
+    });
+
+    // Build items by group for display (with live reorder during drag)
+    const itemsByGroup = new Map();
+    groups.forEach(group => itemsByGroup.set(group.id, []));
+    itemsByGroup.set(null, []);
+    flatItems.forEach(fi => {
+      itemsByGroup.get(fi.groupId)?.push(fi);
+    });
+
+    if (dragState && dragState.sourceSection === sectionKey && dragState.hoverGroupId !== null) {
+      const draggedItem = flatItems.find(fi => fi.budget.id === dragState.dragId);
+      if (draggedItem) {
+        const sourceList = itemsByGroup.get(draggedItem.groupId) || [];
+        const idx = sourceList.findIndex(fi => fi.budget.id === dragState.dragId);
+        if (idx !== -1) sourceList.splice(idx, 1);
+
+        const targetList = itemsByGroup.get(dragState.hoverGroupId) || [];
+        const newItem = { ...draggedItem, groupId: dragState.hoverGroupId, isDragging: true };
+        if (dragState.hoverBeforeBudgetId === null) {
+          targetList.push(newItem);
+        } else {
+          const insertIdx = targetList.findIndex(fi => fi.budget.id === dragState.hoverBeforeBudgetId);
+          if (insertIdx === -1) {
+            targetList.push(newItem);
+          } else {
+            targetList.splice(insertIdx, 0, newItem);
+          }
+        }
+      }
+    }
+
+    const displayByGroup = (groupId) => itemsByGroup.get(groupId) || [];
+    const displayUngrouped = displayByGroup(null);
+
+    const computeGroupTotals = (groupDisplayItems) => {
       let totalBudgeted = 0;
       let totalActual = 0;
-      groupBudgets.forEach((b) => {
+      groupDisplayItems.forEach(({ budget: b }) => {
         const baseAmount = parseFloat(b.allocated_amount || 0);
         const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
         const rolloverEnabled = b.rollover_enabled || false;
@@ -807,10 +903,10 @@ export default function BudgetTrackerContainer({
 
     const classType = isIncome ? 'income' : 'expense';
 
-    const renderGroupCard = (group, groupBudgets, isDefaultUngrouped = false) => {
-      if (groupBudgets.length === 0) return null;
+    const renderGroupCard = (group, groupDisplayItems, isDefaultUngrouped = false) => {
+      if (groupDisplayItems.length === 0 && !group.id) return null;
       const isCollapsed = group.id ? (collapsedGroups[group.id] || false) : false;
-      const { totalBudgeted, totalActual } = computeGroupTotals(groupBudgets);
+      const { totalBudgeted, totalActual } = computeGroupTotals(groupDisplayItems);
       const remaining = totalBudgeted - totalActual;
       const isOver = remaining < 0;
 
@@ -831,8 +927,24 @@ export default function BudgetTrackerContainer({
         </div>
       );
 
+      const groupBudgetsForBar = groupDisplayItems.map(di => di.budget);
+
+      const getNextVisibleBudgetId = (index) => {
+        for (let i = index + 1; i < groupDisplayItems.length; i++) {
+          if (groupDisplayItems[i].budget.id !== dragState?.dragId) {
+            return groupDisplayItems[i].budget.id;
+          }
+        }
+        return null;
+      };
+
       return (
-        <Card key={group.id || 'ungrouped'} className="shadow-sm border-slate-200 bg-white overflow-hidden">
+        <Card
+          key={group.id || 'ungrouped'}
+          className="shadow-sm border-slate-200 bg-white overflow-hidden"
+          onDragOver={(e) => handleDragOverGroupArea(e, group.id, sectionKey)}
+          onDrop={(e) => handleDrop(e, sectionKey, flatItems, allCats)}
+        >
           <CardHeader className="py-0 px-4 cursor-pointer select-none hover:bg-slate-50/50 transition-colors" onClick={() => group.id && toggleGroupCollapse(group.id)}>
             <div className="flex items-center justify-between py-3">
               <div className="flex items-center gap-2 min-w-0">
@@ -882,12 +994,42 @@ export default function BudgetTrackerContainer({
           </CardHeader>
           {isCollapsed && totalBudgeted > 0 ? (
             <div className="px-4 pb-3">
-              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} footerRight={footerNumbers} />
+              <GroupBudgetBar budgets={groupBudgetsForBar} isIncome={isIncome} footerRight={footerNumbers} />
             </div>
           ) : !isCollapsed ? (
-            <CardContent className="px-4 pb-4 space-y-2">
-              {groupBudgets.map((budget, index) =>
-                renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
+            <CardContent
+              className="px-4 pb-4 space-y-2"
+              onDragOver={(e) => handleDragOverGroupArea(e, group.id, sectionKey)}
+            >
+              {groupDisplayItems.length === 0 ? (
+                <div
+                  className="h-12 rounded-lg border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400"
+                  onDragOver={(e) => handleDragOverGroupArea(e, group.id, sectionKey)}
+                >
+                  Drop categories here
+                </div>
+              ) : (
+                <>
+                  {groupDisplayItems.map((di, index) =>
+                    renderBudgetItem(
+                      di.budget,
+                      index,
+                      sectionKey,
+                      groupDisplayItems.map(d => d.budget),
+                      childBudgets,
+                      actualByCategory,
+                      isIncome,
+                      allCats,
+                      di.budget.id,
+                      getNextVisibleBudgetId(index),
+                      di.groupId,
+                      di.isDragging
+                    )
+                  )}
+                  {dragState?.sourceSection === sectionKey && dragState?.hoverGroupId === group.id && dragState?.hoverBeforeBudgetId === null && (
+                    <div className="h-0.5 -mx-1 rounded-full bg-blue-500" />
+                  )}
+                </>
               )}
             </CardContent>
           ) : null}
@@ -897,9 +1039,9 @@ export default function BudgetTrackerContainer({
 
     return (
       <div className="space-y-3">
-        {groups.map((group) => renderGroupCard(group, budgetsByGroup(group.id)))}
-        {ungroupedBudgets.length > 0 && (
-          renderGroupCard({ id: null, name: 'Suggested' }, ungroupedBudgets, true)
+        {groups.map((group) => renderGroupCard(group, displayByGroup(group.id)))}
+        {displayUngrouped.length > 0 && (
+          renderGroupCard({ id: null, name: 'Suggested' }, displayUngrouped, true)
         )}
       </div>
     );
