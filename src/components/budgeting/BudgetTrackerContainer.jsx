@@ -814,6 +814,23 @@ export default function BudgetTrackerContainer({
       const remaining = totalBudgeted - totalActual;
       const isOver = remaining < 0;
 
+      const footerNumbers = (
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs tabular-nums text-slate-500">
+            {formatCurrencyShort(totalActual)} / {formatCurrencyShort(totalBudgeted)}
+          </span>
+          <span
+            className={`text-xs font-semibold tabular-nums ${
+              isOver ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
+            }`}
+          >
+            {isOver
+              ? `${formatCurrencyShort(Math.abs(remaining))} over`
+              : `${formatCurrencyShort(remaining)} ${isIncome ? 'budgeted' : 'left'}`}
+          </span>
+        </div>
+      );
+
       return (
         <Card key={group.id || 'ungrouped'} className="shadow-sm border-slate-200 bg-white overflow-hidden">
           <CardHeader className="py-0 px-4 cursor-pointer select-none hover:bg-slate-50/50 transition-colors" onClick={() => group.id && toggleGroupCollapse(group.id)}>
@@ -829,66 +846,51 @@ export default function BudgetTrackerContainer({
                 <span className="text-sm font-semibold text-slate-700 truncate">
                   {group.name}
                 </span>
-                <span className="text-xs tabular-nums text-slate-400 shrink-0">
-                  {groupBudgets.length} {groupBudgets.length === 1 ? 'category' : 'categories'}
-                </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs tabular-nums text-slate-500 hidden sm:inline">
-                  {formatCurrencyShort(totalActual)} / {formatCurrencyShort(totalBudgeted)}
-                </span>
-                <span
-                  className={`text-xs font-semibold tabular-nums ${
-                    isOver ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
-                  }`}
-                >
-                  {isOver
-                    ? `${formatCurrencyShort(Math.abs(remaining))} over`
-                    : `${formatCurrencyShort(remaining)} ${isIncome ? 'budgeted' : 'left'}`}
-                </span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setQuickAddClass(classType);
-                        setShowQuickAdd(true);
-                      }}
-                    >
-                      <Plus className="h-3.5 w-3.5 mr-2" />
-                      Add Category
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setQuickAddClass(classType);
+                      setShowQuickAdd(true);
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-2" />
+                    Add Category
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
+                    <Plus className="h-3.5 w-3.5 mr-2" />
+                    Add Group
+                  </DropdownMenuItem>
+                  {group.id && (
+                    <DropdownMenuItem onClick={() => handleEditGroup(group)}>
+                      <Pencil className="h-3.5 w-3.5 mr-2" />
+                      Edit Group
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
-                      <Plus className="h-3.5 w-3.5 mr-2" />
-                      Add Group
-                    </DropdownMenuItem>
-                    {group.id && (
-                      <DropdownMenuItem onClick={() => handleEditGroup(group)}>
-                        <Pencil className="h-3.5 w-3.5 mr-2" />
-                        Edit Group
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </CardHeader>
           {isCollapsed && totalBudgeted > 0 ? (
-            <div className="px-4 pb-3">
+            <div className="px-4 pb-3 space-y-2">
               <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} />
+              <div className="flex justify-end">{footerNumbers}</div>
             </div>
           ) : !isCollapsed ? (
             <CardContent className="px-4 pb-4 space-y-2">
               {groupBudgets.map((budget, index) =>
                 renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
               )}
+              <div className="flex justify-end pt-1">{footerNumbers}</div>
             </CardContent>
           ) : null}
         </Card>
