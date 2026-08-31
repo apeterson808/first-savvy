@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { convertCadence } from '@/utils/cadenceUtils';
-import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 
 const DEFAULT_COLORS = [
   '#52A5CE',
@@ -35,7 +34,6 @@ function hexToTint(hex, amount = 0.88) {
 
 const BAR_HEIGHT = 16;
 const BAR_GAP = 2;
-const TOTAL_HEIGHT = BAR_HEIGHT * 2 + BAR_GAP;
 
 export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByCategory, activeView, onHoverChange }) {
   const [activeIndex, setActiveIndex] = useState(null);
@@ -88,7 +86,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   const totalIncomeEarned = incomeChartData.reduce((sum, item) => sum + item.earned, 0);
   const incomeRemaining = Math.max(0, totalIncomeBudgeted - totalIncomeEarned);
 
-  // Shared scale: the wrapper spans the larger of total income budgeted or total expanded expenses
+  // Shared scale: both bars span the larger of total income budgeted or total expanded expenses
   const totalScale = Math.max(totalIncomeBudgeted, totalExpenseExpanded, 1);
 
   const incomeBudgetPct = totalScale > 0 ? (totalIncomeBudgeted / totalScale) * 100 : 0;
@@ -101,14 +99,6 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   const hasSurplus = totalIncomeBudgeted > totalExpenseExpanded && totalIncomeBudgeted > 0;
   const surplusAmount = hasSurplus ? totalIncomeBudgeted - totalExpenseExpanded : 0;
   const surplusPct = totalScale > 0 ? (surplusAmount / totalScale) * 100 : 0;
-
-  // Month progress
-  const now = new Date();
-  const monthStartDate = startOfMonth(now);
-  const monthEndDate = endOfMonth(now);
-  const totalDaysInMonth = differenceInDays(monthEndDate, monthStartDate) + 1;
-  const daysPassed = differenceInDays(now, monthStartDate) + 1;
-  const monthProgressPercentage = (daysPassed / totalDaysInMonth) * 100;
 
   // Build hover items
   const activeExpenseItem = activeIndex !== null
@@ -156,13 +146,8 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
     return (
       <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
         <div className="p-4">
-          <div className="relative flex bg-slate-100 rounded" style={{ height: TOTAL_HEIGHT }}>
-            <div
-              className="absolute top-0 h-full w-0.5 bg-slate-500 z-30 opacity-70"
-              style={{ left: `${monthProgressPercentage}%` }}
-              title={`${daysPassed} of ${totalDaysInMonth} days through the month`}
-            />
-          </div>
+          <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }} />
+          <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT }} />
         </div>
       </Card>
     );
@@ -173,93 +158,93 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   return (
     <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
       <div className="p-4">
-        <div className="relative rounded overflow-hidden" style={{ height: TOTAL_HEIGHT }}>
-          {/* === INCOME BAR (top) === */}
-          <div className="absolute top-0 left-0 right-0 flex" style={{ height: BAR_HEIGHT }}>
-            {/* Income background zones */}
+        {/* === INCOME BAR (top) === */}
+        <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
+          {/* Income background zones */}
+          <div
+            className="absolute top-0 left-0 h-full bg-green-50"
+            style={{ width: `${incomeBudgetPct}%` }}
+            onMouseEnter={() => setHoveringIncomeSliver(true)}
+            onMouseLeave={() => setHoveringIncomeSliver(false)}
+          />
+          {hasOverflow && (
             <div
-              className="absolute top-0 left-0 h-full bg-green-50"
-              style={{ width: `${incomeBudgetPct}%` }}
-              onMouseEnter={() => setHoveringIncomeSliver(true)}
-              onMouseLeave={() => setHoveringIncomeSliver(false)}
-            />
-            {hasOverflow && (
-              <div
-                className="absolute top-0 bg-red-100 cursor-pointer"
-                style={{ left: `${incomeBudgetPct}%`, width: `${overflowPct}%`, height: '100%' }}
-                onMouseEnter={() => setHoveringOverflow(true)}
-                onMouseLeave={() => setHoveringOverflow(false)}
-              >
-                {overflowPct > 6 && (
-                  <div className="absolute inset-0 flex items-center justify-center text-red-600 text-[10px] font-semibold px-1">
-                    <span className="truncate">Shortfall</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {hasSurplus && surplusPct > 0 && (
-              <div
-                className="absolute top-0 bg-green-100/60 cursor-pointer"
-                style={{ left: `${expenseExpandedPct}%`, width: `${surplusPct}%`, height: '100%' }}
-                onMouseEnter={() => setHoveringSurplus(true)}
-                onMouseLeave={() => setHoveringSurplus(false)}
-              >
-                {surplusPct > 6 && (
-                  <div className="absolute inset-0 flex items-center justify-center text-green-700 text-[10px] font-semibold px-1">
-                    <span className="truncate">Surplus</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {/* Income category segments */}
-            {incomeChartData.length > 0 && (
-              <div className="absolute top-0 left-0 flex" style={{ height: '100%', width: `${incomeBudgetPct}%` }}>
-                {incomeChartData.map((item, index) => {
-                  const pct = totalIncomeForPercentage > 0 ? (item.earned / totalIncomeForPercentage) * 100 : 0;
-                  return (
-                    <div
-                      key={index}
-                      className="relative transition-all duration-200 cursor-pointer"
-                      style={{
-                        width: `${pct}%`,
-                        height: '100%',
-                        backgroundColor: hexToRgba(item.color, 0.6),
-                        opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4,
-                      }}
-                      onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
-                      onMouseLeave={() => setActiveIncomeIndex(null)}
-                    >
-                      {pct > 10 && (
-                        <div className="absolute inset-0 flex items-center justify-center text-[9px] font-medium text-white px-1">
-                          <span className="truncate">{item.name}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                {incomeRemaining > 0 && (
+              className="absolute top-0 bg-red-100 cursor-pointer"
+              style={{ left: `${incomeBudgetPct}%`, width: `${overflowPct}%`, height: '100%' }}
+              onMouseEnter={() => setHoveringOverflow(true)}
+              onMouseLeave={() => setHoveringOverflow(false)}
+            >
+              {overflowPct > 6 && (
+                <div className="absolute inset-0 flex items-center justify-center text-red-600 text-[10px] font-semibold px-1">
+                  <span className="truncate">Shortfall</span>
+                </div>
+              )}
+            </div>
+          )}
+          {hasSurplus && surplusPct > 0 && (
+            <div
+              className="absolute top-0 bg-green-100/60 cursor-pointer"
+              style={{ left: `${expenseExpandedPct}%`, width: `${surplusPct}%`, height: '100%' }}
+              onMouseEnter={() => setHoveringSurplus(true)}
+              onMouseLeave={() => setHoveringSurplus(false)}
+            >
+              {surplusPct > 6 && (
+                <div className="absolute inset-0 flex items-center justify-center text-green-700 text-[10px] font-semibold px-1">
+                  <span className="truncate">Surplus</span>
+                </div>
+              )}
+            </div>
+          )}
+          {/* Income category segments */}
+          {incomeChartData.length > 0 && (
+            <div className="absolute top-0 left-0 flex" style={{ height: '100%', width: `${incomeBudgetPct}%` }}>
+              {incomeChartData.map((item, index) => {
+                const pct = totalIncomeForPercentage > 0 ? (item.earned / totalIncomeForPercentage) * 100 : 0;
+                return (
                   <div
-                    className="relative bg-slate-200/60 transition-all duration-200 cursor-pointer"
+                    key={index}
+                    className="relative transition-all duration-200 cursor-pointer"
                     style={{
-                      width: `${totalIncomeForPercentage > 0 ? (incomeRemaining / totalIncomeForPercentage) * 100 : 0}%`,
+                      width: `${pct}%`,
                       height: '100%',
-                      opacity: activeIncomeIndex === null || activeIncomeIndex === 'remaining' ? 1 : 0.4,
+                      backgroundColor: hexToRgba(item.color, 0.6),
+                      opacity: activeIncomeIndex === null || activeIncomeIndex === index ? 1 : 0.4,
                     }}
-                    onMouseEnter={() => { setActiveIncomeIndex('remaining'); setHoveringIncomeSliver(false); }}
+                    onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
                     onMouseLeave={() => setActiveIncomeIndex(null)}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+                  >
+                    {pct > 10 && (
+                      <div className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-white px-1">
+                        <span className="truncate">{item.name}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {incomeRemaining > 0 && (
+                <div
+                  className="relative bg-slate-200/60 transition-all duration-200 cursor-pointer"
+                  style={{
+                    width: `${totalIncomeForPercentage > 0 ? (incomeRemaining / totalIncomeForPercentage) * 100 : 0}%`,
+                    height: '100%',
+                    opacity: activeIncomeIndex === null || activeIncomeIndex === 'remaining' ? 1 : 0.4,
+                  }}
+                  onMouseEnter={() => { setActiveIncomeIndex('remaining'); setHoveringIncomeSliver(false); }}
+                  onMouseLeave={() => setActiveIncomeIndex(null)}
+                />
+              )}
+            </div>
+          )}
+        </div>
 
-          {/* === EXPENSE BAR (bottom) === */}
-          <div className="absolute left-0 right-0 flex gap-0.5" style={{ top: BAR_HEIGHT + BAR_GAP, height: BAR_HEIGHT }}>
-            {/* Opaque backing */}
-            <div
-              className="absolute top-0 left-0 bg-white"
-              style={{ height: '100%', width: `${expenseExpandedPct}%` }}
-            />
+        {/* === EXPENSE BAR (bottom) === */}
+        <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT }}>
+          {/* Opaque backing */}
+          <div
+            className="absolute top-0 left-0 bg-white"
+            style={{ height: '100%', width: `${expenseExpandedPct}%` }}
+          />
+          <div className="absolute top-0 left-0 flex gap-0.5" style={{ height: '100%', width: `${expenseExpandedPct}%` }}>
             {expenseChartData.map((item, index) => {
               const pctOfExpense = totalExpenseExpanded > 0 ? (item.segmentWidth / totalExpenseExpanded) * 100 : 0;
               const spentPct = item.segmentWidth > 0 ? Math.min((item.spent / item.segmentWidth) * 100, 100) : 0;
@@ -267,7 +252,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
               return (
                 <div
                   key={index}
-                  className="relative group transition-all duration-200 cursor-pointer rounded-sm overflow-hidden"
+                  className="relative group transition-all duration-200 cursor-pointer overflow-hidden"
                   style={{
                     width: `${pctOfExpense}%`,
                     height: '100%',
@@ -288,7 +273,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                   )}
                   {pctOfExpense > 8 && (
                     <div
-                      className="absolute inset-0 z-10 flex items-center justify-center px-1 text-xs font-medium"
+                      className="absolute inset-0 z-10 flex items-center justify-center px-1 text-[10px] font-semibold"
                       style={{
                         color: item.color,
                         backgroundImage: `linear-gradient(to right, #fff ${spentPct}%, ${item.color} ${spentPct}%)`,
@@ -305,21 +290,6 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
               );
             })}
           </div>
-
-          {/* Income budget boundary line */}
-          {totalIncomeBudgeted > 0 && totalExpenseExpanded > 0 && totalIncomeBudgeted !== totalExpenseExpanded && (
-            <div
-              className="absolute top-0 h-full w-px bg-slate-400/50"
-              style={{ left: `${incomeBudgetPct}%`, zIndex: 25 }}
-            />
-          )}
-
-          {/* Month progress line */}
-          <div
-            className="absolute top-0 h-full w-0.5 bg-slate-500 z-30 opacity-70"
-            style={{ left: `${monthProgressPercentage}%` }}
-            title={`${daysPassed} of ${totalDaysInMonth} days through the month`}
-          />
         </div>
 
         {/* Legend row */}
