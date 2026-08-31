@@ -137,20 +137,17 @@ export default function EditableBudgetPill({
       e.preventDefault();
       setIsEditing(false);
       setInputValue('');
-    } else if (/^\d$/.test(e.key)) {
-      e.preventDefault();
-      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
-      setInputValue((current * 10 + parseInt(e.key)).toLocaleString('en-US'));
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
-      setInputValue(Math.floor(current / 10).toLocaleString('en-US'));
     }
   };
 
   const handleInputChange = (e) => {
     const clean = e.target.value.replace(/[^\d]/g, '');
-    setInputValue(clean === '' ? '' : parseInt(clean).toLocaleString('en-US'));
+    if (clean === '') {
+      setInputValue('');
+    } else {
+      const num = parseInt(clean);
+      if (!isNaN(num)) setInputValue(num.toLocaleString('en-US'));
+    }
   };
 
   const pillBorderClass = isSuggested

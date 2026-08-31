@@ -44,29 +44,6 @@ export default function InlineEditableAmount({
   };
 
   const handleKeyDown = (e) => {
-    const input = inputRef.current;
-    const hasSelection = input && input.selectionStart !== input.selectionEnd;
-
-    if (hasSelection && /^\d$/.test(e.key)) {
-      e.preventDefault();
-      setInputValue(parseInt(e.key).toLocaleString('en-US'));
-      return;
-    }
-
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
-      setInputValue(Math.floor(current / 10).toLocaleString('en-US'));
-      return;
-    }
-
-    if (/^\d$/.test(e.key)) {
-      e.preventDefault();
-      const current = parseInt(inputValue.replace(/,/g, '')) || 0;
-      setInputValue(((current * 10) + parseInt(e.key)).toLocaleString('en-US'));
-      return;
-    }
-
     if (e.key === 'Enter') {
       e.preventDefault();
       handleSave();
@@ -98,7 +75,12 @@ export default function InlineEditableAmount({
 
   const handleInputChange = (e) => {
     const clean = e.target.value.replace(/[^\d]/g, '');
-    setInputValue(clean === '' ? '' : parseInt(clean).toLocaleString('en-US'));
+    if (clean === '') {
+      setInputValue('');
+    } else {
+      const num = parseInt(clean);
+      if (!isNaN(num)) setInputValue(num.toLocaleString('en-US'));
+    }
   };
 
   const formatted = formatAccountingAmountNoCents(value);
