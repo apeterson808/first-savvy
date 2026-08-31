@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, useCallback } from 'react';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { useProfile } from '@/contexts/ProfileContext';
 import { Button } from '@/components/ui/button';
@@ -146,6 +146,97 @@ const CategoriesTab = forwardRef((props, ref) => {
     siblingBudgets: [],
     pendingUpdate: null
   });
+
+  const [draggedCategoryId, setDraggedCategoryId] = useState(null);
+  const [dragOverCategoryId, setDragOverCategoryId] = useState(null);
+  const [localOrder, setLocalOrder] = useState(null);
+  const dragCounterRef = useRef(0);
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({ updates }) => {
+      for (const { id, sub_account_order } of updates) {
+        const { error } = await firstsavvy.supabase
+          .from('user_chart_of_accounts')
+          .update({ sub_account_order })
+          .eq('id', id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] });
+      queryClient.invalidateQueries({ queryKey: ['chartAccounts'] });
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+    },
+    onError: (error) => {
+      logError(error, { action: 'reorderCategories' });
+      toast.error('Failed to reorder categories');
+      setLocalOrder(null);
+    },
+  });
+
+  const handleDragStart = useCallback((e, categoryId) => {
+    setDraggedCategoryId(categoryId);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', categoryId);
+  }, []);
+
+  const handleDragOver = useCallback((e, categoryId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedCategoryId && draggedCategoryId !== categoryId) {
+      setDragOverCategoryId(categoryId);
+    }
+  }, [draggedCategoryId]);
+
+  const handleDragEnter = useCallback((e) => {
+    e.preventDefault();
+    dragCounterRef.current++;
+  }, []);
+
+  const handleDragLeave = useCallback((e) => {
+    e.preventDefault();
+    dragCounterRef.current--;
+  }, []);
+
+  const handleDrop = useCallback((e, targetCategoryId, siblings) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    if (!draggedCategoryId || draggedCategoryId === targetCategoryId) {
+      setDraggedCategoryId(null);
+      setDragOverCategoryId(null);
+      return;
+    }
+
+    const ordered = [...siblings];
+    const fromIndex = ordered.findIndex(c => c.id === draggedCategoryId);
+    const toIndex = ordered.findIndex(c => c.id === targetCategoryId);
+    if (fromIndex === -1 || toIndex === -1) {
+      setDraggedCategoryId(null);
+      setDragOverCategoryId(null);
+      return;
+    }
+
+    const [moved] = ordered.splice(fromIndex, 1);
+    ordered.splice(toIndex, 0, moved);
+
+    const orderMap = {};
+    ordered.forEach((cat, idx) => { orderMap[cat.id] = idx + 1; });
+    setLocalOrder(orderMap);
+
+    const updates = ordered.map((cat, idx) => ({ id: cat.id, sub_account_order: idx + 1 }));
+    reorderMutation.mutate({ updates });
+
+    setDraggedCategoryId(null);
+    setDragOverCategoryId(null);
+  }, [draggedCategoryId, reorderMutation]);
+
+  const handleDragEnd = useCallback(() => {
+    dragCounterRef.current = 0;
+    setDraggedCategoryId(null);
+    setDragOverCategoryId(null);
+  }, []);
 
   useImperativeHandle(ref, () => ({
     filters,
@@ -615,7 +706,7 @@ const CategoriesTab = forwardRef((props, ref) => {
     }
   };
 
-  const renderUnifiedCategoryRow = (categoryWithBudget, index, isChild = false, allCategories = []) => {
+  const renderUnifiedCategoryRow = (categoryWithBudget, index, isChild = false, allCategories = [], siblingList = []) => {
     const { budget, budgetStatus } = categoryWithBudget;
     const IconComponent = Icons[categoryWithBudget.icon] || Icons.Circle;
 
@@ -708,8 +799,19 @@ const CategoriesTab = forwardRef((props, ref) => {
     };
     const isUpdating = updatingBudgetId === budget?.id;
 
+    const isDragged = draggedCategoryId === categoryWithBudget.id;
+    const isDragOver = dragOverCategoryId === categoryWithBudget.id && draggedCategoryId !== categoryWithBudget.id;
+
     const rowContent = (
-      <tr key={categoryWithBudget.id} className={`border-b border-slate-200 transition-colors hover:bg-slate-50`}>
+      <tr
+        key={categoryWithBudget.id}
+        className={`border-b border-slate-200 transition-colors hover:bg-slate-50 ${isDragged ? 'opacity-40' : ''} ${isDragOver ? 'border-t-2 border-t-blue-400' : ''}`}
+        draggable={!isChild && !hasSuggestion}
+        onDragStart={(e) => !isChild && !hasSuggestion ? handleDragStart(e, categoryWithBudget.id) : undefined}
+        onDragOver={(e) => !isChild && !hasSuggestion ? handleDragOver(e, categoryWithBudget.id) : undefined}
+        onDrop={(e) => !isChild && !hasSuggestion ? handleDrop(e, categoryWithBudget.id, siblingList) : undefined}
+        onDragEnd={handleDragEnd}
+      >
         <td className="px-4 py-0.5">
           <div className={`flex items-center gap-2 ${!isChild ? 'pl-2' : 'pl-2'}`}>
             {!isChild && hasChildren ? (
@@ -730,6 +832,18 @@ const CategoriesTab = forwardRef((props, ref) => {
               </Button>
             ) : (
               <div className={`w-5 flex-shrink-0 ${isChild ? 'ml-6' : ''}`}></div>
+            )}
+            {!isChild && !hasSuggestion && (
+              <span
+                className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 flex-shrink-0 select-none"
+                title="Drag to reorder"
+              >
+                <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="2.5" cy="2" r="1.2"/><circle cx="7.5" cy="2" r="1.2"/>
+                  <circle cx="2.5" cy="7" r="1.2"/><circle cx="7.5" cy="7" r="1.2"/>
+                  <circle cx="2.5" cy="12" r="1.2"/><circle cx="7.5" cy="12" r="1.2"/>
+                </svg>
+              </span>
             )}
             <IconComponent className={`w-4 h-4 flex-shrink-0 ${textColorClass}`} style={{ color: isDisabled ? undefined : categoryWithBudget.color }} />
             <span className={`text-sm ${isChild ? 'text-slate-600' : 'text-slate-700'} ${textColorClass} truncate`}>
@@ -1057,6 +1171,9 @@ const CategoriesTab = forwardRef((props, ref) => {
                 const isTypeCollapsed = collapsedTypes[typeKey];
 
                 const sortedTypeCategories = [...typeCategories].sort((a, b) => {
+                  const orderA = localOrder ? (localOrder[a.id] ?? 999) : (a.sub_account_order || 999);
+                  const orderB = localOrder ? (localOrder[b.id] ?? 999) : (b.sub_account_order || 999);
+                  if (orderA !== orderB) return orderA - orderB;
                   const nameA = (a.display_name || '').toLowerCase();
                   const nameB = (b.display_name || '').toLowerCase();
                   return nameA.localeCompare(nameB);
@@ -1087,7 +1204,7 @@ const CategoriesTab = forwardRef((props, ref) => {
 
                 const visibleTypeRows = !isTypeCollapsed
                   ? sortedTypeCategories.map((category) => {
-                      const rows = renderUnifiedCategoryRow(category, typeRowIndex, false, categories);
+                      const rows = renderUnifiedCategoryRow(category, typeRowIndex, false, categories, sortedTypeCategories);
                       typeRowIndex += rows.length;
                       return rows;
                     }).filter(rows => rows.length > 0)
