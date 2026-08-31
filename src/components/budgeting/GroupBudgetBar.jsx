@@ -27,7 +27,7 @@ function hexToTint(hex, amount = 0.88) {
 
 const BAR_HEIGHT = 14;
 
-export default function GroupBudgetBar({ budgets, isIncome = false }) {
+export default function GroupBudgetBar({ budgets, isIncome = false, footerRight }) {
   const [activeIndex, setActiveIndex] = useState(null);
 
   const segments = budgets
@@ -105,24 +105,30 @@ export default function GroupBudgetBar({ budgets, isIncome = false }) {
           })}
         </div>
       </div>
-      <div className="flex items-center gap-1.5 min-h-[18px]">
-        {activeItem ? (
-          <>
-            <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: activeItem.color }} />
-            <span className="text-xs font-medium text-slate-700 truncate">{activeItem.name}</span>
-            <span className="text-xs tabular-nums text-slate-500 whitespace-nowrap">
-              {formatCurrency(activeItem.budgeted)}
+      <div className="flex items-center justify-between gap-1.5 min-h-[18px]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {activeItem ? (
+            <>
+              <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: activeItem.color }} />
+              <span className="text-xs font-medium text-slate-700 truncate">{activeItem.name}</span>
+              <span className="text-xs tabular-nums text-slate-500 whitespace-nowrap">
+                {formatCurrency(activeItem.budgeted)}
+              </span>
+              <span className="text-xs tabular-nums text-slate-400 whitespace-nowrap">
+                ({totalBudgeted > 0 ? Math.round((activeItem.budgeted / totalBudgeted) * 100) : 0}%)
+              </span>
+            </>
+          ) : (
+            <span className="text-xs font-semibold tabular-nums text-slate-600">
+              {formatCurrency(totalBudgeted)} {isIncome ? 'budgeted' : 'budgeted'}
             </span>
-            <span className="text-xs tabular-nums text-slate-400 whitespace-nowrap">
-              ({totalBudgeted > 0 ? Math.round((activeItem.budgeted / totalBudgeted) * 100) : 0}%)
-            </span>
-          </>
-        ) : (
-          <span className="text-xs font-semibold tabular-nums text-slate-600">
-            {formatCurrency(totalBudgeted)} {isIncome ? 'budgeted' : 'budgeted'}
-          </span>
-        )}
+          )}
+        </div>
+        {footerRight}
       </div>
     </div>
   );
 }
+
+
+export default GroupBudgetBar

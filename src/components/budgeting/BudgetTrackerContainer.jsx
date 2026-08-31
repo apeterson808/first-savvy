@@ -881,16 +881,15 @@ export default function BudgetTrackerContainer({
             </div>
           </CardHeader>
           {isCollapsed && totalBudgeted > 0 ? (
-            <div className="px-4 pb-3 space-y-2">
-              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} />
-              <div className="flex justify-end">{footerNumbers}</div>
+            <div className="px-4 pb-3">
+              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} footerRight={footerNumbers} />
             </div>
           ) : !isCollapsed ? (
             <CardContent className="px-4 pb-4 space-y-2">
               {groupBudgets.map((budget, index) =>
                 renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
               )}
-              <div className="flex justify-end pt-1">{footerNumbers}</div>
+              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} footerRight={footerNumbers} />
             </CardContent>
           ) : null}
         </Card>
