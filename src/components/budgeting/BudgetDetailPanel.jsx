@@ -389,8 +389,8 @@ export default function BudgetDetailPanel({
                   className="absolute left-0 px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md z-30 select-none whitespace-nowrap"
                   style={{
                     backgroundColor: lineColor,
-                    top: `${(1 - lineY / yMax) * 100}%`,
-                    transform: 'translateY(calc(-50% - 18px))',
+                    top: `calc(${(1 - lineY / yMax)} * (100% - 20px))`,
+                    transform: 'translateY(-50%)',
                     cursor: isDragging ? 'ns-resize' : 'pointer',
                     touchAction: 'none',
                   }}
