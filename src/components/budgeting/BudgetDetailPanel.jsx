@@ -51,7 +51,16 @@ export default function BudgetDetailPanel({
   const dragStartPosRef = useRef(null);
   const dragMovedRef = useRef(false);
   const dragYMaxRef = useRef(null);
-  const dragValueRef = useRef(null);
+
+  const categoryData = budget?.chartAccount;
+  const IconComponent = categoryData?.icon && Icons[categoryData.icon] ? Icons[categoryData.icon] : Icons.Circle;
+  const iconColor = categoryData?.color || '#64748b';
+
+  const baseAmount = parseFloat(budget?.allocated_amount || 0);
+  const budgetedMonthly = convertCadence(baseAmount, budget?.cadence || 'monthly', 'monthly');
+  const currentDragValue = dragValue !== null ? dragValue : budgetedMonthly;
+
+  const dragValueRef = useRef(dragValue);
   const budgetedMonthlyRef = useRef(budgetedMonthly);
 
   useEffect(() => {
@@ -61,14 +70,6 @@ export default function BudgetDetailPanel({
   useEffect(() => {
     dragValueRef.current = dragValue;
   }, [dragValue]);
-
-  const categoryData = budget?.chartAccount;
-  const IconComponent = categoryData?.icon && Icons[categoryData.icon] ? Icons[categoryData.icon] : Icons.Circle;
-  const iconColor = categoryData?.color || '#64748b';
-
-  const baseAmount = parseFloat(budget?.allocated_amount || 0);
-  const budgetedMonthly = convertCadence(baseAmount, budget?.cadence || 'monthly', 'monthly');
-  const currentDragValue = dragValue !== null ? dragValue : budgetedMonthly;
 
   const childAccountIds = useMemo(() => {
     if (!categoryData?.id) return [];
