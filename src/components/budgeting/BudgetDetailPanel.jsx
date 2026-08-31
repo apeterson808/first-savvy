@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  ReferenceLine, Cell,
+  Cell,
 } from 'recharts';
 import * as Icons from 'lucide-react';
 import { ArrowLeft, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
@@ -374,47 +374,55 @@ export default function BudgetDetailPanel({
                         );
                       })}
                     </Bar>
-                    <ReferenceLine
-                      y={lineY}
-                      stroke={lineColor}
-                      strokeWidth={2}
-                      strokeDasharray="4 3"
-                      style={{ pointerEvents: 'none' }}
-                    />
                   </BarChart>
                 </ResponsiveContainer>
 
-                {/* Budget value label - draggable + clickable handle on the line */}
+                {/* Budget line + value label — one unit */}
                 <div
-                  className="absolute left-0 px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md z-30 select-none whitespace-nowrap"
+                  className="absolute left-0 right-0 z-30 flex items-center"
                   style={{
-                    backgroundColor: lineColor,
                     top: `calc(${(1 - lineY / yMax)} * (100% - 20px))`,
-                    transform: 'translateY(-50%)',
-                    cursor: isDragging ? 'ns-resize' : 'pointer',
-                    touchAction: 'none',
+                    height: '0px',
                   }}
-                  onMouseDown={handleDragStart}
-                  onTouchStart={handleDragStart}
-                  onClick={handleLineClick}
                 >
-                  {showExactInput ? (
-                    <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      $
-                      <input
-                        ref={exactInputRef}
-                        type="text"
-                        value={exactInputValue}
-                        onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
-                        onKeyDown={handleExactKeyDown}
-                        onBlur={handleExactSubmit}
-                        className="w-14 bg-white/95 text-slate-900 rounded px-1 text-[11px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
-                        placeholder={String(Math.round(budgetedMonthly))}
-                      />
-                    </span>
-                  ) : (
-                    formatCurrency(currentDragValue)
-                  )}
+                  {/* Horizontal line spanning full width */}
+                  <div
+                    className="flex-1 border-t-2 border-dashed"
+                    style={{
+                      borderColor: lineColor,
+                      opacity: 0.8,
+                    }}
+                  />
+                  {/* Amount box handle */}
+                  <div
+                    className="px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md select-none whitespace-nowrap"
+                    style={{
+                      backgroundColor: lineColor,
+                      cursor: isDragging ? 'ns-resize' : 'pointer',
+                      touchAction: 'none',
+                    }}
+                    onMouseDown={handleDragStart}
+                    onTouchStart={handleDragStart}
+                    onClick={handleLineClick}
+                  >
+                    {showExactInput ? (
+                      <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                        $
+                        <input
+                          ref={exactInputRef}
+                          type="text"
+                          value={exactInputValue}
+                          onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
+                          onKeyDown={handleExactKeyDown}
+                          onBlur={handleExactSubmit}
+                          className="w-14 bg-white/95 text-slate-900 rounded px-1 text-[11px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
+                          placeholder={String(Math.round(budgetedMonthly))}
+                        />
+                      </span>
+                    ) : (
+                      formatCurrency(currentDragValue)
+                    )}
+                  </div>
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 text-center mt-1">
