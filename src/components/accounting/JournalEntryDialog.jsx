@@ -318,6 +318,11 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                 <div className="flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5" />
                   {format(new Date(entry.entry_date), 'MMMM d, yyyy')}
+                  {entry.created_at && (
+                    <span className="text-xs">
+                      ({format(new Date(entry.created_at), 'MMM d, yyyy h:mm a zzz')})
+                    </span>
+                  )}
                 </div>
               </div>
               {!isEditMode && canEdit && (
@@ -551,7 +556,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
             <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
               <div className="flex items-center gap-3">
                 <div className="text-sm text-muted-foreground">
-                  Created {format(new Date(entry.created_at), 'MMM d, yyyy')}
+                  Created {format(new Date(entry.created_at), 'MMM d, yyyy h:mm a zzz')}
                   {entry.user_id && user && (
                     <> by {user.email?.split('@')[0] || 'User'}</>
                   )}
@@ -561,7 +566,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
               <div className="flex items-center gap-3">
                 {entry.edited_at && (
                   <div className="text-sm text-muted-foreground">
-                    Last edited {format(new Date(entry.edited_at), 'MMM d, yyyy')}
+                    Last edited {format(new Date(entry.edited_at), 'MMM d, yyyy h:mm a zzz')}
                   </div>
                 )}
                 {!isLocked && (
