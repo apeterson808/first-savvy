@@ -1054,7 +1054,7 @@ export default function BudgetTrackerContainer({
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_414px] gap-4">
         <div className="space-y-4">
           {renderSection(
             'Income',
