@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -13,6 +20,7 @@ import { firstsavvy } from '@/api/firstsavvyClient';
 import { useProfile } from '@/contexts/ProfileContext';
 import { toast } from 'sonner';
 import { logError } from '@/components/utils/errorHandler';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function AddGroupSheet({
   open,
@@ -22,6 +30,7 @@ export default function AddGroupSheet({
   editGroup,
 }) {
   const { activeProfile } = useProfile();
+  const isMobile = useIsMobile();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -95,48 +104,79 @@ export default function AddGroupSheet({
     }
   };
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="sm:max-w-md sm:mx-auto rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle>{editGroup ? 'Edit Group' : 'New Group'}</SheetTitle>
-        </SheetHeader>
-        <div className="px-4 pb-2 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="group-name">Group Name</Label>
-            <Input
-              id="group-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={classType === 'income' ? 'e.g. Active Income' : 'e.g. Fixed Expenses'}
-              onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-              autoFocus
-            />
+  const bodyContent = (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="group-name">Group Name</Label>
+        <Input
+          id="group-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={classType === 'income' ? 'e.g. Active Income' : 'e.g. Fixed Expenses'}
+          onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+          autoFocus
+        />
+      </div>
+      <p className="text-xs text-slate-500">
+        Categories in this group will appear under a collapsible header within your{' '}
+        {classType === 'income' ? 'Income' : 'Expense'} card.
+      </p>
+    </div>
+  );
+
+  const footerContent = (
+    <>
+      {editGroup && (
+        <Button
+          variant="destructive"
+          onClick={handleDelete}
+          disabled={saving}
+          className="mr-auto"
+        >
+          Delete
+        </Button>
+      )}
+      <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+        Cancel
+      </Button>
+      <Button onClick={handleSave} disabled={saving || !name.trim()}>
+        {saving ? 'Saving...' : editGroup ? 'Save' : 'Create'}
+      </Button>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent side="bottom" className="sm:max-w-md sm:mx-auto rounded-t-2xl">
+          <SheetHeader>
+            <SheetTitle>{editGroup ? 'Edit Group' : 'New Group'}</SheetTitle>
+          </SheetHeader>
+          <div className="px-4 pb-2">
+            {bodyContent}
           </div>
-          <p className="text-xs text-slate-500">
-            Categories in this group will appear under a collapsible header within your{' '}
-            {classType === 'income' ? 'Income' : 'Expense'} card.
-          </p>
-        </div>
-        <SheetFooter className="flex-row gap-2">
-          {editGroup && (
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={saving}
-              className="mr-auto"
-            >
-              Delete
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving || !name.trim()}>
-            {saving ? 'Saving...' : editGroup ? 'Save' : 'Create'}
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+          <SheetFooter className="flex-row gap-2">
+            {footerContent}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{editGroup ? 'Edit Group' : 'New Group'}</DialogTitle>
+        </DialogHeader>
+        {bodyContent}
+        <DialogFooter className="flex-row gap-2">
+          {footerContent}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
+
+
+export default AddGroupSheet
