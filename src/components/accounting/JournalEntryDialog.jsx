@@ -127,6 +127,28 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     }
   }, [entry, isEditMode]);
 
+  const mergedHistory = useMemo(() => {
+    const txLogs = (txAuditLog || []).map(log => ({
+      id: log.id,
+      type: 'transaction',
+      action: log.action,
+      description: log.description,
+      actor: log.actor_display_name,
+      timestamp: log.created_at
+    }));
+    const jeLogs = (jeEditLog || []).map(log => ({
+      id: log.id,
+      type: 'journal_entry',
+      action: log.action,
+      description: log.description,
+      actor: log.actor_display_name,
+      timestamp: log.created_at
+    }));
+    return [...txLogs, ...jeLogs].sort((a, b) =>
+      new Date(b.timestamp) - new Date(a.timestamp)
+    );
+  }, [txAuditLog, jeEditLog]);
+
   if (!open) return null;
 
   if (isLoading) {
@@ -354,29 +376,6 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
       </Badge>
     );
   };
-
-  // Merge transaction audit log and journal entry edit log, sorted by date
-  const mergedHistory = useMemo(() => {
-    const txLogs = (txAuditLog || []).map(log => ({
-      id: log.id,
-      type: 'transaction',
-      action: log.action,
-      description: log.description,
-      actor: log.actor_display_name,
-      timestamp: log.created_at
-    }));
-    const jeLogs = (jeEditLog || []).map(log => ({
-      id: log.id,
-      type: 'journal_entry',
-      action: log.action,
-      description: log.description,
-      actor: log.actor_display_name,
-      timestamp: log.created_at
-    }));
-    return [...txLogs, ...jeLogs].sort((a, b) =>
-      new Date(b.timestamp) - new Date(a.timestamp)
-    );
-  }, [txAuditLog, jeEditLog]);
 
   const hasHistory = mergedHistory.length > 0;
 
@@ -611,9 +610,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                             <div className="flex items-center gap-2">
                               <ChartAccountDropdown
                                 value={inlineEditingLineAccountId}
-                                onChange={(accountId) => handleInlineLineCategorySave(line.id, accountId)}
-                                showChartOfAccountsNumber={false}
-                                includeInactive={false}
+                                onValueChange={(accountId) => handleInlineLineCategorySave(line.id, accountId)}
                               />
                               <Button
                                 size="icon"
