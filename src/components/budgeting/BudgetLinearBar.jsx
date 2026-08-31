@@ -306,19 +306,18 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                     />
                   )}
                   {pctOfExpense > 8 && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center px-1 text-xs font-medium text-slate-700">
-                      <span className="truncate" style={{ color: item.color }}>{item.name}</span>
-                      <div
-                        className="absolute inset-y-0 left-0 overflow-hidden flex items-center justify-center"
-                        style={{ width: `${spentPct}%` }}
-                      >
-                        <span
-                          className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap"
-                          style={{ color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
-                        >
-                          {item.name}
-                        </span>
-                      </div>
+                    <div
+                      className="absolute inset-0 z-10 flex items-center justify-center px-1 text-xs font-medium"
+                      style={{
+                        color: item.color,
+                        backgroundImage: `linear-gradient(to right, #fff ${spentPct}%, ${item.color} ${spentPct}%)`,
+                        WebkitBackgroundClip: 'text',
+                        backgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        filter: spentPct > 0 ? 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' : 'none',
+                      }}
+                    >
+                      <span className="truncate">{item.name}</span>
                     </div>
                   )}
                 </div>
