@@ -283,9 +283,14 @@ export default function QuickAddCategorySheet({
       );
       if (!matchingRoot) throw new Error(`No category type found for ${detail.subType}`);
 
-      const resolvedParentId = showParentSelector && parentAccountId
-        ? await resolveLibraryCategoryId(parentAccountId, activeProfile.id)
-        : null;
+      let resolvedParentId = null;
+      if (showParentSelector && parentAccountId) {
+        const wasLibrary = parentAccountId.startsWith('library-');
+        resolvedParentId = await resolveLibraryCategoryId(parentAccountId, activeProfile.id);
+        if (wasLibrary && !budgetedIds.has(resolvedParentId)) {
+          await addBudget(resolvedParentId);
+        }
+      }
 
       const accountId = await activateTemplateAccount(activeProfile.id, matchingRoot.account_number, {
         displayName: selectedName.trim(),
