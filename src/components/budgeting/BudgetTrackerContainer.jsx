@@ -43,6 +43,7 @@ export default function BudgetTrackerContainer({
   budgetGroups = [],
   onHoverChange,
   hideSuggested = false,
+  selectedMonth = new Date(),
 }) {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
@@ -1090,7 +1091,7 @@ export default function BudgetTrackerContainer({
             <BudgetDetailPanel
               budget={selectedBudget}
               isIncome={selectedBudgetIsIncome}
-              selectedMonth={new Date()}
+              selectedMonth={selectedMonth}
               categories={categories}
               transactions={transactions}
               onAmountChange={handleDetailAmountChange}
@@ -1101,7 +1102,7 @@ export default function BudgetTrackerContainer({
             <SpendingPaceCard
               budgets={budgets}
               spendingByCategory={spendingByCategory}
-              selectedMonth={new Date()}
+              selectedMonth={selectedMonth}
               totalExpenseBudgeted={totalExpenseBudgeted}
               totalExpenseActual={totalExpenseActual}
             />

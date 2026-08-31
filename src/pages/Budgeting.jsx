@@ -290,6 +290,7 @@ export default function Budgeting() {
                 transactions={transactions}
                 budgetGroups={budgetGroups}
                 hideSuggested={overviewHideSuggested}
+                selectedMonth={selectedMonth}
               />
             )}
           </TabsContent>
