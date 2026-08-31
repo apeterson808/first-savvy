@@ -1948,7 +1948,6 @@ export default function AccountDetail() {
             pendingCount={pendingCount}
             isBankAccount={isBankAccount}
             onEdit={() => setEditSheetOpen(true)}
-            onImport={handleImport}
             onExport={handleExport}
             onPrint={handlePrint}
             onDelete={handleDelete}

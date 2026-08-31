@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Landmark, Hash, CalendarClock, History, Upload, Edit2, Download,
+  Landmark, Hash, CalendarClock, History, Edit2, Download,
   Printer, Trash2, MoreHorizontal, RefreshCw, CheckCircle2, AlertCircle,
   Clock, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react';
@@ -74,7 +74,6 @@ export function AccountOverviewCard({
   pendingCount = 0,
   isBankAccount,
   onEdit,
-  onImport,
   onExport,
   onPrint,
   onDelete,
@@ -180,10 +179,6 @@ export function AccountOverviewCard({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <Button variant="outline" size="sm" onClick={onImport} className="h-8 gap-1.5 hidden sm:flex">
-              <Upload className="w-3.5 h-3.5" />
-              <span className="text-xs">Import</span>
-            </Button>
             <Button variant="outline" size="sm" onClick={onEdit} className="h-8 gap-1.5 hidden sm:flex">
               <Edit2 className="w-3.5 h-3.5" />
               <span className="text-xs">Edit</span>
@@ -195,10 +190,6 @@ export function AccountOverviewCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem onClick={onImport} className="gap-2 sm:hidden">
-                  <Upload className="w-3.5 h-3.5" />
-                  Import
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEdit} className="gap-2 sm:hidden">
                   <Edit2 className="w-3.5 h-3.5" />
                   Edit
