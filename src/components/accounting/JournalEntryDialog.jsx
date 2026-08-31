@@ -18,6 +18,7 @@ import {
   getJournalEntryWithLines,
   updateJournalEntryWithLines,
   updateJournalEntryMetadata,
+  updateJournalEntryLine,
   updateJournalEntryLineCategory,
   getJournalEntryAttachments,
   uploadJournalEntryAttachment,
@@ -52,6 +53,8 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
   const [inlineMemo, setInlineMemo] = useState('');
   const [inlineEditingLineId, setInlineEditingLineId] = useState(null);
   const [inlineEditingLineAccountId, setInlineEditingLineAccountId] = useState(null);
+  const [inlineEditingLineDescriptionId, setInlineEditingLineDescriptionId] = useState(null);
+  const [inlineLineDescription, setInlineLineDescription] = useState('');
 
   const { data: entry, isLoading } = useQuery({
     queryKey: ['journal-entry', entryId],
@@ -101,6 +104,20 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     },
     onError: (error) => {
       toast.error(error.message || 'Failed to update');
+    }
+  });
+
+  const lineDescriptionMutation = useMutation({
+    mutationFn: updateJournalEntryLine,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['journal-entry', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['journal-entry-edit-history', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
+      setInlineEditingLineDescriptionId(null);
+      toast.success('Description updated');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to update description');
     }
   });
 
@@ -341,6 +358,13 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     await lineCategoryMutation.mutateAsync({ lineId, accountId });
     setInlineEditingLineId(null);
     toast.success('Category updated');
+  };
+
+  const handleInlineLineDescriptionSave = async (lineId) => {
+    await lineDescriptionMutation.mutateAsync({
+      lineId,
+      description: inlineLineDescription
+    });
   };
 
   const getEntryTypeLabel = (type) => {
@@ -655,6 +679,46 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                             placeholder="Line description"
                             className="h-8 text-sm"
                           />
+                        ) : canInlineEdit && isImported && index > 0 ? (
+                          inlineEditingLineDescriptionId === line.id ? (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                value={inlineLineDescription}
+                                onChange={(e) => setInlineLineDescription(e.target.value)}
+                                placeholder="Line description"
+                                className="h-8 text-sm flex-1"
+                                autoFocus
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleInlineLineDescriptionSave(line.id);
+                                  if (e.key === 'Escape') setInlineEditingLineDescriptionId(null);
+                                }}
+                              />
+                              <Button
+                                size="icon"
+                                onClick={() => handleInlineLineDescriptionSave(line.id)}
+                                disabled={lineDescriptionMutation.isPending}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                onClick={() => setInlineEditingLineDescriptionId(null)}
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <span
+                              className="text-muted-foreground cursor-pointer hover:text-foreground hover:bg-muted/30 rounded px-1 -mx-1 transition-colors"
+                              onClick={() => {
+                                setInlineLineDescription(line.description || '');
+                                setInlineEditingLineDescriptionId(line.id);
+                              }}
+                            >
+                              {line.description || '—'}
+                            </span>
+                          )
                         ) : (
                           <span className="text-muted-foreground">{line.description || '—'}</span>
                         )}
