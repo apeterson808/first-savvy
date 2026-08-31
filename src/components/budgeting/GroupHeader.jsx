@@ -60,8 +60,8 @@ export default function GroupHeader({
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-slate-200">
-              <MoreVertical className="h-3.5 w-3.5 text-slate-400" />
+            <button className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 p-0 flex items-center justify-center rounded hover:bg-slate-200">
+              <MoreVertical className="h-4 w-4 text-slate-400" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

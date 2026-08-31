@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, ChevronDown } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -717,19 +717,18 @@ export default function BudgetTrackerContainer({
 
     return (
       <Card className="shadow-sm border-slate-200 bg-white">
-        <CardHeader className="pb-3 pt-4 px-6">
-          <div className="flex items-center justify-between">
+        <CardHeader className="h-12 py-0 px-6">
+          <div className="flex h-full items-center justify-between">
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="h-7 px-2 text-xs text-slate-500 hover:text-slate-700"
+                  size="icon"
+                  className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700"
+                  aria-label={`Add to ${title}`}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add
-                  <ChevronDown className="h-3 w-3 ml-0.5" />
+                  <Plus className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
