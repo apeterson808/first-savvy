@@ -18,11 +18,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, Package, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp, BookOpen, FileBarChart } from 'lucide-react';
+import { Wallet, RefreshCw, Plus, ArrowUpDown, ArrowUp, ArrowDown, Settings, Check, Upload, MoreVertical, Edit2, Eye, ToggleLeft, ToggleRight, FileText, BarChart2, TrendingUp, BookOpen, FileBarChart } from 'lucide-react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
 import EditAccountSheet from './EditAccountSheet';
-import AmazonOrderImporter from './AmazonOrderImporter';
 import { getGroupedAccountsForTable } from './accountSortUtils';
 import { getAccountDisplayName } from '../utils/constants';
 import CreateJournalEntry from '../accounting/CreateJournalEntry';
@@ -43,7 +42,6 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
   const { activeProfile } = useProfile();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState(null);
-  const [amazonImporterOpen, setAmazonImporterOpen] = useState(false);
   const [showCreateJE, setShowCreateJE] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -571,20 +569,6 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
                         </div>
                       </div>
                     </button>
-                    <button
-                      onClick={() => setAmazonImporterOpen(true)}
-                      className="w-full p-4 bg-white border border-slate-200 rounded-lg hover:border-slate-300 hover:shadow-sm transition-all text-left"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
-                          <Package className="w-6 h-6 text-orange-600" />
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-slate-900">Import Amazon Orders</div>
-                          <div className="text-xs text-slate-500">Match orders to transactions</div>
-                        </div>
-                      </div>
-                    </button>
                   </div>
                 </div>
               </div>
@@ -837,16 +821,6 @@ export default function AccountsTable({ wizardOpen, setWizardOpen }) {
         }}
         account={editingAccount}
         onSuccess={handleSuccess}
-      />
-
-      {/* Amazon Order Importer */}
-      <AmazonOrderImporter
-        open={amazonImporterOpen}
-        onOpenChange={setAmazonImporterOpen}
-        onImportComplete={() => {
-          queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-          queryClient.invalidateQueries({ queryKey: ['transactions'] });
-        }}
       />
 
       {/* Create Journal Entry */}
