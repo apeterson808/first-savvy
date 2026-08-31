@@ -188,7 +188,7 @@ export default function BudgetLinearBar({
           {/* Opaque backing */}
           <div
             className="absolute top-0 left-0 bg-white"
-            style={{ height: '100%', width: `${incomeBudgetPct}%` }}
+            style={{ height: '100%', width: '100%' }}
             onMouseEnter={() => setHoveringIncomeSliver(true)}
             onMouseLeave={() => setHoveringIncomeSliver(false)}
           />
@@ -273,9 +273,9 @@ export default function BudgetLinearBar({
             className="absolute top-0 left-0 bg-white"
             style={{ height: '100%', width: '100%' }}
           />
-          <div className="absolute top-0 left-0 flex gap-0.5" style={{ height: '100%', width: `${expenseExpandedPct}%` }}>
+          <div className="absolute top-0 left-0 flex gap-0.5" style={{ height: '100%', width: '100%' }}>
             {expenseChartData.map((item, index) => {
-              const pctOfExpense = totalExpenseExpanded > 0 ? (item.segmentWidth / totalExpenseExpanded) * 100 : 0;
+              const pctOfExpense = totalScale > 0 ? (item.segmentWidth / totalScale) * 100 : 0;
               const spentPct = item.segmentWidth > 0 ? Math.min((item.spent / item.segmentWidth) * 100, 100) : 0;
               const isOverBudget = item.spent > item.budgeted;
               return (
