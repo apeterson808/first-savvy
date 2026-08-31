@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import ChartAccountDropdown from '../common/ChartAccountDropdown';
 import { toast } from 'sonner';
-import { Trash2, Plus } from 'lucide-react';
+import { Trash2, Plus, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import * as transactionService from '@/api/transactionService';
 import { format } from 'date-fns';
@@ -27,6 +27,7 @@ export function EditJournalEntryDialog({ open, onOpenChange, entryId, onSuccess 
   const [reason, setReason] = useState('');
   const [entryNumber, setEntryNumber] = useState('');
   const [entryDate, setEntryDate] = useState('');
+  const [entrySource, setEntrySource] = useState('manual');
 
   useEffect(() => {
     if (open && entryId) {
@@ -47,6 +48,7 @@ export function EditJournalEntryDialog({ open, onOpenChange, entryId, onSuccess 
       setDescription(data.entry.description || '');
       setEntryNumber(data.entry.entry_number);
       setEntryDate(data.entry.entry_date);
+      setEntrySource(data.entry.source || 'manual');
 
       setLines(data.lines.map(line => ({
         id: line.id,
@@ -178,6 +180,11 @@ export function EditJournalEntryDialog({ open, onOpenChange, entryId, onSuccess 
 
         {loadingEntry ? (
           <div className="py-8 text-center text-muted-foreground">Loading...</div>
+        ) : entrySource === 'import' || entrySource === 'system' ? (
+          <div className="py-8 text-center text-muted-foreground">
+            <Lock className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <p>This journal entry was imported from a bank or statement and cannot be edited.</p>
+          </div>
         ) : (
           <div className="space-y-4">
             <div>
@@ -327,12 +334,14 @@ export function EditJournalEntryDialog({ open, onOpenChange, entryId, onSuccess 
           >
             Cancel
           </Button>
-          <Button
-            onClick={handleSave}
-            disabled={loading || loadingEntry || !balanced}
-          >
-            {loading ? 'Saving...' : 'Save Changes'}
-          </Button>
+          {entrySource !== 'import' && entrySource !== 'system' && (
+            <Button
+              onClick={handleSave}
+              disabled={loading || loadingEntry || !balanced}
+            >
+              {loading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

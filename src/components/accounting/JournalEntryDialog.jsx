@@ -128,7 +128,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
 
   const isBalanced = Math.abs(totalDebits - totalCredits) < 0.01;
   const isLocked = entry.status === 'locked';
-  const canEdit = !isLocked && (entry.source === 'manual' || entry.source === 'opening_balance');
+  const canEdit = !isLocked && entry.source === 'manual';
 
   const handleEditClick = () => {
     if (isLocked) {
