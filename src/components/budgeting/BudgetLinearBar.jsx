@@ -238,7 +238,7 @@ export default function BudgetLinearBar({
                 return (
                   <div
                     key={index}
-                    className="relative transition-all duration-200 cursor-pointer"
+                    className="relative transition-all duration-200 cursor-pointer overflow-hidden"
                     style={{
                       width: `${pct}%`,
                       height: '100%',
@@ -248,11 +248,24 @@ export default function BudgetLinearBar({
                     onMouseEnter={() => { setActiveIncomeIndex(index); setHoveringIncomeSliver(false); }}
                     onMouseLeave={() => setActiveIncomeIndex(null)}
                   >
-                    {pct > 10 && (
-                      <div className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-white px-1">
-                        <span className="truncate">{item.name}</span>
-                      </div>
-                    )}
+                    {pct > 8 && (() => {
+                      const earnedPct = item.budgeted > 0 ? Math.min((item.earned / item.budgeted) * 100, 100) : 100;
+                      return (
+                        <div
+                          className="absolute inset-0 z-10 flex items-center justify-center px-1 text-[10px] font-semibold"
+                          style={{
+                            color: item.color,
+                            backgroundImage: `linear-gradient(to right, #fff ${earnedPct}%, ${item.color} ${earnedPct}%)`,
+                            WebkitBackgroundClip: 'text',
+                            backgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
+                            filter: earnedPct > 0 ? 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' : 'none',
+                          }}
+                        >
+                          <span className="truncate">{item.name}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
