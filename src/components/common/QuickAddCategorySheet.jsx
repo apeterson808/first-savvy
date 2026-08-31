@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import IconPicker from '@/components/common/IconPicker';
-import ColorPicker, { CUSTOM_COLOR_PALETTE } from '@/components/common/ColorPicker';
+import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
+import { CUSTOM_COLOR_PALETTE } from '@/components/common/ColorPicker';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
@@ -502,15 +502,11 @@ export default function QuickAddCategorySheet({
               >
                 Expense
               </Button>
-              <IconPicker
-                value={categoryIcon || (selectedCandidate?.icon) || iconName}
-                onValueChange={setCategoryIcon}
-                triggerClassName="ml-1"
-              />
-              <ColorPicker
-                value={selectedCandidate?.color || categoryColor}
-                onChange={setCategoryColor}
-                showLabel={false}
+              <InlineAppearancePicker
+                color={selectedCandidate?.color || categoryColor}
+                icon={categoryIcon || selectedCandidate?.icon || iconName}
+                onColorChange={setCategoryColor}
+                onIconChange={setCategoryIcon}
               />
             </div>
           )}
