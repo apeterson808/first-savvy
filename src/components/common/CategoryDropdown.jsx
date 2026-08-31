@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useQuery } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
-import { Sparkles, Link2Off, ArrowLeftRight, Plus } from 'lucide-react';
+import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
 import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
@@ -103,10 +103,16 @@ export default function CategoryDropdown({
     [filteredAccounts, budgetedIds]
   );
 
-  const unbudgetedAccounts = useMemo(() =>
-    filteredAccounts.filter(a => (!a.id || !budgetedIds.has(a.id)) && (a.is_active !== false || a._isLibraryOnly))
+  const profileUnbudgetedAccounts = useMemo(() =>
+    filteredAccounts.filter(a => !a._isLibraryOnly && !budgetedIds.has(a.id) && a.is_active !== false)
       .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
     [filteredAccounts, budgetedIds]
+  );
+
+  const libraryAccounts = useMemo(() =>
+    filteredAccounts.filter(a => a._isLibraryOnly)
+      .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b))),
+    [filteredAccounts]
   );
 
   const selectedAccount = accounts.find(a => a.id === currentDisplayValue);
@@ -179,14 +185,11 @@ export default function CategoryDropdown({
               data-display={displayName}
               className="flex items-center gap-2 whitespace-nowrap"
             >
-              <span className={`flex-shrink-0 ${isLibraryOnly ? 'inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-dashed border-slate-400' : ''}`}>
-                {isLibraryOnly ? (
-                  <Plus className="w-2.5 h-2.5 text-slate-400" />
-                ) : (
-                  <Icon className="w-3.5 h-3.5" style={{ color: account.color }} />
-                )}
-              </span>
-              <span className="truncate flex-1">{displayName}</span>
+              <Icon
+                className={`w-3.5 h-3.5 flex-shrink-0 ${isLibraryOnly ? 'text-slate-400' : ''}`}
+                style={{ color: isLibraryOnly ? undefined : account.color }}
+              />
+              <span className={`truncate flex-1 ${isLibraryOnly ? 'text-slate-500' : ''}`}>{displayName}</span>
               {isLibraryOnly && (
                 <TooltipProvider delayDuration={200}>
                   <Tooltip>
@@ -281,14 +284,11 @@ export default function CategoryDropdown({
                     className="flex items-center justify-between whitespace-nowrap"
                   >
                     <span className="truncate flex items-center gap-2">
-                      {isLibraryOnly ? (
-                        <span className="flex-shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 rounded border border-dashed border-slate-400">
-                          <Plus className="w-2.5 h-2.5 text-slate-400" />
-                        </span>
-                      ) : (
-                        <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: account.color }} />
-                      )}
-                      {displayName}
+                      <Icon
+                        className={`w-3.5 h-3.5 flex-shrink-0 ${isLibraryOnly ? 'text-slate-400' : ''}`}
+                        style={{ color: isLibraryOnly ? undefined : account.color }}
+                      />
+                      <span className={isLibraryOnly ? 'text-slate-500' : ''}>{displayName}</span>
                       {isLibraryOnly && (
                         <span className="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-600 border border-blue-200">
                           New
@@ -305,11 +305,17 @@ export default function CategoryDropdown({
 
           {renderFlatList(budgetedAccounts, 'Budgeted')}
 
-          {budgetedAccounts.length > 0 && unbudgetedAccounts.length > 0 && (
+          {(budgetedAccounts.length > 0 && profileUnbudgetedAccounts.length > 0) && (
             <ClickThroughSelectSeparator />
           )}
 
-          {renderFlatList(unbudgetedAccounts, 'All Categories')}
+          {renderFlatList(profileUnbudgetedAccounts, 'In Your Profile')}
+
+          {(budgetedAccounts.length > 0 || profileUnbudgetedAccounts.length > 0) && libraryAccounts.length > 0 && (
+            <ClickThroughSelectSeparator />
+          )}
+
+          {renderFlatList(libraryAccounts, 'From Account Library')}
 
           <ClickThroughSelectSeparator />
           <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
