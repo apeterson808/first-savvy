@@ -113,7 +113,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
     const monthlyAmount = convertCadence(parseFloat(b.allocated_amount || 0), b.cadence || 'monthly', 'monthly');
     return sum + monthlyAmount;
   }, 0);
-  const remaining = Math.max(0, totalIncome - totalAllocated);
+  const remaining = totalIncome > 0 ? Math.max(0, totalIncome - totalAllocated) : 0;
 
   // Build chart data
   const chartData = parentExpenseBudgets.map((budget, index) => ({
@@ -123,7 +123,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
   }));
 
   // Add remaining slice if there's unallocated income
-  if (remaining > 0) {
+  if (totalIncome > 0 && remaining > 0) {
     chartData.push({
       name: 'Unallocated',
       value: remaining,
@@ -140,7 +140,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
     }).format(amount);
   };
 
-  const percentAllocated = totalIncome > 0 ? Math.round((totalAllocated / totalIncome) * 100) : 0;
+  const percentAllocated = totalIncome > 0 ? Math.round((totalAllocated / totalIncome) * 100) : (totalAllocated > 0 ? 100 : 0);
 
   // Trigger celebration when hitting 100%
   useEffect(() => {
@@ -163,12 +163,12 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-4 px-4">
-        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Income Allocation</p>
+        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{totalIncome > 0 ? 'Income Allocation' : 'Expense Breakdown'}</p>
       </CardHeader>
       <CardContent className="pt-0">
-        {totalIncome === 0 ? (
+        {totalAllocated === 0 && totalIncome === 0 ? (
           <div className="flex items-center justify-center h-48 text-sm text-slate-400">
-            Add income budget items first
+            Add budget categories to see allocation
           </div>
         ) : (
                         <div className="flex flex-col">
@@ -253,7 +253,7 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
                                                   <>
                                                     <p className="text-lg font-semibold text-slate-900">{formatCurrency(activeItem.value)}</p>
                                                     <p className="text-xs font-medium capitalize truncate max-w-[100px]" style={{ color: activeItem.color }}>{activeItem.name}</p>
-                                                    <p className="text-[10px] text-slate-500">{totalIncome > 0 ? ((activeItem.value / totalIncome) * 100).toFixed(1) : 0}%</p>
+                                                    <p className="text-[10px] text-slate-500">{totalIncome > 0 ? ((activeItem.value / totalIncome) * 100).toFixed(1) : ((activeItem.value / totalAllocated) * 100).toFixed(1)}%</p>
                                                   </>
                                                 ) : isFullyAllocated ? (
                                                   <motion.div
@@ -275,20 +275,35 @@ export default function BudgetAllocationDonut({ budgets, groups, totalIncome }) 
 
                           {/* Summary */}
                           <div className="w-full mt-2 space-y-1.5 text-xs">
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Income</span>
-                              <span className="font-medium text-slate-700">{formatCurrency(totalIncome)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Expenses</span>
-                              <span className="font-medium text-slate-700">-{formatCurrency(totalAllocated)}</span>
-                            </div>
-                            <div className="flex justify-between border-t pt-1.5">
-                              <span className="text-slate-500">Remaining</span>
-                              <span className={`font-semibold ${remaining > 0 ? 'text-green-600' : 'text-slate-700'}`}>
-                                {formatCurrency(remaining)}
-                              </span>
-                            </div>
+                            {totalIncome > 0 ? (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Income</span>
+                                  <span className="font-medium text-slate-700">{formatCurrency(totalIncome)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Expenses</span>
+                                  <span className="font-medium text-slate-700">-{formatCurrency(totalAllocated)}</span>
+                                </div>
+                                <div className="flex justify-between border-t pt-1.5">
+                                  <span className="text-slate-500">Remaining</span>
+                                  <span className={`font-semibold ${remaining > 0 ? 'text-green-600' : 'text-slate-700'}`}>
+                                    {formatCurrency(remaining)}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-slate-500">Total Budgeted</span>
+                                  <span className="font-medium text-slate-700">{formatCurrency(totalAllocated)}</span>
+                                </div>
+                                <div className="flex justify-between border-t pt-1.5">
+                                  <span className="text-slate-500">Categories</span>
+                                  <span className="font-medium text-slate-700">{parentExpenseBudgets.length}</span>
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
                       )}
