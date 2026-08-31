@@ -11,7 +11,6 @@ import { format, subMonths, startOfMonth } from 'date-fns';
 import { useBudgetData } from '@/hooks/useBudgetData';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
-import BudgetAllocationRing from '../components/budgeting/BudgetAllocationRing';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import { convertCadence } from '@/utils/cadenceUtils';
 
@@ -191,19 +190,6 @@ export default function Budgeting() {
                 spendingByCategory={spendingByCategory}
                 incomeByCategory={incomeByCategory}
                 activeView="expenses"
-                onHoverChange={setHoveredCategory}
-                hoveredCategory={hoveredCategory}
-                totalIncomeActual={totalIncomeActual}
-                totalIncomeBudgeted={totalIncomeBudgeted}
-                totalExpenseActual={totalExpenseActual}
-                totalExpenseBudgeted={totalExpenseBudgeted}
-              />
-            )}
-            {hasSetupStarted && (
-              <BudgetAllocationRing
-                budgets={budgets}
-                spendingByCategory={spendingByCategory}
-                incomeByCategory={incomeByCategory}
                 onHoverChange={setHoveredCategory}
                 hoveredCategory={hoveredCategory}
                 totalIncomeActual={totalIncomeActual}
