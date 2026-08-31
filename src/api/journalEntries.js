@@ -541,3 +541,22 @@ export async function updateJournalEntryLine({
   if (error) throw error;
   return data;
 }
+
+export async function updateJournalEntryMetadata({ entryId, description, memo }) {
+  const { data, error } = await supabase.rpc('update_journal_entry_metadata', {
+    p_entry_id: entryId,
+    p_description: description,
+    p_memo: memo
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateJournalEntryLineCategory({ lineId, accountId }) {
+  const { data, error } = await supabase.rpc('update_journal_entry_line_category', {
+    p_line_id: lineId,
+    p_account_id: accountId
+  });
+  if (error) throw error;
+  return data;
+}

@@ -17,6 +17,8 @@ import { formatCurrency } from '@/components/utils/formatters';
 import {
   getJournalEntryWithLines,
   updateJournalEntryWithLines,
+  updateJournalEntryMetadata,
+  updateJournalEntryLineCategory,
   getJournalEntryAttachments,
   uploadJournalEntryAttachment,
   deleteJournalEntryAttachment,
@@ -24,12 +26,13 @@ import {
   getTransactionAuditLog,
   getJournalEntryEditHistory
 } from '@/api/journalEntries';
-import { FileText, Calendar, AlertCircle, Edit2, X, Save, Upload, Paperclip, Download, Trash2, Lock, History, ChevronDown, ChevronUp, Tag, CheckCircle, RotateCcw, FilePen } from 'lucide-react';
+import { FileText, Calendar, AlertCircle, Edit2, X, Save, Upload, Paperclip, Download, Trash2, Lock, History, ChevronDown, ChevronUp, Tag, CheckCircle, RotateCcw, FilePen, Check } from 'lucide-react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
+import ChartAccountDropdown from '@/components/common/ChartAccountDropdown';
 
 export default function JournalEntryDialog({ entryId, open, onClose }) {
   const { currentProfile } = useProfile();
@@ -43,6 +46,12 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [inlineEditingDescription, setInlineEditingDescription] = useState(false);
+  const [inlineEditingMemo, setInlineEditingMemo] = useState(false);
+  const [inlineDescription, setInlineDescription] = useState('');
+  const [inlineMemo, setInlineMemo] = useState('');
+  const [inlineEditingLineId, setInlineEditingLineId] = useState(null);
+  const [inlineEditingLineAccountId, setInlineEditingLineAccountId] = useState(null);
 
   const { data: entry, isLoading } = useQuery({
     queryKey: ['journal-entry', entryId],
@@ -80,6 +89,32 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     },
     onError: (error) => {
       toast.error(error.message || 'Failed to update journal entry');
+    }
+  });
+
+  const metadataMutation = useMutation({
+    mutationFn: updateJournalEntryMetadata,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['journal-entry', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['journal-entry-edit-history', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to update');
+    }
+  });
+
+  const lineCategoryMutation = useMutation({
+    mutationFn: updateJournalEntryLineCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['journal-entry', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['journal-entry-edit-history', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
+      queryClient.invalidateQueries({ queryKey: ['fullPostedTransactions'] });
+      queryClient.invalidateQueries({ queryKey: ['fullPendingTransactions'] });
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to update category');
     }
   });
 
@@ -128,7 +163,9 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
 
   const isBalanced = Math.abs(totalDebits - totalCredits) < 0.01;
   const isLocked = entry.status === 'locked';
+  const isImported = entry.source === 'import' || entry.source === 'system';
   const canEdit = !isLocked && entry.source === 'manual';
+  const canInlineEdit = !isLocked;
 
   const handleEditClick = () => {
     if (isLocked) {
@@ -256,6 +293,34 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     setHasUnsavedChanges(true);
   };
 
+  const handleInlineDescriptionSave = async () => {
+    await metadataMutation.mutateAsync({
+      entryId: entry.id,
+      description: inlineDescription
+    });
+    setInlineEditingDescription(false);
+    toast.success('Description updated');
+  };
+
+  const handleInlineMemoSave = async () => {
+    await metadataMutation.mutateAsync({
+      entryId: entry.id,
+      memo: inlineMemo
+    });
+    setInlineEditingMemo(false);
+    toast.success('Memo updated');
+  };
+
+  const handleInlineLineCategorySave = async (lineId, accountId) => {
+    if (!accountId) {
+      setInlineEditingLineId(null);
+      return;
+    }
+    await lineCategoryMutation.mutateAsync({ lineId, accountId });
+    setInlineEditingLineId(null);
+    toast.success('Category updated');
+  };
+
   const getEntryTypeLabel = (type) => {
     const labels = {
       opening_balance: 'Opening Balance',
@@ -334,6 +399,12 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                   <span className="text-muted-foreground/40">·</span>
                   <span className="text-sm text-muted-foreground">{getEntryTypeLabel(entry.entry_type)}</span>
                   {getStatusBadge(entry.status)}
+                  {isImported && !isEditMode && (
+                    <Badge variant="outline" className="gap-1 text-amber-600 border-amber-300">
+                      <Lock className="h-3 w-3" />
+                      Amounts Locked
+                    </Badge>
+                  )}
                   {isEditMode && (
                     <Badge variant="secondary">Editing</Badge>
                   )}
@@ -363,6 +434,44 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                 className="min-h-[60px]"
                 placeholder="Enter journal entry description"
               />
+            ) : canInlineEdit && isImported ? (
+              inlineEditingDescription ? (
+                <div className="flex items-start gap-2">
+                  <Textarea
+                    value={inlineDescription}
+                    onChange={(e) => setInlineDescription(e.target.value)}
+                    className="min-h-[60px] flex-1"
+                    placeholder="Enter description"
+                    autoFocus
+                  />
+                  <div className="flex flex-col gap-1">
+                    <Button
+                      size="icon"
+                      onClick={handleInlineDescriptionSave}
+                      disabled={metadataMutation.isPending}
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => setInlineEditingDescription(false)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="text-muted-foreground cursor-pointer hover:text-foreground hover:bg-muted/30 rounded px-1 -mx-1 -ml-1 transition-colors"
+                  onClick={() => {
+                    setInlineDescription(entry.description || '');
+                    setInlineEditingDescription(true);
+                  }}
+                >
+                  {displayDescription}
+                </div>
+              )
             ) : (
               <div className="text-muted-foreground">{displayDescription}</div>
             )}
@@ -377,6 +486,44 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                 className="min-h-[50px]"
                 placeholder="Optional memo or notes"
               />
+            ) : canInlineEdit && isImported ? (
+              inlineEditingMemo ? (
+                <div className="flex items-start gap-2">
+                  <Textarea
+                    value={inlineMemo}
+                    onChange={(e) => setInlineMemo(e.target.value)}
+                    className="min-h-[50px] flex-1"
+                    placeholder="Enter memo or notes"
+                    autoFocus
+                  />
+                  <div className="flex flex-col gap-1">
+                    <Button
+                      size="icon"
+                      onClick={handleInlineMemoSave}
+                      disabled={metadataMutation.isPending}
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => setInlineEditingMemo(false)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="text-sm text-muted-foreground cursor-pointer hover:text-foreground hover:bg-muted/30 rounded px-1 -mx-1 -ml-1 transition-colors"
+                  onClick={() => {
+                    setInlineMemo(entry.memo || '');
+                    setInlineEditingMemo(true);
+                  }}
+                >
+                  {displayMemo || 'No memo — click to add'}
+                </div>
+              )
             ) : (
               <div className="text-sm text-muted-foreground">
                 {displayMemo || 'No memo'}
@@ -450,14 +597,58 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                         {line.line_number}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          {Icon && <Icon className="h-4 w-4" style={{ color: line.account_color }} />}
-                          <div>
-                            <div className="font-medium">
-                              {line.account_number} - {line.account_name}
+                        {isEditMode ? (
+                          <div className="flex items-center gap-2">
+                            {Icon && <Icon className="h-4 w-4" style={{ color: line.account_color }} />}
+                            <div>
+                              <div className="font-medium">
+                                {line.account_number} - {line.account_name}
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        ) : canInlineEdit && isImported && index > 0 ? (
+                          inlineEditingLineId === line.id ? (
+                            <div className="flex items-center gap-2">
+                              <ChartAccountDropdown
+                                value={inlineEditingLineAccountId}
+                                onChange={(accountId) => handleInlineLineCategorySave(line.id, accountId)}
+                                showChartOfAccountsNumber={false}
+                                includeInactive={false}
+                              />
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                onClick={() => setInlineEditingLineId(null)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div
+                              className="flex items-center gap-2 cursor-pointer hover:bg-muted/30 rounded px-1 -mx-1 transition-colors"
+                              onClick={() => {
+                                setInlineEditingLineId(line.id);
+                                setInlineEditingLineAccountId(line.account_id);
+                              }}
+                            >
+                              {Icon && <Icon className="h-4 w-4" style={{ color: line.account_color }} />}
+                              <div>
+                                <div className="font-medium">
+                                  {line.account_number} - {line.account_name}
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            {Icon && <Icon className="h-4 w-4" style={{ color: line.account_color }} />}
+                            <div>
+                              <div className="font-medium">
+                                {line.account_number} - {line.account_name}
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="text-sm">
                         {isEditMode ? (

@@ -183,7 +183,8 @@ export function EditJournalEntryDialog({ open, onOpenChange, entryId, onSuccess 
         ) : entrySource === 'import' || entrySource === 'system' ? (
           <div className="py-8 text-center text-muted-foreground">
             <Lock className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-            <p>This journal entry was imported from a bank or statement and cannot be edited.</p>
+            <p>Amounts are locked because this entry was imported from a bank or statement.</p>
+            <p className="text-sm mt-2">You can still edit the description, memo, and category from the journal entry detail view.</p>
           </div>
         ) : (
           <div className="space-y-4">
