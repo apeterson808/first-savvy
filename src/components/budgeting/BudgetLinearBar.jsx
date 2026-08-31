@@ -184,24 +184,6 @@ export default function BudgetLinearBar({
     <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
       <div className="p-4">
         {/* === INCOME BAR (top) === */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-medium text-slate-500">Income</span>
-          {(() => {
-            const shortfall = totalExpenseBudgetedProp - totalIncomeActual;
-            if (shortfall > 0) {
-              return (
-                <span className="text-[11px] font-semibold tabular-nums text-red-600">
-                  {formatCurrency(shortfall)} short to cover budget
-                </span>
-              );
-            }
-            return (
-              <span className="text-[11px] font-semibold tabular-nums text-green-600">
-                {formatCurrency(Math.abs(shortfall))} surplus
-              </span>
-            );
-          })()}
-        </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
           {/* Opaque backing */}
           <div
@@ -285,17 +267,11 @@ export default function BudgetLinearBar({
         </div>
 
         {/* === EXPENSE BAR (bottom) === */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] font-medium text-slate-500">Expenses</span>
-          <span className="text-[11px] font-medium tabular-nums text-slate-600">
-            {formatCurrency(totalExpenseActual)} <span className="text-slate-400">of {formatCurrency(totalExpenseBudgetedProp)}</span>
-          </span>
-        </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT }}>
-          {/* Opaque backing */}
+          {/* Full-width opaque backing */}
           <div
             className="absolute top-0 left-0 bg-white"
-            style={{ height: '100%', width: `${expenseExpandedPct}%` }}
+            style={{ height: '100%', width: '100%' }}
           />
           <div className="absolute top-0 left-0 flex gap-0.5" style={{ height: '100%', width: `${expenseExpandedPct}%` }}>
             {expenseChartData.map((item, index) => {
@@ -342,6 +318,26 @@ export default function BudgetLinearBar({
                 </div>
               );
             })}
+            {/* Unallocated income section */}
+            {hasSurplus && surplusPct > 0 && (
+              <div
+                className="relative transition-all duration-200 cursor-pointer overflow-hidden"
+                style={{
+                  width: `${surplusPct}%`,
+                  height: '100%',
+                  backgroundColor: '#f1f5f9',
+                  opacity: hoveringSurplus ? 1 : 0.7,
+                }}
+                onMouseEnter={() => setHoveringSurplus(true)}
+                onMouseLeave={() => setHoveringSurplus(false)}
+              >
+                {surplusPct > 6 && (
+                  <div className="absolute inset-0 flex items-center justify-center px-1 text-[10px] font-semibold text-slate-400">
+                    <span className="truncate">Unallocated</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
