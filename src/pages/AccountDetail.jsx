@@ -70,6 +70,7 @@ import CategoryDropdown from '@/components/common/CategoryDropdown';
 import ContactDropdown from '@/components/common/ContactDropdown';
 import { TRANSACTION_TABLE_CONFIG, getRowClassName, getHeaderCellClassName, getBodyCellClassName } from '@/components/common/TransactionTableConfig';
 import EditAccountSheet from '@/components/banking/EditAccountSheet';
+import { AccountOverviewCard } from '@/components/banking/AccountOverviewCard';
 
 
 function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmount) {
@@ -502,6 +503,22 @@ export default function AccountDetail() {
         .select('id', { count: 'exact', head: true })
         .eq('category_account_id', id)
         .eq('profile_id', activeProfile.id);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!id && !!activeProfile?.id
+  });
+
+  const { data: pendingCount = 0 } = useQuery({
+    queryKey: ['account-pending-count', id, activeProfile?.id],
+    queryFn: async () => {
+      if (!id || !activeProfile) return 0;
+      const { count, error } = await firstsavvy.supabase
+        .from('transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('bank_account_id', id)
+        .eq('profile_id', activeProfile.id)
+        .eq('status', 'pending');
       if (error) throw error;
       return count || 0;
     },
@@ -1922,302 +1939,20 @@ export default function AccountDetail() {
 
           </>
         ) : (
-          <Card>
-            <CardHeader className="pt-2 pb-1 px-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-base font-semibold leading-tight">
-                      {isBudgetableAccount && budget?.custom_name
-                        ? budget.custom_name
-                        : (account.display_name || account.name)}
-                    </h1>
-                    {account.account_number && (
-                      <span className="text-sm text-slate-400 font-mono">
-                        ({account.account_number})
-                      </span>
-                    )}
-                    {isBudgetableAccount && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-500">In Budget</span>
-                        <Switch
-                          checked={isActive}
-                          onCheckedChange={(checked) => {
-                            toggleCategoryActiveMutation.mutate({
-                              categoryId: account.id,
-                              is_active: checked,
-                            });
-                          }}
-                          disabled={toggleCategoryActiveMutation.isPending}
-                        />
-                      </div>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-slate-400 hover:text-slate-700">
-                          <MoreHorizontal className="w-3.5 h-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-44">
-                        {isBudgetableAccount && !isBudgetEditMode && (
-                          <>
-                            <DropdownMenuItem onClick={() => setIsBudgetEditMode(true)} className="gap-2">
-                              <Edit2 className="w-3.5 h-3.5" />
-                              Edit Budget
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                          </>
-                        )}
-                        <DropdownMenuItem onClick={() => setEditSheetOpen(true)} className="gap-2">
-                          <Edit2 className="w-3.5 h-3.5" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleImport} className="gap-2">
-                          <Upload className="w-3.5 h-3.5" />
-                          Import
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExport} className="gap-2">
-                          <Download className="w-3.5 h-3.5" />
-                          Export
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handlePrint} className="gap-2">
-                          <Printer className="w-3.5 h-3.5" />
-                          Print
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  {(account.institution || account.institution_name || account.bank_name) && (
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {account.bank_name || account.institution || account.institution_name}
-                    </p>
-                  )}
-                </div>
-
-                {(account.entityType === 'Asset' || account.entityType === 'Liability' || account.entityType === 'Equity') && (
-                  <div className="text-right flex-shrink-0">
-                    <TooltipProvider>
-                      <div className="space-y-0.5">
-                        {account.entityType === 'Equity' ? (
-                          <>
-                            {!isOpeningBalanceEquity && beginningBalance !== null && (
-                              <div className="flex items-center justify-end gap-2">
-                                <span className="text-xs text-slate-500">Beginning Balance</span>
-                                <span className="text-sm font-medium text-slate-700">
-                                  {formatCurrency(beginningBalance)}
-                                </span>
-                              </div>
-                            )}
-                            <div className="flex items-center justify-end gap-2">
-                              <span className="text-xs text-slate-500">
-                                {isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance'}
-                              </span>
-                              <span className="text-lg font-bold text-blue-600">
-                                {formatCurrency(endingBalance)}
-                              </span>
-                            </div>
-                            {!isOpeningBalanceEquity && beginningBalance !== null && (
-                              <div className="flex items-center justify-end gap-2 pt-0.5 border-t">
-                                <span className="text-xs text-slate-500">Net Change</span>
-                                <span className={`text-sm font-semibold ${
-                                  (endingBalance - beginningBalance) >= 0 ? 'text-forest-green' : 'text-burgundy'
-                                }`}>
-                                  {formatCurrency(endingBalance - beginningBalance)}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <div className="flex items-center justify-end gap-2">
-                              <span className="text-xs text-slate-500">Bank Balance</span>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className={`text-sm font-semibold cursor-help ${
-                                    account.entityType === 'Asset' ? 'text-forest-green' :
-                                    account.entityType === 'Liability' ? 'text-burgundy' :
-                                    'text-slate-900'
-                                  }`}>
-                                    {account.bank_balance !== null && account.bank_balance !== undefined
-                                      ? formatCurrency(account.bank_balance)
-                                      : 'Not synced'}
-                                  </span>
-                                </TooltipTrigger>
-                                {account.last_synced_at && (
-                                  <TooltipContent>
-                                    <p className="text-xs">Last synced: {format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            </div>
-                            <div className="flex items-center justify-end gap-2">
-                              <span className="text-xs text-slate-500">Savvy Balance</span>
-                              <span className={`text-sm font-semibold ${
-                                account.entityType === 'Asset' || account.entityType === 'Income' ? 'text-forest-green' :
-                                account.entityType === 'Liability' || account.entityType === 'Expense' ? 'text-burgundy' :
-                                'text-slate-900'
-                              }`}>
-                                {formatCurrency(endingBalance)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-end gap-2 pt-0.5 border-t">
-                              <span className="text-xs text-slate-500">Difference</span>
-                              <span className={`text-sm font-semibold ${
-                                account.bank_balance !== null && account.bank_balance !== undefined
-                                  ? ((account.bank_balance - endingBalance) >= 0 ? 'text-forest-green' : 'text-burgundy')
-                                  : 'text-slate-400'
-                              }`}>
-                                {account.bank_balance !== null && account.bank_balance !== undefined
-                                  ? formatCurrency(account.bank_balance - endingBalance)
-                                  : '—'}
-                              </span>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </TooltipProvider>
-                  </div>
-                )}
-              </div>
-          </CardHeader>
-          <CardContent className="pt-2 px-4 pb-4">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {isBankAccount ? (
-                    <>
-                      {account.institution_name && (
-                        <div className="flex items-start gap-2.5">
-                          <Landmark className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Institution</p>
-                            <p className="text-sm">{account.institution_name}</p>
-                          </div>
-                        </div>
-                      )}
-                      {account.account_number_last4 && (
-                        <div className="flex items-start gap-2.5">
-                          <Hash className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Account Number</p>
-                            <p className="text-sm font-mono">••••{account.account_number_last4}</p>
-                          </div>
-                        </div>
-                      )}
-                      {account.statement_start_date && (
-                        <div className="flex items-start gap-2.5">
-                          <Calendar className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Account Start Date</p>
-                            <p className="text-sm">{format(parseISO(account.statement_start_date), 'MMM d, yyyy')}</p>
-                          </div>
-                        </div>
-                      )}
-                      {account.statement_end_date && (
-                        <div className="flex items-start gap-2.5">
-                          <CalendarClock className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Last Statement Date</p>
-                            <p className="text-sm">{format(parseISO(account.statement_end_date), 'MMM d, yyyy')}</p>
-                          </div>
-                        </div>
-                      )}
-                      {account.bank_balance !== null && account.bank_balance !== undefined && (
-                        <div className="flex items-start gap-2.5">
-                          <DollarSign className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Bank Balance</p>
-                            <p className="text-sm">{formatCurrency(account.bank_balance)}</p>
-                          </div>
-                        </div>
-                      )}
-                      {account.last_synced_at && (
-                        <div className="flex items-start gap-2.5">
-                          <History className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Last Synced</p>
-                            <p className="text-sm">{format(new Date(account.last_synced_at), 'MMM d, yyyy h:mm a')}</p>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : account.entityType === 'Asset' ? (
-                    <>
-                      {account.detail_type === 'vehicle' && account.vehicle_make && (
-                        <div className="flex items-start gap-2.5">
-                          <Car className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Make & Model</p>
-                            <p className="text-sm">{account.vehicle_year} {account.vehicle_make} {account.vehicle_model}</p>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : account.entityType === 'Liability' ? (
-                    <>
-                      {account.interest_rate && (
-                        <div className="flex items-start gap-2.5">
-                          <Hash className="w-4 h-4 text-slate-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-medium text-slate-500">Interest Rate</p>
-                            <p className="text-sm">{account.interest_rate}%</p>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : account.entityType === 'Equity' ? (
-                    <>
-                      {!isOpeningBalanceEquity && (
-                        <>
-                          {totalJournalLines > 0 && (
-                            <div className="flex items-start gap-2.5">
-                              <FileText className="w-4 h-4 text-slate-400 mt-0.5" />
-                              <div>
-                                <p className="text-xs font-medium text-slate-500">Total Entries</p>
-                                <p className="text-sm">{totalJournalLines.toLocaleString()} journal entries</p>
-                              </div>
-                            </div>
-                          )}
-                          {analytics.totalDebits > 0 && (
-                            <div className="flex items-start gap-2.5">
-                              <TrendingUp className="w-4 h-4 text-forest-green mt-0.5" />
-                              <div>
-                                <p className="text-xs font-medium text-slate-500">Total Increases</p>
-                                <p className="text-sm font-semibold text-forest-green">{formatCurrency(analytics.totalDebits)}</p>
-                              </div>
-                            </div>
-                          )}
-                          {analytics.totalCredits > 0 && (
-                            <div className="flex items-start gap-2.5">
-                              <TrendingDown className="w-4 h-4 text-burgundy mt-0.5" />
-                              <div>
-                                <p className="text-xs font-medium text-slate-500">Total Decreases</p>
-                                <p className="text-sm font-semibold text-burgundy">{formatCurrency(analytics.totalCredits)}</p>
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-start gap-2.5">
-                        <Hash className="w-4 h-4 text-slate-400 mt-0.5" />
-                        <div>
-                          <p className="text-xs font-medium text-slate-500">Type</p>
-                          <p className="text-sm capitalize">{account.type}</p>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-          </CardContent>
-        </Card>
+          <AccountOverviewCard
+            account={account}
+            endingBalance={endingBalance}
+            beginningBalance={beginningBalance}
+            analytics={analytics}
+            transactionCount={transactionCount}
+            pendingCount={pendingCount}
+            isBankAccount={isBankAccount}
+            onEdit={() => setEditSheetOpen(true)}
+            onImport={handleImport}
+            onExport={handleExport}
+            onPrint={handlePrint}
+            onDelete={handleDelete}
+          />
         )}
 
         {(account.entityType === 'Asset' || account.entityType === 'Liability') && linkedAccounts.length > 0 && (
