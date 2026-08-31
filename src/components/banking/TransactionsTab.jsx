@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Loader2, Info, Plus, Link2, Unlink, MoreHorizontal, X } from 'lucide-react';
+import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Loader2, Info, Plus, Unlink, MoreHorizontal, X } from 'lucide-react';
 import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval, parseISO, format, differenceInDays } from 'date-fns';
 import TransactionFilterPanel from './TransactionFilterPanel';
 import PlaidLinkModal from './PlaidLinkModal';
@@ -1485,32 +1485,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 )}
               </Button>
 
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-9 w-9 shrink-0"
-                      onClick={async () => {
-                        if (!activeProfile?.id) return;
-                        try {
-                          await transferMatchingService.refreshMatches(activeProfile.id);
-                          queryClient.invalidateQueries(['fullPendingTransactions']);
-                        } catch (error) {
-                          toast.error('Failed to run auto-match: ' + error.message);
-                        }
-                      }}
-                    >
-                      <Link2 className="w-4 h-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Run Auto-Match for Transfers</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-
               <div className="flex items-center gap-1 ml-auto shrink-0">
                 <Button variant="ghost" size="icon" className="h-8 w-8">
                   <Printer className="w-4 h-4" />
@@ -1575,20 +1549,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                   </Button>
                 </ClickThroughDropdownMenuTrigger>
                 <ClickThroughDropdownMenuContent align="end">
-                  <ClickThroughDropdownMenuItem
-                    onClick={async () => {
-                      if (!activeProfile?.id) return;
-                      try {
-                        await transferMatchingService.refreshMatches(activeProfile.id);
-                        queryClient.invalidateQueries(['fullPendingTransactions']);
-                      } catch (error) {
-                        toast.error('Failed to run auto-match: ' + error.message);
-                      }
-                    }}
-                  >
-                    <Link2 className="w-4 h-4 mr-2" />
-                    Auto-Match Transfers
-                  </ClickThroughDropdownMenuItem>
                   <ClickThroughDropdownMenuItem>
                     <Printer className="w-4 h-4 mr-2" />
                     Print
