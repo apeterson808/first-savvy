@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
@@ -21,9 +21,10 @@ import {
   uploadJournalEntryAttachment,
   deleteJournalEntryAttachment,
   getAttachmentUrl,
-  getTransactionAuditLog
+  getTransactionAuditLog,
+  getJournalEntryEditHistory
 } from '@/api/journalEntries';
-import { FileText, Calendar, AlertCircle, Edit2, X, Save, Upload, Paperclip, Download, Trash2, Lock, History, ChevronDown, ChevronUp, Tag, CheckCircle, RotateCcw } from 'lucide-react';
+import { FileText, Calendar, AlertCircle, Edit2, X, Save, Upload, Paperclip, Download, Trash2, Lock, History, ChevronDown, ChevronUp, Tag, CheckCircle, RotateCcw, FilePen } from 'lucide-react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { toast } from 'sonner';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -41,7 +42,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
   const [editedLines, setEditedLines] = useState([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
-  const [auditExpanded, setAuditExpanded] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
 
   const { data: entry, isLoading } = useQuery({
     queryKey: ['journal-entry', entryId],
@@ -49,22 +50,29 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     enabled: open && !!entryId
   });
 
-  const { data: attachments = [], isLoading: attachmentsLoading } = useQuery({
+  const { data: attachments = [] } = useQuery({
     queryKey: ['journal-entry-attachments', entryId],
     queryFn: () => getJournalEntryAttachments(entryId),
     enabled: open && !!entryId
   });
 
-  const { data: auditLog = [], isLoading: auditLoading } = useQuery({
+  const { data: txAuditLog = [] } = useQuery({
     queryKey: ['transaction-audit-log', entry?.transaction_id],
     queryFn: () => getTransactionAuditLog(entry.transaction_id),
     enabled: open && !!entry?.transaction_id
+  });
+
+  const { data: jeEditLog = [] } = useQuery({
+    queryKey: ['journal-entry-edit-history', entryId],
+    queryFn: () => getJournalEntryEditHistory(entryId),
+    enabled: open && !!entryId
   });
 
   const updateMutation = useMutation({
     mutationFn: updateJournalEntryWithLines,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['journal-entry', entryId] });
+      queryClient.invalidateQueries({ queryKey: ['journal-entry-edit-history', entryId] });
       queryClient.invalidateQueries({ queryKey: ['account-journal-lines'] });
       toast.success('Journal entry updated successfully');
       setIsEditMode(false);
@@ -116,7 +124,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
 
   const { totalDebits, totalCredits } = isEditMode
     ? calculateTotals(editedLines)
-    : { totalDebits: entry.total_debits, totalCredits: entry.total_credits };
+    : { totalDebits: parseFloat(entry.total_debits) || 0, totalCredits: parseFloat(entry.total_credits) || 0 };
 
   const isBalanced = Math.abs(totalDebits - totalCredits) < 0.01;
   const isLocked = entry.status === 'locked';
@@ -262,19 +270,6 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     return labels[type] || type;
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'posted':
-        return 'default';
-      case 'draft':
-        return 'secondary';
-      case 'void':
-        return 'destructive';
-      default:
-        return 'outline';
-    }
-  };
-
   const displayLines = isEditMode ? editedLines : entry.lines;
   const displayDescription = isEditMode ? editedDescription : entry.description;
   const displayMemo = isEditMode ? editedMemo : entry.memo;
@@ -295,6 +290,31 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
     );
   };
 
+  // Merge transaction audit log and journal entry edit log, sorted by date
+  const mergedHistory = useMemo(() => {
+    const txLogs = (txAuditLog || []).map(log => ({
+      id: log.id,
+      type: 'transaction',
+      action: log.action,
+      description: log.description,
+      actor: log.actor_display_name,
+      timestamp: log.created_at
+    }));
+    const jeLogs = (jeEditLog || []).map(log => ({
+      id: log.id,
+      type: 'journal_entry',
+      action: log.action,
+      description: log.description,
+      actor: log.actor_display_name,
+      timestamp: log.created_at
+    }));
+    return [...txLogs, ...jeLogs].sort((a, b) =>
+      new Date(b.timestamp) - new Date(a.timestamp)
+    );
+  }, [txAuditLog, jeEditLog]);
+
+  const hasHistory = mergedHistory.length > 0;
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
@@ -306,36 +326,30 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                 <DialogTitle className="text-2xl">
                   Journal Entry {entry.entry_number}
                 </DialogTitle>
-                {isEditMode && (
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant="secondary">Editing</Badge>
+                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                  <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {format(new Date(entry.entry_date), 'MMMM d, yyyy')}
                   </div>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="text-right text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {format(new Date(entry.entry_date), 'MMMM d, yyyy')}
-                  {entry.created_at && (
-                    <span className="text-xs">
-                      ({format(new Date(entry.created_at), 'MMM d, yyyy h:mm a zzz')})
-                    </span>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span className="text-sm text-muted-foreground">{getEntryTypeLabel(entry.entry_type)}</span>
+                  {getStatusBadge(entry.status)}
+                  {isEditMode && (
+                    <Badge variant="secondary">Editing</Badge>
                   )}
                 </div>
               </div>
-              {!isEditMode && canEdit && (
-                <Button
-                  onClick={handleEditClick}
-                  variant="outline"
-                  size="sm"
-                >
-                  <Edit2 className="h-4 w-4 mr-2" />
-                  Edit
-                </Button>
-              )}
             </div>
+            {!isEditMode && canEdit && (
+              <Button
+                onClick={handleEditClick}
+                variant="outline"
+                size="sm"
+              >
+                <Edit2 className="h-4 w-4 mr-2" />
+                Edit
+              </Button>
+            )}
           </div>
         </DialogHeader>
 
@@ -394,13 +408,15 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                       >
                         <Download className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteAttachment(attachment)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {!isEditMode && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteAttachment(attachment)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -418,14 +434,15 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                   <TableHead className="w-12">#</TableHead>
                   <TableHead>Account</TableHead>
                   <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Debit</TableHead>
+                  <TableHead className="text-right">Credit</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {displayLines && displayLines.map((line, index) => {
                   const Icon = line.account_icon ? getIconComponent(line.account_icon) : null;
-                  const isDebit = parseFloat(line.debit_amount || 0) > 0;
-                  const amount = isDebit ? line.debit_amount : line.credit_amount;
+                  const debitAmount = parseFloat(line.debit_amount) || 0;
+                  const creditAmount = parseFloat(line.credit_amount) || 0;
 
                   return (
                     <TableRow key={line.id}>
@@ -456,42 +473,35 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                       </TableCell>
                       <TableCell className="text-right">
                         {isEditMode ? (
-                          <div className="flex items-center justify-end gap-2">
-                            <select
-                              className="h-8 w-12 border rounded px-1 text-sm"
-                              value={isDebit ? '+' : '-'}
-                              onChange={(e) => {
-                                const currentAmount = parseFloat(line.credit_amount || line.debit_amount || 0);
-                                if (e.target.value === '+') {
-                                  handleLineAmountChange(index, 'debit_amount', currentAmount.toString());
-                                  handleLineAmountChange(index, 'credit_amount', '0');
-                                } else {
-                                  handleLineAmountChange(index, 'credit_amount', currentAmount.toString());
-                                  handleLineAmountChange(index, 'debit_amount', '0');
-                                }
-                              }}
-                            >
-                              <option value="+">+</option>
-                              <option value="-">−</option>
-                            </select>
-                            <CalculatorAmountInput
-                              value={parseFloat(amount) || 0}
-                              onChange={(value) => {
-                                if (isDebit) {
-                                  handleLineAmountChange(index, 'debit_amount', value.toString());
-                                  handleLineAmountChange(index, 'credit_amount', '0');
-                                } else {
-                                  handleLineAmountChange(index, 'credit_amount', value.toString());
-                                  handleLineAmountChange(index, 'debit_amount', '0');
-                                }
-                              }}
-                              className="h-8 text-right font-mono w-32"
-                              placeholder="0.00"
-                            />
-                          </div>
+                          <CalculatorAmountInput
+                            value={debitAmount}
+                            onChange={(value) => {
+                              handleLineAmountChange(index, 'debit_amount', value.toString());
+                              if (value > 0) handleLineAmountChange(index, 'credit_amount', '0');
+                            }}
+                            className="h-8 text-right font-mono w-28"
+                            placeholder="0.00"
+                          />
                         ) : (
                           <span className="font-mono">
-                            {!isDebit && '−'}{amount ? formatCurrency(amount) : '$0.00'}
+                            {debitAmount > 0 ? formatCurrency(debitAmount) : ''}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {isEditMode ? (
+                          <CalculatorAmountInput
+                            value={creditAmount}
+                            onChange={(value) => {
+                              handleLineAmountChange(index, 'credit_amount', value.toString());
+                              if (value > 0) handleLineAmountChange(index, 'debit_amount', '0');
+                            }}
+                            className="h-8 text-right font-mono w-28"
+                            placeholder="0.00"
+                          />
+                        ) : (
+                          <span className="font-mono">
+                            {creditAmount > 0 ? formatCurrency(creditAmount) : ''}
                           </span>
                         )}
                       </TableCell>
@@ -503,7 +513,10 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                     Total
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    {formatCurrency(totalDebits - totalCredits)}
+                    {formatCurrency(totalDebits)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {formatCurrency(totalCredits)}
                   </TableCell>
                 </TableRow>
                 {isEditMode && !isBalanced && (
@@ -511,7 +524,7 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
                     <TableCell colSpan={3} className="text-right text-sm">
                       <span className="text-destructive">Out of Balance</span>
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell colSpan={2} className="text-right font-mono">
                       <span className="text-destructive">
                         {formatCurrency(Math.abs(totalDebits - totalCredits))}
                       </span>
@@ -554,100 +567,99 @@ export default function JournalEntryDialog({ entryId, open, onClose }) {
             </div>
           ) : (
             <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <div className="text-sm text-muted-foreground">
                   Created {format(new Date(entry.created_at), 'MMM d, yyyy h:mm a zzz')}
                   {entry.user_id && user && (
                     <> by {user.email?.split('@')[0] || 'User'}</>
                   )}
                 </div>
-                {getStatusBadge(entry.status)}
-              </div>
-              <div className="flex items-center gap-3">
                 {entry.edited_at && (
-                  <div className="text-sm text-muted-foreground">
-                    Last edited {format(new Date(entry.edited_at), 'MMM d, yyyy h:mm a zzz')}
-                  </div>
-                )}
-                {!isLocked && (
                   <>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      onChange={handleFileSelect}
-                      className="hidden"
-                      accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploadingFile}
-                    >
-                      <Upload className="h-4 w-4 mr-2" />
-                      {uploadingFile ? 'Uploading...' : 'Add Attachment'}
-                    </Button>
+                    <span className="text-muted-foreground/40">·</span>
+                    <div className="text-sm text-muted-foreground">
+                      Last edited {format(new Date(entry.edited_at), 'MMM d, yyyy h:mm a zzz')}
+                      {entry.edit_count > 1 && (
+                        <span className="text-xs ml-1">({entry.edit_count} edits)</span>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
+              {!isLocked && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingFile}
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    {uploadingFile ? 'Uploading...' : 'Add Attachment'}
+                  </Button>
+                </>
+              )}
             </div>
           )}
 
-          {entry.transaction_id && (
+          {hasHistory && (
             <div className="border rounded-lg overflow-hidden">
               <button
                 type="button"
-                onClick={() => setAuditExpanded(v => !v)}
+                onClick={() => setHistoryExpanded(v => !v)}
                 className="w-full flex items-center justify-between px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors text-sm font-medium"
               >
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <History className="h-4 w-4" />
-                  Transaction History
-                  {!auditLoading && auditLog.length > 0 && (
+                  History
+                  {hasHistory && (
                     <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-normal">
-                      {auditLog.length}
+                      {mergedHistory.length}
                     </span>
                   )}
                 </div>
-                {auditExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                {historyExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
               </button>
 
-              {auditExpanded && (
+              {historyExpanded && (
                 <div className="divide-y">
-                  {auditLoading ? (
-                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">Loading history...</div>
-                  ) : auditLog.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">No history recorded for this transaction.</div>
-                  ) : (
-                    auditLog.map((entry) => {
-                      const icon = entry.action === 'post_transaction' ? CheckCircle
-                        : entry.action === 'undo_transaction' ? RotateCcw
-                        : entry.action === 'categorize_transaction' ? Tag
-                        : History;
-                      const Icon = icon;
-                      const color = entry.action === 'post_transaction' ? 'text-green-600'
-                        : entry.action === 'undo_transaction' ? 'text-amber-600'
-                        : 'text-blue-600';
-                      return (
-                        <div key={entry.id} className="flex items-start gap-3 px-4 py-3">
-                          <div className={`mt-0.5 flex-shrink-0 ${color}`}>
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm">{entry.description}</div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              {entry.actor_display_name && (
-                                <span className="text-xs text-muted-foreground">{entry.actor_display_name}</span>
-                              )}
-                              <span className="text-xs text-muted-foreground">
-                                {format(new Date(entry.created_at), 'MMM d, yyyy h:mm a')}
-                              </span>
-                            </div>
+                  {mergedHistory.map((item) => {
+                    const isJournalEdit = item.type === 'journal_entry';
+                    const Icon = isJournalEdit ? FilePen
+                      : item.action === 'post_transaction' ? CheckCircle
+                      : item.action === 'undo_transaction' ? RotateCcw
+                      : item.action === 'categorize_transaction' ? Tag
+                      : History;
+                    const color = isJournalEdit ? 'text-violet-600'
+                      : item.action === 'post_transaction' ? 'text-green-600'
+                      : item.action === 'undo_transaction' ? 'text-amber-600'
+                      : 'text-blue-600';
+                    return (
+                      <div key={item.id} className="flex items-start gap-3 px-4 py-3">
+                        <div className={`mt-0.5 flex-shrink-0 ${color}`}>
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm">{item.description}</div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            {item.actor && (
+                              <span className="text-xs text-muted-foreground">{item.actor}</span>
+                            )}
+                            <span className="text-xs text-muted-foreground">
+                              {format(new Date(item.timestamp), 'MMM d, yyyy h:mm a zzz')}
+                            </span>
                           </div>
                         </div>
-                      );
-                    })
-                  )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
