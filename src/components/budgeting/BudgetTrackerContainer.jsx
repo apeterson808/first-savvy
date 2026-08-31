@@ -592,10 +592,13 @@ export default function BudgetTrackerContainer({
     const updates = [];
     if (draggedItem.groupId !== hoverGroupId) {
       updates.push(
-        firstsavvy.supabase
-          .from('budgets')
-          .update({ group_id: hoverGroupId || null })
-          .eq('id', draggedItem.budget.id)
+        (async () => {
+          const { error } = await firstsavvy.supabase
+            .from('budgets')
+            .update({ group_id: hoverGroupId || null })
+            .eq('id', draggedItem.budget.id);
+          if (error) throw error;
+        })()
       );
     }
 
@@ -837,20 +840,21 @@ export default function BudgetTrackerContainer({
       sortedBudgets.filter((b) => (b.group_id || null) === groupId);
     const ungroupedBudgets = budgetsByGroup(null);
 
-    // Build flat list of top-level items across all groups (for drag reorder)
+    // Include top-level items and subcategories whose parent is not displayed.
     const flatItems = [];
+    const draggableItems = sortedBudgets.filter(
+      (item) =>
+        !item.chartAccount?.parent_account_id ||
+        !parentBudgetIds.has(item.chartAccount.parent_account_id)
+    );
     groups.forEach(group => {
-      budgetsByGroup(group.id).forEach(item => {
-        if (!item.chartAccount?.parent_account_id) {
-          flatItems.push({ budget: item, groupId: group.id });
-        }
-      });
+      draggableItems
+        .filter(item => (item.group_id || null) === group.id)
+        .forEach(item => flatItems.push({ budget: item, groupId: group.id }));
     });
-    ungroupedBudgets.forEach(item => {
-      if (!item.chartAccount?.parent_account_id) {
-        flatItems.push({ budget: item, groupId: null });
-      }
-    });
+    draggableItems
+      .filter(item => (item.group_id || null) === null)
+      .forEach(item => flatItems.push({ budget: item, groupId: null }));
 
     // Build items by group for display (with live reorder during drag)
     const itemsByGroup = new Map();
