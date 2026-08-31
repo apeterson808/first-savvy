@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
 
 function formatCurrencyShort(amount) {
@@ -847,33 +846,37 @@ export default function BudgetTrackerContainer({
                     ? `${formatCurrencyShort(Math.abs(remaining))} over`
                     : `${formatCurrencyShort(remaining)} ${isIncome ? 'budgeted' : 'left'}`}
                 </span>
-                {group.id && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setQuickAddClass(classType);
-                          setShowQuickAdd(true);
-                        }}
-                      >
-                        <Plus className="h-3.5 w-3.5 mr-2" />
-                        Add Category
-                      </DropdownMenuItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setQuickAddClass(classType);
+                        setShowQuickAdd(true);
+                      }}
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-2" />
+                      Add Category
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
+                      <Plus className="h-3.5 w-3.5 mr-2" />
+                      Add Group
+                    </DropdownMenuItem>
+                    {group.id && (
                       <DropdownMenuItem onClick={() => handleEditGroup(group)}>
                         <Pencil className="h-3.5 w-3.5 mr-2" />
                         Edit Group
                       </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </CardHeader>
@@ -894,37 +897,6 @@ export default function BudgetTrackerContainer({
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-slate-500 hover:text-slate-700"
-                aria-label={`Add to ${title}`}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline ml-1">Add</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => {
-                  setQuickAddClass(classType);
-                  setShowQuickAdd(true);
-                }}
-              >
-                <Plus className="h-3.5 w-3.5 mr-2" />
-                Add Category
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
-                <Plus className="h-3.5 w-3.5 mr-2" />
-                Add Group
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
         {groups.map((group) => renderGroupCard(group, budgetsByGroup(group.id)))}
         {ungroupedBudgets.length > 0 && (
           renderGroupCard({ id: null, name: 'Suggested' }, ungroupedBudgets, true)
