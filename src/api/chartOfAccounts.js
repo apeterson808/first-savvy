@@ -4,7 +4,8 @@ export const getChartOfAccountsTemplates = async () => {
   const { data, error } = await supabase
     .from('chart_of_accounts')
     .select('*')
-    .order('sort_order, account_number');
+    .order('sort_order')
+    .order('account_number');
 
   if (error) throw error;
   return data;
@@ -14,14 +15,16 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
     .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
-    .order('sort_order, account_number');
+    .order('sort_order')
+    .order('account_number');
 
   if (rootsError) throw rootsError;
 
   const { data: templates, error: templatesError } = await supabase
     .from('account_templates')
     .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
-    .order('account_number, sub_order');
+    .order('account_number')
+    .order('sub_order');
 
   if (templatesError) throw templatesError;
 
@@ -308,11 +311,13 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
     supabase.from('chart_of_accounts')
       .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
       .eq('section', accountClass)
-      .order('sort_order, account_number')
+      .order('sort_order')
+      .order('account_number')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
     supabase.from('account_templates')
       .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
-      .order('account_number, sub_order')
+      .order('account_number')
+      .order('sub_order')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
   ]);
 
@@ -523,6 +528,7 @@ export const resolveLibraryCategoryId = async (categoryId, profileId) => {
     displayName: account.display_name,
     icon: account.icon,
     color: account.color,
+    subAccountOrder: account.sub_account_order || 1,
   });
   _activationCache.set(categoryId, newId);
   return newId;

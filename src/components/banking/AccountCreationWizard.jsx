@@ -188,7 +188,8 @@ export default function AccountCreationWizard({
       const { data, error } = await firstsavvy
         .from('chart_of_accounts')
         .select('*')
-        .order('sort_order, account_number');
+        .order('sort_order')
+        .order('account_number');
       if (error) {
         return [];
       }
