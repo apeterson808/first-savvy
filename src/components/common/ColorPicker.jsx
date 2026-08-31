@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const CUSTOM_COLOR_PALETTE = [
+export const CUSTOM_COLOR_PALETTE = [
   { name: 'Tea Green', hex: '#AACC96' },
   { name: 'Forest', hex: '#25533F' },
   { name: 'Peach Frost', hex: '#F4BEAE' },

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import IconPicker from '@/components/common/IconPicker';
+import ColorPicker, { CUSTOM_COLOR_PALETTE } from '@/components/common/ColorPicker';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
@@ -38,6 +39,7 @@ export default function QuickAddCategorySheet({
   const [parentAccountId, setParentAccountId] = useState(null);
   const [showParentSelector, setShowParentSelector] = useState(false);
   const [categoryIcon, setCategoryIcon] = useState(null);
+  const [categoryColor, setCategoryColor] = useState(() => CUSTOM_COLOR_PALETTE[Math.floor(Math.random() * CUSTOM_COLOR_PALETTE.length)].hex);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
@@ -114,6 +116,7 @@ export default function QuickAddCategorySheet({
     setParentAccountId(null);
     setShowParentSelector(false);
     setCategoryIcon(null);
+    setCategoryColor(CUSTOM_COLOR_PALETTE[Math.floor(Math.random() * CUSTOM_COLOR_PALETTE.length)].hex);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   }, [open, initialClass, initialName]);
@@ -283,6 +286,7 @@ export default function QuickAddCategorySheet({
       const accountId = await activateTemplateAccount(activeProfile.id, matchingRoot.account_number, {
         displayName: selectedName.trim(),
         icon: categoryIcon || suggestIconForName(selectedName) || null,
+        color: categoryColor,
         parentAccountId: showParentSelector ? parentAccountId : null,
       });
       await addBudget(accountId);
@@ -306,6 +310,7 @@ export default function QuickAddCategorySheet({
     setSearchTerm(candidate.name);
     setCategoryClass(candidate.class);
     setCategoryIcon(candidate.icon || null);
+    setCategoryColor(candidate.color || CUSTOM_COLOR_PALETTE[Math.floor(Math.random() * CUSTOM_COLOR_PALETTE.length)].hex);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   };
@@ -502,7 +507,11 @@ export default function QuickAddCategorySheet({
                 onValueChange={setCategoryIcon}
                 triggerClassName="ml-1"
               />
-              <span className="text-[11px] text-slate-400">Change if needed</span>
+              <ColorPicker
+                value={selectedCandidate?.color || categoryColor}
+                onChange={setCategoryColor}
+                showLabel={false}
+              />
             </div>
           )}
 
