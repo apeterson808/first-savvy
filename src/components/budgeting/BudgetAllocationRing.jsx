@@ -344,7 +344,7 @@ export default function BudgetAllocationRing({
                   dataKey="value"
                   startAngle={90}
                   endAngle={-270}
-                  activeIndex={expenseActiveIndex ?? undefined}
+                  activeIndex={expenseActiveIndex}
                   activeShape={renderActiveShape}
                   onMouseEnter={(_, index) => setActiveSegment(expenseRingData[index])}
                 >
@@ -404,7 +404,7 @@ export default function BudgetAllocationRing({
                   dataKey="value"
                   startAngle={90}
                   endAngle={-270}
-                  activeIndex={incomeActiveIndex ?? undefined}
+                  activeIndex={incomeActiveIndex}
                   activeShape={renderActiveShape}
                   onMouseEnter={(_, index) => setActiveSegment(incomeRingData[index])}
                 >
@@ -577,6 +577,5 @@ export default function BudgetAllocationRing({
     </Card>
   );
 }
-
 
 export default BudgetAllocationRing
