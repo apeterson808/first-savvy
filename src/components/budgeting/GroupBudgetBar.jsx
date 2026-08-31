@@ -129,6 +129,3 @@ export default function GroupBudgetBar({ budgets, isIncome = false, footerRight 
     </div>
   );
 }
-
-
-export default GroupBudgetBar
