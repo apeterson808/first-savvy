@@ -18,6 +18,13 @@ const DEFAULT_COLORS = [
   '#AFAB23'
 ];
 
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByCategory, activeView, onHoverChange }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const [activeIncomeIndex, setActiveIncomeIndex] = useState(null);
@@ -29,6 +36,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
   const currentBudgets = isExpenseView ? expenseBudgets : incomeBudgets;
   const currentActuals = isExpenseView ? spendingByCategory : incomeByCategory;
 
+  // Expense bar: size segments by budgeted amount, show all budgeted categories
   const chartData = currentBudgets
     .map((budget, index) => {
       const budgeted = convertCadence(parseFloat(budget.allocated_amount || 0), budget.cadence || 'monthly', 'monthly');
@@ -40,8 +48,8 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
         color: budget.chartAccount?.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]
       };
     })
-    .filter(item => item.budgeted > 0 && item.spent > 0)
-    .sort((a, b) => b.spent - a.spent);
+    .filter(item => item.budgeted > 0)
+    .sort((a, b) => b.budgeted - a.budgeted);
 
   const totalBudgeted = currentBudgets.reduce((sum, budget) => {
     const budgeted = convertCadence(parseFloat(budget.allocated_amount || 0), budget.cadence || 'monthly', 'monthly');
@@ -242,6 +250,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
     );
   }
 
+  // Size segments by budgeted amount; total includes remaining unallocated budget
   const totalForPercentage = totalBudgeted > 0 ? totalBudgeted : totalSpent;
 
   return (
@@ -250,14 +259,16 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
         {renderIncomeBar()}
         <div className="relative flex h-8 rounded overflow-hidden gap-1">
           {chartData.map((item, index) => {
-            const percentage = (item.spent / totalForPercentage) * 100;
+            const percentage = (item.budgeted / totalForPercentage) * 100;
+            const spentPct = item.budgeted > 0 ? Math.min((item.spent / item.budgeted) * 100, 100) : 0;
+            const isOverBudget = item.spent > item.budgeted;
             return (
               <div
                 key={index}
-                className="relative group transition-all duration-200 cursor-pointer rounded-sm"
+                className="relative group transition-all duration-200 cursor-pointer rounded-sm overflow-hidden"
                 style={{
                   width: `${percentage}%`,
-                  backgroundColor: item.color,
+                  backgroundColor: hexToRgba(item.color, 0.25),
                   opacity: activeIndex === null || activeIndex === index ? 1 : 0.4,
                   transform: activeIndex === index ? 'scaleY(1.1)' : 'scaleY(1)',
                   zIndex: activeIndex === index ? 10 : 1
@@ -265,8 +276,24 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                 onMouseEnter={() => setActiveIndex(index)}
                 onMouseLeave={() => setActiveIndex(null)}
               >
+                {/* Solid fill representing actual spending */}
+                <div
+                  className="absolute inset-y-0 left-0 transition-all duration-300"
+                  style={{
+                    width: `${spentPct}%`,
+                    backgroundColor: item.color,
+                  }}
+                />
+                {/* Over-budget indicator stripe */}
+                {isOverBudget && (
+                  <div
+                    className="absolute inset-y-0 right-0 w-1 bg-red-500 z-20"
+                    title="Over budget"
+                  />
+                )}
                 {percentage > 8 && (
-                  <div className="absolute inset-0 flex items-center justify-center text-white text-xs font-medium px-1">
+                  <div className="absolute inset-0 flex items-center justify-center text-xs font-medium px-1 z-10"
+                    style={{ color: spentPct > 50 ? '#fff' : item.color }}>
                     <span className="truncate">{item.name}</span>
                   </div>
                 )}
