@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { AlertCircle, Eye, EyeOff, Pencil } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageTabs } from '@/components/common/PageTabs';
@@ -10,10 +10,9 @@ import { format, subMonths, startOfMonth } from 'date-fns';
 
 import { useBudgetData } from '@/hooks/useBudgetData';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
-import CategoriesTab from '../components/budgeting/CategoriesTab';
-import BudgetAllocationDonut from '../components/budgeting/BudgetAllocationDonut';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
 import BudgetSummaryBanner from '../components/budgeting/BudgetSummaryBanner';
+import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import { convertCadence } from '@/utils/cadenceUtils';
 
 export default function Budgeting() {
@@ -27,14 +26,12 @@ export default function Budgeting() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || localStorage.getItem('budget_active_tab') || 'overview';
   });
-  const categoriesTabRef = useRef();
-  const [categoryFilters, setCategoryFilters] = useState({
-    hideSuggested: false
-  });
   const [overviewHideSuggested, setOverviewHideSuggested] = useState(() => {
     return localStorage.getItem('overview_hideSuggested') === 'true';
   });
   const [hoveredCategory, setHoveredCategory] = useState(null);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickAddClass, setQuickAddClass] = useState(null);
 
   React.useEffect(() => {
     localStorage.setItem('budget_selected_month', selectedMonth.toISOString());
@@ -107,6 +104,7 @@ export default function Budgeting() {
 
   const totalIncomeActual = incomeBudgets.reduce((sum, b) => sum + (incomeByCategory[b.chart_account_id] || 0), 0);
   const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
+
   if (isLoading) {
     return (
       <div className="p-3 mx-auto">
@@ -117,6 +115,11 @@ export default function Budgeting() {
       </div>
     );
   }
+
+  const handleQuickAdd = (cls) => {
+    setQuickAddClass(cls);
+    setShowQuickAdd(true);
+  };
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
@@ -141,128 +144,162 @@ export default function Budgeting() {
         </Alert>
       )}
 
-      <div className={activeTab === 'modify_budget' ? 'grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start' : ''}>
-        <div className="min-w-0">
-          <PageTabs
-            tabs={['overview', 'modify_budget']}
-            dynamicTabConfig={{
-              overview: {
-                type: 'arrows',
-                label: format(selectedMonth, 'MMMM'),
-                currentValue: selectedMonth.toISOString(),
-                options: Array.from({ length: 12 }, (_, i) => {
-                  const monthDate = subMonths(startOfMonth(new Date()), i);
-                  return {
-                    value: monthDate.toISOString(),
-                    label: format(monthDate, 'MMMM yyyy'),
-                  };
-                }),
-                onNavigate: (value) => {
-                  setSelectedMonth(new Date(value));
-                },
+      <div className="min-w-0">
+        <PageTabs
+          tabs={['overview']}
+          dynamicTabConfig={{
+            overview: {
+              type: 'arrows',
+              label: format(selectedMonth, 'MMMM'),
+              currentValue: selectedMonth.toISOString(),
+              options: Array.from({ length: 12 }, (_, i) => {
+                const monthDate = subMonths(startOfMonth(new Date()), i);
+                return {
+                  value: monthDate.toISOString(),
+                  label: format(monthDate, 'MMMM yyyy'),
+                };
+              }),
+              onNavigate: (value) => {
+                setSelectedMonth(new Date(value));
               },
-            }}
-            actions={
-              activeTab === 'modify_budget' ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
-                  onClick={() => {
-                    const newValue = !categoryFilters.hideSuggested;
-                    setCategoryFilters(prev => ({ ...prev, hideSuggested: newValue }));
-                    if (categoriesTabRef.current?.setFilters) {
-                      categoriesTabRef.current.setFilters(prev => ({ ...prev, hideSuggested: newValue }));
-                    }
-                  }}
-                >
-                  {categoryFilters.hideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  <span className="hidden md:inline">{categoryFilters.hideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-                </Button>
-              ) : activeTab === 'overview' ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
-                  onClick={() => {
-                    const newValue = !overviewHideSuggested;
-                    setOverviewHideSuggested(newValue);
-                    localStorage.setItem('overview_hideSuggested', String(newValue));
-                  }}
-                >
-                  {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-                </Button>
-              ) : null
-            }
+            },
+          }}
+          actions={
+            activeTab === 'overview' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
+                onClick={() => {
+                  const newValue = !overviewHideSuggested;
+                  setOverviewHideSuggested(newValue);
+                  localStorage.setItem('overview_hideSuggested', String(newValue));
+                }}
+              >
+                {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
+              </Button>
+            ) : null
+          }
+        />
+
+        {hasSetupStarted && (
+          <BudgetSummaryBanner
+            hoveredCategory={hoveredCategory}
+            totalIncomeActual={totalIncomeActual}
+            totalIncomeBudgeted={totalIncomeBudgeted}
+            totalExpenseActual={totalExpenseActual}
+            totalExpenseBudgeted={totalExpenseBudgeted}
+            monthStart={monthStart}
+            monthEnd={monthEnd}
           />
-
-          {hasSetupStarted && (
-            <BudgetSummaryBanner
-              hoveredCategory={hoveredCategory}
-              totalIncomeActual={totalIncomeActual}
-              totalIncomeBudgeted={totalIncomeBudgeted}
-              totalExpenseActual={totalExpenseActual}
-              totalExpenseBudgeted={totalExpenseBudgeted}
-              monthStart={monthStart}
-              monthEnd={monthEnd}
-            />
-          )}
-
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsContent value="overview" className="mt-0 space-y-4">
-          {hasSetupStarted && (
-            <BudgetLinearBar
-              budgets={budgets}
-              spendingByCategory={spendingByCategory}
-              incomeByCategory={incomeByCategory}
-              activeView="expenses"
-              onHoverChange={setHoveredCategory}
-            />
-          )}
-          {!hasSetupStarted ? (
-            <div className="min-h-[600px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
-              <div className="text-center max-w-xl px-6">
-                <h2 className="text-2xl font-semibold text-slate-900 mb-3">No Budget Setup Yet</h2>
-                <p className="text-slate-600 mb-8 leading-relaxed">
-                  Start by creating your first category to begin tracking your finances.
-                </p>
-                <Button onClick={() => setActiveTab('modify_budget')} size="lg" className="bg-primary hover:bg-primary/90">
-                  <Pencil className="w-4 h-4 mr-2" />
-                  Go to Modify Budget
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <BudgetTrackerContainer
-              budgets={budgets}
-              spendingByCategory={spendingByCategory}
-              incomeByCategory={incomeByCategory}
-              allIncomeCategories={allIncomeCategories}
-              allExpenseCategories={allExpenseCategories}
-              categories={categories}
-              transactions={transactions}
-              hideSuggested={overviewHideSuggested}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="modify_budget" className="mt-0">
-          <CategoriesTab ref={categoriesTabRef} />
-        </TabsContent>
-      </Tabs>
-        </div>
-
-        {activeTab === 'modify_budget' && (
-          <div className="lg:sticky lg:top-4">
-            <BudgetAllocationDonut
-              budgets={budgets.filter(b => b.chartAccount?.class === 'expense' && b.is_active && b.chartAccount?.is_active !== false)}
-              groups={[{ id: 'expenses', name: 'Expenses', type: 'expense' }]}
-              totalIncome={budgets.filter(b => b.chartAccount?.class === 'income' && !b.chartAccount?.parent_account_id && b.is_active && b.chartAccount?.is_active !== false).reduce((sum, b) => sum + (b.allocated_amount || 0), 0)}
-            />
-          </div>
         )}
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsContent value="overview" className="mt-0 space-y-4">
+            {hasSetupStarted && (
+              <BudgetLinearBar
+                budgets={budgets}
+                spendingByCategory={spendingByCategory}
+                incomeByCategory={incomeByCategory}
+                activeView="expenses"
+                onHoverChange={setHoveredCategory}
+              />
+            )}
+            {!hasSetupStarted ? (
+              <div className="min-h-[500px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
+                <div className="text-center max-w-lg px-6 py-12">
+                  <div className="flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 mx-auto mb-5">
+                    <Wallet className="w-8 h-8 text-blue-600" />
+                  </div>
+                  <h2 className="text-2xl font-semibold text-slate-900 mb-2">Build Your First Budget</h2>
+                  <p className="text-slate-600 mb-8 leading-relaxed">
+                    Create budget categories for your income and expenses to start tracking
+                    how much you spend and save each month.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8 text-left">
+                    <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-green-100 shrink-0">
+                        <TrendingUp className="w-4 h-4 text-green-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">Track Income</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Set monthly targets for paychecks and other earnings</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-orange-100 shrink-0">
+                        <TrendingDown className="w-4 h-4 text-orange-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">Limit Spending</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Set caps on categories like groceries, gas, and dining</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-100 shrink-0">
+                        <Target className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">Hit Your Goals</p>
+                        <p className="text-xs text-slate-500 mt-0.5">See how much is left to spend in every category</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-purple-100 shrink-0">
+                        <Plus className="w-4 h-4 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">Add Anytime</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Create new categories whenever you need them</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <Button
+                      onClick={() => handleQuickAdd('income')}
+                      size="lg"
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Income Category
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickAdd('expense')}
+                      size="lg"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Expense Category
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <BudgetTrackerContainer
+                budgets={budgets}
+                spendingByCategory={spendingByCategory}
+                incomeByCategory={incomeByCategory}
+                allIncomeCategories={allIncomeCategories}
+                allExpenseCategories={allExpenseCategories}
+                categories={categories}
+                transactions={transactions}
+                hideSuggested={overviewHideSuggested}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
+
+      <QuickAddCategorySheet
+        open={showQuickAdd}
+        onOpenChange={setShowQuickAdd}
+        initialClass={quickAddClass}
+        onCategoryCreated={() => {
+          queryClient.invalidateQueries();
+        }}
+      />
     </div>
   );
 }
