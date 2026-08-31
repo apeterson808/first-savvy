@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 import { toast } from 'sonner';
-import { Check, Library, Plus, UserRound } from 'lucide-react';
+import { Check, ChevronDown, Library, Plus, UserRound } from 'lucide-react';
 import { getDisplayName, activateTemplateAccount } from '@/api/chartOfAccounts';
 import { suggestCategoryDetail } from '@/utils/categoryDetailMatcher';
 import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
@@ -35,6 +35,10 @@ export default function QuickAddCategorySheet({
   const [categoryClass, setCategoryClass] = useState(initialClass || 'expense');
   const [parentAccountId, setParentAccountId] = useState(null);
   const [showParentSelector, setShowParentSelector] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const inputRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   const { data: roots = [] } = useQuery({
     queryKey: ['chart-of-accounts-roots'],
@@ -105,6 +109,8 @@ export default function QuickAddCategorySheet({
     setCategoryClass(initialClass || 'expense');
     setParentAccountId(null);
     setShowParentSelector(false);
+    setIsDropdownOpen(false);
+    setHighlightedIndex(-1);
   }, [open, initialClass, initialName]);
 
   const budgetedIds = useMemo(
@@ -180,6 +186,15 @@ export default function QuickAddCategorySheet({
       (candidate) => candidate.name.toLowerCase() === normalized
     ) || null;
   }, [searchTerm, profileCandidates, libraryCandidates]);
+
+  const dropdownItems = useMemo(() => {
+    const items = [];
+    candidates.forEach((c) => items.push({ type: 'candidate', candidate: c }));
+    if (!exactCandidate) {
+      items.push({ type: 'create_new' });
+    }
+    return items;
+  }, [candidates, exactCandidate]);
 
   const invalidateCategoryAndBudgetQueries = async () => {
     await Promise.all([
@@ -257,18 +272,56 @@ export default function QuickAddCategorySheet({
     },
   });
 
-  const handleSelect = (value) => {
-    if (value === '__create_new__') {
-      setSelectedCandidate(null);
-      setIsCreatingNew(true);
-      return;
-    }
-    const candidate = [...profileCandidates, ...libraryCandidates].find((item) => item.id === value);
-    if (candidate) {
-      setSelectedCandidate(candidate);
-      setIsCreatingNew(false);
-      setSearchTerm(candidate.name);
-      setCategoryClass(candidate.class);
+  const handleSelectCandidate = (candidate) => {
+    setSelectedCandidate(candidate);
+    setIsCreatingNew(false);
+    setSearchTerm(candidate.name);
+    setCategoryClass(candidate.class);
+    setIsDropdownOpen(false);
+    setHighlightedIndex(-1);
+  };
+
+  const handleSelectCreateNew = () => {
+    setSelectedCandidate(null);
+    setIsCreatingNew(true);
+    setIsDropdownOpen(false);
+    setHighlightedIndex(-1);
+  };
+
+  const handleInputChange = (e) => {
+    setSearchTerm(e.target.value);
+    setSelectedCandidate(null);
+    setIsCreatingNew(false);
+    setIsDropdownOpen(true);
+    setHighlightedIndex(-1);
+  };
+
+  const handleInputKeyDown = (e) => {
+    if (!isDropdownOpen) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIndex((prev) => Math.min(prev + 1, dropdownItems.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (highlightedIndex >= 0 && highlightedIndex < dropdownItems.length) {
+        const item = dropdownItems[highlightedIndex];
+        if (item.type === 'candidate') {
+          handleSelectCandidate(item.candidate);
+        } else {
+          handleSelectCreateNew();
+        }
+      } else if (exactCandidate) {
+        handleSelectCandidate(exactCandidate);
+      } else if (searchTerm.trim()) {
+        handleSelectCreateNew();
+      }
+    } else if (e.key === 'Escape') {
+      setIsDropdownOpen(false);
+      setHighlightedIndex(-1);
     }
   };
 
@@ -304,47 +357,68 @@ export default function QuickAddCategorySheet({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          <div className="space-y-2">
+          <div className="space-y-2 relative">
             <Label className="text-xs">Category</Label>
-            <ClickThroughSelect
-              value={selectedCandidate?.id || ''}
-              displayValue={selectedCandidate?.name || searchTerm}
-              placeholder="Search categories..."
-              enableSearch
-              onSearchTermChange={(value) => {
-                setSearchTerm(value);
-                setSelectedCandidate(null);
-                setIsCreatingNew(false);
-              }}
-              onValueChange={handleSelect}
-              triggerClassName="h-10 text-sm"
-            >
-              <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                {categoryClass === 'income' ? 'Income categories' : 'Expense categories'}
-              </div>
-              {candidates.map((candidate) => {
-                const CandidateIcon = getIconComponent(candidate.icon);
-                return (
-                  <ClickThroughSelectItem
-                    key={candidate.id}
-                    value={candidate.id}
-                    data-display={`${candidate.name} ${candidate.detail}`}
-                    className="flex items-center gap-2"
+            <div className="relative">
+              <Input
+                ref={inputRef}
+                value={selectedCandidate?.name || searchTerm}
+                onChange={handleInputChange}
+                onKeyDown={handleInputKeyDown}
+                onFocus={() => {
+                  if (searchTerm.trim()) setIsDropdownOpen(true);
+                }}
+                onBlur={() => {
+                  setTimeout(() => setIsDropdownOpen(false), 150);
+                }}
+                placeholder="Search categories or type a new one..."
+                className="h-10 text-sm pr-8"
+                autoFocus
+              />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            </div>
+
+            {isDropdownOpen && (searchTerm.trim() || candidates.length > 0) && (
+              <div
+                ref={dropdownRef}
+                className="absolute left-0 right-0 top-full mt-1 z-50 rounded-md border bg-popover text-popover-foreground shadow-md overflow-hidden max-h-[240px] overflow-y-auto"
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  {categoryClass === 'income' ? 'Income categories' : 'Expense categories'}
+                </div>
+                {candidates.map((candidate, index) => {
+                  const CandidateIcon = getIconComponent(candidate.icon);
+                  const itemIndex = dropdownItems.findIndex((item) => item.type === 'candidate' && item.candidate.id === candidate.id);
+                  const isHighlighted = itemIndex === highlightedIndex;
+                  return (
+                    <div
+                      key={candidate.id}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseEnter={() => setHighlightedIndex(itemIndex)}
+                      onClick={() => handleSelectCandidate(candidate)}
+                      className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer rounded-sm mx-1 ${isHighlighted ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50'}`}
+                    >
+                      <CandidateIcon className="h-4 w-4 shrink-0" style={{ color: candidate.color }} />
+                      <span className="min-w-0 flex-1 truncate text-sm">{candidate.name}</span>
+                      <span className="text-[10px] text-slate-400 truncate max-w-[120px]">{sourceLabel[candidate.source]}</span>
+                    </div>
+                  );
+                })}
+                {candidates.length > 0 && <div className="h-px bg-slate-200 my-1 mx-2" />}
+                {!exactCandidate && (
+                  <div
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setHighlightedIndex(dropdownItems.findIndex((item) => item.type === 'create_new'))}
+                    onClick={handleSelectCreateNew}
+                    className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer rounded-sm mx-1 text-blue-600 font-medium ${highlightedIndex === dropdownItems.findIndex((item) => item.type === 'create_new') ? 'bg-blue-50' : 'hover:bg-blue-50/50'}`}
                   >
-                    <CandidateIcon className="h-4 w-4 shrink-0" style={{ color: candidate.color }} />
-                    <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
-                    <span className="text-[10px] text-slate-400 truncate max-w-[120px]">{sourceLabel[candidate.source]}</span>
-                  </ClickThroughSelectItem>
-                );
-              })}
-              {candidates.length > 0 && <ClickThroughSelectSeparator />}
-              {!exactCandidate && (
-                <ClickThroughSelectItem value="__create_new__" isAction className="flex items-center gap-2 text-blue-600 font-medium">
-                  <Plus className="h-4 w-4" />
-                  <span className="truncate">Create new{searchTerm.trim() ? `: ${searchTerm.trim()}` : ''}</span>
-                </ClickThroughSelectItem>
-              )}
-            </ClickThroughSelect>
+                    <Plus className="h-4 w-4" />
+                    <span className="truncate text-sm">Create new{searchTerm.trim() ? `: ${searchTerm.trim()}` : ''}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {selectedCandidate ? (
@@ -422,7 +496,7 @@ export default function QuickAddCategorySheet({
             Cancel
           </Button>
           <Button type="button" className="flex-1" onClick={handleSave} disabled={!canSave}>
-            {addCategoryMutation.isPending ? 'Adding...' : <><Check className="h-3.5 w-3.5 mr-1" /> Add to budget</>}
+            {addCategoryMutation.isPending ? 'Adding...' : <><Check className="h-3.5 h-3.5 mr-1" /> Add to budget</>}
           </Button>
         </DialogFooter>
       </DialogContent>
