@@ -309,7 +309,7 @@ export default function CategoryDropdown({
             <ClickThroughSelectSeparator />
           )}
 
-          {renderFlatList(profileUnbudgetedAccounts, 'In Your Profile')}
+          {renderFlatList(profileUnbudgetedAccounts, 'Not Budgeted')}
 
           {(budgetedAccounts.length > 0 || profileUnbudgetedAccounts.length > 0) && libraryAccounts.length > 0 && (
             <ClickThroughSelectSeparator />
