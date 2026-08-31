@@ -889,7 +889,6 @@ export default function BudgetTrackerContainer({
               {groupBudgets.map((budget, index) =>
                 renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
               )}
-              <GroupBudgetBar budgets={groupBudgets} isIncome={isIncome} footerRight={footerNumbers} />
             </CardContent>
           ) : null}
         </Card>
