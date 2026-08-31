@@ -193,10 +193,10 @@ export default function BudgetLinearBar({
           </span>
         </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
-          {/* Income background zones */}
+          {/* Opaque backing */}
           <div
-            className="absolute top-0 left-0 h-full bg-green-50"
-            style={{ width: `${incomeBudgetPct}%` }}
+            className="absolute top-0 left-0 bg-white"
+            style={{ height: '100%', width: `${incomeBudgetPct}%` }}
             onMouseEnter={() => setHoveringIncomeSliver(true)}
             onMouseLeave={() => setHoveringIncomeSliver(false)}
           />
@@ -230,7 +230,7 @@ export default function BudgetLinearBar({
           )}
           {/* Income category segments */}
           {incomeChartData.length > 0 && (
-            <div className="absolute top-0 left-0 flex" style={{ height: '100%', width: `${incomeBudgetPct}%` }}>
+            <div className="absolute top-0 left-0 flex gap-0.5" style={{ height: '100%', width: `${incomeBudgetPct}%` }}>
               {incomeChartData.map((item, index) => {
                 const pct = totalIncomeBudgeted > 0 ? (item.budgeted / totalIncomeBudgeted) * 100 : 0;
                 const earnedPct = item.budgeted > 0 ? Math.min((item.earned / item.budgeted) * 100, 100) : 0;
