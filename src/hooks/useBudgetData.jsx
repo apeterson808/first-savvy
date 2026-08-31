@@ -60,6 +60,21 @@ export function useBudgetData(selectedMonth = null) {
     refetchOnMount: true
   });
 
+  const { data: budgetGroups = [], isLoading: budgetGroupsLoading } = useQuery({
+    queryKey: ['budget-groups', activeProfile?.id],
+    queryFn: async () => {
+      const { data, error } = await firstsavvy.supabase
+        .from('budget_groups')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!activeProfile?.id,
+    refetchOnMount: true
+  });
+
   const { data: categories = [], isLoading: categoriesLoading } = useQuery({
     queryKey: ['user-chart-accounts-income-expense', profileIdForAccounts],
     queryFn: async () => {
@@ -97,7 +112,7 @@ export function useBudgetData(selectedMonth = null) {
     });
   }, [budgets, categories]);
 
-  const isLoading = budgetsLoading || transactionsLoading || accountsLoading || categoriesLoading;
+  const isLoading = budgetsLoading || transactionsLoading || accountsLoading || categoriesLoading || budgetGroupsLoading;
 
   const calculatedData = useMemo(() => {
     const referenceDate = selectedMonth || new Date();
@@ -288,6 +303,7 @@ export function useBudgetData(selectedMonth = null) {
     budgets: budgetsWithParentInfo,
     transactions,
     accounts,
+    budgetGroups,
     categories,
     isLoading,
     hasSetupStarted: budgets.length > 0 ||

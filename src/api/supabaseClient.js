@@ -48,7 +48,8 @@ const TABLES_WITH_PROFILE_ID = [
   'credit_card_payment_registry',
   'credit_card_payment_patterns',
   'transaction_categorization_memory',
-  'audit_logs'
+  'audit_logs',
+  'budget_groups'
 ];
 
 const createEntityAPI = (tableName) => {
@@ -302,7 +303,8 @@ export const createSupabaseClient = () => {
       Account: createEntityAPI('user_chart_of_accounts'),
       UserRelationship: createEntityAPI('user_relationships'),
       Invitation: createEntityAPI('invitations'),
-      TransactionRule: createEntityAPI('transaction_rules')
+      TransactionRule: createEntityAPI('transaction_rules'),
+      BudgetGroup: createEntityAPI('budget_groups')
     },
     auth: {
       async signUp(email, password, { firstName, lastName, phone, dateOfBirth, displayName } = {}) {

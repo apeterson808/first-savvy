@@ -71,6 +71,7 @@ export default function Budgeting() {
     budgets,
     transactions,
     categories,
+    budgetGroups,
     isLoading,
     hasSetupStarted,
     spendingByCategory,
@@ -277,6 +278,7 @@ export default function Budgeting() {
                 allExpenseCategories={allExpenseCategories}
                 categories={categories}
                 transactions={transactions}
+                budgetGroups={budgetGroups}
                 hideSuggested={overviewHideSuggested}
               />
             )}

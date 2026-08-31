@@ -2,10 +2,18 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, ChevronDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import EditableBudgetPill from './EditableBudgetPill';
 import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
+import GroupHeader from './GroupHeader';
+import AddGroupSheet from './AddGroupSheet';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -24,6 +32,7 @@ export default function BudgetTrackerContainer({
   allExpenseCategories = [],
   categories = [],
   transactions = [],
+  budgetGroups = [],
   onHoverChange,
   hideSuggested = false,
 }) {
@@ -38,6 +47,10 @@ export default function BudgetTrackerContainer({
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [selectedBudgetId, setSelectedBudgetId] = useState(null);
+  const [collapsedGroups, setCollapsedGroups] = useState({});
+  const [showAddGroup, setShowAddGroup] = useState(false);
+  const [addGroupClass, setAddGroupClass] = useState(null);
+  const [editGroup, setEditGroup] = useState(null);
 
   useEffect(() => {
     setSelectedBudgetId(null);
@@ -80,6 +93,7 @@ export default function BudgetTrackerContainer({
   const invalidateBudgetQueries = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['budgets'] }),
+      queryClient.invalidateQueries({ queryKey: ['budget-groups'] }),
       queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
       queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
       queryClient.invalidateQueries({ queryKey: ['chartAccounts'] }),
@@ -170,6 +184,36 @@ export default function BudgetTrackerContainer({
       ...prev,
       [parentId]: !prev[parentId],
     }));
+  };
+
+  const toggleGroupCollapse = (groupId) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const handleAssignToGroup = async (budgetId, groupId) => {
+    try {
+      await firstsavvy.supabase
+        .from('budgets')
+        .update({ group_id: groupId || null })
+        .eq('id', budgetId);
+      await invalidateBudgetQueries();
+      toast.success(groupId ? 'Moved to group' : 'Removed from group');
+    } catch (err) {
+      toast.error('Failed to move category');
+      logError(err, { action: 'assignBudgetToGroup' });
+    }
+  };
+
+  const handleAddGroupClick = (classType) => {
+    setAddGroupClass(classType);
+    setEditGroup(null);
+    setShowAddGroup(true);
+  };
+
+  const handleEditGroup = (group) => {
+    setEditGroup(group);
+    setAddGroupClass(group.class);
+    setShowAddGroup(true);
   };
 
   // Historical averages for suggested amounts
@@ -501,6 +545,119 @@ export default function BudgetTrackerContainer({
     [expenseBudgets, allExpenseCategories, historicalAverages]
   );
 
+  const sectionGroups = useMemo(() => {
+    const byClass = { income: [], expense: [] };
+    budgetGroups.forEach((g) => {
+      if (byClass[g.class]) byClass[g.class].push(g);
+    });
+    return byClass;
+  }, [budgetGroups]);
+
+  const renderBudgetItem = (budget, index, sectionKey, sortedBudgets, childBudgets, actualByCategory, isIncome, allCats) => {
+    const children = childBudgets.filter(
+      (c) => c.chartAccount?.parent_account_id === budget.chart_account_id
+    );
+    const hasChildren = children.length > 0;
+    const isExpanded = expandedParents[budget.id] !== false;
+    const isDragging = draggedItem?.budgetId === budget.id;
+    const isDragOver = dragOverIndex === index && draggedItem?.sectionKey === sectionKey;
+    const isSuggested = !!budget.isSuggested;
+
+    return (
+      <div
+        key={budget.id}
+        draggable={!isSuggested}
+        onDragStart={(e) => handleDragStart(e, budget.id, sectionKey, index)}
+        onDragOver={(e) => handleDragOver(e, index)}
+        onDrop={(e) => handleDrop(e, index, sectionKey, sortedBudgets)}
+        onDragEnd={handleDragEnd}
+        className={`transition-all ${
+          isDragging ? 'opacity-40' : ''
+        } ${
+          isDragOver ? 'border-t-2 border-blue-400' : ''
+        }`}
+      >
+        <div className="relative">
+          <EditableBudgetPill
+            budget={budget}
+            suggestedAmount={isSuggested ? budget.suggestedAmount : undefined}
+            actualAmount={
+              isSuggested
+                ? 0
+                : isIncome
+                ? calculateIncomeWithChildren(budget.chart_account_id)
+                : calculateSpendingWithChildren(budget.chart_account_id)
+            }
+            isIncome={isIncome}
+            isParent={hasChildren}
+            isExpanded={isExpanded}
+            onToggle={hasChildren ? () => toggleParent(budget.id) : undefined}
+            onAmountChange={
+              isSuggested
+                ? undefined
+                : (newAmount) => handleAmountChange(budget, newAmount)
+            }
+            onActivate={
+              isSuggested
+                ? (newAmount) => {
+                    const cat = allCats.find((c) => c.id === budget.chart_account_id);
+                    if (cat) handleActivateSuggested(cat, newAmount);
+                  }
+                : undefined
+            }
+            onRemove={
+              isSuggested
+                ? undefined
+                : () => handleRemoveBudget(budget)
+            }
+            isSuggested={isSuggested}
+            isLoading={updatingBudgetId === budget.id}
+            dragHandleProps={
+              isSuggested
+                ? null
+                : {
+                    onDragStart: (e) => handleDragStart(e, budget.id, sectionKey, index),
+                  }
+            }
+            isSelected={selectedBudgetId === budget.chart_account_id}
+            onSelect={isSuggested ? null : handleSelectBudget}
+          />
+        </div>
+        {hasChildren && isExpanded && (
+          <div className="ml-6 mt-2 space-y-2">
+            {children.map((childBudget) => {
+              const baseAmount = parseFloat(childBudget.allocated_amount || 0);
+              const rolloverAmount = parseFloat(childBudget.accumulated_rollover || 0);
+              const rolloverEnabled = childBudget.rollover_enabled || false;
+              const effectiveAmount = rolloverEnabled
+                ? baseAmount + rolloverAmount
+                : baseAmount;
+              return (
+                <div key={childBudget.id}>
+                  <EditableBudgetPill
+                    budget={childBudget}
+                    actualAmount={actualByCategory[childBudget.chart_account_id] || 0}
+                    isIncome={isIncome}
+                    isChild={true}
+                    allocatedAmount={convertCadence(
+                      effectiveAmount,
+                      childBudget.cadence || 'monthly',
+                      'monthly'
+                    )}
+                    onAmountChange={(newAmount) => handleAmountChange(childBudget, newAmount)}
+                    isLoading={updatingBudgetId === childBudget.id}
+                    isSelected={selectedBudgetId === childBudget.chart_account_id}
+                    onSelect={handleSelectBudget}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderSection = (title, budgetsList, actualByCategory, isIncome, sectionKey, allCats) => {
     const displayBudgets = hideSuggested
       ? budgetsList.filter((b) => !b.isSuggested)
@@ -534,130 +691,105 @@ export default function BudgetTrackerContainer({
       return aName.localeCompare(bName);
     });
 
+    const groups = sectionGroups[sectionKey] || [];
+
+    const budgetsByGroup = (groupId) =>
+      sortedBudgets.filter((b) => (b.group_id || null) === groupId);
+    const ungroupedBudgets = budgetsByGroup(null);
+
+    const computeGroupTotals = (groupBudgets) => {
+      let totalBudgeted = 0;
+      let totalActual = 0;
+      groupBudgets.forEach((b) => {
+        const baseAmount = parseFloat(b.allocated_amount || 0);
+        const rolloverAmount = parseFloat(b.accumulated_rollover || 0);
+        const rolloverEnabled = b.rollover_enabled || false;
+        const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
+        totalBudgeted += convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
+        totalActual += isIncome
+          ? calculateIncomeWithChildren(b.chart_account_id)
+          : calculateSpendingWithChildren(b.chart_account_id);
+      });
+      return { totalBudgeted, totalActual };
+    };
+
+    const classType = isIncome ? 'income' : 'expense';
+
     return (
       <Card className="shadow-sm border-slate-200 bg-white">
         <CardHeader className="pb-3 pt-4 px-6">
           <div className="flex items-center justify-between">
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs text-slate-500 hover:text-slate-700"
-              onClick={() => {
-                setQuickAddClass(isIncome ? 'income' : 'expense');
-                setShowQuickAdd(true);
-              }}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Category
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-slate-500 hover:text-slate-700"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                  <ChevronDown className="h-3 w-3 ml-0.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    setQuickAddClass(classType);
+                    setShowQuickAdd(true);
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-2" />
+                  Add Category
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
+                  <span className="mr-2 font-semibold">+</span>
+                  Add Group
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </CardHeader>
         <CardContent className="px-6 pb-4 space-y-3">
-          {sortedBudgets.map((budget, index) => {
-            const children = childBudgets.filter(
-              (c) => c.chartAccount?.parent_account_id === budget.chart_account_id
-            );
-            const hasChildren = children.length > 0;
-            const isExpanded = expandedParents[budget.id] !== false;
-            const isDragging = draggedItem?.budgetId === budget.id;
-            const isDragOver = dragOverIndex === index && draggedItem?.sectionKey === sectionKey;
-            const isSuggested = !!budget.isSuggested;
-
+          {groups.map((group) => {
+            const groupBudgets = budgetsByGroup(group.id);
+            if (groupBudgets.length === 0) return null;
+            const isCollapsed = collapsedGroups[group.id] || false;
+            const { totalBudgeted, totalActual } = computeGroupTotals(groupBudgets);
             return (
-              <div
-                key={budget.id}
-                draggable={!isSuggested}
-                onDragStart={(e) => handleDragStart(e, budget.id, sectionKey, index)}
-                onDragOver={(e) => handleDragOver(e, index)}
-                onDrop={(e) => handleDrop(e, index, sectionKey, sortedBudgets)}
-                onDragEnd={handleDragEnd}
-                className={`transition-all ${
-                  isDragging ? 'opacity-40' : ''
-                } ${
-                  isDragOver ? 'border-t-2 border-blue-400' : ''
-                }`}
-              >
-                <div className="relative">
-                  <EditableBudgetPill
-                    budget={budget}
-                    suggestedAmount={isSuggested ? budget.suggestedAmount : undefined}
-                    actualAmount={
-                      isSuggested
-                        ? 0
-                        : isIncome
-                        ? calculateIncomeWithChildren(budget.chart_account_id)
-                        : calculateSpendingWithChildren(budget.chart_account_id)
-                    }
-                    isIncome={isIncome}
-                    isParent={hasChildren}
-                    isExpanded={isExpanded}
-                    onToggle={hasChildren ? () => toggleParent(budget.id) : undefined}
-                    onAmountChange={
-                      isSuggested
-                        ? undefined
-                        : (newAmount) => handleAmountChange(budget, newAmount)
-                    }
-                    onActivate={
-                      isSuggested
-                        ? (newAmount) => {
-                            const cat = allCats.find((c) => c.id === budget.chart_account_id);
-                            if (cat) handleActivateSuggested(cat, newAmount);
-                          }
-                        : undefined
-                    }
-                    onRemove={
-                      isSuggested
-                        ? undefined
-                        : () => handleRemoveBudget(budget)
-                    }
-                    isSuggested={isSuggested}
-                    isLoading={updatingBudgetId === budget.id}
-                    dragHandleProps={
-                      isSuggested
-                        ? null
-                        : {
-                            onDragStart: (e) => handleDragStart(e, budget.id, sectionKey, index),
-                          }
-                    }
-                    isSelected={selectedBudgetId === budget.chart_account_id}
-                    onSelect={isSuggested ? null : handleSelectBudget}
-                  />
-                </div>
-                {hasChildren && isExpanded && (
-                  <div className="ml-6 mt-2 space-y-2">
-                    {children.map((childBudget) => {
-                      const baseAmount = parseFloat(childBudget.allocated_amount || 0);
-                      const rolloverAmount = parseFloat(childBudget.accumulated_rollover || 0);
-                      const rolloverEnabled = childBudget.rollover_enabled || false;
-                      const effectiveAmount = rolloverEnabled
-                        ? baseAmount + rolloverAmount
-                        : baseAmount;
-                      return (
-                        <div key={childBudget.id}>
-                          <EditableBudgetPill
-                            budget={childBudget}
-                            actualAmount={actualByCategory[childBudget.chart_account_id] || 0}
-                            isIncome={isIncome}
-                            isChild={true}
-                            allocatedAmount={convertCadence(
-                              effectiveAmount,
-                              childBudget.cadence || 'monthly',
-                              'monthly'
-                            )}
-                            onAmountChange={(newAmount) => handleAmountChange(childBudget, newAmount)}
-                            isLoading={updatingBudgetId === childBudget.id}
-                            isSelected={selectedBudgetId === childBudget.chart_account_id}
-                            onSelect={handleSelectBudget}
-                          />
-                        </div>
-                      );
-                    })}
+              <div key={group.id} className="space-y-1.5">
+                <GroupHeader
+                  group={group}
+                  isCollapsed={isCollapsed}
+                  onToggle={() => toggleGroupCollapse(group.id)}
+                  totalBudgeted={totalBudgeted}
+                  totalActual={totalActual}
+                  isIncome={isIncome}
+                  onEdit={() => handleEditGroup(group)}
+                />
+                {!isCollapsed && (
+                  <div className="space-y-2 pl-2">
+                    {groupBudgets.map((budget, index) =>
+                      renderBudgetItem(budget, index, sectionKey, groupBudgets, childBudgets, actualByCategory, isIncome, allCats)
+                    )}
                   </div>
                 )}
               </div>
             );
           })}
+
+          {ungroupedBudgets.length > 0 && (
+            <div className={groups.length > 0 ? 'pt-2 border-t space-y-2' : 'space-y-2'}>
+              {groups.length > 0 && (
+                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide px-2">
+                  Ungrouped
+                </p>
+              )}
+              {ungroupedBudgets.map((budget, index) =>
+                renderBudgetItem(budget, index, sectionKey, ungroupedBudgets, childBudgets, actualByCategory, isIncome, allCats)
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -689,7 +821,7 @@ export default function BudgetTrackerContainer({
               <CardContent className="pt-12 pb-12 text-center">
                 <p className="text-slate-500 mb-2">No budgets have been set up yet.</p>
                 <p className="text-sm text-slate-400">
-                  Use the Add Category button above or go to the Modify Budget tab to create your first budget.
+                  Use the Add button above or go to the Modify Budget tab to create your first budget.
                 </p>
               </CardContent>
             </Card>
@@ -741,6 +873,16 @@ export default function BudgetTrackerContainer({
         onOpenChange={setShowQuickAdd}
         initialClass={quickAddClass}
         onCategoryCreated={() => {
+          invalidateBudgetQueries();
+        }}
+      />
+
+      <AddGroupSheet
+        open={showAddGroup}
+        onOpenChange={setShowAddGroup}
+        classType={addGroupClass}
+        editGroup={editGroup}
+        onGroupCreated={() => {
           invalidateBudgetQueries();
         }}
       />
