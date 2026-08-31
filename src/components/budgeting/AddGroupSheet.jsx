@@ -15,14 +15,13 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useProfile } from '@/contexts/ProfileContext';
 import { toast } from 'sonner';
 import { logError } from '@/components/utils/errorHandler';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export default function AddGroupSheet({
+function AddGroupSheet({
   open,
   onOpenChange,
   classType,
@@ -105,23 +104,13 @@ export default function AddGroupSheet({
   };
 
   const bodyContent = (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="group-name">Group Name</Label>
-        <Input
-          id="group-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={classType === 'income' ? 'e.g. Active Income' : 'e.g. Fixed Expenses'}
-          onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-          autoFocus
-        />
-      </div>
-      <p className="text-xs text-slate-500">
-        Categories in this group will appear under a collapsible header within your{' '}
-        {classType === 'income' ? 'Income' : 'Expense'} card.
-      </p>
-    </div>
+    <Input
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      placeholder={classType === 'income' ? 'e.g. Active Income' : 'e.g. Fixed Expenses'}
+      onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+      autoFocus
+    />
   );
 
   const footerContent = (
@@ -178,5 +167,7 @@ export default function AddGroupSheet({
   );
 }
 
+
+export default AddGroupSheet
 
 export default AddGroupSheet
