@@ -927,7 +927,7 @@ export default function BudgetTrackerContainer({
         </div>
         {groups.map((group) => renderGroupCard(group, budgetsByGroup(group.id)))}
         {ungroupedBudgets.length > 0 && (
-          renderGroupCard({ id: null, name: 'Ungrouped' }, ungroupedBudgets, true)
+          renderGroupCard({ id: null, name: 'Suggested' }, ungroupedBudgets, true)
         )}
       </div>
     );

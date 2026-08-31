@@ -217,11 +217,6 @@ export default function EditableBudgetPill({
               >
                 {categoryData?.display_name || 'Unknown Category'}
               </span>
-              {isSuggested && (
-                <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded flex-shrink-0">
-                  suggested
-                </span>
-              )}
               <span className="text-xs text-slate-400 font-normal flex-shrink-0">
                 {percentage.toFixed(0)}%
               </span>
