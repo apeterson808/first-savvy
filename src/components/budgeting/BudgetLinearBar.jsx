@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, TrendingDown } from 'lucide-react';
-import { format } from 'date-fns';
 import { convertCadence } from '@/utils/cadenceUtils';
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
 
 function formatCurrencyDetailed(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -11,19 +18,6 @@ function formatCurrencyDetailed(amount) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
-}
-
-function MetricSlot({ label, value, sublabel, valueClassName = 'text-slate-900', icon }) {
-  return (
-    <div className="flex items-start gap-1.5 min-w-0">
-      {icon && <div className="flex-shrink-0 mt-[3px]">{icon}</div>}
-      <div className="min-w-0">
-        <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wide whitespace-nowrap">{label}</div>
-        <div className={`text-base font-bold tabular-nums whitespace-nowrap ${valueClassName}`}>{value}</div>
-        <div className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap h-[14px]">{sublabel || ''}</div>
-      </div>
-    </div>
-  );
 }
 
 const DEFAULT_COLORS = [
@@ -70,8 +64,6 @@ export default function BudgetLinearBar({
   totalIncomeBudgeted: totalIncomeBudgetedProp,
   totalExpenseActual,
   totalExpenseBudgeted: totalExpenseBudgetedProp,
-  monthStart,
-  monthEnd,
 }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const [activeIncomeIndex, setActiveIncomeIndex] = useState(null);
@@ -196,6 +188,12 @@ export default function BudgetLinearBar({
     <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
       <div className="p-4">
         {/* === INCOME BAR (top) === */}
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[11px] font-medium text-slate-500">Income</span>
+          <span className="text-[11px] font-medium tabular-nums text-slate-600">
+            {formatCurrency(totalIncomeActual)} <span className="text-slate-400">of {formatCurrency(totalIncomeBudgetedProp)}</span>
+          </span>
+        </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
           {/* Income background zones */}
           <div
@@ -275,6 +273,12 @@ export default function BudgetLinearBar({
         </div>
 
         {/* === EXPENSE BAR (bottom) === */}
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[11px] font-medium text-slate-500">Expenses</span>
+          <span className="text-[11px] font-medium tabular-nums text-slate-600">
+            {formatCurrency(totalExpenseActual)} <span className="text-slate-400">of {formatCurrency(totalExpenseBudgetedProp)}</span>
+          </span>
+        </div>
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT }}>
           {/* Opaque backing */}
           <div
@@ -329,72 +333,28 @@ export default function BudgetLinearBar({
           </div>
         </div>
 
-        {/* Summary row */}
-        <div className="mt-3 min-h-[60px]">
-          <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-x-4 gap-y-1 items-center">
-            <div className="min-w-0 flex items-center gap-2">
-              {hoveredCategory && (
-                <div className="w-3 h-3 rounded flex-shrink-0" style={{ backgroundColor: hoveredCategory.color }} />
-              )}
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-slate-900 truncate">
-                  {hoveredCategory ? hoveredCategory.name : 'Budget Overview'}
-                </h3>
-                <p className="text-[10px] text-slate-500 whitespace-nowrap h-[14px]">
-                  {hoveredCategory
-                    ? `${((hoveredCategory.spent / hoveredCategory.budgeted) * 100).toFixed(1)}% used`
-                    : `${format(monthStart, 'MMM d')} - ${format(monthEnd, 'MMM d, yyyy')}`}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-4 md:gap-6 overflow-hidden">
-              {hoveredCategory ? (
-                <>
-                  <MetricSlot
-                    label="Budgeted"
-                    value={formatCurrencyDetailed(hoveredCategory.budgeted)}
-                    sublabel="/ month"
-                  />
-                  <MetricSlot
-                    label="Actual"
-                    value={formatCurrencyDetailed(hoveredCategory.spent)}
-                    sublabel={`${((hoveredCategory.spent / hoveredCategory.budgeted) * 100).toFixed(1)}% used`}
-                  />
-                  <div className="border-l pl-4 md:pl-6">
-                    <MetricSlot
-                      label="Remaining"
-                      value={`${(hoveredCategory.budgeted - hoveredCategory.spent) >= 0 ? '+' : '-'}${formatCurrencyDetailed(Math.abs(hoveredCategory.budgeted - hoveredCategory.spent))}`}
-                      sublabel={(hoveredCategory.budgeted - hoveredCategory.spent) >= 0 ? 'under budget' : 'over budget'}
-                      valueClassName={(hoveredCategory.budgeted - hoveredCategory.spent) >= 0 ? 'text-green-600' : 'text-red-600'}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <MetricSlot
-                    label="Income"
-                    value={formatCurrencyDetailed(totalIncomeActual)}
-                    sublabel={`of ${formatCurrencyDetailed(totalIncomeBudgetedProp)}`}
-                    icon={<TrendingUp className="w-3 h-3 text-green-600" />}
-                  />
-                  <MetricSlot
-                    label="Expenses"
-                    value={formatCurrencyDetailed(totalExpenseActual)}
-                    sublabel={`of ${formatCurrencyDetailed(totalExpenseBudgetedProp)}`}
-                    icon={<TrendingDown className="w-3 h-3 text-red-600" />}
-                  />
-                  <div className="border-l pl-4 md:pl-6">
-                    <MetricSlot
-                      label="Remaining"
-                      value={`${(totalExpenseBudgetedProp - totalExpenseActual) >= 0 ? '+' : '-'}${formatCurrencyDetailed(Math.abs(totalExpenseBudgetedProp - totalExpenseActual))}`}
-                      sublabel={`${totalExpenseBudgetedProp > 0 ? Math.min((totalExpenseActual / totalExpenseBudgetedProp) * 100, 999.9).toFixed(0) : '0'}% of budget used`}
-                      valueClassName={(totalExpenseBudgetedProp - totalExpenseActual) >= 0 ? 'text-green-600' : 'text-red-600'}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+        {/* Summary line */}
+        <div className="mt-3 flex items-center gap-2 min-h-[24px]">
+          {hoveredCategory ? (
+            <>
+              <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: hoveredCategory.color }} />
+              <span className="text-sm font-medium text-slate-900 truncate">{hoveredCategory.name}</span>
+              <span className="text-sm tabular-nums text-slate-500 whitespace-nowrap">
+                {formatCurrencyDetailed(hoveredCategory.spent)} of {formatCurrencyDetailed(hoveredCategory.budgeted)}
+              </span>
+              <span className={`text-sm font-semibold tabular-nums whitespace-nowrap ${hoveredCategory.budgeted - hoveredCategory.spent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {hoveredCategory.budgeted - hoveredCategory.spent >= 0
+                  ? `${formatCurrency(hoveredCategory.budgeted - hoveredCategory.spent)} left`
+                  : `${formatCurrency(Math.abs(hoveredCategory.budgeted - hoveredCategory.spent))} over`}
+              </span>
+            </>
+          ) : (
+            <span className={`text-sm font-semibold ${totalExpenseBudgetedProp - totalExpenseActual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {totalExpenseBudgetedProp - totalExpenseActual >= 0
+                ? `${formatCurrency(totalExpenseBudgetedProp - totalExpenseActual)} left to spend this month`
+                : `${formatCurrency(Math.abs(totalExpenseBudgetedProp - totalExpenseActual))} over budget`}
+            </span>
+          )}
         </div>
       </div>
     </Card>

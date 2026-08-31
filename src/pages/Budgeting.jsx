@@ -196,8 +196,6 @@ export default function Budgeting() {
                 totalIncomeBudgeted={totalIncomeBudgeted}
                 totalExpenseActual={totalExpenseActual}
                 totalExpenseBudgeted={totalExpenseBudgeted}
-                monthStart={monthStart}
-                monthEnd={monthEnd}
               />
             )}
             {!hasSetupStarted ? (
