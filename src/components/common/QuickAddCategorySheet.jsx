@@ -31,6 +31,7 @@ export default function QuickAddCategorySheet({
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [categoryClass, setCategoryClass] = useState(initialClass || 'expense');
   const [parentAccountId, setParentAccountId] = useState(null);
   const [showParentSelector, setShowParentSelector] = useState(false);
@@ -100,6 +101,7 @@ export default function QuickAddCategorySheet({
     if (!open) return;
     setSearchTerm(initialName || '');
     setSelectedCandidate(null);
+    setIsCreatingNew(false);
     setCategoryClass(initialClass || 'expense');
     setParentAccountId(null);
     setShowParentSelector(false);
@@ -258,11 +260,13 @@ export default function QuickAddCategorySheet({
   const handleSelect = (value) => {
     if (value === '__create_new__') {
       setSelectedCandidate(null);
+      setIsCreatingNew(true);
       return;
     }
     const candidate = [...profileCandidates, ...libraryCandidates].find((item) => item.id === value);
     if (candidate) {
       setSelectedCandidate(candidate);
+      setIsCreatingNew(false);
       setSearchTerm(candidate.name);
       setCategoryClass(candidate.class);
     }
@@ -279,6 +283,7 @@ export default function QuickAddCategorySheet({
     }
     if (exactCandidate) {
       setSelectedCandidate(exactCandidate);
+      setIsCreatingNew(false);
       return;
     }
     addCategoryMutation.mutate();
@@ -309,6 +314,7 @@ export default function QuickAddCategorySheet({
               onSearchTermChange={(value) => {
                 setSearchTerm(value);
                 setSelectedCandidate(null);
+                setIsCreatingNew(false);
               }}
               onValueChange={handleSelect}
               triggerClassName="h-10 text-sm"
@@ -332,10 +338,12 @@ export default function QuickAddCategorySheet({
                 );
               })}
               {candidates.length > 0 && <ClickThroughSelectSeparator />}
-              <ClickThroughSelectItem value="__create_new__" isAction className="flex items-center gap-2 text-blue-600 font-medium">
-                <Plus className="h-4 w-4" />
-                <span className="truncate">Create new{searchTerm.trim() ? `: ${searchTerm.trim()}` : ''}</span>
-              </ClickThroughSelectItem>
+              {!exactCandidate && (
+                <ClickThroughSelectItem value="__create_new__" isAction className="flex items-center gap-2 text-blue-600 font-medium">
+                  <Plus className="h-4 w-4" />
+                  <span className="truncate">Create new{searchTerm.trim() ? `: ${searchTerm.trim()}` : ''}</span>
+                </ClickThroughSelectItem>
+              )}
             </ClickThroughSelect>
           </div>
 
@@ -348,7 +356,7 @@ export default function QuickAddCategorySheet({
               </div>
               {selectedCandidate.source === 'library' ? <Library className="h-4 w-4 text-emerald-600" /> : <UserRound className="h-4 w-4 text-emerald-600" />}
             </div>
-          ) : searchTerm.trim() ? (
+          ) : isCreatingNew && searchTerm.trim() ? (
             <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 flex items-center gap-3">
               <Icon className="h-5 w-5 shrink-0" style={{ color: '#2563eb' }} />
               <div className="min-w-0 flex-1">
@@ -358,7 +366,7 @@ export default function QuickAddCategorySheet({
             </div>
           ) : null}
 
-          {!selectedCandidate && searchTerm.trim() && (
+          {!selectedCandidate && isCreatingNew && searchTerm.trim() && (
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -382,7 +390,7 @@ export default function QuickAddCategorySheet({
             </div>
           )}
 
-          {!selectedCandidate && searchTerm.trim() && (
+          {!selectedCandidate && isCreatingNew && searchTerm.trim() && (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Checkbox
