@@ -14,7 +14,7 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
 import { toast } from 'sonner';
 import { Check, ChevronDown, Library, Plus, UserRound } from 'lucide-react';
-import { getDisplayName, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { getDisplayName, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 import { suggestCategoryDetail } from '@/utils/categoryDetailMatcher';
 import ParentAccountDropdown from '@/components/common/ParentAccountDropdown';
 
@@ -283,11 +283,15 @@ export default function QuickAddCategorySheet({
       );
       if (!matchingRoot) throw new Error(`No category type found for ${detail.subType}`);
 
+      const resolvedParentId = showParentSelector && parentAccountId
+        ? await resolveLibraryCategoryId(parentAccountId, activeProfile.id)
+        : null;
+
       const accountId = await activateTemplateAccount(activeProfile.id, matchingRoot.account_number, {
         displayName: selectedName.trim(),
         icon: categoryIcon || suggestIconForName(selectedName) || null,
         color: categoryColor,
-        parentAccountId: showParentSelector ? parentAccountId : null,
+        parentAccountId: resolvedParentId,
       });
       await addBudget(accountId);
       return { id: accountId };
