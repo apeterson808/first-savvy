@@ -9,7 +9,7 @@ import BudgetDetailPanel from './BudgetDetailPanel';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
-import { getAccountTypeLabel, getAccountTypeOrder } from '@/utils/accountTypeLabels';
+import { getAccountTypeLabel, getAccountTypeOrder, normalizeAccountType } from '@/utils/accountTypeLabels';
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -449,7 +449,7 @@ export default function BudgetTrackerContainer({
   const groupBudgetsByType = (budgetsList) => {
     const grouped = {};
     budgetsList.forEach((budget) => {
-      const accountType = budget.chartAccount?.account_type || 'uncategorized';
+      const accountType = normalizeAccountType(budget.chartAccount?.account_type) || 'uncategorized';
       if (!grouped[accountType]) {
         grouped[accountType] = [];
       }
