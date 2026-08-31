@@ -385,14 +385,6 @@ export default function BudgetDetailPanel({
                     height: '0px',
                   }}
                 >
-                  {/* Horizontal line spanning full width */}
-                  <div
-                    className="flex-1 border-t-2 border-dashed"
-                    style={{
-                      borderColor: lineColor,
-                      opacity: 0.8,
-                    }}
-                  />
                   {/* Amount box handle */}
                   <div
                     className="px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md select-none whitespace-nowrap"
@@ -423,6 +415,14 @@ export default function BudgetDetailPanel({
                       formatCurrency(currentDragValue)
                     )}
                   </div>
+                  {/* Horizontal line spanning the rest of the width */}
+                  <div
+                    className="flex-1 border-t-2 border-dashed"
+                    style={{
+                      borderColor: lineColor,
+                      opacity: 0.8,
+                    }}
+                  />
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 text-center mt-1">
