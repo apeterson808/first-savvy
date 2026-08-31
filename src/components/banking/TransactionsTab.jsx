@@ -1461,15 +1461,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 className="w-48 shrink-0"
                 triggerClassName="w-full h-9 hover:bg-slate-50"
               />
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 shrink-0"
-                onClick={() => setAddAccountSheetOpen(true)}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
@@ -1564,14 +1555,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 className="flex-1 min-w-0"
                 triggerClassName="w-full h-9 hover:bg-slate-50"
               />
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-9 w-9"
-                onClick={() => setAddAccountSheetOpen(true)}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
               <Button
                 variant="outline"
                 size="icon"
