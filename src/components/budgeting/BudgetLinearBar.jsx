@@ -25,6 +25,14 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function hexToTint(hex, amount = 0.88) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const tint = (channel) => Math.round(channel + (255 - channel) * amount).toString(16).padStart(2, '0');
+  return `#${tint(r)}${tint(g)}${tint(b)}`;
+}
+
 const INCOME_BAR_HEIGHT = 44;
 const EXPENSE_BAR_HEIGHT = 28;
 const INCOME_SLIVER_HEIGHT = INCOME_BAR_HEIGHT - EXPENSE_BAR_HEIGHT;
@@ -274,7 +282,7 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                   style={{
                     width: `${pctOfExpense}%`,
                     height: '100%',
-                    backgroundColor: hexToRgba(item.color, 0.15),
+                    backgroundColor: hexToTint(item.color),
                     opacity: activeIndex === null || activeIndex === index ? 1 : 0.4,
                     transform: activeIndex === index ? 'scaleY(1.05)' : 'scaleY(1)',
                     zIndex: activeIndex === index ? 10 : 1,
@@ -298,9 +306,19 @@ export default function BudgetLinearBar({ budgets, spendingByCategory, incomeByC
                     />
                   )}
                   {pctOfExpense > 8 && (
-                    <div className="absolute inset-0 flex items-center justify-center text-xs font-medium px-1 z-10 text-white"
-                      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-                      <span className="truncate">{item.name}</span>
+                    <div className="absolute inset-0 z-10 flex items-center justify-center px-1 text-xs font-medium text-slate-700">
+                      <span className="truncate" style={{ color: item.color }}>{item.name}</span>
+                      <div
+                        className="absolute inset-y-0 left-0 overflow-hidden flex items-center justify-center"
+                        style={{ width: `${spentPct}%` }}
+                      >
+                        <span
+                          className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap"
+                          style={{ color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
+                        >
+                          {item.name}
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
