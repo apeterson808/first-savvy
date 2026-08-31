@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ReactDOM from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import ColorPicker from '@/components/common/ColorPicker';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
@@ -35,8 +37,10 @@ export default function QuickAddCategorySheet({
   const [categoryClass, setCategoryClass] = useState(initialClass || 'expense');
   const [parentAccountId, setParentAccountId] = useState(null);
   const [showParentSelector, setShowParentSelector] = useState(false);
+  const [categoryColor, setCategoryColor] = useState('#52A5CE');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
 
@@ -109,6 +113,7 @@ export default function QuickAddCategorySheet({
     setCategoryClass(initialClass || 'expense');
     setParentAccountId(null);
     setShowParentSelector(false);
+    setCategoryColor('#52A5CE');
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   }, [open, initialClass, initialName]);
@@ -196,6 +201,29 @@ export default function QuickAddCategorySheet({
     return items;
   }, [candidates, exactCandidate]);
 
+  useEffect(() => {
+    if (!isDropdownOpen) return undefined;
+
+    const updateDropdownPosition = () => {
+      const input = inputRef.current;
+      if (!input) return;
+      const rect = input.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+      });
+    };
+
+    updateDropdownPosition();
+    window.addEventListener('resize', updateDropdownPosition);
+    window.addEventListener('scroll', updateDropdownPosition, true);
+    return () => {
+      window.removeEventListener('resize', updateDropdownPosition);
+      window.removeEventListener('scroll', updateDropdownPosition, true);
+    };
+  }, [isDropdownOpen, searchTerm, candidates.length]);
+
   const invalidateCategoryAndBudgetQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['budgets'] }),
@@ -255,6 +283,7 @@ export default function QuickAddCategorySheet({
       const accountId = await activateTemplateAccount(activeProfile.id, matchingRoot.account_number, {
         displayName: selectedName.trim(),
         icon: suggestIconForName(selectedName) || null,
+        color: categoryColor,
         parentAccountId: showParentSelector ? parentAccountId : null,
       });
       await addBudget(accountId);
@@ -277,6 +306,7 @@ export default function QuickAddCategorySheet({
     setIsCreatingNew(false);
     setSearchTerm(candidate.name);
     setCategoryClass(candidate.class);
+    setCategoryColor(candidate.color || '#52A5CE');
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   };
@@ -358,7 +388,14 @@ export default function QuickAddCategorySheet({
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           <div className="space-y-2 relative">
-            <Label className="text-xs">Category</Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-xs">Category</Label>
+              <ColorPicker
+                value={selectedCandidate?.color || categoryColor}
+                onChange={setCategoryColor}
+                showLabel={false}
+              />
+            </div>
             <div className="relative">
               <Input
                 ref={inputRef}
@@ -378,16 +415,23 @@ export default function QuickAddCategorySheet({
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
             </div>
 
-            {isDropdownOpen && (searchTerm.trim() || candidates.length > 0) && (
+            {isDropdownOpen && (searchTerm.trim() || candidates.length > 0) && ReactDOM.createPortal(
               <div
                 ref={dropdownRef}
-                className="absolute left-0 right-0 top-full mt-1 z-50 rounded-md border bg-popover text-popover-foreground shadow-md overflow-hidden max-h-[240px] overflow-y-auto"
+                className="rounded-md border bg-popover text-popover-foreground shadow-lg overflow-hidden max-h-[240px] overflow-y-auto"
+                style={{
+                  position: 'fixed',
+                  top: dropdownPosition.top,
+                  left: dropdownPosition.left,
+                  width: dropdownPosition.width,
+                  zIndex: 100000,
+                }}
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   {categoryClass === 'income' ? 'Income categories' : 'Expense categories'}
                 </div>
-                {candidates.map((candidate, index) => {
+                {candidates.map((candidate) => {
                   const CandidateIcon = getIconComponent(candidate.icon);
                   const itemIndex = dropdownItems.findIndex((item) => item.type === 'candidate' && item.candidate.id === candidate.id);
                   const isHighlighted = itemIndex === highlightedIndex;
@@ -417,7 +461,8 @@ export default function QuickAddCategorySheet({
                     <span className="truncate text-sm">Create new{searchTerm.trim() ? `: ${searchTerm.trim()}` : ''}</span>
                   </div>
                 )}
-              </div>
+              </div>,
+              document.body
             )}
           </div>
 
