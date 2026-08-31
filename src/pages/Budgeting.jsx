@@ -104,7 +104,9 @@ export default function Budgeting() {
   const totalIncomeActual = incomeBudgets.reduce((sum, b) => sum + (incomeByCategory[b.chart_account_id] || 0), 0);
   const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
 
-  if (isLoading) {
+  const hasBudgetViewData = budgets.length > 0 || categories.length > 0 || transactions.length > 0;
+
+  if (isLoading && !hasBudgetViewData) {
     return (
       <div className="p-3 mx-auto">
         <div className="animate-pulse space-y-4">
