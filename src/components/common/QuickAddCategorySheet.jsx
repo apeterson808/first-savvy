@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import ColorPicker from '@/components/common/ColorPicker';
+import IconPicker from '@/components/common/IconPicker';
 import { getIconComponent, suggestIconForName } from '@/components/utils/iconMapper';
 import { useProfile } from '@/contexts/ProfileContext';
 import { showErrorToast, logError } from '@/components/utils/errorHandler';
@@ -37,7 +37,7 @@ export default function QuickAddCategorySheet({
   const [categoryClass, setCategoryClass] = useState(initialClass || 'expense');
   const [parentAccountId, setParentAccountId] = useState(null);
   const [showParentSelector, setShowParentSelector] = useState(false);
-  const [categoryColor, setCategoryColor] = useState('#52A5CE');
+  const [categoryIcon, setCategoryIcon] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
@@ -113,7 +113,7 @@ export default function QuickAddCategorySheet({
     setCategoryClass(initialClass || 'expense');
     setParentAccountId(null);
     setShowParentSelector(false);
-    setCategoryColor('#52A5CE');
+    setCategoryIcon(null);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   }, [open, initialClass, initialName]);
@@ -282,8 +282,7 @@ export default function QuickAddCategorySheet({
 
       const accountId = await activateTemplateAccount(activeProfile.id, matchingRoot.account_number, {
         displayName: selectedName.trim(),
-        icon: suggestIconForName(selectedName) || null,
-        color: categoryColor,
+        icon: categoryIcon || suggestIconForName(selectedName) || null,
         parentAccountId: showParentSelector ? parentAccountId : null,
       });
       await addBudget(accountId);
@@ -306,7 +305,7 @@ export default function QuickAddCategorySheet({
     setIsCreatingNew(false);
     setSearchTerm(candidate.name);
     setCategoryClass(candidate.class);
-    setCategoryColor(candidate.color || '#52A5CE');
+    setCategoryIcon(candidate.icon || null);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
   };
@@ -388,14 +387,7 @@ export default function QuickAddCategorySheet({
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           <div className="space-y-2 relative">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs">Category</Label>
-              <ColorPicker
-                value={selectedCandidate?.color || categoryColor}
-                onChange={setCategoryColor}
-                showLabel={false}
-              />
-            </div>
+            <Label className="text-xs">Category</Label>
             <div className="relative">
               <Input
                 ref={inputRef}
@@ -505,6 +497,11 @@ export default function QuickAddCategorySheet({
               >
                 Expense
               </Button>
+              <IconPicker
+                value={categoryIcon || (selectedCandidate?.icon) || iconName}
+                onValueChange={setCategoryIcon}
+                triggerClassName="ml-1"
+              />
               <span className="text-[11px] text-slate-400">Change if needed</span>
             </div>
           )}
