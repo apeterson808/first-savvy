@@ -17,6 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import EditableBudgetPill from './EditableBudgetPill';
 import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
@@ -60,6 +67,7 @@ export default function BudgetTrackerContainer({
   const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
+  const [groupSelectModal, setGroupSelectModal] = useState({ open: false, category: null, amount: 0 });
 
   useEffect(() => {
     setSelectedBudgetId(null);
@@ -396,6 +404,17 @@ export default function BudgetTrackerContainer({
       logError(err, { action: 'overviewRemoveBudget' });
     } finally {
       setUpdatingBudgetId(null);
+    }
+  };
+
+  const handleSuggestedActivate = (category, newAmount) => {
+    const availableGroups = budgetGroups.filter((g) => g.class === category.class);
+    if (availableGroups.length === 1) {
+      handleActivateSuggested(category, newAmount, availableGroups[0].id);
+    } else if (availableGroups.length > 1) {
+      setGroupSelectModal({ open: true, category, amount: newAmount });
+    } else {
+      handleActivateSuggested(category, newAmount);
     }
   };
 
@@ -751,7 +770,7 @@ export default function BudgetTrackerContainer({
               isSuggested
                 ? (newAmount) => {
                     const cat = allCats.find((c) => c.id === budget.chart_account_id);
-                    if (cat) handleActivateSuggested(cat, newAmount);
+                    if (cat) handleSuggestedActivate(cat, newAmount);
                   }
                 : undefined
             }
@@ -1133,6 +1152,33 @@ export default function BudgetTrackerContainer({
           invalidateBudgetQueries();
         }}
       />
+
+      <Dialog open={groupSelectModal.open} onOpenChange={(open) => setGroupSelectModal((prev) => ({ ...prev, open }))}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Choose a group</DialogTitle>
+            <DialogDescription>
+              Where should "{groupSelectModal.category?.display_name}" go?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            {budgetGroups
+              .filter((g) => g.class === groupSelectModal.category?.class)
+              .map((group) => (
+                <button
+                  key={group.id}
+                  onClick={() => {
+                    handleActivateSuggested(groupSelectModal.category, groupSelectModal.amount, group.id);
+                    setGroupSelectModal({ open: false, category: null, amount: 0 });
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 transition-colors text-sm font-medium text-slate-700 border border-slate-200 hover:border-slate-300"
+                >
+                  {group.name}
+                </button>
+              ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AddGroupSheet
         open={showAddGroup}
