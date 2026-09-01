@@ -46,10 +46,16 @@ export default function SpendingPaceCard({
   totalExpenseActual,
 }) {
   const { paceStatus, expectedSpending, actualSpending, projectedTotal, daysElapsed, daysInMonth, overPaceCategories } = useMemo(() => {
+    const referenceDate = selectedMonth || new Date();
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const daysInMonth = getDaysInMonth(now);
-    const daysElapsed = differenceInCalendarDays(now, monthStart) + 1;
+    const monthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
+    const daysInMonth = getDaysInMonth(referenceDate);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const refStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
+    const isCurrentMonth = today.getFullYear() === referenceDate.getFullYear() && today.getMonth() === referenceDate.getMonth();
+    const daysElapsed = isCurrentMonth
+      ? differenceInCalendarDays(now, monthStart) + 1
+      : daysInMonth;
 
     const expenseBudgets = budgets.filter(
       (b) => b.chartAccount?.class === 'expense' && b.is_active !== false && b.chartAccount?.is_active !== false
@@ -118,7 +124,7 @@ export default function SpendingPaceCard({
       daysInMonth,
       overPaceCategories,
     };
-  }, [budgets, spendingByCategory]);
+  }, [budgets, spendingByCategory, selectedMonth]);
 
   if (totalExpenseBudgeted === 0) {
     return (
