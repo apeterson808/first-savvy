@@ -2,10 +2,8 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { AlertCircle, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target, Activity } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target, Activity, BarChart3 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 import { format, subMonths, startOfMonth } from 'date-fns';
@@ -135,8 +133,8 @@ export default function Budgeting() {
     setShowQuickAdd(true);
   };
 
-  const handleToggleSpendingOnly = (checked) => {
-    setBudgetingPrefs((prev) => ({ ...prev, spendingOnlyMode: checked }));
+  const handleToggleSpendingOnly = () => {
+    setBudgetingPrefs((prev) => ({ ...prev, spendingOnlyMode: !prev.spendingOnlyMode }));
   };
 
   return (
@@ -196,16 +194,26 @@ export default function Budgeting() {
             </Button>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="spending-only-mode" className="text-xs text-slate-600 cursor-pointer hidden md:inline">
-                Track spending only
-              </Label>
-              <Switch
-                id="spending-only-mode"
-                checked={spendingOnlyMode}
-                onCheckedChange={handleToggleSpendingOnly}
-              />
-            </div>
+            <Button
+              variant={spendingOnlyMode ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 gap-1.5"
+              onClick={handleToggleSpendingOnly}
+            >
+              {spendingOnlyMode ? (
+                <>
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Turn on budgeting</span>
+                  <span className="sm:hidden">Budget</span>
+                </>
+              ) : (
+                <>
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Turn off budgeting</span>
+                  <span className="sm:hidden">Track</span>
+                </>
+              )}
+            </Button>
             {activeTab === 'overview' && !spendingOnlyMode && (
               <Button
                 variant="outline"
@@ -234,6 +242,8 @@ export default function Budgeting() {
                 allIncomeCategories={allIncomeCategories}
                 allExpenseCategories={allExpenseCategories}
                 transactions={transactions}
+                budgets={budgets}
+                budgetGroups={budgetGroups}
                 selectedMonth={selectedMonth}
               />
             ) : (
