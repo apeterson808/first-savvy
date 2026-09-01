@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
@@ -169,8 +169,13 @@ export default function BudgetTrackerContainer({
   });
   const selectedBudget = useMemo(() => {
     if (!selectedBudgetId) return null;
-    return budgets.find((b) => b.chart_account_id === selectedBudgetId) || null;
-  }, [selectedBudgetId, budgets]);
+    return (
+      budgets.find((b) => b.chart_account_id === selectedBudgetId) ||
+      incomeBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      expenseBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      null
+    );
+  }, [selectedBudgetId, budgets, incomeBudgetsWithSuggestions, expenseBudgetsWithSuggestions]);
 
   const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
 
@@ -182,12 +187,21 @@ export default function BudgetTrackerContainer({
     setSelectedBudgetId(null);
   }, []);
 
+  const activateSuggestedRef = useRef(null);
+
   const handleDetailAmountChange = useCallback(
     async (newAmount) => {
       if (!selectedBudget) return;
-      await handleAmountChange(selectedBudget, newAmount);
+      if (selectedBudget.isSuggested) {
+        const cat = categories.find((c) => c.id === selectedBudget.chart_account_id);
+        if (cat && activateSuggestedRef.current) {
+          await activateSuggestedRef.current(cat, newAmount);
+        }
+      } else {
+        await handleAmountChange(selectedBudget, newAmount);
+      }
     },
-    [selectedBudget]
+    [selectedBudget, categories]
   );
 
   const invalidateBudgetQueries = useCallback(async () => {
@@ -456,6 +470,7 @@ export default function BudgetTrackerContainer({
       logError(err, { action: 'overviewActivateSuggested' });
     }
   };
+  activateSuggestedRef.current = handleActivateSuggested;
 
   const handleParentBudgetConfirm = async (result) => {
     const { parentCategory, parentBudget, pendingUpdate, siblingBudgets, requestedCadence } = parentBudgetDialog;
@@ -783,7 +798,7 @@ export default function BudgetTrackerContainer({
             isLoading={updatingBudgetId === budget.id}
             dragHandleProps={{}}
             isSelected={selectedBudgetId === budget.chart_account_id}
-            onSelect={isSuggested ? null : handleSelectBudget}
+            onSelect={handleSelectBudget}
           />
         </div>
         {hasChildren && isExpanded && (
