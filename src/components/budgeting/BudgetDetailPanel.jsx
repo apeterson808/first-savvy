@@ -8,7 +8,7 @@ import {
   Cell,
 } from 'recharts';
 import * as Icons from 'lucide-react';
-import { ArrowLeft, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { X, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -46,7 +46,9 @@ export default function BudgetDetailPanel({
   const [showExactInput, setShowExactInput] = useState(false);
   const [exactInputValue, setExactInputValue] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [viewMonth, setViewMonth] = useState(selectedMonth);
   const chartContainerRef = useRef(null);
+  const cardRef = useRef(null);
   const exactInputRef = useRef(null);
   const dragStartPosRef = useRef(null);
   const dragMovedRef = useRef(false);
@@ -117,7 +119,8 @@ export default function BudgetDetailPanel({
     setDragValue(null);
     setIsDragging(false);
     setShowExactInput(false);
-  }, [budget?.id]);
+    setViewMonth(selectedMonth);
+  }, [budget?.id, selectedMonth]);
 
   useEffect(() => {
     if (showExactInput && exactInputRef.current) {
@@ -143,10 +146,10 @@ export default function BudgetDetailPanel({
     return Math.ceil(maxVal * 1.15 / 50) * 50;
   }, [chartData]);
 
-  const currentMonthTransactions = useMemo(() => {
+  const viewMonthTransactions = useMemo(() => {
     if (!transactions.length || !budget?.chart_account_id) return [];
-    const monthStart = startOfMonth(selectedMonth);
-    const monthEnd = endOfMonth(selectedMonth);
+    const monthStart = startOfMonth(viewMonth);
+    const monthEnd = endOfMonth(viewMonth);
     const allCategoryIds = [budget.chart_account_id, ...childAccountIds];
 
     return transactions
@@ -160,11 +163,11 @@ export default function BudgetDetailPanel({
         return tDate >= monthStart && tDate <= monthEnd;
       })
       .sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [transactions, budget?.chart_account_id, childAccountIds, selectedMonth]);
+  }, [transactions, budget?.chart_account_id, childAccountIds, viewMonth]);
 
-  const currentMonthTotal = useMemo(() => {
-    return currentMonthTransactions.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
-  }, [currentMonthTransactions]);
+  const viewMonthTotal = useMemo(() => {
+    return viewMonthTransactions.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
+  }, [viewMonthTransactions]);
 
   const handleSaveAmount = useCallback(
     async (newAmount) => {
@@ -285,30 +288,47 @@ export default function BudgetDetailPanel({
   const lineY = currentDragValue;
   const lineColor = iconColor;
 
+  useEffect(() => {
+    if (!onBack) return;
+    const handleClickOutside = (e) => {
+      if (cardRef.current && !cardRef.current.contains(e.target)) {
+        onBack();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [onBack]);
+
+  const handleBarClick = useCallback((monthKey) => {
+    if (!monthKey) return;
+    const [year, month] = monthKey.split('-').map(Number);
+    setViewMonth(new Date(year, month - 1, 1));
+  }, []);
+
   return (
-    <Card className="shadow-sm border-slate-200 bg-white">
+    <Card ref={cardRef} className="shadow-sm border-slate-200 bg-white">
       <CardHeader className="pb-2 pt-4 px-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <button
-              onClick={onBack}
-              className="flex-shrink-0 p-1 rounded hover:bg-slate-100 transition-colors"
-              title="Back to allocation"
-            >
-              <ArrowLeft className="h-4 w-4 text-slate-500" />
-            </button>
             <IconComponent className="h-4 w-4 flex-shrink-0" style={{ color: iconColor }} />
             <p className="text-sm font-semibold text-slate-900 truncate">
               {categoryData?.display_name || 'Category'}
             </p>
+            <button
+              onClick={() => navigate(`/Banking/account/${budget.chart_account_id}?returnTo=budgeting`)}
+              className="flex-shrink-0 flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors px-1"
+              title="View full account details"
+            >
+              View Full Details
+              <ExternalLink className="h-3 w-3" />
+            </button>
           </div>
           <button
-            onClick={() => navigate(`/Banking/account/${budget.chart_account_id}`)}
-            className="flex-shrink-0 flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors px-1"
-            title="Open full account details"
+            onClick={onBack}
+            className="flex-shrink-0 p-1 rounded hover:bg-slate-100 transition-colors"
+            title="Close"
           >
-            Details
-            <ExternalLink className="h-3 w-3" />
+            <X className="h-4 w-4 text-slate-500" />
           </button>
         </div>
       </CardHeader>
@@ -370,18 +390,20 @@ export default function BudgetDetailPanel({
                                 <span className="font-medium text-slate-700">{d.transactionCount}</span>
                               </div>
                             </div>
+                            <p className="text-[10px] text-slate-400 mt-1.5">Click bar to view this month</p>
                           </div>
                         );
                       }}
                     />
-                    <Bar dataKey="totalSpent" radius={[2, 2, 0, 0]} maxBarSize={8} barSize={8}>
+                    <Bar dataKey="totalSpent" radius={[2, 2, 0, 0]} maxBarSize={8} barSize={8} onClick={(d) => handleBarClick(d.monthKey)} style={{ cursor: 'pointer' }}>
                       {chartData.map((entry, index) => {
                         const overBudget = entry.budget > 0 && entry.totalSpent > entry.budget;
+                        const isViewMonth = format(viewMonth, 'yyyy-MM') === entry.monthKey;
                         return (
                           <Cell
                             key={`cell-${index}`}
                             fill={overBudget ? '#fca5a5' : iconColor}
-                            fillOpacity={overBudget ? 0.7 : 0.6}
+                            fillOpacity={isViewMonth ? 0.95 : (overBudget ? 0.7 : 0.6)}
                           />
                         );
                       })}
@@ -437,17 +459,14 @@ export default function BudgetDetailPanel({
                   />
                 </div>
               </div>
-              <p className="text-[10px] text-slate-400 text-center mt-1">
-                Drag the amount box to adjust · Click to enter exact amount
-              </p>
             </div>
 
             {/* Summary */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="bg-slate-50 rounded-lg px-2.5 py-2">
-                <p className="text-[10px] text-slate-500">{format(selectedMonth, 'MMMM')}</p>
+                <p className="text-[10px] text-slate-500">{format(viewMonth, 'MMMM')}</p>
                 <p className="text-sm font-semibold text-slate-900">
-                  {formatCurrency(currentMonthTotal)}
+                  {formatCurrency(viewMonthTotal)}
                 </p>
                 <p className="text-[10px] text-slate-400">
                   of {formatCurrency(currentDragValue)} budget
@@ -471,25 +490,25 @@ export default function BudgetDetailPanel({
             <div className="pt-1">
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
-                  {format(selectedMonth, 'MMMM')} Transactions
+                  {format(viewMonth, 'MMMM')} Transactions
                 </p>
                 <div className="flex items-center gap-2">
                   <p className="text-[10px] text-slate-400">
-                    {currentMonthTransactions.length} txn{currentMonthTransactions.length !== 1 ? 's' : ''}
+                    {viewMonthTransactions.length} txn{viewMonthTransactions.length !== 1 ? 's' : ''}
                   </p>
                   <span className="text-[10px] text-slate-300">·</span>
                   <p className="text-[10px] font-semibold text-slate-700">
-                    {formatCurrency(currentMonthTotal)}
+                    {formatCurrency(viewMonthTotal)}
                   </p>
                 </div>
               </div>
-              {currentMonthTransactions.length === 0 ? (
+              {viewMonthTransactions.length === 0 ? (
                 <div className="text-center py-4 text-xs text-slate-400">
                   No transactions this month
                 </div>
               ) : (
                 <div className="max-h-48 overflow-y-auto space-y-1 pr-1">
-                  {currentMonthTransactions.map((t) => (
+                  {viewMonthTransactions.map((t) => (
                     <div
                       key={t.id}
                       className="flex items-center justify-between py-1 px-2 rounded hover:bg-slate-50 transition-colors"
