@@ -65,6 +65,7 @@ export default function BudgetLinearBar({
   totalIncomeBudgeted: totalIncomeBudgetedProp,
   totalExpenseActual,
   totalExpenseBudgeted: totalExpenseBudgetedProp,
+  embedded = false,
 }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const [activeIncomeIndex, setActiveIncomeIndex] = useState(null);
@@ -171,19 +172,22 @@ export default function BudgetLinearBar({
 
   // Empty state: no budgets at all
   if (expenseChartData.length === 0 && totalIncomeBudgeted === 0) {
+    const content = (
+      <div className={embedded ? '' : 'p-4'}>
+        <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }} />
+        <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT }} />
+      </div>
+    );
+    if (embedded) return content;
     return (
       <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
-        <div className="p-4">
-          <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }} />
-          <div className="relative flex bg-slate-100 rounded" style={{ height: BAR_HEIGHT }} />
-        </div>
+        {content}
       </Card>
     );
   }
 
-  return (
-    <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
-      <div className="p-4">
+  const cardContent = (
+    <div className={embedded ? '' : 'p-4'}>
         {/* === INCOME BAR (top) === */}
         <div className="relative rounded overflow-hidden" style={{ height: BAR_HEIGHT, marginBottom: BAR_GAP }}>
           {/* Opaque backing */}
@@ -378,6 +382,12 @@ export default function BudgetLinearBar({
           )}
         </div>
       </div>
+  );
+
+  if (embedded) return cardContent;
+  return (
+    <Card className="shadow-sm border-slate-200 bg-white" onMouseLeave={() => { setActiveIndex(null); setActiveIncomeIndex(null); setHoveringOverflow(false); setHoveringSurplus(false); setHoveringIncomeSliver(false); }}>
+      {cardContent}
     </Card>
   );
 }

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { AlertCircle, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Wallet, TrendingUp, TrendingDown, Target, Activity, BarChart3 } from 'lucide-react';
+import { AlertCircle, Plus, Wallet, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
@@ -13,6 +13,7 @@ import { usePersistedViewState } from '@/hooks/usePersistedViewState';
 import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContainer';
 import SpendingTrackerContainer from '../components/budgeting/SpendingTrackerContainer';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
+import BudgetOverviewHeader from '../components/budgeting/BudgetOverviewHeader';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
 import { convertCadence } from '@/utils/cadenceUtils';
 
@@ -154,75 +155,27 @@ export default function Budgeting() {
       )}
 
       <div className="min-w-0">
-        <div className="flex items-center justify-between mb-4 min-w-0">
-          <div className="inline-flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0"
-              onClick={() => {
-                const prev = subMonths(selectedMonth, 1);
-                if (prev >= startOfMonth(new Date())) return;
-                setSelectedMonth(prev);
-              }}
-              disabled={subMonths(selectedMonth, 1) > startOfMonth(new Date())}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm font-medium min-w-[90px] text-center">
-              {format(selectedMonth, 'MMMM yyyy')}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0"
-              onClick={() => {
-                const next = subMonths(selectedMonth, -1);
-                if (next > startOfMonth(new Date())) return;
-                setSelectedMonth(next);
-              }}
-              disabled={subMonths(selectedMonth, -1) > startOfMonth(new Date())}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              variant={spendingOnlyMode ? 'default' : 'outline'}
-              size="sm"
-              className="h-8 gap-1.5"
-              onClick={handleToggleSpendingOnly}
-            >
-              {spendingOnlyMode ? (
-                <>
-                  <Wallet className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Turn on budgeting</span>
-                  <span className="sm:hidden">Budget</span>
-                </>
-              ) : (
-                <>
-                  <BarChart3 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Turn off budgeting</span>
-                  <span className="sm:hidden">Track</span>
-                </>
-              )}
-            </Button>
-            {activeTab === 'overview' && !spendingOnlyMode && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0 md:w-auto md:px-3 md:gap-1.5"
-                onClick={() => {
-                  const newValue = !overviewHideSuggested;
-                  setOverviewHideSuggested(newValue);
-                  localStorage.setItem('overview_hideSuggested', String(newValue));
-                }}
-              >
-                {overviewHideSuggested ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                <span className="hidden md:inline">{overviewHideSuggested ? 'Show Suggested' : 'Hide Suggested'}</span>
-              </Button>
-            )}
-          </div>
+        <div className="mb-4">
+          <BudgetOverviewHeader
+            selectedMonth={selectedMonth}
+            setSelectedMonth={setSelectedMonth}
+            spendingOnlyMode={spendingOnlyMode}
+            onToggleSpendingOnly={handleToggleSpendingOnly}
+            activeTab={activeTab}
+            overviewHideSuggested={overviewHideSuggested}
+            setOverviewHideSuggested={setOverviewHideSuggested}
+            totalIncomeBudgeted={totalIncomeBudgeted}
+            totalExpenseBudgeted={totalExpenseBudgeted}
+            totalIncomeActual={totalIncomeActual}
+            totalExpenseActual={totalExpenseActual}
+            budgets={budgets}
+            spendingByCategory={spendingByCategory}
+            incomeByCategory={incomeByCategory}
+            hoveredCategory={hoveredCategory}
+            setHoveredCategory={setHoveredCategory}
+            BudgetLinearBarComponent={BudgetLinearBar}
+            hasSetupStarted={hasSetupStarted}
+          />
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -241,20 +194,6 @@ export default function Budgeting() {
               />
             ) : (
               <>
-                {hasSetupStarted && (
-                  <BudgetLinearBar
-                    budgets={budgets}
-                    spendingByCategory={spendingByCategory}
-                    incomeByCategory={incomeByCategory}
-                    activeView="expenses"
-                    onHoverChange={setHoveredCategory}
-                    hoveredCategory={hoveredCategory}
-                    totalIncomeActual={totalIncomeActual}
-                    totalIncomeBudgeted={totalIncomeBudgeted}
-                    totalExpenseActual={totalExpenseActual}
-                    totalExpenseBudgeted={totalExpenseBudgeted}
-                  />
-                )}
                 {!hasSetupStarted ? (
                   <div className="min-h-[500px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
                     <div className="text-center max-w-lg px-6 py-12">
