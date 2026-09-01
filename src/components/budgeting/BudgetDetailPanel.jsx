@@ -445,7 +445,7 @@ export default function BudgetDetailPanel({
             {/* Summary */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="bg-slate-50 rounded-lg px-2.5 py-2">
-                <p className="text-[10px] text-slate-500">This Month</p>
+                <p className="text-[10px] text-slate-500">{format(selectedMonth, 'MMMM')}</p>
                 <p className="text-sm font-semibold text-slate-900">
                   {formatCurrency(currentMonthTotal)}
                 </p>
