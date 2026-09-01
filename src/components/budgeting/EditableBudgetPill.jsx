@@ -115,11 +115,9 @@ export default function EditableBudgetPill({
 
   const handleSave = async () => {
     const numericValue = parseInt(inputValue.replace(/,/g, '')) || 0;
-    setIsEditing(false);
-    setInputValue('');
 
     if (numericValue < 0) return;
-    if (numericValue === Math.round(budgetedAmount)) return;
+    if (!isSuggested && numericValue === Math.round(budgetedAmount)) return;
 
     if (isSuggested && onActivate) {
       await onActivate(numericValue);
@@ -128,10 +126,23 @@ export default function EditableBudgetPill({
     }
   };
 
+  const handleBlur = () => {
+    if (isSuggested) {
+      setIsEditing(false);
+      setInputValue('');
+      return;
+    }
+    handleSave();
+    setIsEditing(false);
+    setInputValue('');
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleSave();
+      setIsEditing(false);
+      setInputValue('');
     } else if (e.key === 'Escape') {
       e.preventDefault();
       setIsEditing(false);
@@ -233,7 +244,7 @@ export default function EditableBudgetPill({
                       value={inputValue}
                       onChange={handleInputChange}
                       onKeyDown={handleKeyDown}
-                      onBlur={handleSave}
+                      onBlur={handleBlur}
                       className="w-16 text-right bg-white border border-slate-300 rounded px-1 py-0.5 text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-blue-400"
                     />
                   </span>
