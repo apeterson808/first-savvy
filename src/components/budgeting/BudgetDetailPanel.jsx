@@ -315,9 +315,9 @@ export default function BudgetDetailPanel({
               {categoryData?.display_name || 'Category'}
             </p>
             <button
-              onClick={() => setShowAccountOverlay(true)}
+              onClick={() => categoryData?.id && setShowAccountOverlay(true)}
               className="flex-shrink-0 flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors px-1"
-              title="View full account details"
+              title={categoryData?.id ? 'View full account details' : 'Account details unavailable'}
             >
               View Full Details
               <ExternalLink className="h-3 w-3" />
@@ -538,7 +538,7 @@ export default function BudgetDetailPanel({
       <AccountDetailOverlay
         open={showAccountOverlay}
         onOpenChange={setShowAccountOverlay}
-        accountId={budget.chart_account_id}
+        accountId={categoryData?.id || budget?.chart_account_id}
       />
     </Card>
   );

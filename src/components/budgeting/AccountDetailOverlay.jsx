@@ -21,7 +21,7 @@ function NavigationWatcher({ onClose }) {
 
 export default function AccountDetailOverlay({ open, onOpenChange, accountId }) {
   const initialEntries = useMemo(
-    () => [`/Banking/account/${accountId}?returnTo=budgeting`],
+    () => accountId ? [`/Banking/account/${accountId}?returnTo=budgeting`] : ['/Budgeting'],
     [accountId]
   );
 
@@ -29,15 +29,24 @@ export default function AccountDetailOverlay({ open, onOpenChange, accountId }) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[95vw] w-[95vw] h-[95vh] p-0 overflow-hidden gap-0 [&>button[data-radix-collection-item]]:hidden">
         <div className="h-full overflow-y-auto">
-          <MemoryRouter initialEntries={initialEntries} initialIndex={0}>
-            <NavigationWatcher onClose={() => onOpenChange(false)} />
-            <Routes>
-              <Route path="/Banking/account/:id" element={<AccountDetail />} />
-              <Route path="/Budgeting/category/:id" element={<AccountDetail />} />
-            </Routes>
-          </MemoryRouter>
+          {accountId ? (
+            <MemoryRouter key={accountId} initialEntries={initialEntries} initialIndex={0}>
+              <NavigationWatcher onClose={() => onOpenChange(false)} />
+              <Routes>
+                <Route path="/Banking/account/:id" element={<AccountDetail />} />
+                <Route path="/Budgeting/category/:id" element={<AccountDetail />} />
+              </Routes>
+            </MemoryRouter>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-slate-500">
+              Account details are unavailable for this category.
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
+
+export default AccountDetailOverlay
