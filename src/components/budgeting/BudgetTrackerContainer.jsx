@@ -167,18 +167,6 @@ export default function BudgetTrackerContainer({
     siblingBudgets: [],
     pendingUpdate: null,
   });
-  const selectedBudget = useMemo(() => {
-    if (!selectedBudgetId) return null;
-    return (
-      budgets.find((b) => b.chart_account_id === selectedBudgetId) ||
-      incomeBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
-      expenseBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
-      null
-    );
-  }, [selectedBudgetId, budgets, incomeBudgetsWithSuggestions, expenseBudgetsWithSuggestions]);
-
-  const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
-
   const handleSelectBudget = useCallback((chartAccountId) => {
     setSelectedBudgetId((prev) => (prev === chartAccountId ? null : chartAccountId));
   }, []);
@@ -188,21 +176,6 @@ export default function BudgetTrackerContainer({
   }, []);
 
   const activateSuggestedRef = useRef(null);
-
-  const handleDetailAmountChange = useCallback(
-    async (newAmount) => {
-      if (!selectedBudget) return;
-      if (selectedBudget.isSuggested) {
-        const cat = categories.find((c) => c.id === selectedBudget.chart_account_id);
-        if (cat && activateSuggestedRef.current) {
-          await activateSuggestedRef.current(cat, newAmount);
-        }
-      } else {
-        await handleAmountChange(selectedBudget, newAmount);
-      }
-    },
-    [selectedBudget, categories]
-  );
 
   const invalidateBudgetQueries = useCallback(async () => {
     await Promise.all([
@@ -739,6 +712,33 @@ export default function BudgetTrackerContainer({
     });
     return byClass;
   }, [budgetGroups]);
+
+  const selectedBudget = useMemo(() => {
+    if (!selectedBudgetId) return null;
+    return (
+      budgets.find((b) => b.chart_account_id === selectedBudgetId) ||
+      incomeBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      expenseBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      null
+    );
+  }, [selectedBudgetId, budgets, incomeBudgetsWithSuggestions, expenseBudgetsWithSuggestions]);
+
+  const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
+
+  const handleDetailAmountChange = useCallback(
+    async (newAmount) => {
+      if (!selectedBudget) return;
+      if (selectedBudget.isSuggested) {
+        const cat = categories.find((c) => c.id === selectedBudget.chart_account_id);
+        if (cat && activateSuggestedRef.current) {
+          await activateSuggestedRef.current(cat, newAmount);
+        }
+      } else {
+        await handleAmountChange(selectedBudget, newAmount);
+      }
+    },
+    [selectedBudget, categories]
+  );
 
   const renderBudgetItem = (budget, index, sectionKey, sortedBudgets, childBudgets, actualByCategory, isIncome, allCats, budgetId, nextBudgetId, groupId, isDragging = false) => {
     const children = childBudgets.filter(
