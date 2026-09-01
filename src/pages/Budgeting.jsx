@@ -20,10 +20,7 @@ export default function Budgeting() {
   const queryClient = useQueryClient();
   const { user, connectionError } = useAuth();
   const { activeProfile } = useProfile();
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const saved = localStorage.getItem('budget_selected_month');
-    return saved ? new Date(saved) : startOfMonth(new Date());
-  });
+  const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()));
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || localStorage.getItem('budget_active_tab') || 'overview';
@@ -41,10 +38,6 @@ export default function Budgeting() {
     activeProfile?.id
   );
   const spendingOnlyMode = budgetingPrefs?.spendingOnlyMode === true;
-
-  React.useEffect(() => {
-    localStorage.setItem('budget_selected_month', selectedMonth.toISOString());
-  }, [selectedMonth]);
 
   React.useEffect(() => {
     localStorage.setItem('budget_active_tab', activeTab);
