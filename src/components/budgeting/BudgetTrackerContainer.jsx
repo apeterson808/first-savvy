@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
@@ -17,6 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import EditableBudgetPill from './EditableBudgetPill';
 import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
@@ -60,6 +67,7 @@ export default function BudgetTrackerContainer({
   const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
+  const [groupSelectModal, setGroupSelectModal] = useState({ open: false, category: null, amount: 0 });
 
   useEffect(() => {
     setSelectedBudgetId(null);
@@ -159,13 +167,6 @@ export default function BudgetTrackerContainer({
     siblingBudgets: [],
     pendingUpdate: null,
   });
-  const selectedBudget = useMemo(() => {
-    if (!selectedBudgetId) return null;
-    return budgets.find((b) => b.chart_account_id === selectedBudgetId) || null;
-  }, [selectedBudgetId, budgets]);
-
-  const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
-
   const handleSelectBudget = useCallback((chartAccountId) => {
     setSelectedBudgetId((prev) => (prev === chartAccountId ? null : chartAccountId));
   }, []);
@@ -174,13 +175,7 @@ export default function BudgetTrackerContainer({
     setSelectedBudgetId(null);
   }, []);
 
-  const handleDetailAmountChange = useCallback(
-    async (newAmount) => {
-      if (!selectedBudget) return;
-      await handleAmountChange(selectedBudget, newAmount);
-    },
-    [selectedBudget]
-  );
+  const activateSuggestedRef = useRef(null);
 
   const invalidateBudgetQueries = useCallback(async () => {
     await Promise.all([
@@ -399,6 +394,17 @@ export default function BudgetTrackerContainer({
     }
   };
 
+  const handleSuggestedActivate = (category, newAmount) => {
+    const availableGroups = budgetGroups.filter((g) => g.class === category.class);
+    if (availableGroups.length === 1) {
+      handleActivateSuggested(category, newAmount, availableGroups[0].id);
+    } else if (availableGroups.length > 1) {
+      setGroupSelectModal({ open: true, category, amount: newAmount });
+    } else {
+      handleActivateSuggested(category, newAmount);
+    }
+  };
+
   const handleActivateSuggested = async (categoryWithBudget, newAmount, targetGroupId = null) => {
     try {
       const suggestedAmount = newAmount > 0 ? newAmount : historicalAverages[categoryWithBudget.id] || 0;
@@ -437,6 +443,7 @@ export default function BudgetTrackerContainer({
       logError(err, { action: 'overviewActivateSuggested' });
     }
   };
+  activateSuggestedRef.current = handleActivateSuggested;
 
   const handleParentBudgetConfirm = async (result) => {
     const { parentCategory, parentBudget, pendingUpdate, siblingBudgets, requestedCadence } = parentBudgetDialog;
@@ -706,6 +713,33 @@ export default function BudgetTrackerContainer({
     return byClass;
   }, [budgetGroups]);
 
+  const selectedBudget = useMemo(() => {
+    if (!selectedBudgetId) return null;
+    return (
+      budgets.find((b) => b.chart_account_id === selectedBudgetId) ||
+      incomeBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      expenseBudgetsWithSuggestions.find((b) => b.chart_account_id === selectedBudgetId) ||
+      null
+    );
+  }, [selectedBudgetId, budgets, incomeBudgetsWithSuggestions, expenseBudgetsWithSuggestions]);
+
+  const selectedBudgetIsIncome = selectedBudget?.chartAccount?.class === 'income';
+
+  const handleDetailAmountChange = useCallback(
+    async (newAmount) => {
+      if (!selectedBudget) return;
+      if (selectedBudget.isSuggested) {
+        const cat = categories.find((c) => c.id === selectedBudget.chart_account_id);
+        if (cat && activateSuggestedRef.current) {
+          await activateSuggestedRef.current(cat, newAmount);
+        }
+      } else {
+        await handleAmountChange(selectedBudget, newAmount);
+      }
+    },
+    [selectedBudget, categories]
+  );
+
   const renderBudgetItem = (budget, index, sectionKey, sortedBudgets, childBudgets, actualByCategory, isIncome, allCats, budgetId, nextBudgetId, groupId, isDragging = false) => {
     const children = childBudgets.filter(
       (c) => c.chartAccount?.parent_account_id === budget.chart_account_id
@@ -751,7 +785,7 @@ export default function BudgetTrackerContainer({
               isSuggested
                 ? (newAmount) => {
                     const cat = allCats.find((c) => c.id === budget.chart_account_id);
-                    if (cat) handleActivateSuggested(cat, newAmount);
+                    if (cat) handleSuggestedActivate(cat, newAmount);
                   }
                 : undefined
             }
@@ -764,7 +798,7 @@ export default function BudgetTrackerContainer({
             isLoading={updatingBudgetId === budget.id}
             dragHandleProps={{}}
             isSelected={selectedBudgetId === budget.chart_account_id}
-            onSelect={isSuggested ? null : handleSelectBudget}
+            onSelect={handleSelectBudget}
           />
         </div>
         {hasChildren && isExpanded && (
@@ -1133,6 +1167,33 @@ export default function BudgetTrackerContainer({
           invalidateBudgetQueries();
         }}
       />
+
+      <Dialog open={groupSelectModal.open} onOpenChange={(open) => setGroupSelectModal((prev) => ({ ...prev, open }))}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Choose a group</DialogTitle>
+            <DialogDescription>
+              Where should "{groupSelectModal.category?.display_name}" go?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            {budgetGroups
+              .filter((g) => g.class === groupSelectModal.category?.class)
+              .map((group) => (
+                <button
+                  key={group.id}
+                  onClick={() => {
+                    handleActivateSuggested(groupSelectModal.category, groupSelectModal.amount, group.id);
+                    setGroupSelectModal({ open: false, category: null, amount: 0 });
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 transition-colors text-sm font-medium text-slate-700 border border-slate-200 hover:border-slate-300"
+                >
+                  {group.name}
+                </button>
+              ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AddGroupSheet
         open={showAddGroup}
