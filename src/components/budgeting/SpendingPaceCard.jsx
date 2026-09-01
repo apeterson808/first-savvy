@@ -188,18 +188,7 @@ export default function SpendingPaceCard({
       <CardHeader className="pb-2 pt-4 px-4">
         <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Spending Pace</p>
       </CardHeader>
-      <CardContent className="pt-0 space-y-3">
-        {/* Status badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className={`flex items-center gap-2 rounded-lg ${config.bgColor} px-3 py-2`}
-        >
-          <StatusIcon className={`h-4 w-4 ${config.color}`} />
-          <span className={`text-xs font-semibold ${config.color}`}>{config.label}</span>
-        </motion.div>
-
+      <CardContent className="pt-3 space-y-3">
         {/* Dual progress bars: month timeline vs spending */}
         <div className="space-y-2">
           <div>

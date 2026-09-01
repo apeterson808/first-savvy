@@ -373,12 +373,14 @@ export default function BudgetLinearBar({
                 </span>
               </>
             )
-          ) : (
+          ) : !embedded ? (
             <span className={`text-sm font-semibold ${totalExpenseBudgetedProp - totalExpenseActual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
               {totalExpenseBudgetedProp - totalExpenseActual >= 0
                 ? `${formatCurrency(totalExpenseBudgetedProp - totalExpenseActual)} left to spend this month`
                 : `${formatCurrency(Math.abs(totalExpenseBudgetedProp - totalExpenseActual))} over budget`}
             </span>
+          ) : (
+            <span className="text-sm text-slate-400">Hover a category for details</span>
           )}
         </div>
       </div>
