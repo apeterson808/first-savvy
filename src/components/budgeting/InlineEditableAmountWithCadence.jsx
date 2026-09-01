@@ -55,6 +55,12 @@ export default function InlineEditableAmountWithCadence({
     if (e.relatedTarget && e.relatedTarget.closest('[data-cadence-button]')) {
       return;
     }
+    if (isSuggested) {
+      setIsEditing(false);
+      setInputValue('');
+      setSelectedCadence(displayCadence);
+      return;
+    }
     handleSave();
   };
 

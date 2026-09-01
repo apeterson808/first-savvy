@@ -46,6 +46,15 @@ export default function InlineEditableAverage({
       enterPressedRef.current = false;
       return;
     }
+    const isSuggestedItem = currentAmount === null || currentAmount === undefined;
+    const amountToUse = currentAmount !== undefined && currentAmount !== null ? currentAmount : suggestedAmount;
+    if (isSuggestedItem) {
+      if (amountToUse !== null && amountToUse !== undefined) {
+        setValue(formatNumberWithCommas(amountToUse.toFixed(2)));
+      }
+      setIsEditing(false);
+      return;
+    }
     setIsEditing(false);
     const numericValue = parseValue(value);
 

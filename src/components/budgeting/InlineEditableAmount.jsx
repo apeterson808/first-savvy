@@ -40,6 +40,11 @@ export default function InlineEditableAmount({
   };
 
   const handleBlur = () => {
+    if (isSuggested) {
+      setIsEditing(false);
+      setInputValue('');
+      return;
+    }
     handleSave();
   };
 
