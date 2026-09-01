@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +8,7 @@ import {
 } from 'recharts';
 import * as Icons from 'lucide-react';
 import { X, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import AccountDetailOverlay from './AccountDetailOverlay';
 import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -38,7 +38,6 @@ export default function BudgetDetailPanel({
   onBack,
   isLoading = false,
 }) {
-  const navigate = useNavigate();
   const [historicalData, setHistoricalData] = useState(null);
   const [dataLoading, setDataLoading] = useState(true);
   const [dragValue, setDragValue] = useState(null);
@@ -46,6 +45,7 @@ export default function BudgetDetailPanel({
   const [showExactInput, setShowExactInput] = useState(false);
   const [exactInputValue, setExactInputValue] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [showAccountOverlay, setShowAccountOverlay] = useState(false);
   const [viewMonth, setViewMonth] = useState(selectedMonth);
   const chartContainerRef = useRef(null);
   const cardRef = useRef(null);
@@ -315,7 +315,7 @@ export default function BudgetDetailPanel({
               {categoryData?.display_name || 'Category'}
             </p>
             <button
-              onClick={() => navigate(`/Banking/account/${budget.chart_account_id}?returnTo=budgeting`)}
+              onClick={() => setShowAccountOverlay(true)}
               className="flex-shrink-0 flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors px-1"
               title="View full account details"
             >
@@ -534,6 +534,12 @@ export default function BudgetDetailPanel({
           </>
         )}
       </CardContent>
+
+      <AccountDetailOverlay
+        open={showAccountOverlay}
+        onOpenChange={setShowAccountOverlay}
+        accountId={budget.chart_account_id}
+      />
     </Card>
   );
 }
