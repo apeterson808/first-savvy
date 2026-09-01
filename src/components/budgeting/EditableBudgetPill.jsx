@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import * as Icons from 'lucide-react';
-import { ChevronDown, ChevronRight, GripVertical, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { Loader2 } from 'lucide-react';
@@ -27,7 +27,6 @@ export default function EditableBudgetPill({
   onRemove = null,
   isSuggested = false,
   isLoading = false,
-  dragHandleProps = null,
   suggestedAmount = null,
   isSelected = false,
   onSelect = null,
@@ -180,16 +179,6 @@ export default function EditableBudgetPill({
 
         <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            {/* Drag handle */}
-            {dragHandleProps && (
-              <button
-                {...dragHandleProps}
-                onClick={(e) => e.stopPropagation()}
-                className="flex-shrink-0 -ml-2 p-0.5 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 hover:bg-slate-200/50 rounded transition-all duration-150 touch-none"
-              >
-                <GripVertical className="w-3.5 h-3.5 text-slate-400" />
-              </button>
-            )}
             {isParent && onToggle ? (
               <button
                 onClick={(e) => {

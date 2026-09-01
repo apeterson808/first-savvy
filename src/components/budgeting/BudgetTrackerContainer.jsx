@@ -796,7 +796,6 @@ export default function BudgetTrackerContainer({
             }
             isSuggested={isSuggested}
             isLoading={updatingBudgetId === budget.id}
-            dragHandleProps={{}}
             isSelected={selectedBudgetId === budget.chart_account_id}
             onSelect={handleSelectBudget}
           />
