@@ -18,6 +18,8 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import ChildHeader from '@/components/children/ChildHeader';
 import ReferralDialog from '@/components/common/ReferralDialog';
+import ColorPaletteDialog from '@/components/common/ColorPaletteDialog';
+import { Palette } from 'lucide-react';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -26,6 +28,7 @@ export default function Layout({ children, currentPageName }) {
   const [childDisplayName, setChildDisplayName] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, profiles, loading: profilesLoading } = useProfile();
@@ -230,6 +233,13 @@ export default function Layout({ children, currentPageName }) {
                   <Share2 className="w-4 h-4" />
                   <span>Referral</span>
                 </button>
+                <button
+                  onClick={() => setPaletteOpen(true)}
+                  className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
+                  title="Color Palette"
+                >
+                  <Palette className="w-4 h-4" />
+                </button>
                 <button className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
                   <Search className="w-4 h-4" />
                 </button>
@@ -306,6 +316,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       <ReferralDialog open={referralOpen} onOpenChange={setReferralOpen} />
+      <ColorPaletteDialog open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }
