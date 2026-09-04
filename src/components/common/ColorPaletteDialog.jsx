@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from 'react';
-import { Copy, Check, Palette } from 'lucide-react';
+import { Copy, Check, Palette, Download } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 const CORE_COLORS = [
@@ -39,12 +40,146 @@ const FULL_PALETTE = [
   { name: 'Muted Gold', hex: '#C9A961', chart: 19, note: 'Subtle gold for premium accents' },
 ];
 
+const DARK_MODE = [
+  { name: 'Background', hex: '#1a2e25', note: 'Page background' },
+  { name: 'Card', hex: '#2d4a3e', note: 'Card background' },
+  { name: 'Primary', hex: '#52A5CE', note: 'Same as light mode' },
+  { name: 'Secondary', hex: '#25533F', note: 'Forest green' },
+  { name: 'Destructive', hex: '#8E5470', note: 'Lighter burgundy' },
+  { name: 'Border', hex: '#3d5a4e', note: 'Dark borders' },
+];
+
 function isLightColor(hex) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.55;
+}
+
+function buildPrintableHTML() {
+  const swatchCard = (c) => {
+    const light = isLightColor(c.hex);
+    return `
+      <div class="swatch">
+        <div class="swatch-color" style="background:${c.hex}">
+          <span class="hex-badge" style="background:${light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.2)'};color:${light ? '#1a1a1a' : '#fff'}">${c.hex}</span>
+        </div>
+        <div class="swatch-info">
+          <div class="swatch-name">${c.name}</div>
+          <div class="swatch-hex">${c.hex}</div>
+          <div class="swatch-note">${c.note}</div>
+        </div>
+      </div>`;
+  };
+
+  const coreCard = (c) => {
+    const light = isLightColor(c.hex);
+    return `
+      <div class="core-card">
+        <div class="core-swatch" style="background:${c.hex}"></div>
+        <div class="core-info">
+          <div class="core-name">${c.name} <span class="core-hex">${c.hex}</span></div>
+          <div class="core-role">${c.role}</div>
+          <div class="core-var">CSS var: ${c.cssVar}</div>
+        </div>
+      </div>`;
+  };
+
+  const darkCard = (c) => `
+    <div class="dark-card">
+      <div class="dark-swatch" style="background:${c.hex}"></div>
+      <div>
+        <div class="dark-name">${c.name}</div>
+        <div class="dark-hex">${c.hex}</div>
+        <div class="dark-note">${c.note}</div>
+      </div>
+    </div>`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>First Savvy - Color Palette</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; padding: 40px; }
+  h1 { font-size: 1.8rem; color: #25533F; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #6b7280; margin-bottom: 28px; }
+  .section { margin-bottom: 32px; }
+  .section-title { font-size: 1rem; font-weight: 700; color: #25533F; margin-bottom: 14px; padding-bottom: 6px; border-bottom: 2px solid #e5e7eb; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .core-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .swatch { border-radius: 10px; overflow: hidden; border: 1px solid #e5e7eb; background: #fff; }
+  .swatch-color { height: 80px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px; }
+  .hex-badge { padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; font-family: monospace; }
+  .swatch-info { padding: 10px 12px; }
+  .swatch-name { font-size: 13px; font-weight: 600; }
+  .swatch-hex { font-size: 12px; color: #6b7280; font-family: monospace; }
+  .swatch-note { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+  .core-card { display: flex; align-items: center; gap: 12px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; background: #fff; }
+  .core-swatch { width: 56px; height: 56px; border-radius: 8px; flex-shrink: 0; }
+  .core-name { font-size: 14px; font-weight: 600; }
+  .core-hex { font-family: monospace; font-size: 12px; color: #6b7280; margin-left: 6px; }
+  .core-role { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .core-var { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+  .dark-section { background: #1a2e25; border-radius: 10px; padding: 20px; }
+  .dark-section .section-title { color: #AACC96; border-bottom-color: #2d4a3e; }
+  .dark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .dark-card { display: flex; align-items: center; gap: 10px; border: 1px solid #334a3e; border-radius: 8px; padding: 10px; background: #1e3329; }
+  .dark-swatch { width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0; }
+  .dark-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+  .dark-hex { font-size: 11px; color: #94a3b8; font-family: monospace; }
+  .dark-note { font-size: 11px; color: #64748b; }
+  .notes { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; background: #f8fafc; font-size: 12px; line-height: 1.6; color: #374151; }
+  .notes strong { color: #1e293b; }
+  .notes code { background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 11px; }
+  .footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #9ca3af; }
+  @media print { body { padding: 20px; } .swatch, .core-card, .dark-card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+  <h1>First Savvy - Color Palette</h1>
+  <p class="subtitle">Reference for developers. All colors are defined as CSS variables in src/index.css and mapped in tailwind.config.js.</p>
+
+  <div class="section">
+    <div class="section-title">Core Theme Colors (Semantic Roles)</div>
+    <div class="core-grid">
+      ${CORE_COLORS.map(coreCard).join('')}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Full Palette - 19 Colors</div>
+    <div class="grid">
+      ${FULL_PALETTE.map(swatchCard).join('')}
+    </div>
+  </div>
+
+  <div class="section dark-section">
+    <div class="section-title">Dark Mode Variants</div>
+    <div class="dark-grid">
+      ${DARK_MODE.map(darkCard).join('')}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Developer Notes</div>
+    <div class="notes">
+      <p><strong>CSS Variables:</strong> HSL values in <code>:root</code> inside <code>src/index.css</code>. Hex fallbacks in <code>--clr-*</code> vars.</p>
+      <p style="margin-top:6px"><strong>Tailwind:</strong> Use <code>bg-sky-blue</code>, <code>text-soft-green</code>, <code>border-burgundy</code>, or semantic <code>bg-primary</code>, <code>text-destructive</code>.</p>
+      <p style="margin-top:6px"><strong>Charts:</strong> Use <code>chart-1</code> through <code>chart-19</code> or the <code>DEFAULT_COLORS</code> array.</p>
+      <p style="margin-top:6px"><strong>Dark Mode:</strong> Toggle via <code>.dark</code> class on root. All custom colors have adjusted HSL values.</p>
+    </div>
+  </div>
+
+  <div class="footer">First Savvy Color Palette Reference - Generated from tailwind.config.js and src/index.css</div>
+
+  <script>
+    window.onload = function() { window.print(); };
+  </script>
+</body>
+</html>`;
 }
 
 function SwatchCard({ color, onCopy, copiedHex }) {
@@ -97,6 +232,18 @@ export default function ColorPaletteDialog({ open, onOpenChange }) {
     }
   };
 
+  const handleDownloadPDF = () => {
+    const html = buildPrintableHTML();
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank');
+    if (!win) {
+      toast.error('Please allow popups to download the PDF');
+      return;
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl rounded-2xl p-6 sm:p-8">
@@ -104,7 +251,7 @@ export default function ColorPaletteDialog({ open, onOpenChange }) {
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: '#52A5CE' }}>
             <Palette className="h-5 w-5 text-white" strokeWidth={2.2} />
           </div>
-          <div>
+          <div className="flex-1">
             <DialogTitle className="text-lg font-semibold text-slate-900">
               Color Palette
             </DialogTitle>
@@ -112,6 +259,13 @@ export default function ColorPaletteDialog({ open, onOpenChange }) {
               Click any swatch to copy its hex code. All colors are defined in the theme files.
             </DialogDescription>
           </div>
+          <Button
+            onClick={handleDownloadPDF}
+            className="shrink-0 gap-1.5 rounded-xl bg-[#2b8179] px-3.5 py-2 text-sm font-semibold hover:bg-[#236e67] shadow-none"
+          >
+            <Download className="h-4 w-4" />
+            PDF
+          </Button>
         </DialogHeader>
 
         {/* Core Theme Colors */}
@@ -169,14 +323,7 @@ export default function ColorPaletteDialog({ open, onOpenChange }) {
             Dark Mode Variants
           </h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {[
-              { name: 'Background', hsl: 'hsl(152 37% 10%)', hex: '#1a2e25', note: 'Page background' },
-              { name: 'Card', hsl: 'hsl(152 37% 15%)', hex: '#2d4a3e', note: 'Card background' },
-              { name: 'Primary', hsl: 'hsl(201 52% 56%)', hex: '#52A5CE', note: 'Same as light mode' },
-              { name: 'Secondary', hsl: 'hsl(152 37% 23%)', hex: '#25533F', note: 'Forest green' },
-              { name: 'Destructive', hsl: 'hsl(330 55% 40%)', hex: '#8E5470', note: 'Lighter burgundy' },
-              { name: 'Border', hsl: 'hsl(152 20% 25%)', hex: '#3d5a4e', note: 'Dark borders' },
-            ].map((item) => (
+            {DARK_MODE.map((item) => (
               <button
                 key={item.name}
                 onClick={() => handleCopy(item.hex)}
