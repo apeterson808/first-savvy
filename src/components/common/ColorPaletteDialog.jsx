@@ -62,7 +62,8 @@ function buildPrintableHTML() {
     const light = isLightColor(c.hex);
     return `
       <div class="swatch">
-        <div class="swatch-color" style="background:${c.hex}">
+        <div class="swatch-color">
+          <svg class="color-fill" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="40" fill="${c.hex}" /></svg>
           <span class="hex-badge" style="background:${light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.2)'};color:${light ? '#1a1a1a' : '#fff'}">${c.hex}</span>
         </div>
         <div class="swatch-info">
@@ -77,7 +78,7 @@ function buildPrintableHTML() {
     const light = isLightColor(c.hex);
     return `
       <div class="core-card">
-        <div class="core-swatch" style="background:${c.hex}"></div>
+        <svg class="core-swatch" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="8" fill="${c.hex}" /></svg>
         <div class="core-info">
           <div class="core-name">${c.name} <span class="core-hex">${c.hex}</span></div>
           <div class="core-role">${c.role}</div>
@@ -88,7 +89,7 @@ function buildPrintableHTML() {
 
   const darkCard = (c) => `
     <div class="dark-card">
-      <div class="dark-swatch" style="background:${c.hex}"></div>
+      <svg class="dark-swatch" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="6" fill="${c.hex}" /></svg>
       <div>
         <div class="dark-name">${c.name}</div>
         <div class="dark-hex">${c.hex}</div>
@@ -102,8 +103,8 @@ function buildPrintableHTML() {
 <meta charset="UTF-8">
 <title>First Savvy - Color Palette</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; padding: 40px; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #fff; color: #1a1a1a; padding: 40px; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   h1 { font-size: 1.8rem; color: #25533F; margin-bottom: 4px; }
   .subtitle { font-size: 0.85rem; color: #6b7280; margin-bottom: 28px; }
   .section { margin-bottom: 32px; }
@@ -111,7 +112,8 @@ function buildPrintableHTML() {
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
   .core-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
   .swatch { border-radius: 10px; overflow: hidden; border: 1px solid #e5e7eb; background: #fff; }
-  .swatch-color { height: 80px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px; }
+  .swatch-color { height: 80px; position: relative; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px; }
+  .color-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hex-badge { padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; font-family: monospace; }
   .swatch-info { padding: 10px 12px; }
   .swatch-name { font-size: 13px; font-weight: 600; }
