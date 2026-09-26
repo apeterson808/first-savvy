@@ -121,7 +121,7 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 3800,,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership|s_corp,current,root,Wallet,#6B40B8,BRIDGE: Records money moved from business back to personal. Not an expense.,,,,,,,false
 3800,1,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership,current,library,Wallet,#6B40B8,,,,,,,,false
 3800,2,equity,Equity,Owner Draw & Distributions,Shareholder Distributions,s_corp,current,library,Wallet,#6B40B8,Distributions to shareholders. Reduces AAA (3500.2). Not an expense.,,,,,,,false
-4650,,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Rental income from business property.,,,,,,,false
+4650,,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Rental income from business property.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
 4650,1,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 4700,,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,root,Package,#1A7A50,Gross revenue from product sales before returns or discounts.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
 4700,1,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,library,Package,#1A7A50,,,,,,,,false
@@ -132,7 +132,7 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 4800,2,income,Income,Contra Revenue,Discounts,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,,,,,,,,false
 4850,,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Repeat,#1A7A50,MRR/ARR tracking for subscription and membership businesses.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
 4850,1,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,library,Repeat,#1A7A50,,,,,,,,false
-4900,,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,"Root category, rollup only. Other business income not covered elsewhere.",,,,,,,false
+4900,,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,"Root category, rollup only. Other business income not covered elsewhere.",Schedule C: Line 6,Form 1120-S: Line 4,,,,,false
 4900,1,income,Income,Other Income,Interest Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 4900,2,income,Income,Other Income,Gain on Sale of Assets,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 4900,3,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
@@ -220,41 +220,41 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 7050,3,expense,Expense,Business Taxes & Licenses,Penalties & Fines,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,0,false
 7100,,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,root,Handshake,#B07A1A,"Root category, rollup only. Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,false
 7100,1,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,library,Handshake,#B07A1A,"Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,false
-7250,,expense,Expense,Rental Property Expenses,Rental Property Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Operating expenses for rental property.",,,,,,,false
-7250,1,expense,Expense,Rental Property Expenses,Property Management,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property management fees.,,,,,,,false
-7250,2,expense,Expense,Rental Property Expenses,Repairs,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Repairs and maintenance for rental property.,,,,,,,false
-7250,3,expense,Expense,Rental Property Expenses,Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Insurance for rental property.,,,,,,,false
-7250,4,expense,Expense,Rental Property Expenses,Property Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property taxes for rental property.,,,,,,,false
-7250,5,expense,Expense,Rental Property Expenses,Mortgage Interest,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Mortgage interest for rental property.,,,,,,,false
-7250,6,expense,Expense,Rental Property Expenses,HOA,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,HOA fees for rental property.,,,,,,,false
-7250,7,expense,Expense,Rental Property Expenses,Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Utilities for rental property.,,,,,,,false
-7250,8,expense,Expense,Rental Property Expenses,Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Supplies for rental property.,,,,,,,false
-7900,,income,Personal Income,Employment Income,Employment Income,personal,current,root,Briefcase,#AACC96,W-2 wages and salary. Active earned income.,,,,,,,false
-7900,1,income,Personal Income,Employment Income,W-2 Salary,personal,current,library,Briefcase,#AACC96,,,,,,,,false
-7900,2,income,Personal Income,Employment Income,Part-Time Wages,personal,current,library,Briefcase,#AACC96,,,,,,,,false
-7900,3,income,Personal Income,Employment Income,Bonuses & Commissions,personal,current,library,Briefcase,#AACC96,,,,,,,,false
-7910,,income,Personal Income,Self-Employment Income,Self-Employment Income,personal,current,root,Briefcase,#1A7A50,"Freelance, gig work, and 1099-NEC income not tied to a formal business profile.",,,,,,,false
-7910,1,income,Personal Income,Self-Employment Income,Freelance Income,personal,current,library,Briefcase,#1A7A50,,,,,,,,false
-7910,2,income,Personal Income,Self-Employment Income,Gig Income (Rideshare / Delivery),personal,current,library,Briefcase,#1A7A50,,,,,,,,false
-7920,,income,Personal Income,Rental Income,Rental Income,personal,current,root,Home,#1A7A50,"Residential, commercial, and short-term rental income.",,,,,,,false
-7920,1,income,Personal Income,Rental Income,Rental Income,personal,current,library,Home,#1A7A50,,,,,,,,false
-7920,2,income,Personal Income,Rental Income,Short-Term Rental (Airbnb / VRBO),personal,current,library,Home,#1A7A50,,,,,,,,false
-7930,,income,Personal Income,Investment Income,Investment Income,personal,current,root,LineChart,#AACC96,"Dividends, capital gain distributions, and DRIP income from brokerage accounts.",,,,,,,false
-7930,1,income,Personal Income,Investment Income,Dividends,personal,current,library,LineChart,#AACC96,,,,,,,,false
-7930,2,income,Personal Income,Investment Income,Capital Gains Distributions,personal,current,library,LineChart,#AACC96,,,,,,,,false
-7930,3,income,Personal Income,Investment Income,Realized Capital Gains,personal,current,library,LineChart,#AACC96,,,,,,,,false
-7940,,income,Personal Income,Interest Income,Interest Income,personal,current,root,TrendingUp,#1A7A50,"Interest earned on savings, money market accounts, and bonds (1099-INT).",,,,,,,false
-7940,1,income,Personal Income,Interest Income,Interest Income,personal,current,library,TrendingUp,#1A7A50,,,,,,,,false
-7950,,income,Personal Income,Royalties & Affiliates,Royalties & Affiliates,personal,current,root,BookOpen,#1A7A50,"Passive royalty streams, affiliate marketing commissions, and licensing fees.",,,,,,,false
-7950,1,income,Personal Income,Royalties & Affiliates,Royalties,personal,current,library,BookOpen,#1A7A50,,,,,,,,false
-7950,2,income,Personal Income,Royalties & Affiliates,Affiliate Income,personal,current,library,BookOpen,#1A7A50,,,,,,,,false
-7960,,income,Personal Income,Government Benefits,Government Benefits,personal,current,root,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,,,false
-7960,1,income,Personal Income,Government Benefits,Government Benefits,personal,current,library,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,,,false
-7960,2,income,Personal Income,Government Benefits,Social Security,personal,current,library,Landmark,#1A7A50,,,,,,,,false
-7970,,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,root,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,,,false
-7970,1,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,library,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,,,false
-7970,2,income,Personal Income,Other Miscellaneous Income,Pension & Annuity,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
-7970,3,income,Personal Income,Other Miscellaneous Income,Alimony / Child Support Received,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+7250,,expense,Expense,Rental Property Expenses,Rental Property Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Operating expenses for rental property.",Schedule C: Line 27a,Form 1120-S: Line 18,,,,,false
+7250,1,expense,Expense,Rental Property Expenses,Property Management,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property management fees.,Schedule C: Line 27a,Form 1120-S: Line 18,,,,,false
+7250,2,expense,Expense,Rental Property Expenses,Repairs,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Repairs and maintenance for rental property.,Schedule C: Line 27a,Form 1120-S: Line 9,,,,,false
+7250,3,expense,Expense,Rental Property Expenses,Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Insurance for rental property.,Schedule C: Line 23,Form 1120-S: Line 12,,,,,false
+7250,4,expense,Expense,Rental Property Expenses,Property Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property taxes for rental property.,Schedule C: Line 23,Form 1120-S: Line 12,,,,,false
+7250,5,expense,Expense,Rental Property Expenses,Mortgage Interest,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Mortgage interest for rental property.,Schedule C: Line 16a,Form 1120-S: Line 13,,,,,false
+7250,6,expense,Expense,Rental Property Expenses,HOA,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,HOA fees for rental property.,Schedule C: Line 27a,Form 1120-S: Line 18,,,,,false
+7250,7,expense,Expense,Rental Property Expenses,Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Utilities for rental property.,Schedule C: Line 25,Form 1120-S: Line 18,,,,,false
+7250,8,expense,Expense,Rental Property Expenses,Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Supplies for rental property.,Schedule C: Line 22,Form 1120-S: Line 18,,,,,false
+7900,,income,Personal Income,Employment Income,Employment Income,personal,current,root,Briefcase,#AACC96,W-2 wages and salary. Active earned income.,,,,,Form 1040: Line 1a,,false
+7900,1,income,Personal Income,Employment Income,W-2 Salary,personal,current,library,Briefcase,#AACC96,,,,,,Form 1040: Line 1a,,false
+7900,2,income,Personal Income,Employment Income,Part-Time Wages,personal,current,library,Briefcase,#AACC96,,,,,,Form 1040: Line 1a,,false
+7900,3,income,Personal Income,Employment Income,Bonuses & Commissions,personal,current,library,Briefcase,#AACC96,,,,,,Form 1040: Line 1a,,false
+7910,,income,Personal Income,Self-Employment Income,Self-Employment Income,personal,current,root,Briefcase,#1A7A50,"Freelance, gig work, and 1099-NEC income not tied to a formal business profile.",,,,,Schedule 1: Line 3,,false
+7910,1,income,Personal Income,Self-Employment Income,Freelance Income,personal,current,library,Briefcase,#1A7A50,,,,,,Schedule 1: Line 3,,false
+7910,2,income,Personal Income,Self-Employment Income,Gig Income (Rideshare / Delivery),personal,current,library,Briefcase,#1A7A50,,,,,,Schedule 1: Line 3,,false
+7920,,income,Personal Income,Rental Income,Rental Income,personal,current,root,Home,#1A7A50,"Residential, commercial, and short-term rental income.",,,,,Schedule E: Line 26,,false
+7920,1,income,Personal Income,Rental Income,Rental Income,personal,current,library,Home,#1A7A50,,,,,,Schedule E: Line 26,,false
+7920,2,income,Personal Income,Rental Income,Short-Term Rental (Airbnb / VRBO),personal,current,library,Home,#1A7A50,,,,,,Schedule E: Line 26,,false
+7930,,income,Personal Income,Investment Income,Investment Income,personal,current,root,LineChart,#AACC96,"Dividends, capital gain distributions, and DRIP income from brokerage accounts.",,,,,Form 1040: Line 3a,,false
+7930,1,income,Personal Income,Investment Income,Dividends,personal,current,library,LineChart,#AACC96,,,,,,Form 1040: Line 3a,,false
+7930,2,income,Personal Income,Investment Income,Capital Gains Distributions,personal,current,library,LineChart,#AACC96,,,,,,Form 1040: Line 7,,false
+7930,3,income,Personal Income,Investment Income,Realized Capital Gains,personal,current,library,LineChart,#AACC96,,,,,,Form 1040: Line 7,,false
+7940,,income,Personal Income,Interest Income,Interest Income,personal,current,root,TrendingUp,#1A7A50,"Interest earned on savings, money market accounts, and bonds (1099-INT).",,,,,Form 1040: Line 2b,,false
+7940,1,income,Personal Income,Interest Income,Interest Income,personal,current,library,TrendingUp,#1A7A50,,,,,,Form 1040: Line 2b,,false
+7950,,income,Personal Income,Royalties & Affiliates,Royalties & Affiliates,personal,current,root,BookOpen,#1A7A50,"Passive royalty streams, affiliate marketing commissions, and licensing fees.",,,,,Schedule E: Line 26,,false
+7950,1,income,Personal Income,Royalties & Affiliates,Royalties,personal,current,library,BookOpen,#1A7A50,,,,,,Schedule E: Line 26,,false
+7950,2,income,Personal Income,Royalties & Affiliates,Affiliate Income,personal,current,library,BookOpen,#1A7A50,,,,,,Schedule 1: Line 3,,false
+7960,,income,Personal Income,Government Benefits,Government Benefits,personal,current,root,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,Schedule 1: Line 7,,false
+7960,1,income,Personal Income,Government Benefits,Government Benefits,personal,current,library,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,Schedule 1: Line 7,,false
+7960,2,income,Personal Income,Government Benefits,Social Security,personal,current,library,Landmark,#1A7A50,,,,,,Form 1040: Line 6a,,false
+7970,,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,root,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,Schedule 1: Line 8,,false
+7970,1,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,library,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,Schedule 1: Line 8,,false
+7970,2,income,Personal Income,Other Miscellaneous Income,Pension & Annuity,personal,current,library,CircleDollarSign,#1A7A50,,,,,,Form 1040: Line 5b,,false
+7970,3,income,Personal Income,Other Miscellaneous Income,Alimony / Child Support Received,personal,current,library,CircleDollarSign,#1A7A50,,,,,,Schedule 1: Line 2a,,false
 7970,4,income,Personal Income,Other Miscellaneous Income,Gifts Received,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 7999,,income,Personal Income,Uncategorized Income,Uncategorized Income,personal,current,root,HelpCircle,#9ca3af,Catch-all for income that cannot be categorized. Monitor as a data quality metric; should stay near zero.,,,,,,,false
 7999,1,income,Personal Income,Uncategorized Income,Uncategorized Income,personal,current,library,HelpCircle,#9ca3af,,,,,,,,false
@@ -269,8 +269,8 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 8999,1,expense,Other Expense,Other,Uncategorized Expense,sole_prop|partnership|s_corp|c_corp,current,library,HelpCircle,#9ca3af,,,,,,,,false
 9900,,expense,Personal Expense,Housing & Utilities,Housing & Utilities,personal,current,root,Home,#25533F,"Root category, rollup only.",,,,,,,false
 9900,1,expense,Personal Expense,Housing & Utilities,Rent,personal,current,library,Home,#25533F,Monthly rent payment.,,,,,,,false
-9900,2,expense,Personal Expense,Housing & Utilities,Mortgage Interest & Escrow,personal,current,library,Home,#25533F,"Mortgage interest, escrow payments (property tax, insurance). Principal portion is a transfer to the liability account.",,,,,,,false
-9900,3,expense,Personal Expense,Housing & Utilities,Property Tax,personal,current,library,Receipt,#25533F,Property tax payments.,,,,,,,false
+9900,2,expense,Personal Expense,Housing & Utilities,Mortgage Interest & Escrow,personal,current,library,Home,#25533F,"Mortgage interest, escrow payments (property tax, insurance). Principal portion is a transfer to the liability account.",,,,,Schedule A: Line 8a,,false
+9900,3,expense,Personal Expense,Housing & Utilities,Property Tax,personal,current,library,Receipt,#25533F,Property tax payments.,,,,,Schedule A: Line 5c,,false
 9900,4,expense,Personal Expense,Housing & Utilities,Homeowners Insurance,personal,current,library,Shield,#25533F,Home insurance premiums.,,,,,,,false
 9900,5,expense,Personal Expense,Housing & Utilities,Renters Insurance,personal,current,library,Shield,#25533F,Renters insurance premiums.,,,,,,,false
 9900,6,expense,Personal Expense,Housing & Utilities,Home Maintenance,personal,current,library,Wrench,#25533F,Repairs and upkeep.,,,,,,,false
@@ -297,20 +297,20 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 9920,2,expense,Personal Expense,Transportation,Auto Insurance,personal,current,library,Shield,#876029,Car insurance premiums.,,,,,,,false
 9920,3,expense,Personal Expense,Transportation,Auto Loan Interest,personal,current,library,CreditCard,#876029,Interest portion of auto loan payment. Principal portion is a transfer to the liability account.,,,,,,,false
 9920,4,expense,Personal Expense,Transportation,Auto Maintenance,personal,current,library,Wrench,#876029,"Oil changes, repairs, tires.",,,,,,,false
-9920,5,expense,Personal Expense,Transportation,Registration & DMV,personal,current,library,FileText,#876029,Registration and DMV fees.,,,,,,,false
+9920,5,expense,Personal Expense,Transportation,Registration & DMV,personal,current,library,FileText,#876029,Registration and DMV fees.,,,,,Schedule A: Line 5c,,false
 9920,6,expense,Personal Expense,Transportation,Rideshare,personal,current,library,Car,#876029,"Uber, Lyft, and taxi rides.",,,,,,,false
 9920,7,expense,Personal Expense,Transportation,Public Transit,personal,current,library,Bus,#876029,"Bus, subway, train, and ferry.",,,,,,,false
 9920,8,expense,Personal Expense,Transportation,Parking,personal,current,library,Circle,#876029,Parking fees and garages.,,,,,,,false
 9920,9,expense,Personal Expense,Transportation,Tolls,personal,current,library,Receipt,#876029,Highway and bridge tolls.,,,,,,,false
 9920,10,expense,Personal Expense,Transportation,Bike & Scooter,personal,current,library,Bike,#876029,Bicycle and e-scooter sharing.,,,,,,,false
-9930,,expense,Personal Expense,Health & Wellness,Health & Wellness,personal,current,root,Heart,#FF7BAC,"Root category, rollup only.",,,,,,,false
-9930,1,expense,Personal Expense,Health & Wellness,Health Insurance,personal,current,library,Shield,#FF7BAC,Health insurance premiums.,,,,,,,false
-9930,2,expense,Personal Expense,Health & Wellness,Medical & Doctor,personal,current,library,Stethoscope,#FF7BAC,"Doctor visits, copays, and medical procedures.",,,,,,,false
-9930,3,expense,Personal Expense,Health & Wellness,Dental,personal,current,library,Tooth,#FF7BAC,Dental care and procedures.,,,,,,,false
-9930,4,expense,Personal Expense,Health & Wellness,Vision,personal,current,library,Glasses,#FF7BAC,"Eye exams, glasses, and contacts.",,,,,,,false
-9930,5,expense,Personal Expense,Health & Wellness,Pharmacy,personal,current,library,Pill,#FF7BAC,Prescriptions and over-the-counter medicine.,,,,,,,false
-9930,6,expense,Personal Expense,Health & Wellness,Therapy & Mental Health,personal,current,library,Heart,#FF7BAC,"Therapy, counseling, and mental health services.",,,,,,,false
-9930,7,expense,Personal Expense,Health & Wellness,Chiropractor & Alternative,personal,current,library,Activity,#FF7BAC,"Chiropractic, acupuncture, and alternative medicine.",,,,,,,false
+9930,,expense,Personal Expense,Health & Wellness,Health & Wellness,personal,current,root,Heart,#FF7BAC,"Root category, rollup only.",,,,,Schedule A: Line 1,,false
+9930,1,expense,Personal Expense,Health & Wellness,Health Insurance,personal,current,library,Shield,#FF7BAC,Health insurance premiums.,,,,,Schedule A: Line 1,,false
+9930,2,expense,Personal Expense,Health & Wellness,Medical & Doctor,personal,current,library,Stethoscope,#FF7BAC,"Doctor visits, copays, and medical procedures.",,,,,Schedule A: Line 1,,false
+9930,3,expense,Personal Expense,Health & Wellness,Dental,personal,current,library,Tooth,#FF7BAC,Dental care and procedures.,,,,,Schedule A: Line 1,,false
+9930,4,expense,Personal Expense,Health & Wellness,Vision,personal,current,library,Glasses,#FF7BAC,"Eye exams, glasses, and contacts.",,,,,Schedule A: Line 1,,false
+9930,5,expense,Personal Expense,Health & Wellness,Pharmacy,personal,current,library,Pill,#FF7BAC,Prescriptions and over-the-counter medicine.,,,,,Schedule A: Line 1,,false
+9930,6,expense,Personal Expense,Health & Wellness,Therapy & Mental Health,personal,current,library,Heart,#FF7BAC,"Therapy, counseling, and mental health services.",,,,,Schedule A: Line 1,,false
+9930,7,expense,Personal Expense,Health & Wellness,Chiropractor & Alternative,personal,current,library,Activity,#FF7BAC,"Chiropractic, acupuncture, and alternative medicine.",,,,,Schedule A: Line 1,,false
 9930,8,expense,Personal Expense,Health & Wellness,Fitness & Gym,personal,current,library,Dumbbell,#FF7BAC,Gym memberships and fitness classes.,,,,,,,false
 9940,,expense,Personal Expense,Family & Lifestyle,Family & Lifestyle,personal,current,root,Baby,#52A5CE,"Root category, rollup only.",,,,,,,false
 9940,1,expense,Personal Expense,Family & Lifestyle,Childcare,personal,current,library,Baby,#52A5CE,"Daycare, after-school, and babysitting.",,,,,,,false
@@ -345,25 +345,25 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 9950,10,expense,Personal Expense,Entertainment & Travel,Books,personal,current,library,Book,#6D1F42,"Books, audiobooks, and magazines.",,,,,,,false
 9950,11,expense,Personal Expense,Entertainment & Travel,Digital Media,personal,current,library,Headphones,#6D1F42,"One-time purchases of digital movies, music, books, and downloads.",,,,,,,false
 9950,12,expense,Personal Expense,Entertainment & Travel,Outdoor & Camping,personal,current,library,Tent,#6D1F42,"Camping, hiking, and outdoor gear.",,,,,,,false
-9960,,expense,Personal Expense,Giving,Giving,personal,current,root,Gift,#8BA888,"Root category, rollup only.",,,,,,,false
+9960,,expense,Personal Expense,Giving,Giving,personal,current,root,Gift,#8BA888,"Root category, rollup only.",,,,,Schedule A: Line 11,,false
 9960,1,expense,Personal Expense,Giving,Gifts,personal,current,library,Gift,#8BA888,"Birthday, holiday, and personal gifts.",,,,,,,false
-9960,2,expense,Personal Expense,Giving,Charitable Donations,personal,current,library,HandHeart,#8BA888,Donations to charities and nonprofits.,,,,,,,false
-9960,3,expense,Personal Expense,Giving,Religious Giving,personal,current,library,HandHeart,#8BA888,"Tithes, offerings, and religious contributions.",,,,,,,false
+9960,2,expense,Personal Expense,Giving,Charitable Donations,personal,current,library,HandHeart,#8BA888,Donations to charities and nonprofits.,,,,,Schedule A: Line 11,,false
+9960,3,expense,Personal Expense,Giving,Religious Giving,personal,current,library,HandHeart,#8BA888,"Tithes, offerings, and religious contributions.",,,,,Schedule A: Line 11,,false
 9960,4,expense,Personal Expense,Giving,Tips & Gratuities,personal,current,library,CircleDollarSign,#8BA888,Tips for services and gratuities.,,,,,,,false
 9970,,expense,Personal Expense,Taxes & Fees,Taxes & Fees,personal,current,root,Landmark,#7B8A8E,"Root category, rollup only.",,,,,,,false
-9970,1,expense,Personal Expense,Taxes & Fees,Income Taxes,personal,current,library,Landmark,#7B8A8E,"Federal, state, and quarterly estimated tax payments.",,,,,,,false
+9970,1,expense,Personal Expense,Taxes & Fees,Income Taxes,personal,current,library,Landmark,#7B8A8E,"Federal, state, and quarterly estimated tax payments.",,,,,Schedule A: Line 5a,,false
 9970,2,expense,Personal Expense,Taxes & Fees,Credit Card Interest,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
 9970,3,expense,Personal Expense,Taxes & Fees,Loan Interest,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
 9970,4,expense,Personal Expense,Taxes & Fees,Bank Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
 9970,5,expense,Personal Expense,Taxes & Fees,Late Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
-9990,,expense,Personal Expense,Rental Property Expenses,Rental Property Expenses,personal,current,root,Home,#25533F,"Root category, rollup only. Operating expenses for personal rental property.",,,,,,,false
-9990,1,expense,Personal Expense,Rental Property Expenses,Mortgage Interest,personal,current,library,Home,#25533F,,,,,,,,false
-9990,2,expense,Personal Expense,Rental Property Expenses,Property Tax,personal,current,library,Home,#25533F,,,,,,,,false
-9990,3,expense,Personal Expense,Rental Property Expenses,Insurance,personal,current,library,Home,#25533F,,,,,,,,false
-9990,4,expense,Personal Expense,Rental Property Expenses,Repairs,personal,current,library,Home,#25533F,,,,,,,,false
-9990,5,expense,Personal Expense,Rental Property Expenses,Property Management,personal,current,library,Home,#25533F,,,,,,,,false
-9990,6,expense,Personal Expense,Rental Property Expenses,Utilities,personal,current,library,Home,#25533F,,,,,,,,false
-9990,7,expense,Personal Expense,Rental Property Expenses,HOA,personal,current,library,Home,#25533F,,,,,,,,false
-9990,8,expense,Personal Expense,Rental Property Expenses,Supplies,personal,current,library,Home,#25533F,,,,,,,,false
+9990,,expense,Personal Expense,Rental Property Expenses,Rental Property Expenses,personal,current,root,Home,#25533F,"Root category, rollup only. Operating expenses for personal rental property.",,,,,Schedule E: Line 12,,false
+9990,1,expense,Personal Expense,Rental Property Expenses,Mortgage Interest,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 12,,false
+9990,2,expense,Personal Expense,Rental Property Expenses,Property Tax,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 16,,false
+9990,3,expense,Personal Expense,Rental Property Expenses,Insurance,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 17,,false
+9990,4,expense,Personal Expense,Rental Property Expenses,Repairs,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 13,,false
+9990,5,expense,Personal Expense,Rental Property Expenses,Property Management,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 11,,false
+9990,6,expense,Personal Expense,Rental Property Expenses,Utilities,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 9,,false
+9990,7,expense,Personal Expense,Rental Property Expenses,HOA,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 19,,false
+9990,8,expense,Personal Expense,Rental Property Expenses,Supplies,personal,current,library,Home,#25533F,,,,,,Schedule E: Line 15,,false
 9999,,expense,Personal Expense,Other Expense,Other Expense,personal,current,root,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized. Monitor balance as a data quality metric.,,,,,,,false
 9999,1,expense,Personal Expense,Other Expense,Uncategorized Expense,personal,current,library,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized.,,,,,,,false
