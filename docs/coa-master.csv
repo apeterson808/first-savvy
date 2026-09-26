@@ -121,8 +121,8 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 3800,,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership|s_corp,current,root,Wallet,#6B40B8,BRIDGE: Records money moved from business back to personal. Not an expense.,,,,,,,false
 3800,1,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership,current,library,Wallet,#6B40B8,,,,,,,,false
 3800,2,equity,Equity,Owner Draw & Distributions,Shareholder Distributions,s_corp,current,library,Wallet,#6B40B8,Distributions to shareholders. Reduces AAA (3500.2). Not an expense.,,,,,,,false
-4650,,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Rental income from business property.,,,,,,,true
-4650,1,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4650,,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Rental income from business property.,,,,,,,false
+4650,1,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 4700,,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,root,Package,#1A7A50,Gross revenue from product sales before returns or discounts.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
 4700,1,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,library,Package,#1A7A50,,,,,,,,false
 4750,,income,Income,Service Revenue,Service Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#1A7A50,Gross revenue from services rendered.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
@@ -132,10 +132,10 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 4800,2,income,Income,Contra Revenue,Discounts,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,,,,,,,,false
 4850,,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Repeat,#1A7A50,MRR/ARR tracking for subscription and membership businesses.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
 4850,1,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,library,Repeat,#1A7A50,,,,,,,,false
-4900,,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,"Root category, rollup only. Other business income not covered elsewhere.",,,,,,,true
-4900,1,income,Income,Other Income,Interest Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
-4900,2,income,Income,Other Income,Gain on Sale of Assets,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
-4900,3,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4900,,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,"Root category, rollup only. Other business income not covered elsewhere.",,,,,,,false
+4900,1,income,Income,Other Income,Interest Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+4900,2,income,Income,Other Income,Gain on Sale of Assets,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+4900,3,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
 4999,,income,Income,Uncategorized Income,Uncategorized Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Catch-all for unmapped business income. Should trend to zero.,,,,,,,false
 4999,1,income,Income,Uncategorized Income,Uncategorized Income,sole_prop|partnership|s_corp|c_corp,current,library,HelpCircle,#9ca3af,,,,,,,,false
 5000,,cogs,Cost of Goods Sold,Materials,Materials,sole_prop|partnership|s_corp|c_corp,current,root,Package,#B07A1A,"Raw materials, components, and finished goods purchased for resale.",Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
@@ -165,7 +165,7 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 6150,1,expense,Expense,Rent & Facilities,Rent,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,,,,,,,,false
 6150,2,expense,Expense,Rent & Facilities,Co-Working Space,sole_prop|partnership|s_corp|c_corp,current,library,Home,#555F70,,,,,,,,false
 6150,3,expense,Expense,Rent & Facilities,Parking & Storage,sole_prop|partnership|s_corp|c_corp,current,library,Home,#555F70,,,,,,,,false
-6150,4,expense,Expense,Rent & Facilities,Equipment Rental,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,,Schedule C: Line 20a,Form 1120-S: Line 11,,,,,true
+6150,4,expense,Expense,Rent & Facilities,Equipment Rental,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,,Schedule C: Line 20a,Form 1120-S: Line 11,,,,,false
 6200,,expense,Expense,Utilities (Business),Utilities (Business),sole_prop|partnership|s_corp|c_corp,current,root,Lightbulb,#EFCE7B,"Root category, rollup only. Electric, gas, water, and internet for the business location. Personal utilities post to 9900.",Schedule C: Line 25,Form 1120-S: Line 20,,,,,false
 6200,1,expense,Expense,Utilities (Business),Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#EFCE7B,"Electric, gas, water, and trash for the business location. Internet and phone have their own accounts.",,,,,,,false
 6200,2,expense,Expense,Utilities (Business),Business Internet,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#555F70,,,,,,,,false
@@ -183,11 +183,11 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 6350,1,expense,Expense,Insurance (Business),Business Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Shield,#2D8B5A,"General liability, E&O, workers comp, and business property insurance.",,,,,,,false
 6350,2,expense,Expense,Insurance (Business),Cyber Liability Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Shield,#555F70,,,,,,,,false
 6400,,expense,Expense,Payroll,Payroll,sole_prop|partnership|s_corp|c_corp,current,root,Users,#25633F,"Root category, rollup only. W-2 wages and employer payroll taxes. Distinct from owner draws (3800) and contractors (6450).",Schedule C: Line 26,Form 1120-S: Line 8 (Salaries and wages),,,,,false
-6400,1,expense,Expense,Payroll,Salaries & Wages,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 26,Form 1120-S: Line 8,Form 1065: Line 9,Form 1120: Line 13,,,true
-6400,2,expense,Expense,Payroll,Employer Payroll Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 23,Form 1120-S: Line 12,Form 1065: Line 14,Form 1120: Line 17,,,true
-6400,3,expense,Expense,Payroll,Employee Benefits,sole_prop|partnership|s_corp|c_corp,current,library,Users,#555F70,,Schedule C: Line 14,Form 1120-S: Line 18,Form 1065: Line 19,Form 1120: Line 24,,,true
-6400,4,expense,Expense,Payroll,Officer Compensation,s_corp|c_corp,current,library,Users,#52A5CE,Compensation paid to corporate officers.,,Form 1120-S: Line 7,,Form 1120: Line 12,,,true
-6400,5,expense,Expense,Payroll,Employer Retirement Contributions,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#52A5CE,"Employer contributions to retirement plans (SEP, SIMPLE, 401(k) match).",Schedule C: Line 19,Form 1120-S: Line 17,Form 1065: Line 18,Form 1120: Line 23,,,true
+6400,1,expense,Expense,Payroll,Salaries & Wages,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 26,Form 1120-S: Line 8,Form 1065: Line 9,Form 1120: Line 13,,,false
+6400,2,expense,Expense,Payroll,Employer Payroll Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 23,Form 1120-S: Line 12,Form 1065: Line 14,Form 1120: Line 17,,,false
+6400,3,expense,Expense,Payroll,Employee Benefits,sole_prop|partnership|s_corp|c_corp,current,library,Users,#555F70,,Schedule C: Line 14,Form 1120-S: Line 18,Form 1065: Line 19,Form 1120: Line 24,,,false
+6400,4,expense,Expense,Payroll,Officer Compensation,s_corp|c_corp,current,library,Users,#52A5CE,Compensation paid to corporate officers.,,Form 1120-S: Line 7,,Form 1120: Line 12,,,false
+6400,5,expense,Expense,Payroll,Employer Retirement Contributions,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#52A5CE,"Employer contributions to retirement plans (SEP, SIMPLE, 401(k) match).",Schedule C: Line 19,Form 1120-S: Line 17,Form 1065: Line 18,Form 1120: Line 23,,,false
 6450,,expense,Expense,Contractors,Contractors,sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#B07A1A,"Root category, rollup only. 1099-NEC payments to independent contractors. 1099-NEC required for payments of $2,000 or more in 2026 and later.",Schedule C: Line 11,Form 1120-S: Line 20,,,,,false
 6450,1,expense,Expense,Contractors,Independent Contractors,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#B07A1A,"1099-NEC required for payments of $2,000 or more in 2026 and later (previously $600).",,,,,,,false
 6500,,expense,Expense,Business Travel,Business Travel,sole_prop|partnership|s_corp|c_corp,current,root,Plane,#2D9BDB,"Root category, rollup only. Airfare, hotels, and rental cars for business travel. Document business purpose for each trip. Personal travel posts to 9950.",Schedule C: Line 24a,Form 1120-S: Line 20,,,,,false
@@ -217,18 +217,18 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 7050,,expense,Expense,Business Taxes & Licenses,Business Taxes & Licenses,sole_prop|partnership|s_corp|c_corp,current,root,Landmark,#B91C1C,"Root category, rollup only. Business license fees, franchise taxes, and entity-level tax payments.",Schedule C: Line 23,Form 1120-S: Line 12,,,,,false
 7050,1,expense,Expense,Business Taxes & Licenses,Business Taxes & Licenses,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,,false
 7050,2,expense,Expense,Business Taxes & Licenses,State Pass-Through Entity Tax (PTET),partnership|s_corp,current,library,Landmark,#555F70,State-level entity tax election (SALT cap workaround). Paid at entity level; reduces each owner's K-1 income. Consult CPA before electing.,,,,,,,false
-7050,3,expense,Expense,Business Taxes & Licenses,Penalties & Fines,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,0,true
-7100,,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,root,Handshake,#B07A1A,"Root category, rollup only. Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,true
-7100,1,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,library,Handshake,#B07A1A,"Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,true
-7250,,expense,Expense,Rental Property Expenses,Rental Property Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Operating expenses for rental property.",,,,,,,true
-7250,1,expense,Expense,Rental Property Expenses,Property Management,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property management fees.,,,,,,,true
-7250,2,expense,Expense,Rental Property Expenses,Repairs,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Repairs and maintenance for rental property.,,,,,,,true
-7250,3,expense,Expense,Rental Property Expenses,Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Insurance for rental property.,,,,,,,true
-7250,4,expense,Expense,Rental Property Expenses,Property Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property taxes for rental property.,,,,,,,true
-7250,5,expense,Expense,Rental Property Expenses,Mortgage Interest,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Mortgage interest for rental property.,,,,,,,true
-7250,6,expense,Expense,Rental Property Expenses,HOA,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,HOA fees for rental property.,,,,,,,true
-7250,7,expense,Expense,Rental Property Expenses,Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Utilities for rental property.,,,,,,,true
-7250,8,expense,Expense,Rental Property Expenses,Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Supplies for rental property.,,,,,,,true
+7050,3,expense,Expense,Business Taxes & Licenses,Penalties & Fines,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,0,false
+7100,,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,root,Handshake,#B07A1A,"Root category, rollup only. Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,false
+7100,1,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,library,Handshake,#B07A1A,"Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,false
+7250,,expense,Expense,Rental Property Expenses,Rental Property Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Operating expenses for rental property.",,,,,,,false
+7250,1,expense,Expense,Rental Property Expenses,Property Management,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property management fees.,,,,,,,false
+7250,2,expense,Expense,Rental Property Expenses,Repairs,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Repairs and maintenance for rental property.,,,,,,,false
+7250,3,expense,Expense,Rental Property Expenses,Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Insurance for rental property.,,,,,,,false
+7250,4,expense,Expense,Rental Property Expenses,Property Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property taxes for rental property.,,,,,,,false
+7250,5,expense,Expense,Rental Property Expenses,Mortgage Interest,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Mortgage interest for rental property.,,,,,,,false
+7250,6,expense,Expense,Rental Property Expenses,HOA,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,HOA fees for rental property.,,,,,,,false
+7250,7,expense,Expense,Rental Property Expenses,Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Utilities for rental property.,,,,,,,false
+7250,8,expense,Expense,Rental Property Expenses,Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Supplies for rental property.,,,,,,,false
 7900,,income,Personal Income,Employment Income,Employment Income,personal,current,root,Briefcase,#AACC96,W-2 wages and salary. Active earned income.,,,,,,,false
 7900,1,income,Personal Income,Employment Income,W-2 Salary,personal,current,library,Briefcase,#AACC96,,,,,,,,false
 7900,2,income,Personal Income,Employment Income,Part-Time Wages,personal,current,library,Briefcase,#AACC96,,,,,,,,false
@@ -356,14 +356,14 @@ account_number,sub_order,section,account_type,sub_type,default_display_name,enti
 9970,3,expense,Personal Expense,Taxes & Fees,Loan Interest,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
 9970,4,expense,Personal Expense,Taxes & Fees,Bank Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
 9970,5,expense,Personal Expense,Taxes & Fees,Late Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
-9990,,expense,Personal Expense,Rental Property Expenses,Rental Property Expenses,personal,current,root,Home,#25533F,"Root category, rollup only. Operating expenses for personal rental property.",,,,,,,true
-9990,1,expense,Personal Expense,Rental Property Expenses,Mortgage Interest,personal,current,library,Home,#25533F,,,,,,,,true
-9990,2,expense,Personal Expense,Rental Property Expenses,Property Tax,personal,current,library,Home,#25533F,,,,,,,,true
-9990,3,expense,Personal Expense,Rental Property Expenses,Insurance,personal,current,library,Home,#25533F,,,,,,,,true
-9990,4,expense,Personal Expense,Rental Property Expenses,Repairs,personal,current,library,Home,#25533F,,,,,,,,true
-9990,5,expense,Personal Expense,Rental Property Expenses,Property Management,personal,current,library,Home,#25533F,,,,,,,,true
-9990,6,expense,Personal Expense,Rental Property Expenses,Utilities,personal,current,library,Home,#25533F,,,,,,,,true
-9990,7,expense,Personal Expense,Rental Property Expenses,HOA,personal,current,library,Home,#25533F,,,,,,,,true
-9990,8,expense,Personal Expense,Rental Property Expenses,Supplies,personal,current,library,Home,#25533F,,,,,,,,true
+9990,,expense,Personal Expense,Rental Property Expenses,Rental Property Expenses,personal,current,root,Home,#25533F,"Root category, rollup only. Operating expenses for personal rental property.",,,,,,,false
+9990,1,expense,Personal Expense,Rental Property Expenses,Mortgage Interest,personal,current,library,Home,#25533F,,,,,,,,false
+9990,2,expense,Personal Expense,Rental Property Expenses,Property Tax,personal,current,library,Home,#25533F,,,,,,,,false
+9990,3,expense,Personal Expense,Rental Property Expenses,Insurance,personal,current,library,Home,#25533F,,,,,,,,false
+9990,4,expense,Personal Expense,Rental Property Expenses,Repairs,personal,current,library,Home,#25533F,,,,,,,,false
+9990,5,expense,Personal Expense,Rental Property Expenses,Property Management,personal,current,library,Home,#25533F,,,,,,,,false
+9990,6,expense,Personal Expense,Rental Property Expenses,Utilities,personal,current,library,Home,#25533F,,,,,,,,false
+9990,7,expense,Personal Expense,Rental Property Expenses,HOA,personal,current,library,Home,#25533F,,,,,,,,false
+9990,8,expense,Personal Expense,Rental Property Expenses,Supplies,personal,current,library,Home,#25533F,,,,,,,,false
 9999,,expense,Personal Expense,Other Expense,Other Expense,personal,current,root,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized. Monitor balance as a data quality metric.,,,,,,,false
 9999,1,expense,Personal Expense,Other Expense,Uncategorized Expense,personal,current,library,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized.,,,,,,,false
