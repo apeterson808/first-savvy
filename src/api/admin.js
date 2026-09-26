@@ -41,7 +41,7 @@ export async function adminGetReferralStats() {
 export async function adminGetCoaTemplates() {
   const { data, error } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_contra, is_custodial_eligible, is_register_account, status, notes, sort_order, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_contra, is_custodial_eligible, is_register_account, status, notes, sort_order, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, tax_line_mapping_partnership, tax_line_mapping_c_corp, tax_line_mapping_personal, needs_cpa_review')
     .order('account_number');
   if (error) throw error;
   return data || [];
@@ -50,7 +50,7 @@ export async function adminGetCoaTemplates() {
 export async function adminGetAccountTemplates() {
   const { data, error } = await supabase
     .from('account_templates')
-    .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order, default_icon, default_color, status')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types, notes, sort_order, default_icon, default_color, status, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, tax_line_mapping_partnership, tax_line_mapping_c_corp, tax_line_mapping_personal, deductible_pct, needs_cpa_review')
     .order('account_number')
     .order('sub_order', { nullsFirst: false });
   if (error) throw error;
@@ -90,6 +90,13 @@ export async function adminUpdateAccountTemplate(id, updates) {
       default_icon: updates.default_icon || null,
       default_color: updates.default_color || null,
       status: updates.status || 'current',
+      tax_line_mapping_sole_prop: updates.tax_line_mapping_sole_prop || null,
+      tax_line_mapping_s_corp: updates.tax_line_mapping_s_corp || null,
+      tax_line_mapping_partnership: updates.tax_line_mapping_partnership || null,
+      tax_line_mapping_c_corp: updates.tax_line_mapping_c_corp || null,
+      tax_line_mapping_personal: updates.tax_line_mapping_personal || null,
+      deductible_pct: updates.deductible_pct ?? null,
+      needs_cpa_review: updates.needs_cpa_review || false,
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)
@@ -124,6 +131,10 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       is_register_account: updates.is_register_account || false,
       tax_line_mapping_sole_prop: updates.tax_line_mapping_sole_prop || null,
       tax_line_mapping_s_corp: updates.tax_line_mapping_s_corp || null,
+      tax_line_mapping_partnership: updates.tax_line_mapping_partnership || null,
+      tax_line_mapping_c_corp: updates.tax_line_mapping_c_corp || null,
+      tax_line_mapping_personal: updates.tax_line_mapping_personal || null,
+      needs_cpa_review: updates.needs_cpa_review || false,
       updated_at: new Date().toISOString(),
     })
     .eq('account_number', accountNumber)

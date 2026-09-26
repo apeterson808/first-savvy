@@ -14,7 +14,7 @@ export const getChartOfAccountsTemplates = async () => {
 export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, status')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, status')
     .order('sort_order')
     .order('account_number');
 
@@ -28,6 +28,17 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   if (templatesError) throw templatesError;
 
+  const { data: taxLines, error: taxError } = await supabase
+    .from('v_account_tax_lines')
+    .select('*');
+
+  if (taxError) throw taxError;
+
+  const taxMap = new Map();
+  (taxLines || []).forEach(tl => {
+    taxMap.set(`${tl.account_number}-${tl.sub_order ?? 'root'}`, tl);
+  });
+
   const filteredRoots = (roots || []).filter(r =>
     r.entity_types && r.entity_types.includes(entityType) &&
     r.status !== 'retired'
@@ -40,9 +51,28 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   const library = filteredRoots.map(root => {
     const rootTemplates = filteredTemplates.filter(t => t.account_number === root.account_number);
+    const rootTax = taxMap.get(`${root.account_number}-root`) || {};
     return {
       ...root,
-      templates: rootTemplates,
+      tax_line_sole_prop: rootTax.tax_line_sole_prop || null,
+      tax_line_s_corp: rootTax.tax_line_s_corp || null,
+      tax_line_partnership: rootTax.tax_line_partnership || null,
+      tax_line_c_corp: rootTax.tax_line_c_corp || null,
+      tax_line_personal: rootTax.tax_line_personal || null,
+      templates: rootTemplates.map(t => {
+        const subTax = taxMap.get(`${t.account_number}-${t.sub_order}`);
+        return {
+          ...t,
+          tax_line_sole_prop: subTax?.tax_line_sole_prop || rootTax.tax_line_sole_prop || null,
+          tax_line_s_corp: subTax?.tax_line_s_corp || rootTax.tax_line_s_corp || null,
+          tax_line_partnership: subTax?.tax_line_partnership || rootTax.tax_line_partnership || null,
+          tax_line_c_corp: subTax?.tax_line_c_corp || rootTax.tax_line_c_corp || null,
+          tax_line_personal: subTax?.tax_line_personal || rootTax.tax_line_personal || null,
+          deductible_pct: subTax?.deductible_pct ?? null,
+          is_override: subTax?.is_override || false,
+          needs_cpa_review: subTax?.needs_cpa_review || rootTax.needs_cpa_review || false,
+        };
+      }),
     };
   });
 
@@ -308,10 +338,10 @@ export const getExpenseAccounts = async (profileId) => {
 };
 
 export const getCategoryAccounts = async (profileId, accountClass) => {
-  const [userAccounts, roots, templates] = await Promise.all([
+  const [userAccounts, roots, templates, taxLines] = await Promise.all([
     getUserChartOfAccounts(profileId, { class: accountClass }),
     supabase.from('chart_of_accounts')
-      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, status')
+      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, status')
       .eq('section', accountClass)
       .eq('status', 'current')
       .order('sort_order')
@@ -322,7 +352,15 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
       .order('account_number')
       .order('sub_order')
       .then(({ data, error }) => { if (error) throw error; return (data || []).filter(t => t.status !== 'retired'); }),
+    supabase.from('v_account_tax_lines')
+      .select('*')
+      .then(({ data, error }) => { if (error) throw error; return data || []; }),
   ]);
+
+  const taxMap = new Map();
+  taxLines.forEach(tl => {
+    taxMap.set(`${tl.account_number}-${tl.sub_order ?? 'root'}`, tl);
+  });
 
   const userKey = (acc) => `${acc.account_number}-${acc.sub_account_order || 1}`;
   const userMap = new Map();
@@ -334,6 +372,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
   const merged = [];
 
   personalRoots.forEach(root => {
+    const rootTax = taxMap.get(`${root.account_number}-root`) || {};
     const rootTemplates = personalTemplates.filter(t => t.account_number === root.account_number);
     if (rootTemplates.length === 0) {
       const key = `${root.account_number}-1`;
@@ -357,8 +396,11 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
           depth: 1,
           _isLibraryOnly: true,
           _templateId: null,
-          tax_line_mapping_sole_prop: root.tax_line_mapping_sole_prop || null,
-          tax_line_mapping_s_corp: root.tax_line_mapping_s_corp || null,
+          tax_line_mapping_sole_prop: rootTax.tax_line_sole_prop || null,
+          tax_line_mapping_s_corp: rootTax.tax_line_s_corp || null,
+          tax_line_mapping_partnership: rootTax.tax_line_partnership || null,
+          tax_line_mapping_c_corp: rootTax.tax_line_c_corp || null,
+          tax_line_mapping_personal: rootTax.tax_line_personal || null,
         });
       }
     } else {
@@ -369,6 +411,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
         if (existing) {
           merged.push(existing);
         } else {
+          const subTax = taxMap.get(`${root.account_number}-${subOrder}`) || {};
           merged.push({
             id: `library-${root.account_number}-${subOrder}`,
             account_number: root.account_number,
@@ -385,8 +428,12 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
             depth: 1,
             _isLibraryOnly: true,
             _templateId: tmpl.id,
-            tax_line_mapping_sole_prop: root.tax_line_mapping_sole_prop || null,
-            tax_line_mapping_s_corp: root.tax_line_mapping_s_corp || null,
+            tax_line_mapping_sole_prop: subTax.tax_line_sole_prop || rootTax.tax_line_sole_prop || null,
+            tax_line_mapping_s_corp: subTax.tax_line_s_corp || rootTax.tax_line_s_corp || null,
+            tax_line_mapping_partnership: subTax.tax_line_partnership || rootTax.tax_line_partnership || null,
+            tax_line_mapping_c_corp: subTax.tax_line_c_corp || rootTax.tax_line_c_corp || null,
+            tax_line_mapping_personal: subTax.tax_line_personal || rootTax.tax_line_personal || null,
+            deductible_pct: subTax.deductible_pct ?? null,
           });
         }
       });

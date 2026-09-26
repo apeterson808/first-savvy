@@ -21,6 +21,7 @@ import {
   adminDeleteAccountTemplate,
   adminUpdateCoaTemplate,
 } from '@/api/admin';
+import { supabase } from '@/api/supabaseClient';
 import { toast } from 'sonner';
 import { getIconComponent } from '@/components/utils/iconMapper';
 
@@ -113,15 +114,21 @@ export default function CoaTemplatesTab() {
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [editTemplateForm, setEditTemplateForm] = useState(null);
   const [savingTemplateEdit, setSavingTemplateEdit] = useState(false);
+  const [taxLines, setTaxLines] = useState([]);
 
   const load = useCallback(async () => {
     try {
-      const [coaData, templateData] = await Promise.all([
+      const [coaData, templateData, taxData] = await Promise.all([
         adminGetCoaTemplates(),
         adminGetAccountTemplates(),
+        supabase.from('v_account_tax_lines').select('*').then(({ data, error }) => {
+          if (error) throw error;
+          return data || [];
+        }),
       ]);
       setTemplates(coaData);
       setAccountTemplates(templateData);
+      setTaxLines(taxData);
     } catch (err) {
       toast.error('Failed to load chart of accounts: ' + err.message);
     } finally {
@@ -145,6 +152,10 @@ export default function CoaTemplatesTab() {
       is_register_account: account.is_register_account || false,
       tax_line_mapping_sole_prop: account.tax_line_mapping_sole_prop || '',
       tax_line_mapping_s_corp: account.tax_line_mapping_s_corp || '',
+      tax_line_mapping_partnership: account.tax_line_mapping_partnership || '',
+      tax_line_mapping_c_corp: account.tax_line_mapping_c_corp || '',
+      tax_line_mapping_personal: account.tax_line_mapping_personal || '',
+      needs_cpa_review: account.needs_cpa_review || false,
     });
   };
 
@@ -165,7 +176,7 @@ export default function CoaTemplatesTab() {
   const handleDownloadCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const blank = '';
-    const header = 'Section,Level,Account Number,Sub Order,Account Type,Account Detail,Display Name,Tier,Icon,Color,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
+    const header = 'Section,Level,Account Number,Sub Order,Account Type,Account Detail,Display Name,Tier,Icon,Color,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Partnership Tax Line,C-Corp Tax Line,Personal Tax Line,Deductible %,Needs CPA Review,Notes\n';
 
     const rows = [];
 
@@ -200,6 +211,11 @@ export default function CoaTemplatesTab() {
           esc(a.status),
           esc(a.tax_line_mapping_sole_prop),
           esc(a.tax_line_mapping_s_corp),
+          esc(a.tax_line_mapping_partnership),
+          esc(a.tax_line_mapping_c_corp),
+          esc(a.tax_line_mapping_personal),
+          blank,
+          a.needs_cpa_review || false,
           esc(a.notes),
         ].join(','));
 
@@ -219,8 +235,13 @@ export default function CoaTemplatesTab() {
             blank,
             blank,
             esc(t.status || 'current'),
-            blank,
-            blank,
+            esc(t.tax_line_mapping_sole_prop),
+            esc(t.tax_line_mapping_s_corp),
+            esc(t.tax_line_mapping_partnership),
+            esc(t.tax_line_mapping_c_corp),
+            esc(t.tax_line_mapping_personal),
+            t.deductible_pct ?? blank,
+            t.needs_cpa_review || false,
             esc(t.notes),
           ].join(','));
         }
@@ -306,6 +327,13 @@ export default function CoaTemplatesTab() {
       default_icon: template.default_icon || '',
       default_color: template.default_color || '',
       status: template.status || 'current',
+      tax_line_mapping_sole_prop: template.tax_line_mapping_sole_prop || '',
+      tax_line_mapping_s_corp: template.tax_line_mapping_s_corp || '',
+      tax_line_mapping_partnership: template.tax_line_mapping_partnership || '',
+      tax_line_mapping_c_corp: template.tax_line_mapping_c_corp || '',
+      tax_line_mapping_personal: template.tax_line_mapping_personal || '',
+      deductible_pct: template.deductible_pct ?? '',
+      needs_cpa_review: template.needs_cpa_review || false,
     });
   };
 
@@ -356,6 +384,14 @@ export default function CoaTemplatesTab() {
     }
     return grouped;
   }, [accountTemplates]);
+
+  const taxLinesMap = useMemo(() => {
+    const map = new Map();
+    for (const tl of taxLines) {
+      map.set(`${tl.account_number}-${tl.sub_order ?? 'root'}`, tl);
+    }
+    return map;
+  }, [taxLines]);
 
   if (loading) return <p className="text-slate-500 p-4">Loading chart of accounts...</p>;
 
@@ -514,7 +550,7 @@ export default function CoaTemplatesTab() {
               <span className="text-[10px] font-mono text-slate-400">{config.range}</span>
             </div>
             <div className="rounded-lg border border-slate-300 overflow-x-auto shadow-sm">
-              <table className="w-full min-w-[820px] text-xs table-fixed border-collapse">
+              <table className="w-full min-w-[1200px] text-xs table-fixed border-collapse">
                 <thead>
                   <tr className="bg-slate-100 text-left border-b-2 border-slate-300">
                     <th className="w-7 px-1.5 py-1.5"></th>
@@ -527,6 +563,9 @@ export default function CoaTemplatesTab() {
                     <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Visibility</th>
                     <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Sole Prop Tax Line</th>
                     <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">S-Corp Tax Line</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Partnership Tax Line</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">C-Corp Tax Line</th>
+                    <th className="w-36 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Personal Tax Line</th>
                     <th className="w-8 px-1.5 py-1.5"></th>
                   </tr>
                 </thead>
@@ -566,6 +605,9 @@ export default function CoaTemplatesTab() {
                           <td className="px-1.5 py-1"><VisibilityBadges account={a} /></td>
                           <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_sole_prop || '—'}</td>
                           <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_s_corp || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_partnership || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_c_corp || '—'}</td>
+                          <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.tax_line_mapping_personal || '—'}</td>
                           <td className="px-1.5 py-1">
                             <button
                               onClick={(e) => { e.stopPropagation(); openEditDialog(a); }}
@@ -589,6 +631,9 @@ export default function CoaTemplatesTab() {
                             <td className="px-1.5 py-0.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">
                               {t.status === 'retired' && (
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-300 mr-1">Retired</span>
+                              )}
+                              {t.needs_cpa_review && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-700 border border-amber-300 mr-1" title="Needs CPA review">CPA</span>
                               )}
                               {t.default_display_name}
                             </td>
@@ -619,8 +664,11 @@ export default function CoaTemplatesTab() {
                                 })}
                               </div>
                             </td>
-                            <td className="px-1.5 py-0.5"></td>
-                            <td className="px-1.5 py-0.5"></td>
+                            <td className="px-1.5 py-0.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{(() => { const tl = taxLinesMap.get(`${t.account_number}-${t.sub_order}`); return tl?.tax_line_sole_prop || '—'; })()}</td>
+                            <td className="px-1.5 py-0.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{(() => { const tl = taxLinesMap.get(`${t.account_number}-${t.sub_order}`); return tl?.tax_line_s_corp || '—'; })()}</td>
+                            <td className="px-1.5 py-0.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{(() => { const tl = taxLinesMap.get(`${t.account_number}-${t.sub_order}`); return tl?.tax_line_partnership || '—'; })()}</td>
+                            <td className="px-1.5 py-0.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{(() => { const tl = taxLinesMap.get(`${t.account_number}-${t.sub_order}`); return tl?.tax_line_c_corp || '—'; })()}</td>
+                            <td className="px-1.5 py-0.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{(() => { const tl = taxLinesMap.get(`${t.account_number}-${t.sub_order}`); return tl?.tax_line_personal || '—'; })()}</td>
                             <td className="px-1.5 py-0.5">
                               <div className="flex items-center gap-0.5">
                                 <button
@@ -652,7 +700,7 @@ export default function CoaTemplatesTab() {
                                 <Plus className="w-3 h-3" /> Add template
                               </button>
                             </td>
-                            <td colSpan={3}></td>
+                            <td colSpan={6}></td>
                           </tr>
                         )}
                       </React.Fragment>
@@ -731,6 +779,40 @@ export default function CoaTemplatesTab() {
                     placeholder="e.g. Form 1120-S: Line 16"
                   />
                 </div>
+                <div>
+                  <Label className="text-xs">Partnership Tax Line</Label>
+                  <Input
+                    value={editForm.tax_line_mapping_partnership}
+                    onChange={e => setEditForm({ ...editForm, tax_line_mapping_partnership: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Form 1065: Line 8"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">C-Corp Tax Line</Label>
+                  <Input
+                    value={editForm.tax_line_mapping_c_corp}
+                    onChange={e => setEditForm({ ...editForm, tax_line_mapping_c_corp: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Form 1120: Line 13"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Personal Tax Line</Label>
+                  <Input
+                    value={editForm.tax_line_mapping_personal}
+                    onChange={e => setEditForm({ ...editForm, tax_line_mapping_personal: e.target.value })}
+                    className="mt-1"
+                    placeholder="e.g. Schedule A: Line 4"
+                  />
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer mt-4">
+                  <Checkbox
+                    checked={editForm.needs_cpa_review}
+                    onCheckedChange={v => setEditForm({ ...editForm, needs_cpa_review: !!v })}
+                  />
+                  <span className="text-sm">Needs CPA Review</span>
+                </label>
               </div>
               <div className="pt-1">
                 <Label className="text-xs mb-2">Entity Visibility</Label>
@@ -878,6 +960,75 @@ export default function CoaTemplatesTab() {
                     </label>
                   ))}
                 </div>
+              </div>
+              <div className="border-t pt-3 mt-1">
+                <Label className="text-xs font-semibold">Tax Line Mappings (Sub-level overrides — leave blank to inherit from root)</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                  <div>
+                    <Label className="text-[10px] text-slate-500">Sole Prop</Label>
+                    <Input
+                      value={editTemplateForm.tax_line_mapping_sole_prop || ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, tax_line_mapping_sole_prop: e.target.value })}
+                      className="mt-0.5 text-xs"
+                      placeholder="Inherit from root"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] text-slate-500">S-Corp</Label>
+                    <Input
+                      value={editTemplateForm.tax_line_mapping_s_corp || ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, tax_line_mapping_s_corp: e.target.value })}
+                      className="mt-0.5 text-xs"
+                      placeholder="Inherit from root"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] text-slate-500">Partnership</Label>
+                    <Input
+                      value={editTemplateForm.tax_line_mapping_partnership || ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, tax_line_mapping_partnership: e.target.value })}
+                      className="mt-0.5 text-xs"
+                      placeholder="Inherit from root"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] text-slate-500">C-Corp</Label>
+                    <Input
+                      value={editTemplateForm.tax_line_mapping_c_corp || ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, tax_line_mapping_c_corp: e.target.value })}
+                      className="mt-0.5 text-xs"
+                      placeholder="Inherit from root"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] text-slate-500">Personal</Label>
+                    <Input
+                      value={editTemplateForm.tax_line_mapping_personal || ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, tax_line_mapping_personal: e.target.value })}
+                      className="mt-0.5 text-xs"
+                      placeholder="Inherit from root"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] text-slate-500">Deductible %</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={editTemplateForm.deductible_pct ?? ''}
+                      onChange={e => setEditTemplateForm({ ...editTemplateForm, deductible_pct: e.target.value === '' ? null : parseInt(e.target.value) })}
+                      className="mt-0.5 text-xs"
+                      placeholder="N/A"
+                    />
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer mt-3">
+                  <Checkbox
+                    checked={editTemplateForm.needs_cpa_review || false}
+                    onCheckedChange={v => setEditTemplateForm({ ...editTemplateForm, needs_cpa_review: !!v })}
+                  />
+                  <span className="text-sm">Needs CPA Review</span>
+                </label>
               </div>
             </div>
           )}
