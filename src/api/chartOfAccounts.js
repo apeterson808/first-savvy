@@ -373,11 +373,29 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
   const personalRoots = roots.filter(r => r.entity_types?.includes('personal'));
   const personalTemplates = templates.filter(t => t.entity_types?.includes('personal'));
 
+  const { data: profileData } = await supabase
+    .from('profiles')
+    .select('owns_rental_property')
+    .eq('id', profileId)
+    .maybeSingle();
+
+  const hasRentalPropertyAccount = userAccounts.some(a => a.account_number === 1400 && (a.sub_account_order || 1) === 2);
+  const hasRentalIncomeAccount = userAccounts.some(a => a.account_number === 7920);
+  const ownsRentalProperty = profileData?.owns_rental_property === true;
+  const showRentalPropertyExpenses = hasRentalPropertyAccount || hasRentalIncomeAccount || ownsRentalProperty;
+
+  const visibleRoots = showRentalPropertyExpenses
+    ? personalRoots
+    : personalRoots.filter(r => r.account_number !== 9990);
+  const visibleTemplates = showRentalPropertyExpenses
+    ? personalTemplates
+    : personalTemplates.filter(t => t.account_number !== 9990);
+
   const merged = [];
 
-  personalRoots.forEach(root => {
+  visibleRoots.forEach(root => {
     const rootTax = taxMap.get(`${root.account_number}-root`) || {};
-    const rootTemplates = personalTemplates.filter(t => t.account_number === root.account_number);
+    const rootTemplates = visibleTemplates.filter(t => t.account_number === root.account_number);
     if (rootTemplates.length === 0) {
       const key = `${root.account_number}-1`;
       const existing = userMap.get(key);

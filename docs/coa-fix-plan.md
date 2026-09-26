@@ -197,7 +197,6 @@ Personal (entity personal):
 5.6 Remove hardcoded rates, limits, and years from display names and notes (6550 mileage rate, 8000 Section 179 limit, etc.). Propose a tax_rates table keyed by year and effective date; don't build it.
 5.7 6450 note: "1099-NEC required for payments of $2,000 or more in 2026 and later (previously $600)."
 5.8 6300.4 note: "Nondeductible starting 2026 under TCJA Section 274(o). OBBBA added narrow exceptions only."
-5.9 D3 (gray sub-account colors): PENDING. Do not apply.
 
 === PHASE 6: vehiclesAndLoans.js ===
 Stop generating random account numbers (1800-1899, 2500-2599). Create user vehicles as children (parent_id) of 1500 and auto loans as children of 2250 using activate_template_account with p_parent_account_id. Don't touch existing user records.
