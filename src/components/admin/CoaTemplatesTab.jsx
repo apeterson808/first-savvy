@@ -164,21 +164,68 @@ export default function CoaTemplatesTab() {
 
   const handleDownloadCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rootHeader = 'Account Number,Section,Account Type,Account Detail,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
-    const rootRows = templates.map(t =>
-      `${t.account_number},${t.section},${esc(t.account_type)},${esc(t.sub_type)},${esc(t.default_display_name)},${esc((t.entity_types || []).join(';'))},${t.is_bridge},${t.is_contra || false},${t.status},${esc(t.tax_line_mapping_sole_prop)},${esc(t.tax_line_mapping_s_corp)},${esc(t.notes)}`
-    ).join('\n');
+    const blank = '';
+    const header = 'Section,Level,Account Number,Sub Order,Account Type,Account Detail,Display Name,Tier,Icon,Color,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
 
-    const subHeader = '\n\n--- Library Templates (Sub Accounts) ---\nAccount Number,Sub Order,Tier,Display Name,Entity Types,Icon,Color,Sort Order,Notes\n';
-    const sortedTemplates = [...accountTemplates].sort((a, b) => {
-      if (a.account_number !== b.account_number) return a.account_number - b.account_number;
-      return (a.sub_order ?? 999) - (b.sub_order ?? 999);
-    });
-    const subRows = sortedTemplates.map(t =>
-      `${t.account_number},${t.sub_order ?? ''},${esc(t.tier)},${esc(t.default_display_name)},${esc((t.entity_types || []).join(';'))},${esc(t.default_icon)},${esc(t.default_color)},${t.sort_order ?? ''},${esc(t.notes)}`
-    ).join('\n');
+    const rows = [];
 
-    const csv = rootHeader + rootRows + subHeader + subRows;
+    for (const sec of SECTION_ORDER) {
+      const config = SECTION_CONFIG[sec];
+      const accounts = templates.filter(a => a.section === sec);
+
+      if (accounts.length === 0) continue;
+
+      rows.push(`${esc(`=== ${config.label} (${config.range}) ===`)},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank}`);
+
+      for (const a of accounts) {
+        const subs = (accountTemplates.filter(t => t.account_number === a.account_number))
+          .sort((x, y) => (x.sub_order ?? 999) - (y.sub_order ?? 999));
+
+        rows.push([
+          esc(config.label),
+          esc('Root'),
+          a.account_number,
+          blank,
+          esc(a.account_type),
+          esc(a.sub_type),
+          esc(a.default_display_name),
+          blank,
+          blank,
+          blank,
+          esc((a.entity_types || []).join(';')),
+          a.is_bridge,
+          a.is_contra || false,
+          esc(a.status),
+          esc(a.tax_line_mapping_sole_prop),
+          esc(a.tax_line_mapping_s_corp),
+          esc(a.notes),
+        ].join(','));
+
+        for (const t of subs) {
+          rows.push([
+            esc(config.label),
+            esc('Sub'),
+            a.account_number,
+            t.sub_order ?? blank,
+            blank,
+            blank,
+            esc(t.default_display_name),
+            esc(t.tier),
+            esc(t.default_icon),
+            esc(t.default_color),
+            esc((t.entity_types || []).join(';')),
+            blank,
+            blank,
+            blank,
+            blank,
+            blank,
+            esc(t.notes),
+          ].join(','));
+        }
+      }
+    }
+
+    const csv = header + rows.join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
