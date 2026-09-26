@@ -175,8 +175,6 @@ export default function CoaTemplatesTab() {
 
       if (accounts.length === 0) continue;
 
-      rows.push(`${esc(`=== ${config.label} (${config.range}) ===`)},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank},${blank}`);
-
       for (const a of accounts) {
         const subs = (accountTemplates.filter(t => t.account_number === a.account_number))
           .sort((x, y) => (x.sub_order ?? 999) - (y.sub_order ?? 999));
@@ -225,8 +223,8 @@ export default function CoaTemplatesTab() {
       }
     }
 
-    const csv = header + rows.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = '\uFEFF' + header + rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
