@@ -139,6 +139,66 @@ Sub_order gaps left as-is (no renumbering). The `status='retired'` mechanism rem
 
 Delete a template only when no user account references it. If any user account references it, retire it instead. The admin panel enforces this: the Delete action checks for user account references and blocks deletion with a message suggesting Retire when references exist.
 
-## Phase 3: TBD
+ALL PHASES: system tables only. Never modify real user records. New templates are tier 'library' unless stated. Delete-vs-retire rule applies.
 
-Phase 3 content has not been defined yet.
+=== PHASE 3: Remove overlaps ===
+3.1 Rename 9940.10 "Wellness & Spa" to "Spa & Massage".
+3.2 Notes:
+- 9950.1 Entertainment: "Movies, amusement parks, and other outings. Concerts and ticketed events go to Events & Concerts."
+- 9950.3 Streaming: "Video and music streaming services."
+- 9950.4 Subscriptions: "Recurring app, membership, and service subscriptions that aren't streaming."
+- 9950.11 Digital Media: "One-time purchases of digital movies, music, books, and downloads."
+- 6200.1 Utilities: "Electric, gas, water, and trash for the business location. Internet and phone have their own accounts."
+- 6000.3 SEO & Marketing Tools: "Tools used mainly for marketing (SEO, email marketing, social scheduling). General business software goes to 6050."
+- 6050.1 Software & Subscriptions: "General business software and SaaS. Marketing tools go to 6000.3. Usage-based hosting that directly delivers your product goes to 5400."
+- 5400.1 Hosting & Cloud: "Hosting and cloud costs that scale with usage and directly deliver your product. Flat-fee internal tools go to 6050."
+3.3 Restrict 2000.1 Primary Credit Card to personal only.
+3.4 Restrict 1100.2 Joint Checking to personal only.
+
+=== PHASE 4: Add missing accounts ===
+Business roots (all business entity types unless noted):
+- 7100 Commissions & Fees (expense). Sch C Line 10, 1120-S Line 20. Note: "Referral fees, broker splits, and sales commissions paid."
+- 7250 Rental Property Expenses (expense). Subs: Property Management, Repairs, Insurance, Property Taxes, Mortgage Interest, HOA, Utilities, Supplies. Tax lines blank, needs_cpa_review = true.
+- 4650 Rental Income (Business) (income). Tax lines blank, needs_cpa_review = true.
+- 4900 Other Income (Business) (income). Subs: Interest Income, Gain on Sale of Assets, Other Income. Tax lines blank, needs_cpa_review = true.
+- 4999 Uncategorized Income (Business) (income). Catch-all, should trend to zero.
+- 1920 Business Real Estate (asset). Subs: Land (not depreciable), Buildings, Improvements.
+- 1985 Accumulated Amortization (asset, is_contra = true, stored negative). Pairs with 1980 and 8100.
+Business subs / updates:
+- 1200 Brokerage: add all business entity types; add sub "Business Investment Account" (business only).
+- 1860: add sub "Loans to Owners" (partnership, s_corp, c_corp).
+- 2850: rename root to "Taxes Payable"; rename 2850.1 to "Sales Tax Payable"; add sub "Income Tax Payable" (partnership, s_corp, c_corp).
+- 2950: add partnership to root; add sub "Due to Partners" (partnership).
+- 6000: add sub "Business Gifts". Note: "Deduction limited to $25 per recipient per year."
+- 6150: add sub "Equipment Rental". Sch C Line 20a, 1120-S Line 11.
+- 7050: add sub "Penalties & Fines", deductible_pct = 0.
+- Update 1970 note: pairs with 1920 Buildings and Improvements (not Land) and 1950.
+Personal (entity personal):
+- 7900: Bonuses & Commissions
+- 7930: Realized Capital Gains
+- 7960: Social Security
+- 7970: Pension & Annuity; Alimony / Child Support Received; Gifts Received
+- 9940: Life Insurance; Disability Insurance; Child Support / Alimony Paid; Legal Fees
+- 9900: Umbrella Insurance
+- 2200: Buy Now Pay Later
+- 1250: SEP IRA; Solo 401(k); 403(b)
+- 9970: rename root to "Taxes & Fees"; add Credit Card Interest; Loan Interest; Bank Fees; Late Fees
+- 9990 Rental Property Expenses (new personal root). Subs: Mortgage Interest, Property Tax, Insurance, Repairs, Property Management, Utilities, HOA, Supplies. Personal tax lines blank, needs_cpa_review = true. Visible in the library only when the profile has an account from the 1400.2 Rental Property template, OR has 7920 Rental Income, OR has an "I own rental property" setting on. Never match on text.
+
+=== PHASE 5: Notes, formatting, consistency ===
+5.1 Fix stale note references:
+1970: 9200 -> 8000 | 5100: 8900 -> 6800 | 5350: 8450 -> 6450 | 6200: personal utilities 6100 -> 9900 | 6300: personal entertainment 7000 -> 9950 | 6350: personal insurance 6400 -> 9930/9940 | 6500: personal travel 6900 -> 9950 | 6550: personal vehicle 6300 -> 9920 | 6650: personal education 6700 -> 9940 | 9920: 8550 -> 6550 | 9950: 8300/8500 -> 6300/6500 | 6400: 8450 -> 6450 | 7920: remove "and business".
+5.2 9999.1: keep tier 'default'; set icon HelpCircle, color #9ca3af.
+5.3 7970 note: "Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments."
+5.4 4800 account_type: 'Income' (stays contra). 1500.2 icon: Gem.
+5.5 Remove em dashes from 6300.1 to 6300.4 display names (use colons or parentheses).
+5.6 Remove hardcoded rates, limits, and years from display names and notes (6550 mileage rate, 8000 Section 179 limit, etc.). Propose a tax_rates table keyed by year and effective date; don't build it.
+5.7 6450 note: "1099-NEC required for payments of $2,000 or more in 2026 and later (previously $600)."
+5.8 6300.4 note: "Nondeductible starting 2026 under TCJA Section 274(o). OBBBA added narrow exceptions only."
+5.9 D3 (gray sub-account colors): PENDING. Do not apply.
+
+=== PHASE 6: vehiclesAndLoans.js ===
+Stop generating random account numbers (1800-1899, 2500-2599). Create user vehicles as children (parent_id) of 1500 and auto loans as children of 2250 using activate_template_account with p_parent_account_id. Don't touch existing user records.
+
+=== PHASE 8: Documentation ===
+Write docs/coa-source-of-truth-v5.md from the live DB: number ranges, root counts by section and entity type, equity table by entity, catch-alls, contra accounts (1970, 1985, 3550, 4800), bridge accounts, posting rule (parent user accounts can take transactions; roots never), tax line columns and the v_account_tax_lines fallback, delete-vs-retire rule, changelog from v4.
