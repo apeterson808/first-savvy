@@ -163,11 +163,22 @@ export default function CoaTemplatesTab() {
   };
 
   const handleDownloadCsv = () => {
-    const header = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
-    const rows = templates.map(t =>
-      `${t.account_number},${t.section},"${t.account_type}","${t.sub_type}","${t.default_display_name}","${(t.entity_types || []).join(';')}",${t.is_bridge},${t.is_contra || false},${t.status},"${(t.tax_line_mapping_sole_prop || '').replace(/"/g, '""')}","${(t.tax_line_mapping_s_corp || '').replace(/"/g, '""')}","${(t.notes || '').replace(/"/g, '""')}"`
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rootHeader = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
+    const rootRows = templates.map(t =>
+      `${t.account_number},${t.section},${esc(t.account_type)},${esc(t.sub_type)},${esc(t.default_display_name)},${esc((t.entity_types || []).join(';'))},${t.is_bridge},${t.is_contra || false},${t.status},${esc(t.tax_line_mapping_sole_prop)},${esc(t.tax_line_mapping_s_corp)},${esc(t.notes)}`
     ).join('\n');
-    const csv = header + rows;
+
+    const subHeader = '\n\n--- Library Templates (Sub Accounts) ---\nAccount Number,Sub Order,Tier,Display Name,Entity Types,Icon,Color,Sort Order,Notes\n';
+    const sortedTemplates = [...accountTemplates].sort((a, b) => {
+      if (a.account_number !== b.account_number) return a.account_number - b.account_number;
+      return (a.sub_order ?? 999) - (b.sub_order ?? 999);
+    });
+    const subRows = sortedTemplates.map(t =>
+      `${t.account_number},${t.sub_order ?? ''},${esc(t.tier)},${esc(t.default_display_name)},${esc((t.entity_types || []).join(';'))},${esc(t.default_icon)},${esc(t.default_color)},${t.sort_order ?? ''},${esc(t.notes)}`
+    ).join('\n');
+
+    const csv = rootHeader + rootRows + subHeader + subRows;
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
