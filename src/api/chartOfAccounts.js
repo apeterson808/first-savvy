@@ -14,7 +14,7 @@ export const getChartOfAccountsTemplates = async () => {
 export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
-    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+    .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, status')
     .order('sort_order')
     .order('account_number');
 
@@ -29,7 +29,8 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   if (templatesError) throw templatesError;
 
   const filteredRoots = (roots || []).filter(r =>
-    r.entity_types && r.entity_types.includes(entityType)
+    r.entity_types && r.entity_types.includes(entityType) &&
+    r.status !== 'retired'
   );
 
   const filteredTemplates = (templates || []).filter(t =>
@@ -310,8 +311,9 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
   const [userAccounts, roots, templates] = await Promise.all([
     getUserChartOfAccounts(profileId, { class: accountClass }),
     supabase.from('chart_of_accounts')
-      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp')
+      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, tax_line_mapping_sole_prop, tax_line_mapping_s_corp, status')
       .eq('section', accountClass)
+      .eq('status', 'current')
       .order('sort_order')
       .order('account_number')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
