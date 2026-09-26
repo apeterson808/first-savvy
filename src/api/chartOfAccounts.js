@@ -69,7 +69,11 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
           tax_line_c_corp: subTax?.tax_line_c_corp || rootTax.tax_line_c_corp || null,
           tax_line_personal: subTax?.tax_line_personal || rootTax.tax_line_personal || null,
           deductible_pct: subTax?.deductible_pct ?? null,
-          is_override: subTax?.is_override || false,
+          is_override_sole_prop: subTax?.is_override_sole_prop || false,
+          is_override_s_corp: subTax?.is_override_s_corp || false,
+          is_override_partnership: subTax?.is_override_partnership || false,
+          is_override_c_corp: subTax?.is_override_c_corp || false,
+          is_override_personal: subTax?.is_override_personal || false,
           needs_cpa_review: subTax?.needs_cpa_review || rootTax.needs_cpa_review || false,
         };
       }),
