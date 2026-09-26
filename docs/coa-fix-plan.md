@@ -139,6 +139,8 @@ Sub_order gaps left as-is (no renumbering). The `status='retired'` mechanism rem
 
 Delete a template only when no user account references it. If any user account references it, retire it instead. The admin panel enforces this: the Delete action checks for user account references and blocks deletion with a message suggesting Retire when references exist.
 
+Never reuse a sub_order under a root, even after a template is deleted or retired.
+
 ALL PHASES: system tables only. Never modify real user records. New templates are tier 'library' unless stated. Delete-vs-retire rule applies.
 
 === PHASE 3: Remove overlaps ===

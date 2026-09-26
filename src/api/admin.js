@@ -123,6 +123,20 @@ export async function adminDeleteAccountTemplate(id) {
   if (error) throw error;
 }
 
+export async function adminPreviewTemplateBackfill() {
+  const { data, error } = await supabase
+    .rpc('preview_template_backfill');
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminExecuteTemplateBackfill() {
+  const { data, error } = await supabase
+    .rpc('execute_template_backfill');
+  if (error) throw error;
+  return data?.[0] || { updated_count: 0, skipped_unmatched: 0, skipped_ambiguous: 0 };
+}
+
 export async function adminUpdateCoaTemplate(accountNumber, updates) {
   const { data, error } = await supabase
     .from('chart_of_accounts')
