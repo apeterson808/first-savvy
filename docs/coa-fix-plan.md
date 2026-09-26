@@ -30,27 +30,21 @@ All five payroll sub-templates now have corrected partnership and c_corp values:
 | 6400.4 | Officer Compensation | (blank) | Form 1120: Line 12 |
 | 6400.5 | Employer Retirement Contributions | Form 1065: Line 18 | Form 1120: Line 23 |
 
-All flagged with `needs_cpa_review = true`.
+### 1.2 v_account_tax_lines View
 
-### 1.2 CPA Review Flag
+Updated view to include per-column override flags (`is_override_sole_prop`, `is_override_s_corp`, `is_override_partnership`, `is_override_c_corp`, `is_override_personal`). View resolves sub-level overrides against root defaults.
 
-Added `needs_cpa_review` boolean to both `chart_of_accounts` and `account_templates`. All partnership, c_corp, and personal tax line values are flagged.
-
-### 1.3 v_account_tax_lines View
-
-Updated view to include `needs_cpa_review` and per-column override flags (`is_override_sole_prop`, `is_override_s_corp`, `is_override_partnership`, `is_override_c_corp`, `is_override_personal`). View resolves sub-level overrides against root defaults.
-
-### 1.4 Admin Panel & Library Wiring
+### 1.3 Admin Panel & Library Wiring
 
 - Admin panel fetches `v_account_tax_lines`, displays all 5 entity types in table
-- Root edit dialog: all 5 tax line fields + CPA review checkbox
-- Sub-template edit dialog: all 5 tax line fields + deductible_pct + CPA review checkbox
+- Root edit dialog: all 5 tax line fields
+- Sub-template edit dialog: all 5 tax line fields + deductible_pct
 - Library and category accounts merge resolved tax lines from view
-- CSV export includes all 5 tax line columns + deductible_pct + needs_cpa_review
+- CSV export includes all 5 tax line columns + deductible_pct
 
-### 1.5 Test Results
+### 1.4 Test Results
 
-- 6400.2: All 5 tax lines correct, is_override=true, needs_cpa_review=true
+- 6400.2: All 5 tax lines correct, is_override=true
 - 6300.1: Inherited values correct, is_override=false, deductible_pct=50
 - Edit/revert test via SQL: view reflects changes correctly
 - Build passes
@@ -160,9 +154,9 @@ ALL PHASES: system tables only. Never modify real user records. New templates ar
 === PHASE 4: Add missing accounts ===
 Business roots (all business entity types unless noted):
 - 7100 Commissions & Fees (expense). Sch C Line 10, 1120-S Line 20. Note: "Referral fees, broker splits, and sales commissions paid."
-- 7250 Rental Property Expenses (expense). Subs: Property Management, Repairs, Insurance, Property Taxes, Mortgage Interest, HOA, Utilities, Supplies. Tax lines blank, needs_cpa_review = true.
-- 4650 Rental Income (Business) (income). Tax lines blank, needs_cpa_review = true.
-- 4900 Other Income (Business) (income). Subs: Interest Income, Gain on Sale of Assets, Other Income. Tax lines blank, needs_cpa_review = true.
+- 7250 Rental Property Expenses (expense). Subs: Property Management, Repairs, Insurance, Property Taxes, Mortgage Interest, HOA, Utilities, Supplies. Tax lines blank.
+- 4650 Rental Income (Business) (income). Tax lines blank.
+- 4900 Other Income (Business) (income). Subs: Interest Income, Gain on Sale of Assets, Other Income. Tax lines blank.
 - 4999 Uncategorized Income (Business) (income). Catch-all, should trend to zero.
 - 1920 Business Real Estate (asset). Subs: Land (not depreciable), Buildings, Improvements.
 - 1985 Accumulated Amortization (asset, is_contra = true, stored negative). Pairs with 1980 and 8100.
@@ -185,7 +179,7 @@ Personal (entity personal):
 - 2200: Buy Now Pay Later
 - 1250: SEP IRA; Solo 401(k); 403(b)
 - 9970: rename root to "Taxes & Fees"; add Credit Card Interest; Loan Interest; Bank Fees; Late Fees
-- 9990 Rental Property Expenses (new personal root). Subs: Mortgage Interest, Property Tax, Insurance, Repairs, Property Management, Utilities, HOA, Supplies. Personal tax lines blank, needs_cpa_review = true. Visible in the library only when the profile has an account from the 1400.2 Rental Property template, OR has 7920 Rental Income, OR has an "I own rental property" setting on. Never match on text.
+- 9990 Rental Property Expenses (new personal root). Subs: Mortgage Interest, Property Tax, Insurance, Repairs, Property Management, Utilities, HOA, Supplies. Personal tax lines mapped to Schedule E. Visible in the library only when the profile has an account from the 1400.2 Rental Property template, OR has 7920 Rental Income, OR has an "I own rental property" setting on. Never match on text.
 
 === PHASE 5: Notes, formatting, consistency ===
 5.1 Fix stale note references:

@@ -166,7 +166,6 @@ export default function CoaTemplatesTab() {
       tax_line_mapping_partnership: account.tax_line_mapping_partnership || '',
       tax_line_mapping_c_corp: account.tax_line_mapping_c_corp || '',
       tax_line_mapping_personal: account.tax_line_mapping_personal || '',
-      needs_cpa_review: account.needs_cpa_review || false,
     });
   };
 
@@ -187,7 +186,7 @@ export default function CoaTemplatesTab() {
   const handleDownloadCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const blank = '';
-    const header = 'Section,Level,Account Number,Sub Order,Account Type,Account Detail,Display Name,Tier,Icon,Color,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Partnership Tax Line,C-Corp Tax Line,Personal Tax Line,Deductible %,Needs CPA Review,Notes\n';
+    const header = 'Section,Level,Account Number,Sub Order,Account Type,Account Detail,Display Name,Tier,Icon,Color,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Partnership Tax Line,C-Corp Tax Line,Personal Tax Line,Deductible %,Notes\n';
 
     const rows = [];
 
@@ -226,7 +225,6 @@ export default function CoaTemplatesTab() {
           esc(a.tax_line_mapping_c_corp),
           esc(a.tax_line_mapping_personal),
           blank,
-          a.needs_cpa_review || false,
           esc(a.notes),
         ].join(','));
 
@@ -252,7 +250,6 @@ export default function CoaTemplatesTab() {
             esc(t.tax_line_mapping_c_corp),
             esc(t.tax_line_mapping_personal),
             t.deductible_pct ?? blank,
-            t.needs_cpa_review || false,
             esc(t.notes),
           ].join(','));
         }
@@ -394,7 +391,6 @@ export default function CoaTemplatesTab() {
       tax_line_mapping_c_corp: template.tax_line_mapping_c_corp || '',
       tax_line_mapping_personal: template.tax_line_mapping_personal || '',
       deductible_pct: template.deductible_pct ?? '',
-      needs_cpa_review: template.needs_cpa_review || false,
     });
   };
 
@@ -696,9 +692,6 @@ export default function CoaTemplatesTab() {
                               {t.status === 'retired' && (
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-300 mr-1">Retired</span>
                               )}
-                              {t.needs_cpa_review && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-700 border border-amber-300 mr-1" title="Needs CPA review">CPA</span>
-                              )}
                               {t.default_display_name}
                             </td>
                             <td className="px-1.5 py-0.5">
@@ -870,13 +863,6 @@ export default function CoaTemplatesTab() {
                     placeholder="e.g. Schedule A: Line 4"
                   />
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer mt-4">
-                  <Checkbox
-                    checked={editForm.needs_cpa_review}
-                    onCheckedChange={v => setEditForm({ ...editForm, needs_cpa_review: !!v })}
-                  />
-                  <span className="text-sm">Needs CPA Review</span>
-                </label>
               </div>
               <div className="pt-1">
                 <Label className="text-xs mb-2">Entity Visibility</Label>
@@ -1086,13 +1072,6 @@ export default function CoaTemplatesTab() {
                     />
                   </div>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer mt-3">
-                  <Checkbox
-                    checked={editTemplateForm.needs_cpa_review || false}
-                    onCheckedChange={v => setEditTemplateForm({ ...editTemplateForm, needs_cpa_review: !!v })}
-                  />
-                  <span className="text-sm">Needs CPA Review</span>
-                </label>
               </div>
             </div>
           )}

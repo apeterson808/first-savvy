@@ -87,7 +87,6 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal', profil
           is_override_partnership: subTax?.is_override_partnership || false,
           is_override_c_corp: subTax?.is_override_c_corp || false,
           is_override_personal: subTax?.is_override_personal || false,
-          needs_cpa_review: subTax?.needs_cpa_review || rootTax.needs_cpa_review || false,
         };
       }),
     };
