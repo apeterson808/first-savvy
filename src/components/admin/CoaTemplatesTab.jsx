@@ -178,6 +178,7 @@ export default function CoaTemplatesTab() {
       for (const a of accounts) {
         const subs = (accountTemplates.filter(t => t.account_number === a.account_number))
           .sort((x, y) => (x.sub_order ?? 999) - (y.sub_order ?? 999));
+        const rootDisplayName = subs.length > 0 ? '' : (a.default_display_name || '');
 
         rows.push([
           esc(config.label),
@@ -186,7 +187,7 @@ export default function CoaTemplatesTab() {
           blank,
           esc(a.account_type),
           esc(a.sub_type),
-          esc(a.default_display_name),
+          esc(rootDisplayName),
           blank,
           blank,
           blank,
@@ -554,7 +555,7 @@ export default function CoaTemplatesTab() {
                           <td className="px-1.5 py-1 text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis">{a.sub_type}</td>
                           <td className="px-1.5 py-1 text-slate-400 italic whitespace-nowrap overflow-hidden text-ellipsis">
                             {a.is_contra && <AlertTriangle className="inline w-3 h-3 text-amber-500 mr-1" />}
-                            {a.default_display_name || '—'}
+                            {rootTemplates.length > 0 ? <span className="text-slate-300">—</span> : (a.default_display_name || <span className="text-slate-300">—</span>)}
                           </td>
                           <td className="px-1.5 py-1 text-slate-300">—</td>
                           <td className="px-1.5 py-1 text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">{a.notes || '—'}</td>
@@ -668,13 +669,13 @@ export default function CoaTemplatesTab() {
           {editForm && (
             <div className="space-y-4 py-2">
               <div>
-                <Label className="text-xs">Root Display Name (for admin reference)</Label>
+                <Label className="text-xs">Root Display Name (admin only — hidden from users when sub-templates exist)</Label>
                 <Input
                   value={editForm.default_display_name}
                   onChange={e => setEditForm({ ...editForm, default_display_name: e.target.value })}
                   className="mt-1"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Root accounts don't show display names to users — this is for admin organization only.</p>
+                <p className="text-[10px] text-slate-400 mt-1">Only shown to users if this root has no sub-templates. When sub-templates exist, users only see those names.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
