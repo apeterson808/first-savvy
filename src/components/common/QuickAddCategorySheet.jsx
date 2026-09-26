@@ -66,7 +66,7 @@ export default function QuickAddCategorySheet({
     queryFn: async () => {
       const { data, error } = await firstsavvy
         .from('account_templates')
-        .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
+        .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color, status')
         .order('account_number')
         .order('sub_order');
       if (error) throw error;
@@ -151,6 +151,7 @@ export default function QuickAddCategorySheet({
 
     return templates
       .filter((template) => {
+        if (template.status === 'retired') return false;
         const root = roots.find((item) => item.account_number === template.account_number && item.section === categoryClass);
         return root && !existingKeys.has(`${template.account_number}-${template.sub_order || 1}`);
       })

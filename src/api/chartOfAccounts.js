@@ -22,7 +22,7 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   const { data: templates, error: templatesError } = await supabase
     .from('account_templates')
-    .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
+    .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color, status')
     .order('account_number')
     .order('sub_order');
 
@@ -33,7 +33,8 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
   );
 
   const filteredTemplates = (templates || []).filter(t =>
-    t.entity_types && t.entity_types.includes(entityType)
+    t.entity_types && t.entity_types.includes(entityType) &&
+    t.status !== 'retired'
   );
 
   const library = filteredRoots.map(root => {
@@ -315,10 +316,10 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
       .order('account_number')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
     supabase.from('account_templates')
-      .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color')
+      .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color, status')
       .order('account_number')
       .order('sub_order')
-      .then(({ data, error }) => { if (error) throw error; return data || []; }),
+      .then(({ data, error }) => { if (error) throw error; return (data || []).filter(t => t.status !== 'retired'); }),
   ]);
 
   const userKey = (acc) => `${acc.account_number}-${acc.sub_account_order || 1}`;

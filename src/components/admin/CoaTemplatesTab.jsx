@@ -218,7 +218,7 @@ export default function CoaTemplatesTab() {
             esc((t.entity_types || []).join(';')),
             blank,
             blank,
-            blank,
+            esc(t.status || 'current'),
             blank,
             blank,
             esc(t.notes),
@@ -305,6 +305,7 @@ export default function CoaTemplatesTab() {
       notes: template.notes || '',
       default_icon: template.default_icon || '',
       default_color: template.default_color || '',
+      status: template.status || 'current',
     });
   };
 
@@ -585,7 +586,12 @@ export default function CoaTemplatesTab() {
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5"></td>
                             <td className="px-1.5 py-0.5"></td>
-                            <td className="px-1.5 py-0.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">{t.default_display_name}</td>
+                            <td className="px-1.5 py-0.5 pl-4 text-slate-700 whitespace-nowrap overflow-hidden text-ellipsis">
+                              {t.status === 'retired' && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700 border border-red-300 mr-1">Retired</span>
+                              )}
+                              {t.default_display_name}
+                            </td>
                             <td className="px-1.5 py-0.5">
                               <div className="flex items-center gap-1">
                                 <span
@@ -811,6 +817,17 @@ export default function CoaTemplatesTab() {
                 >
                   <option value="library">Library (available but not seeded)</option>
                   <option value="default">Default (seeded for new profiles)</option>
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs">Status</Label>
+                <select
+                  value={editTemplateForm.status || 'current'}
+                  onChange={e => setEditTemplateForm({ ...editTemplateForm, status: e.target.value })}
+                  className="mt-1 w-full border border-slate-200 rounded px-3 py-2 text-sm"
+                >
+                  <option value="current">Current (visible in library and seeding)</option>
+                  <option value="retired">Retired (hidden from library and seeding; existing user copies keep working)</option>
                 </select>
               </div>
               <div>
