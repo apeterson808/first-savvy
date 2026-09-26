@@ -164,7 +164,7 @@ export default function CoaTemplatesTab() {
 
   const handleDownloadCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rootHeader = 'Account Number,Section,Account Type,Sub Type,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
+    const rootHeader = 'Account Number,Section,Account Type,Account Detail,Default Display Name,Entity Types,Is Bridge,Is Contra,Status,Sole Prop Tax Line,S-Corp Tax Line,Notes\n';
     const rootRows = templates.map(t =>
       `${t.account_number},${t.section},${esc(t.account_type)},${esc(t.sub_type)},${esc(t.default_display_name)},${esc((t.entity_types || []).join(';'))},${t.is_bridge},${t.is_contra || false},${t.status},${esc(t.tax_line_mapping_sole_prop)},${esc(t.tax_line_mapping_s_corp)},${esc(t.notes)}`
     ).join('\n');
@@ -469,8 +469,8 @@ export default function CoaTemplatesTab() {
                   <tr className="bg-slate-100 text-left border-b-2 border-slate-300">
                     <th className="w-7 px-1.5 py-1.5"></th>
                     <th className="w-14 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">#</th>
-                    <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Type</th>
-                    <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Detail</th>
+                    <th className="w-24 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Account Type</th>
+                    <th className="w-28 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Account Detail</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Display Name</th>
                     <th className="w-20 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Icon</th>
                     <th className="w-32 px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">Notes</th>
@@ -641,7 +641,7 @@ export default function CoaTemplatesTab() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Detail</Label>
+                  <Label className="text-xs">Account Detail</Label>
                   <Input
                     value={editForm.sub_type}
                     onChange={e => setEditForm({ ...editForm, sub_type: e.target.value })}
