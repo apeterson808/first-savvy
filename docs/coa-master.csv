@@ -1,0 +1,369 @@
+account_number,sub_order,section,account_type,sub_type,default_display_name,entity_types,status,tier,default_icon,default_color,notes,tax_line_sole_prop,tax_line_s_corp,tax_line_partnership,tax_line_c_corp,tax_line_personal,deductible_pct,needs_cpa_review
+1000,,asset,Cash,Cash on Hand,Cash on Hand,personal|sole_prop|partnership|s_corp|c_corp,current,root,Wallet,#AACC96,"Liquid on-hand cash, Venmo/Apple Pay float, petty cash.",,,,,,,false
+1000,1,asset,Cash,Cash on Hand,Cash / Petty Cash,personal|sole_prop|partnership|s_corp|c_corp,current,library,Wallet,#AACC96,,,,,,,,false
+1100,,asset,Bank Account,Checking,Checking,personal|sole_prop|partnership|s_corp|c_corp,current,root,Wallet,#52A5CE,Personal or business checking.,,,,,,,false
+1100,1,asset,Bank Account,Checking,Primary Checking,personal|sole_prop|partnership|s_corp|c_corp,current,library,Wallet,#52A5CE,,,,,,,,false
+1100,2,asset,Bank Account,Checking,Joint Checking,personal,current,library,Wallet,#52A5CE,,,,,,,,false
+1100,3,asset,Bank Account,Checking,Secondary Checking,personal|sole_prop|partnership|s_corp|c_corp,current,library,Wallet,#52A5CE,,,,,,,,false
+1150,,asset,Bank Account,Savings,Savings,personal|sole_prop|partnership|s_corp|c_corp,current,root,PiggyBank,#B8CEE8,Personal or business savings. Includes HYSA and tax reserve accounts.,,,,,,,false
+1150,1,asset,Bank Account,Savings,Primary Savings,personal|sole_prop|partnership|s_corp|c_corp,current,library,PiggyBank,#B8CEE8,,,,,,,,false
+1150,2,asset,Bank Account,Savings,Business Tax Reserve,sole_prop|partnership|s_corp|c_corp,current,library,PiggyBank,#B8CEE8,Reserve account for quarterly estimated taxes.,,,,,,,false
+1150,3,asset,Bank Account,Savings,Emergency Fund,personal,current,library,PiggyBank,#B8CEE8,,,,,,,,false
+1150,4,asset,Bank Account,Savings,Vacation Fund,personal,current,library,PiggyBank,#B8CEE8,,,,,,,,false
+1200,,asset,Investment Account,Brokerage,Brokerage,personal|sole_prop|partnership|s_corp|c_corp,current,root,TrendingUp,#AACC96,"Taxable investment accounts. Stocks, ETFs, index funds. Capital gains taxable.",,,,,,,false
+1200,1,asset,Investment Account,Brokerage,Primary Brokerage,personal,current,library,TrendingUp,#AACC96,,,,,,,,false
+1200,2,asset,Investment Account,Brokerage,Secondary Brokerage,personal,current,library,TrendingUp,#AACC96,,,,,,,,false
+1200,3,asset,Investment Account,Brokerage,Business Investment Account,sole_prop|partnership|s_corp|c_corp,current,library,TrendingUp,#AACC96,,,,,,,,false
+1250,,asset,Investment Account,Retirement,Retirement,personal,current,root,Briefcase,#25533F,"401(k), IRA, Roth IRA. Tax-advantaged long-term hold; limited early withdrawal.",,,,,,,false
+1250,2,asset,Investment Account,Retirement,401(k),personal,current,library,Briefcase,#25533F,,,,,,,,false
+1250,3,asset,Investment Account,Retirement,Roth IRA,personal,current,library,Briefcase,#25533F,,,,,,,,false
+1250,4,asset,Investment Account,Retirement,Traditional IRA,personal,current,library,Briefcase,#25533F,,,,,,,,false
+1250,5,asset,Investment Account,Retirement,SEP IRA,personal,current,library,Briefcase,#25533F,,,,,,,,false
+1250,6,asset,Investment Account,Retirement,Solo 401(k),personal,current,library,Briefcase,#25533F,,,,,,,,false
+1250,7,asset,Investment Account,Retirement,403(b),personal,current,library,Briefcase,#25533F,,,,,,,,false
+1260,,asset,Investment Account,Education & Health Savings,Education & Health Savings,personal,current,root,PiggyBank,#D3B6D3,"HSA, FSA, 529 education plans. Different tax treatment from retirement accounts.",,,,,,,false
+1260,1,asset,Investment Account,Education & Health Savings,HSA,personal,current,library,PiggyBank,#D3B6D3,,,,,,,,false
+1260,2,asset,Investment Account,Education & Health Savings,529 Education Plan,personal,current,library,PiggyBank,#D3B6D3,,,,,,,,false
+1260,3,asset,Investment Account,Education & Health Savings,FSA,personal,current,library,PiggyBank,#D3B6D3,,,,,,,,false
+1270,,asset,Investment Account,Digital Assets,Digital Assets,personal,current,root,Bitcoin,#EFCE7B,Crypto and digital assets. Taxed per coin lot; separate from brokerage.,,,,,,,false
+1270,1,asset,Investment Account,Digital Assets,Crypto Portfolio,personal,current,library,Bitcoin,#EFCE7B,,,,,,,,false
+1400,,asset,Fixed Asset,Real Estate,Real Estate,personal,current,root,Home,#25533F,Fair market value of personal primary and secondary homes and land.,,,,,,,false
+1400,1,asset,Fixed Asset,Real Estate,Primary Residence,personal,current,library,Home,#25533F,,,,,,,,false
+1400,2,asset,Fixed Asset,Real Estate,Rental Property,personal,current,library,Home,#25533F,,,,,,,,false
+1400,3,asset,Fixed Asset,Real Estate,Vacation Home,personal,current,library,Home,#25533F,,,,,,,,false
+1500,,asset,Fixed Asset,Vehicle & Valuables,Vehicle & Valuables,personal,current,root,Car,#876029,"Blue book value of personal vehicles. Collectibles, jewelry, and art at insured value.",,,,,,,false
+1500,1,asset,Fixed Asset,Vehicle & Valuables,Primary Vehicle,personal,current,library,Car,#876029,,,,,,,,false
+1500,2,asset,Fixed Asset,Vehicle & Valuables,Collectibles & Jewelry,personal,current,library,Gem,#876029,,,,,,,,false
+1500,3,asset,Fixed Asset,Vehicle & Valuables,Secondary Vehicle,personal,current,library,Car,#876029,,,,,,,,false
+1800,,asset,Current Asset,Undeposited Funds,Undeposited Funds,sole_prop|partnership|s_corp|c_corp,current,root,Wallet,#52A5CE,"In-transit funds from Stripe, Square, or PayPal before bank settlement.",,,,,,,false
+1800,1,asset,Current Asset,Undeposited Funds,Undeposited Funds,sole_prop|partnership|s_corp|c_corp,current,library,Wallet,#52A5CE,,,,,,,,false
+1850,,asset,Accounts Receivable,Accounts Receivable,Accounts Receivable,sole_prop|partnership|s_corp|c_corp|personal,current,root,FileText,#52A5CE,Outstanding customer invoices issued but not yet collected.,,,,,,,false
+1850,1,asset,Accounts Receivable,Accounts Receivable,Accounts Receivable,sole_prop|partnership|s_corp|c_corp,current,library,FileText,#52A5CE,,,,,,,,false
+1850,2,asset,Accounts Receivable,Accounts Receivable,Reimbursable Expenses,personal,current,library,FileText,#52A5CE,Work or business expenses paid personally that will be reimbursed.,,,,,,,false
+1850,3,asset,Accounts Receivable,Accounts Receivable,Loans to Family & Friends,personal,current,library,FileText,#52A5CE,Money lent to family or friends. Track repayment terms.,,,,,,,false
+1860,,asset,Other Asset,Notes Receivable,Notes Receivable,sole_prop|partnership|s_corp|c_corp,current,root,FileText,#52A5CE,Formal promissory notes owed to the business. Short and long term.,,,,,,,false
+1860,1,asset,Other Asset,Notes Receivable,Notes Receivable,sole_prop|partnership|s_corp|c_corp,current,library,FileText,#52A5CE,,,,,,,,false
+1860,2,asset,Other Asset,Notes Receivable,Loans to Owners,partnership|s_corp|c_corp,current,library,FileText,#52A5CE,,,,,,,,false
+1900,,asset,Current Asset,Inventory,Inventory,sole_prop|partnership|s_corp|c_corp,current,root,Package,#D3B6D3,Raw goods and finished items held for sale. Use FIFO or weighted average cost.,,,,,,,false
+1900,1,asset,Current Asset,Inventory,Product Inventory,sole_prop|partnership|s_corp|c_corp,current,library,Package,#D3B6D3,,,,,,,,false
+1920,,asset,Fixed Asset,Business Real Estate,Business Real Estate,sole_prop|partnership|s_corp|c_corp,current,root,Building,#876029,"Root category, rollup only. Business real estate owned by the entity.",,,,,,,false
+1920,1,asset,Fixed Asset,Business Real Estate,Land,sole_prop|partnership|s_corp|c_corp,current,library,Building,#876029,Not depreciable.,,,,,,,false
+1920,2,asset,Fixed Asset,Business Real Estate,Buildings,sole_prop|partnership|s_corp|c_corp,current,library,Building,#876029,Depreciable over 39 years (commercial) or 27.5 years (residential).,,,,,,,false
+1920,3,asset,Fixed Asset,Business Real Estate,Improvements,sole_prop|partnership|s_corp|c_corp,current,library,Building,#876029,Depreciable improvements to land or buildings.,,,,,,,false
+1950,,asset,Fixed Asset,Equipment,Equipment,sole_prop|partnership|s_corp|c_corp,current,root,Wrench,#876029,"Depreciable machinery, computers, furniture, and business vehicles.",,,,,,,false
+1950,1,asset,Fixed Asset,Equipment,Business Equipment,sole_prop|partnership|s_corp|c_corp,current,library,Wrench,#876029,,,,,,,,false
+1950,2,asset,Fixed Asset,Equipment,Vehicles (Business),sole_prop|partnership|s_corp|c_corp,current,library,Wrench,#876029,,,,,,,,false
+1960,,asset,Current Asset,Prepaid Expenses,Prepaid Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Calendar,#52A5CE,"Insurance, rent, or subscriptions paid in advance. Amortize over the benefit period.",,,,,,,false
+1960,1,asset,Current Asset,Prepaid Expenses,Prepaid Expenses,sole_prop|partnership|s_corp|c_corp,current,library,Calendar,#52A5CE,,,,,,,,false
+1965,,asset,Other Asset,Security Deposits,Security Deposits,sole_prop|partnership|s_corp|c_corp,current,root,Shield,#52A5CE,Lease deposits and utility deposits held as assets until returned.,,,,,,,false
+1965,1,asset,Other Asset,Security Deposits,Security Deposits,sole_prop|partnership|s_corp|c_corp,current,library,Shield,#52A5CE,,,,,,,,false
+1970,,asset,Fixed Asset,Accumulated Depreciation,Accumulated Depreciation,sole_prop|partnership|s_corp|c_corp,current,root,TrendingDown,#9ca3af,CONTRA-ASSET: Store as negative value. Reduces 1920 Buildings and Improvements (not Land) and 1950 Equipment to net book value. Pairs with 8000 Depreciation.,,,,,,,false
+1970,1,asset,Fixed Asset,Accumulated Depreciation,Accumulated Depreciation,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,CONTRA-ASSET: Store as negative value. Reduces 1920 Buildings and Improvements (not Land) and 1950 Equipment to net book value. Pairs with 8000 Depreciation.,,,,,,,false
+1980,,asset,Other Asset,Intangible Assets,Intangible Assets,sole_prop|partnership|s_corp|c_corp,current,root,Sparkles,#D3B6D3,"Patents, trademarks, domain names, goodwill, and acquired software licenses.",,,,,,,false
+1980,1,asset,Other Asset,Intangible Assets,Intangible Assets,sole_prop|partnership|s_corp|c_corp,current,library,Sparkles,#D3B6D3,,,,,,,,false
+1985,,asset,Other Asset,Accumulated Amortization,Accumulated Amortization,sole_prop|partnership|s_corp|c_corp,current,root,TrendingDown,#9ca3af,CONTRA-ASSET: Store as negative value. Pairs with 1980 (Intangible Assets) and 8100 (Amortization Expense).,,,,,,,false
+1985,1,asset,Other Asset,Accumulated Amortization,Accumulated Amortization,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,CONTRA-ASSET: Store as negative value. Pairs with 1980 and 8100.,,,,,,,false
+2000,,liability,Credit Card,Credit Card,Credit Card,personal|sole_prop|partnership|s_corp|c_corp,current,root,CreditCard,#6D1F42,Personal or business credit card balances.,,,,,,,false
+2000,1,liability,Credit Card,Credit Card,Primary Credit Card,personal,current,library,CreditCard,#6D1F42,,,,,,,,false
+2000,2,liability,Credit Card,Credit Card,Business Credit Card,sole_prop|partnership|s_corp|c_corp,current,library,CreditCard,#6D1F42,,,,,,,,false
+2000,3,liability,Credit Card,Credit Card,Secondary Credit Card,personal|sole_prop|partnership|s_corp|c_corp,current,library,CreditCard,#6D1F42,,,,,,,,false
+2100,,liability,Long-Term Liability,Mortgage,Mortgage,personal,current,root,Home,#6D1F42,Principal balances owed on consumer real estate.,,,,,,,false
+2100,1,liability,Long-Term Liability,Mortgage,Primary Mortgage,personal,current,library,Home,#6D1F42,,,,,,,,false
+2100,2,liability,Long-Term Liability,Mortgage,Second Mortgage / HELOC,personal,current,library,Home,#6D1F42,,,,,,,,false
+2200,,liability,Long-Term Liability,Personal Loan,Personal Loan,personal,current,root,DollarSign,#876029,"Student debt, consumer signature loans, and medical payment plans.",,,,,,,false
+2200,1,liability,Long-Term Liability,Personal Loan,Personal Loan,personal,current,library,DollarSign,#876029,,,,,,,,false
+2200,2,liability,Long-Term Liability,Personal Loan,Medical Payment Plan,personal,current,library,DollarSign,#876029,,,,,,,,false
+2200,3,liability,Long-Term Liability,Personal Loan,Student Loan,personal,current,library,DollarSign,#876029,,,,,,,,false
+2200,4,liability,Long-Term Liability,Personal Loan,Loans from Family & Friends,personal,current,library,DollarSign,#876029,Informal loans from family or friends. Track repayment terms and interest if applicable.,,,,,,,false
+2200,5,liability,Long-Term Liability,Personal Loan,Buy Now Pay Later,personal,current,library,DollarSign,#876029,,,,,,,,false
+2250,,liability,Long-Term Liability,Auto Loan,Auto Loan,personal,current,root,Car,#876029,Debt tied to consumer personal vehicles. Match to asset at 1500.,,,,,,,false
+2250,1,liability,Long-Term Liability,Auto Loan,Auto Loan,personal,current,library,Car,#876029,,,,,,,,false
+2750,,liability,Current Liability,Payroll Liabilities,Payroll Liabilities,sole_prop|partnership|s_corp|c_corp,current,root,Calculator,#C0392B,Wages earned but not yet paid. Employee benefits withheld awaiting remittance.,,,,,,,false
+2750,1,liability,Current Liability,Payroll Liabilities,Payroll Liabilities,sole_prop|partnership|s_corp|c_corp,current,library,Calculator,#C0392B,,,,,,,,false
+2760,,liability,Current Liability,Deferred Revenue,Deferred Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Receipt,#C0392B,Cash received before services or goods are delivered to the customer.,,,,,,,false
+2760,1,liability,Current Liability,Deferred Revenue,Deferred Revenue,sole_prop|partnership|s_corp|c_corp,current,library,Receipt,#C0392B,,,,,,,,false
+2770,,liability,Current Liability,Accrued Liabilities,Accrued Liabilities,sole_prop|partnership|s_corp|c_corp,current,root,Clock,#C0392B,"Expenses incurred but not yet billed or paid (accrued interest, accrued wages, etc.).",,,,,,,false
+2770,1,liability,Current Liability,Accrued Liabilities,Accrued Liabilities,sole_prop|partnership|s_corp|c_corp,current,library,Clock,#C0392B,,,,,,,,false
+2800,,liability,Accounts Payable,Accounts Payable,Accounts Payable,sole_prop|partnership|s_corp|c_corp,current,root,FileText,#C0392B,Outstanding vendor bills received but not yet paid.,,,,,,,false
+2800,1,liability,Accounts Payable,Accounts Payable,Accounts Payable,sole_prop|partnership|s_corp|c_corp,current,library,FileText,#C0392B,,,,,,,,false
+2850,,liability,Current Liability,Taxes Payable,Taxes Payable,sole_prop|partnership|s_corp|c_corp,current,root,Percent,#C0392B,"Taxes collected or owed to government agencies, including sales tax and entity-level income tax.",,,,,,,false
+2850,1,liability,Current Liability,Taxes Payable,Sales Tax Payable,sole_prop|partnership|s_corp|c_corp,current,library,Percent,#C0392B,,,,,,,,false
+2850,2,liability,Current Liability,Taxes Payable,Income Tax Payable,partnership|s_corp|c_corp,current,library,Percent,#C0392B,,,,,,,,false
+2860,,liability,Long-Term Liability,Notes Payable,Notes Payable,sole_prop|partnership|s_corp|c_corp,current,root,FileText,#C0392B,"Formal promissory notes owed by the business. SBA loans, equipment notes.",,,,,,,false
+2860,1,liability,Long-Term Liability,Notes Payable,Notes Payable,sole_prop|partnership|s_corp|c_corp,current,library,FileText,#C0392B,,,,,,,,false
+2860,2,liability,Long-Term Liability,Notes Payable,SBA Loan,sole_prop|partnership|s_corp|c_corp,current,library,CreditCard,#C0392B,Small Business Administration loan payable.,,,,,,,false
+2900,,liability,Long-Term Liability,Line of Credit,Line of Credit,sole_prop|partnership|s_corp|c_corp,current,root,CreditCard,#C0392B,"Commercial lines of credit, term loans, and revolving credit facilities.",,,,,,,false
+2900,1,liability,Long-Term Liability,Line of Credit,Line of Credit,sole_prop|partnership|s_corp|c_corp,current,library,CreditCard,#C0392B,,,,,,,,false
+2950,,liability,Current Liability,Due to Officer / Shareholder,Due to Officer / Shareholder,partnership|s_corp|c_corp,current,root,Handshake,#C0392B,Short-term loans from officers or shareholders to the company. Must be documented.,,,,,,,false
+2950,1,liability,Current Liability,Due to Officer / Shareholder,Due to Officer / Shareholder,s_corp|c_corp,current,library,Handshake,#C0392B,,,,,,,,false
+2950,2,liability,Current Liability,Due to Officer / Shareholder,Due to Partners,partnership,current,library,Handshake,#C0392B,,,,,,,,false
+3000,,equity,Equity,Opening Balance,Opening Balance,personal|sole_prop|partnership|s_corp|c_corp,current,root,TrendingUp,#25533F,Used to offset existing balances when first setting up accounts. Zero out after onboarding.,,,,,,,false
+3000,1,equity,Equity,Opening Balance,Opening Balance Equity,personal|sole_prop|partnership|s_corp|c_corp,current,library,TrendingUp,#25533F,,,,,,,,false
+3100,,equity,Equity,Owner's Equity,Owner's Equity,personal,current,root,Users,#6B40B8,Manual adjustments to personal net worth. For one-time corrections and valuation updates.,,,,,,,false
+3100,1,equity,Equity,Owner's Equity,Net Worth Adjustments,personal,current,library,Users,#6B40B8,,,,,,,,false
+3200,,equity,Equity,Owner's Capital,Owner's Capital,sole_prop,current,root,TrendingUp,#AFAB23,Owner's investment and drawing account for sole proprietors and single-member LLCs.,,,,,,,false
+3200,1,equity,Equity,Owner's Capital,Owner's Capital,sole_prop,current,library,TrendingUp,#AFAB23,,,,,,,,false
+3300,,equity,Equity,Partners' Capital,Partners' Capital,partnership,current,root,Users,#6B40B8,"Capital accounts tracking each partner's contributions, draws, and share of earnings.",,,,,,,false
+3300,1,equity,Equity,Partners' Capital,Partners' Capital,partnership,current,library,Users,#6B40B8,,,,,,,,false
+3400,,equity,Equity,Common Stock,Common Stock,s_corp|c_corp,current,root,Briefcase,#6B40B8,Par value of shares issued by the corporation.,,,,,,,false
+3400,1,equity,Equity,Common Stock,Common Stock,s_corp|c_corp,current,library,Briefcase,#6B40B8,,,,,,,,false
+3450,,equity,Equity,Additional Paid-in Capital,Additional Paid-in Capital,s_corp|c_corp,current,root,Briefcase,#6B40B8,Amount shareholders paid above par value when shares were issued (APIC).,,,,,,,false
+3450,1,equity,Equity,Additional Paid-in Capital,Additional Paid-in Capital,s_corp|c_corp,current,library,Briefcase,#6B40B8,,,,,,,,false
+3500,,equity,Equity,Retained Earnings,Retained Earnings,s_corp|c_corp,current,root,LineChart,#6B40B8,Cumulative net profit retained in the business. S-corps also track AAA sub-account. Sole props and partnerships close profit to 3200 and 3300 respectively.,,,,,,,false
+3500,1,equity,Equity,Retained Earnings,Retained Earnings,s_corp|c_corp,current,library,LineChart,#6B40B8,,,,,,,,false
+3500,2,equity,Equity,Retained Earnings,Accumulated Adjustments Account (AAA),s_corp,current,library,LineChart,#6B40B8,S-corp only: tracks accumulated adjustments for shareholder tax basis.,,,,,,,false
+3550,,equity,Equity,Treasury Stock,Treasury Stock,c_corp,current,root,TrendingDown,#9ca3af,CONTRA-EQUITY: Store as negative value; reduces total equity. Shares repurchased by the company.,,,,,,,false
+3550,1,equity,Equity,Treasury Stock,Treasury Stock,c_corp,current,library,TrendingDown,#9ca3af,,,,,,,,false
+3600,,equity,Equity,Dividends Declared,Dividends Declared,c_corp,current,root,Gift,#6B40B8,Dividends declared to shareholders. Reduces retained earnings at declaration date.,,,,,,,false
+3600,1,equity,Equity,Dividends Declared,Dividends Declared,c_corp,current,library,Gift,#6B40B8,,,,,,,,false
+3700,,equity,Equity,Owner Capital Contributions,Owner Capital Contributions,personal|sole_prop|partnership|s_corp,current,root,HandCoins,#6B40B8,BRIDGE: Records money moved from personal into business. Not income.,,,,,,,false
+3700,1,equity,Equity,Owner Capital Contributions,Owner Capital Contributions,personal|sole_prop|partnership|s_corp,current,library,HandCoins,#6B40B8,,,,,,,,false
+3800,,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership|s_corp,current,root,Wallet,#6B40B8,BRIDGE: Records money moved from business back to personal. Not an expense.,,,,,,,false
+3800,1,equity,Equity,Owner Draw & Distributions,Owner Draw & Distributions,personal|sole_prop|partnership,current,library,Wallet,#6B40B8,,,,,,,,false
+3800,2,equity,Equity,Owner Draw & Distributions,Shareholder Distributions,s_corp,current,library,Wallet,#6B40B8,Distributions to shareholders. Reduces AAA (3500.2). Not an expense.,,,,,,,false
+4650,,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Rental income from business property.,,,,,,,true
+4650,1,income,Income,Rental Income,Rental Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4700,,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,root,Package,#1A7A50,Gross revenue from product sales before returns or discounts.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
+4700,1,income,Income,Product Sales,Product Sales,sole_prop|partnership|s_corp|c_corp,current,library,Package,#1A7A50,,,,,,,,false
+4750,,income,Income,Service Revenue,Service Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#1A7A50,Gross revenue from services rendered.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
+4750,1,income,Income,Service Revenue,Service Revenue,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#1A7A50,,,,,,,,false
+4800,,income,Income,Contra Revenue,Contra Revenue,sole_prop|partnership|s_corp|c_corp,current,root,TrendingDown,#9ca3af,"CONTRA-REVENUE: Store as negative value; auto-subtracts from gross revenue to show net revenue. Returns, refunds, discounts.",Schedule C: Line 2,Form 1120-S: Line 1b,,,,,false
+4800,1,income,Income,Contra Revenue,Returns & Refunds,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,,,,,,,,false
+4800,2,income,Income,Contra Revenue,Discounts,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#9ca3af,,,,,,,,false
+4850,,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,root,Repeat,#1A7A50,MRR/ARR tracking for subscription and membership businesses.,Schedule C: Line 1,Form 1120-S: Line 1a,,,,,false
+4850,1,income,Income,Subscription Revenue,Subscription Revenue,sole_prop|partnership|s_corp|c_corp,current,library,Repeat,#1A7A50,,,,,,,,false
+4900,,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,"Root category, rollup only. Other business income not covered elsewhere.",,,,,,,true
+4900,1,income,Income,Other Income,Interest Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4900,2,income,Income,Other Income,Gain on Sale of Assets,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4900,3,income,Income,Other Income,Other Income,sole_prop|partnership|s_corp|c_corp,current,library,CircleDollarSign,#1A7A50,,,,,,,,true
+4999,,income,Income,Uncategorized Income,Uncategorized Income,sole_prop|partnership|s_corp|c_corp,current,root,CircleDollarSign,#1A7A50,Catch-all for unmapped business income. Should trend to zero.,,,,,,,false
+4999,1,income,Income,Uncategorized Income,Uncategorized Income,sole_prop|partnership|s_corp|c_corp,current,library,HelpCircle,#9ca3af,,,,,,,,false
+5000,,cogs,Cost of Goods Sold,Materials,Materials,sole_prop|partnership|s_corp|c_corp,current,root,Package,#B07A1A,"Raw materials, components, and finished goods purchased for resale.",Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5000,1,cogs,Cost of Goods Sold,Materials,Materials,sole_prop|partnership|s_corp|c_corp,current,library,Package,#B07A1A,,,,,,,,false
+5100,,cogs,Cost of Goods Sold,Merchant Fees (COGS),Merchant Fees (COGS),sole_prop|partnership|s_corp|c_corp,current,root,CreditCard,#C0392B,Payment processing fees tied directly to a specific sale. Distinct from OPEX bank fees (6800).,Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5100,1,cogs,Cost of Goods Sold,Merchant Fees (COGS),Payment Processing Fees,sole_prop|partnership|s_corp|c_corp,current,library,CreditCard,#C0392B,,,,,,,,false
+5200,,cogs,Cost of Goods Sold,Fulfillment,Fulfillment,sole_prop|partnership|s_corp|c_corp,current,root,Truck,#3B82F6,"Shipping, packaging, and warehousing costs directly tied to fulfilling orders.",Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5200,1,cogs,Cost of Goods Sold,Fulfillment,Shipping & Fulfillment,sole_prop|partnership|s_corp|c_corp,current,library,Truck,#3B82F6,,,,,,,,false
+5300,,cogs,Cost of Goods Sold,Direct Labor,Direct Labor,sole_prop|partnership|s_corp|c_corp,current,root,Users,#25633F,Wages paid to workers directly involved in producing goods or delivering services.,Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5300,1,cogs,Cost of Goods Sold,Direct Labor,Direct Labor,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,,,,,,,false
+5350,,cogs,Cost of Goods Sold,Subcontractors (COGS),Subcontractors (COGS),sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#876029,Project subcontractors whose cost is directly tied to revenue delivery. Distinct from OPEX contractors (6450).,Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5350,1,cogs,Cost of Goods Sold,Subcontractors (COGS),Subcontractors,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#876029,,,,,,,,false
+5400,,cogs,Cost of Goods Sold,Hosting & Cloud (COGS),Hosting & Cloud (COGS),sole_prop|partnership|s_corp|c_corp,current,root,Cloud,#0EA5E9,Infrastructure costs that scale with usage and directly support product delivery.,Schedule C: Line 4,Form 1120-S: Line 2,,,,,false
+5400,1,cogs,Cost of Goods Sold,Hosting & Cloud (COGS),Hosting & Cloud,sole_prop|partnership|s_corp|c_corp,current,library,Cloud,#0EA5E9,Hosting and cloud costs that scale with usage and directly deliver your product. Flat-fee internal tools go to 6050.,,,,,,,false
+6000,,expense,Expense,Marketing & Advertising,Marketing & Advertising,sole_prop|partnership|s_corp|c_corp,current,root,Sparkles,#E63950,"Root category, rollup only. Paid ads (Google, Meta), content creation, SEO, PR, and promotional materials.",Schedule C: Line 8,Form 1120-S: Line 16,,,,,false
+6000,1,expense,Expense,Marketing & Advertising,Advertising,sole_prop|partnership|s_corp|c_corp,current,library,Sparkles,#E63950,,,,,,,,false
+6000,2,expense,Expense,Marketing & Advertising,Content Creation,sole_prop|partnership|s_corp|c_corp,current,library,Camera,#E63950,,,,,,,,false
+6000,3,expense,Expense,Marketing & Advertising,SEO & Marketing Tools,sole_prop|partnership|s_corp|c_corp,current,library,Sparkles,#555F70,"Tools used mainly for marketing (SEO, email marketing, social scheduling). General business software goes to 6050.",,,,,,,false
+6000,4,expense,Expense,Marketing & Advertising,Sponsorships & Influencers,sole_prop|partnership|s_corp|c_corp,current,library,Sparkles,#555F70,,,,,,,,false
+6000,5,expense,Expense,Marketing & Advertising,Business Gifts,sole_prop|partnership|s_corp|c_corp,current,library,Sparkles,#E63950,Deduction limited to $25 per recipient per year.,,,,,,,false
+6050,,expense,Expense,Software & Subscriptions,Software & Subscriptions,sole_prop|partnership|s_corp|c_corp,current,root,Package,#3B82F6,"Root category, rollup only. SaaS tools, cloud software, and recurring tech subscriptions.",Schedule C: Line 22,Form 1120-S: Line 20,,,,,false
+6050,1,expense,Expense,Software & Subscriptions,Software & Subscriptions,sole_prop|partnership|s_corp|c_corp,current,library,Package,#3B82F6,General business software and SaaS. Marketing tools go to 6000.3. Usage-based hosting that directly delivers your product goes to 5400.,,,,,,,false
+6100,,expense,Expense,Office & Supplies,Office & Supplies,sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#64748B,"Root category, rollup only. Paper, printing, office materials, and small equipment under capitalization threshold.",Schedule C: Line 18,Form 1120-S: Line 20,,,,,false
+6100,1,expense,Expense,Office & Supplies,Office Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#64748B,,,,,,,,false
+6100,2,expense,Expense,Office & Supplies,Printing & Postage,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#555F70,,,,,,,,false
+6150,,expense,Expense,Rent & Facilities,Rent & Facilities,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Commercial office or studio lease. Separate from home office deduction.",Schedule C: Line 20b,Form 1120-S: Line 11,,,,,false
+6150,1,expense,Expense,Rent & Facilities,Rent,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,,,,,,,,false
+6150,2,expense,Expense,Rent & Facilities,Co-Working Space,sole_prop|partnership|s_corp|c_corp,current,library,Home,#555F70,,,,,,,,false
+6150,3,expense,Expense,Rent & Facilities,Parking & Storage,sole_prop|partnership|s_corp|c_corp,current,library,Home,#555F70,,,,,,,,false
+6150,4,expense,Expense,Rent & Facilities,Equipment Rental,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,,Schedule C: Line 20a,Form 1120-S: Line 11,,,,,true
+6200,,expense,Expense,Utilities (Business),Utilities (Business),sole_prop|partnership|s_corp|c_corp,current,root,Lightbulb,#EFCE7B,"Root category, rollup only. Electric, gas, water, and internet for the business location. Personal utilities post to 9900.",Schedule C: Line 25,Form 1120-S: Line 20,,,,,false
+6200,1,expense,Expense,Utilities (Business),Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#EFCE7B,"Electric, gas, water, and trash for the business location. Internet and phone have their own accounts.",,,,,,,false
+6200,2,expense,Expense,Utilities (Business),Business Internet,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#555F70,,,,,,,,false
+6200,3,expense,Expense,Utilities (Business),Business Phone,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#555F70,,,,,,,,false
+6250,,expense,Expense,Legal & Professional,Legal & Professional,sole_prop|partnership|s_corp|c_corp,current,root,Scale,#6B40B8,"Root category, rollup only. Attorney fees, CPA/bookkeeper, consulting, and other professional services.",Schedule C: Line 17,Form 1120-S: Line 20,,,,,false
+6250,1,expense,Expense,Legal & Professional,Legal & Professional Fees,sole_prop|partnership|s_corp|c_corp,current,library,Scale,#6B40B8,,,,,,,,false
+6250,2,expense,Expense,Legal & Professional,Accounting & Bookkeeping,sole_prop|partnership|s_corp|c_corp,current,library,Calculator,#6B40B8,,,,,,,,false
+6250,3,expense,Expense,Legal & Professional,Consulting Fees,sole_prop|partnership|s_corp|c_corp,current,library,Scale,#555F70,,,,,,,,false
+6300,,expense,Expense,Meals & Entertainment,Meals & Entertainment,sole_prop|partnership|s_corp|c_corp,current,root,Utensils,#EF6F3C,"Root category, rollup only. Business meals and entertainment. Personal entertainment posts to 9950.",Schedule C: Line 24b,Form 1120-S: Line 20,,,,,false
+6300,1,expense,Expense,Meals & Entertainment,Business Meals: Client,sole_prop|partnership|s_corp|c_corp,current,library,Utensils,#EF6F3C,Retain receipts and document business purpose and attendees.,,,,,,50,false
+6300,2,expense,Expense,Meals & Entertainment,Client Entertainment,sole_prop|partnership|s_corp|c_corp,current,library,PartyPopper,#EF6F3C,Track separately for accurate P&L reporting.,,,,,,0,false
+6300,3,expense,Expense,Meals & Entertainment,Company Events & Parties,sole_prop|partnership|s_corp|c_corp,current,library,Utensils,#555F70,Holiday parties and team events open to all employees.,,,,,,100,false
+6300,4,expense,Expense,Meals & Entertainment,Employer Meals: On-Premises,sole_prop|partnership|s_corp|c_corp,current,library,Utensils,#555F70,Nondeductible starting 2026 under TCJA Section 274(o). OBBBA added narrow exceptions only.,,,,,,0,false
+6350,,expense,Expense,Insurance (Business),Insurance (Business),sole_prop|partnership|s_corp|c_corp,current,root,Shield,#2D8B5A,"Root category, rollup only. General liability, E&O, workers comp, business property, and cyber liability insurance. Personal insurance posts to 9930/9940.",Schedule C: Line 15,Form 1120-S: Line 20,,,,,false
+6350,1,expense,Expense,Insurance (Business),Business Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Shield,#2D8B5A,"General liability, E&O, workers comp, and business property insurance.",,,,,,,false
+6350,2,expense,Expense,Insurance (Business),Cyber Liability Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Shield,#555F70,,,,,,,,false
+6400,,expense,Expense,Payroll,Payroll,sole_prop|partnership|s_corp|c_corp,current,root,Users,#25633F,"Root category, rollup only. W-2 wages and employer payroll taxes. Distinct from owner draws (3800) and contractors (6450).",Schedule C: Line 26,Form 1120-S: Line 8 (Salaries and wages),,,,,false
+6400,1,expense,Expense,Payroll,Salaries & Wages,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 26,Form 1120-S: Line 8,Form 1065: Line 9,Form 1120: Line 13,,,true
+6400,2,expense,Expense,Payroll,Employer Payroll Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Users,#25633F,,Schedule C: Line 23,Form 1120-S: Line 12,Form 1065: Line 14,Form 1120: Line 17,,,true
+6400,3,expense,Expense,Payroll,Employee Benefits,sole_prop|partnership|s_corp|c_corp,current,library,Users,#555F70,,Schedule C: Line 14,Form 1120-S: Line 18,Form 1065: Line 19,Form 1120: Line 24,,,true
+6400,4,expense,Expense,Payroll,Officer Compensation,s_corp|c_corp,current,library,Users,#52A5CE,Compensation paid to corporate officers.,,Form 1120-S: Line 7,,Form 1120: Line 12,,,true
+6400,5,expense,Expense,Payroll,Employer Retirement Contributions,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#52A5CE,"Employer contributions to retirement plans (SEP, SIMPLE, 401(k) match).",Schedule C: Line 19,Form 1120-S: Line 17,Form 1065: Line 18,Form 1120: Line 23,,,true
+6450,,expense,Expense,Contractors,Contractors,sole_prop|partnership|s_corp|c_corp,current,root,Briefcase,#B07A1A,"Root category, rollup only. 1099-NEC payments to independent contractors. 1099-NEC required for payments of $2,000 or more in 2026 and later.",Schedule C: Line 11,Form 1120-S: Line 20,,,,,false
+6450,1,expense,Expense,Contractors,Independent Contractors,sole_prop|partnership|s_corp|c_corp,current,library,Briefcase,#B07A1A,"1099-NEC required for payments of $2,000 or more in 2026 and later (previously $600).",,,,,,,false
+6500,,expense,Expense,Business Travel,Business Travel,sole_prop|partnership|s_corp|c_corp,current,root,Plane,#2D9BDB,"Root category, rollup only. Airfare, hotels, and rental cars for business travel. Document business purpose for each trip. Personal travel posts to 9950.",Schedule C: Line 24a,Form 1120-S: Line 20,,,,,false
+6500,1,expense,Expense,Business Travel,Business Travel,sole_prop|partnership|s_corp|c_corp,current,library,Plane,#2D9BDB,"Airfare, hotels, rental cars for business. Document business purpose for each trip.",,,,,,,false
+6500,2,expense,Expense,Business Travel,Conference & Events,sole_prop|partnership|s_corp|c_corp,current,library,Plane,#555F70,,,,,,,,false
+6550,,expense,Expense,Vehicle & Auto,Vehicle & Auto,sole_prop|partnership|s_corp|c_corp,current,root,Car,#876029,"Root category, rollup only. Business vehicle: fuel, insurance, maintenance, and lease. Track actual vs. standard mileage. Personal vehicle posts to 9920.",Schedule C: Line 9,Form 1120-S: Line 20,,,,,false
+6550,1,expense,Expense,Vehicle & Auto,Vehicle Expenses,sole_prop|partnership|s_corp|c_corp,current,library,Car,#876029,Business vehicle expenses. Track actual vs. standard mileage.,,,,,,,false
+6550,3,expense,Expense,Vehicle & Auto,Vehicle Lease,sole_prop|partnership|s_corp|c_corp,current,library,Car,#555F70,Business vehicle lease payments.,Schedule C: Line 20a,Form 1120-S: Line 11,,,,,false
+6600,,expense,Expense,Repairs & Maintenance,Repairs & Maintenance,sole_prop|partnership|s_corp|c_corp,current,root,Wrench,#92400E,"Root category, rollup only. Repairs and upkeep of business property and equipment that do not extend useful life.",Schedule C: Line 21,Form 1120-S: Line 9 (Repairs and maintenance),,,,,false
+6600,1,expense,Expense,Repairs & Maintenance,Repairs & Maintenance,sole_prop|partnership|s_corp|c_corp,current,library,Wrench,#92400E,,,,,,,,false
+6650,,expense,Expense,Education & Training,Education & Training,sole_prop|partnership|s_corp|c_corp,current,root,GraduationCap,#D3B6D3,"Root category, rollup only. Employee training, professional development, certifications, and business courses. Personal education posts to 9940.",Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+6650,1,expense,Expense,Education & Training,Education & Training,sole_prop|partnership|s_corp|c_corp,current,library,GraduationCap,#D3B6D3,,,,,,,,false
+6700,,expense,Expense,Dues & Memberships,Dues & Memberships,sole_prop|partnership|s_corp|c_corp,current,root,Users,#475569,"Root category, rollup only. Professional association dues, industry memberships, and chamber of commerce fees.",Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+6700,1,expense,Expense,Dues & Memberships,Dues & Memberships,sole_prop|partnership|s_corp|c_corp,current,library,Users,#475569,,,,,,,,false
+6750,,expense,Expense,Interest (Business),Interest (Business),sole_prop|partnership|s_corp|c_corp,current,root,Percent,#C0392B,"Root category, rollup only. Interest paid on business loans and lines of credit (2900, 2860).",Schedule C: Line 16b,Form 1120-S: Line 13,,,,,false
+6750,1,expense,Expense,Interest (Business),Interest Expense,sole_prop|partnership|s_corp|c_corp,current,library,Percent,#C0392B,,,,,,,,false
+6800,,expense,Expense,Bank Fees,Bank Fees,sole_prop|partnership|s_corp|c_corp,current,root,DollarSign,#64748B,"Root category, rollup only. Account maintenance fees and merchant fees NOT tied to a specific sale (see 5100 for sale-specific).",Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+6800,1,expense,Expense,Bank Fees,Bank Fees,sole_prop|partnership|s_corp|c_corp,current,library,DollarSign,#64748B,,,,,,,,false
+6850,,expense,Expense,Research & Development,Research & Development,sole_prop|partnership|s_corp|c_corp,current,root,Lightbulb,#0EA5E9,"Root category, rollup only. Product R&D, prototype testing, and technology development. Enables R&D tax credit capture. Domestic R&D expensing rules are set in the tax_rates table.",Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+6850,1,expense,Expense,Research & Development,Research & Development,sole_prop|partnership|s_corp|c_corp,current,library,Lightbulb,#0EA5E9,,,,,,,,false
+6900,,expense,Expense,Bad Debt,Bad Debt,sole_prop|partnership|s_corp|c_corp,current,root,Calculator,#876029,"Root category, rollup only. Write-offs of uncollectible A/R balances (1850). Document specific invoices written off.",Schedule C: Line 27a (Part V),Form 1120-S: Line 10,,,,,false
+6900,1,expense,Expense,Bad Debt,Bad Debt Expense,sole_prop|partnership|s_corp|c_corp,current,library,Calculator,#876029,,,,,,,,false
+6950,,expense,Expense,Recruiting,Recruiting,sole_prop|partnership|s_corp|c_corp,current,root,UserPlus,#16A34A,"Root category, rollup only. Job posting fees, recruiting agency fees, background checks, and hiring-related costs.",Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+6950,1,expense,Expense,Recruiting,Recruiting & Hiring,sole_prop|partnership|s_corp|c_corp,current,library,UserPlus,#16A34A,,,,,,,,false
+7000,,expense,Expense,Charitable Contributions,Charitable Contributions,sole_prop|partnership|s_corp|c_corp,current,root,HandHeart,#DB2777,"Root category, rollup only. Business charitable donations. Deductibility varies by entity type; consult tax advisor.",Schedule A: Itemized Deductions (not Schedule C),"Form 1120-S: Schedule K, Line 12a",,,,,false
+7000,1,expense,Expense,Charitable Contributions,Charitable Contributions,sole_prop|partnership|s_corp|c_corp,current,library,HandHeart,#DB2777,,,,,,,,false
+7050,,expense,Expense,Business Taxes & Licenses,Business Taxes & Licenses,sole_prop|partnership|s_corp|c_corp,current,root,Landmark,#B91C1C,"Root category, rollup only. Business license fees, franchise taxes, and entity-level tax payments.",Schedule C: Line 23,Form 1120-S: Line 12,,,,,false
+7050,1,expense,Expense,Business Taxes & Licenses,Business Taxes & Licenses,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,,false
+7050,2,expense,Expense,Business Taxes & Licenses,State Pass-Through Entity Tax (PTET),partnership|s_corp,current,library,Landmark,#555F70,State-level entity tax election (SALT cap workaround). Paid at entity level; reduces each owner's K-1 income. Consult CPA before electing.,,,,,,,false
+7050,3,expense,Expense,Business Taxes & Licenses,Penalties & Fines,sole_prop|partnership|s_corp|c_corp,current,library,Landmark,#B91C1C,,,,,,,0,true
+7100,,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,root,Handshake,#B07A1A,"Root category, rollup only. Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,true
+7100,1,expense,Expense,Commissions & Fees,Commissions & Fees,sole_prop|partnership|s_corp|c_corp,current,library,Handshake,#B07A1A,"Referral fees, broker splits, and sales commissions paid.",Schedule C: Line 10,Form 1120-S: Line 20,,,,,true
+7250,,expense,Expense,Rental Property Expenses,Rental Property Expenses,sole_prop|partnership|s_corp|c_corp,current,root,Home,#52A5CE,"Root category, rollup only. Operating expenses for rental property.",,,,,,,true
+7250,1,expense,Expense,Rental Property Expenses,Property Management,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property management fees.,,,,,,,true
+7250,2,expense,Expense,Rental Property Expenses,Repairs,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Repairs and maintenance for rental property.,,,,,,,true
+7250,3,expense,Expense,Rental Property Expenses,Insurance,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Insurance for rental property.,,,,,,,true
+7250,4,expense,Expense,Rental Property Expenses,Property Taxes,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Property taxes for rental property.,,,,,,,true
+7250,5,expense,Expense,Rental Property Expenses,Mortgage Interest,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Mortgage interest for rental property.,,,,,,,true
+7250,6,expense,Expense,Rental Property Expenses,HOA,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,HOA fees for rental property.,,,,,,,true
+7250,7,expense,Expense,Rental Property Expenses,Utilities,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Utilities for rental property.,,,,,,,true
+7250,8,expense,Expense,Rental Property Expenses,Supplies,sole_prop|partnership|s_corp|c_corp,current,library,Home,#52A5CE,Supplies for rental property.,,,,,,,true
+7900,,income,Personal Income,Employment Income,Employment Income,personal,current,root,Briefcase,#AACC96,W-2 wages and salary. Active earned income.,,,,,,,false
+7900,1,income,Personal Income,Employment Income,W-2 Salary,personal,current,library,Briefcase,#AACC96,,,,,,,,false
+7900,2,income,Personal Income,Employment Income,Part-Time Wages,personal,current,library,Briefcase,#AACC96,,,,,,,,false
+7900,3,income,Personal Income,Employment Income,Bonuses & Commissions,personal,current,library,Briefcase,#AACC96,,,,,,,,false
+7910,,income,Personal Income,Self-Employment Income,Self-Employment Income,personal,current,root,Briefcase,#1A7A50,"Freelance, gig work, and 1099-NEC income not tied to a formal business profile.",,,,,,,false
+7910,1,income,Personal Income,Self-Employment Income,Freelance Income,personal,current,library,Briefcase,#1A7A50,,,,,,,,false
+7910,2,income,Personal Income,Self-Employment Income,Gig Income (Rideshare / Delivery),personal,current,library,Briefcase,#1A7A50,,,,,,,,false
+7920,,income,Personal Income,Rental Income,Rental Income,personal,current,root,Home,#1A7A50,"Residential, commercial, and short-term rental income.",,,,,,,false
+7920,1,income,Personal Income,Rental Income,Rental Income,personal,current,library,Home,#1A7A50,,,,,,,,false
+7920,2,income,Personal Income,Rental Income,Short-Term Rental (Airbnb / VRBO),personal,current,library,Home,#1A7A50,,,,,,,,false
+7930,,income,Personal Income,Investment Income,Investment Income,personal,current,root,LineChart,#AACC96,"Dividends, capital gain distributions, and DRIP income from brokerage accounts.",,,,,,,false
+7930,1,income,Personal Income,Investment Income,Dividends,personal,current,library,LineChart,#AACC96,,,,,,,,false
+7930,2,income,Personal Income,Investment Income,Capital Gains Distributions,personal,current,library,LineChart,#AACC96,,,,,,,,false
+7930,3,income,Personal Income,Investment Income,Realized Capital Gains,personal,current,library,LineChart,#AACC96,,,,,,,,false
+7940,,income,Personal Income,Interest Income,Interest Income,personal,current,root,TrendingUp,#1A7A50,"Interest earned on savings, money market accounts, and bonds (1099-INT).",,,,,,,false
+7940,1,income,Personal Income,Interest Income,Interest Income,personal,current,library,TrendingUp,#1A7A50,,,,,,,,false
+7950,,income,Personal Income,Royalties & Affiliates,Royalties & Affiliates,personal,current,root,BookOpen,#1A7A50,"Passive royalty streams, affiliate marketing commissions, and licensing fees.",,,,,,,false
+7950,1,income,Personal Income,Royalties & Affiliates,Royalties,personal,current,library,BookOpen,#1A7A50,,,,,,,,false
+7950,2,income,Personal Income,Royalties & Affiliates,Affiliate Income,personal,current,library,BookOpen,#1A7A50,,,,,,,,false
+7960,,income,Personal Income,Government Benefits,Government Benefits,personal,current,root,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,,,false
+7960,1,income,Personal Income,Government Benefits,Government Benefits,personal,current,library,Landmark,#1A7A50,"Unemployment, disability, and stimulus payments. Tax refunds post as a negative amount against 9970, not as income.",,,,,,,false
+7960,2,income,Personal Income,Government Benefits,Social Security,personal,current,library,Landmark,#1A7A50,,,,,,,,false
+7970,,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,root,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,,,false
+7970,1,income,Personal Income,Other Miscellaneous Income,Other Miscellaneous Income,personal,current,library,CircleDollarSign,#1A7A50,"Income that doesn't fit another category, such as prizes, jury duty pay, or one-time payments.",,,,,,,false
+7970,2,income,Personal Income,Other Miscellaneous Income,Pension & Annuity,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+7970,3,income,Personal Income,Other Miscellaneous Income,Alimony / Child Support Received,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+7970,4,income,Personal Income,Other Miscellaneous Income,Gifts Received,personal,current,library,CircleDollarSign,#1A7A50,,,,,,,,false
+7999,,income,Personal Income,Uncategorized Income,Uncategorized Income,personal,current,root,HelpCircle,#9ca3af,Catch-all for income that cannot be categorized. Monitor as a data quality metric; should stay near zero.,,,,,,,false
+7999,1,income,Personal Income,Uncategorized Income,Uncategorized Income,personal,current,library,HelpCircle,#9ca3af,,,,,,,,false
+8000,,expense,Other Expense,Depreciation,Depreciation,sole_prop|partnership|s_corp|c_corp,current,root,TrendingDown,#64748B,Non-cash periodic expense for fixed asset wear. Pairs with Accumulated Depreciation (1970). Bonus depreciation and Section 179 limits are set in the tax_rates table.,Schedule C: Line 13 (Depreciation & Section 179),Form 1120-S: Line 14,,,,,false
+8000,1,expense,Other Expense,Depreciation,Depreciation Expense,sole_prop|partnership|s_corp|c_corp,current,library,TrendingDown,#64748B,,,,,,,,false
+8100,,expense,Other Expense,Amortization,Amortization,sole_prop|partnership|s_corp|c_corp,current,root,Repeat,#64748B,Periodic expense for intangible assets (1980) spread over their useful life.,Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+8100,1,expense,Other Expense,Amortization,Amortization Expense,sole_prop|partnership|s_corp|c_corp,current,library,Repeat,#64748B,,,,,,,,false
+8200,,expense,Other Expense,Home Office Expense,Home Office Expense,sole_prop,current,root,Home,#52A5CE,Sole proprietors only. Corporations reimburse owners through an accountable plan; partners use unreimbursed partner expenses.,Schedule C: Line 30 (Form 8829),,,,,,false
+8200,1,expense,Other Expense,Home Office Expense,Home Office,sole_prop,current,library,Home,#52A5CE,Use IRS simplified method or actual expense method. Document square footage. Simplified method rate and max are set in the tax_rates table.,,,,,,,false
+8200,2,expense,Other Expense,Home Office Expense,Home Office - Actual Expense,sole_prop,current,library,Home,#555F70,"Tracks prorated utilities, mortgage interest, insurance for home office deduction.",,,,,,,false
+8999,,expense,Other Expense,Other,Uncategorized Expense,sole_prop|partnership|s_corp|c_corp,current,root,HelpCircle,#9ca3af,Catch-all for expenses that cannot be auto-categorized. Monitor balance as a data quality metric.,Schedule C: Line 27a,Form 1120-S: Line 20,,,,,false
+8999,1,expense,Other Expense,Other,Uncategorized Expense,sole_prop|partnership|s_corp|c_corp,current,library,HelpCircle,#9ca3af,,,,,,,,false
+9900,,expense,Personal Expense,Housing & Utilities,Housing & Utilities,personal,current,root,Home,#25533F,"Root category, rollup only.",,,,,,,false
+9900,1,expense,Personal Expense,Housing & Utilities,Rent,personal,current,library,Home,#25533F,Monthly rent payment.,,,,,,,false
+9900,2,expense,Personal Expense,Housing & Utilities,Mortgage Interest & Escrow,personal,current,library,Home,#25533F,"Mortgage interest, escrow payments (property tax, insurance). Principal portion is a transfer to the liability account.",,,,,,,false
+9900,3,expense,Personal Expense,Housing & Utilities,Property Tax,personal,current,library,Receipt,#25533F,Property tax payments.,,,,,,,false
+9900,4,expense,Personal Expense,Housing & Utilities,Homeowners Insurance,personal,current,library,Shield,#25533F,Home insurance premiums.,,,,,,,false
+9900,5,expense,Personal Expense,Housing & Utilities,Renters Insurance,personal,current,library,Shield,#25533F,Renters insurance premiums.,,,,,,,false
+9900,6,expense,Personal Expense,Housing & Utilities,Home Maintenance,personal,current,library,Wrench,#25533F,Repairs and upkeep.,,,,,,,false
+9900,7,expense,Personal Expense,Housing & Utilities,HOA Fees,personal,current,library,Building,#25533F,Homeowners association dues.,,,,,,,false
+9900,8,expense,Personal Expense,Housing & Utilities,Home Improvement,personal,current,library,PaintRoller,#25533F,Renovations and upgrades. Capital improvements add to your home's cost basis (1400) rather than being spending.,,,,,,,false
+9900,9,expense,Personal Expense,Housing & Utilities,Lawn & Garden,personal,current,library,Trees,#25533F,"Landscaping, gardening, yard supplies.",,,,,,,false
+9900,10,expense,Personal Expense,Housing & Utilities,Electric,personal,current,library,Zap,#25533F,Electricity bill.,,,,,,,false
+9900,11,expense,Personal Expense,Housing & Utilities,Gas,personal,current,library,Flame,#25533F,Natural gas bill.,,,,,,,false
+9900,12,expense,Personal Expense,Housing & Utilities,Water & Trash,personal,current,library,Droplet,#25533F,"Water, sewer, and trash collection.",,,,,,,false
+9900,13,expense,Personal Expense,Housing & Utilities,Phone,personal,current,library,Phone,#25533F,Mobile phone bill.,,,,,,,false
+9900,14,expense,Personal Expense,Housing & Utilities,Internet,personal,current,library,Wifi,#25533F,Internet and broadband.,,,,,,,false
+9900,16,expense,Personal Expense,Housing & Utilities,Umbrella Insurance,personal,current,library,Home,#25533F,,,,,,,,false
+9910,,expense,Personal Expense,Food & Drink,Food & Drink,personal,current,root,Utensils,#EF6F3C,"Root category, rollup only.",,,,,,,false
+9910,1,expense,Personal Expense,Food & Drink,Groceries,personal,current,library,ShoppingCart,#EF6F3C,Supermarket and grocery store purchases.,,,,,,,false
+9910,2,expense,Personal Expense,Food & Drink,Snacks & Convenience,personal,current,library,Apple,#EF6F3C,Convenience stores and gas station snacks.,,,,,,,false
+9910,3,expense,Personal Expense,Food & Drink,Dining Out,personal,current,library,Utensils,#EF6F3C,Restaurants and sit-down meals.,,,,,,,false
+9910,4,expense,Personal Expense,Food & Drink,Fast Food,personal,current,library,Pizza,#EF6F3C,Fast food and takeout.,,,,,,,false
+9910,5,expense,Personal Expense,Food & Drink,Coffee,personal,current,library,Coffee,#EF6F3C,Coffee shops and cafes.,,,,,,,false
+9910,6,expense,Personal Expense,Food & Drink,Bars & Drinks,personal,current,library,Wine,#EF6F3C,"Bars, pubs, and nightlife.",,,,,,,false
+9910,7,expense,Personal Expense,Food & Drink,Alcohol,personal,current,library,Beer,#EF6F3C,Liquor store and alcohol purchases.,,,,,,,false
+9910,8,expense,Personal Expense,Food & Drink,Meal Delivery,personal,current,library,Bike,#EF6F3C,Meal kits and food delivery services.,,,,,,,false
+9920,,expense,Personal Expense,Transportation,Transportation,personal,current,root,Car,#876029,"Root category, rollup only. Personal transportation. Business vehicle expenses post to 6550.",,,,,,,false
+9920,1,expense,Personal Expense,Transportation,Gas & Fuel,personal,current,library,Fuel,#876029,Gasoline and fuel purchases.,,,,,,,false
+9920,2,expense,Personal Expense,Transportation,Auto Insurance,personal,current,library,Shield,#876029,Car insurance premiums.,,,,,,,false
+9920,3,expense,Personal Expense,Transportation,Auto Loan Interest,personal,current,library,CreditCard,#876029,Interest portion of auto loan payment. Principal portion is a transfer to the liability account.,,,,,,,false
+9920,4,expense,Personal Expense,Transportation,Auto Maintenance,personal,current,library,Wrench,#876029,"Oil changes, repairs, tires.",,,,,,,false
+9920,5,expense,Personal Expense,Transportation,Registration & DMV,personal,current,library,FileText,#876029,Registration and DMV fees.,,,,,,,false
+9920,6,expense,Personal Expense,Transportation,Rideshare,personal,current,library,Car,#876029,"Uber, Lyft, and taxi rides.",,,,,,,false
+9920,7,expense,Personal Expense,Transportation,Public Transit,personal,current,library,Bus,#876029,"Bus, subway, train, and ferry.",,,,,,,false
+9920,8,expense,Personal Expense,Transportation,Parking,personal,current,library,Circle,#876029,Parking fees and garages.,,,,,,,false
+9920,9,expense,Personal Expense,Transportation,Tolls,personal,current,library,Receipt,#876029,Highway and bridge tolls.,,,,,,,false
+9920,10,expense,Personal Expense,Transportation,Bike & Scooter,personal,current,library,Bike,#876029,Bicycle and e-scooter sharing.,,,,,,,false
+9930,,expense,Personal Expense,Health & Wellness,Health & Wellness,personal,current,root,Heart,#FF7BAC,"Root category, rollup only.",,,,,,,false
+9930,1,expense,Personal Expense,Health & Wellness,Health Insurance,personal,current,library,Shield,#FF7BAC,Health insurance premiums.,,,,,,,false
+9930,2,expense,Personal Expense,Health & Wellness,Medical & Doctor,personal,current,library,Stethoscope,#FF7BAC,"Doctor visits, copays, and medical procedures.",,,,,,,false
+9930,3,expense,Personal Expense,Health & Wellness,Dental,personal,current,library,Tooth,#FF7BAC,Dental care and procedures.,,,,,,,false
+9930,4,expense,Personal Expense,Health & Wellness,Vision,personal,current,library,Glasses,#FF7BAC,"Eye exams, glasses, and contacts.",,,,,,,false
+9930,5,expense,Personal Expense,Health & Wellness,Pharmacy,personal,current,library,Pill,#FF7BAC,Prescriptions and over-the-counter medicine.,,,,,,,false
+9930,6,expense,Personal Expense,Health & Wellness,Therapy & Mental Health,personal,current,library,Heart,#FF7BAC,"Therapy, counseling, and mental health services.",,,,,,,false
+9930,7,expense,Personal Expense,Health & Wellness,Chiropractor & Alternative,personal,current,library,Activity,#FF7BAC,"Chiropractic, acupuncture, and alternative medicine.",,,,,,,false
+9930,8,expense,Personal Expense,Health & Wellness,Fitness & Gym,personal,current,library,Dumbbell,#FF7BAC,Gym memberships and fitness classes.,,,,,,,false
+9940,,expense,Personal Expense,Family & Lifestyle,Family & Lifestyle,personal,current,root,Baby,#52A5CE,"Root category, rollup only.",,,,,,,false
+9940,1,expense,Personal Expense,Family & Lifestyle,Childcare,personal,current,library,Baby,#52A5CE,"Daycare, after-school, and babysitting.",,,,,,,false
+9940,2,expense,Personal Expense,Family & Lifestyle,Kids,personal,current,library,Baby,#52A5CE,Kids activities and general expenses.,,,,,,,false
+9940,3,expense,Personal Expense,Family & Lifestyle,Allowances,personal,current,library,Wallet,#52A5CE,Kids allowance and pocket money.,,,,,,,false
+9940,4,expense,Personal Expense,Family & Lifestyle,Education,personal,current,library,GraduationCap,#52A5CE,Tuition and education costs.,,,,,,,false
+9940,5,expense,Personal Expense,Family & Lifestyle,School Supplies,personal,current,library,Book,#52A5CE,School supplies and materials.,,,,,,,false
+9940,6,expense,Personal Expense,Family & Lifestyle,Pet Care,personal,current,library,PawPrint,#52A5CE,"Pet food, grooming, and supplies.",,,,,,,false
+9940,7,expense,Personal Expense,Family & Lifestyle,Pet Insurance,personal,current,library,Shield,#52A5CE,Pet insurance premiums.,,,,,,,false
+9940,8,expense,Personal Expense,Family & Lifestyle,Vet Bills,personal,current,library,PawPrint,#52A5CE,Veterinary visits and procedures.,,,,,,,false
+9940,10,expense,Personal Expense,Family & Lifestyle,Spa & Massage,personal,current,library,Flower2,#52A5CE,"Spa, massage, and wellness services.",,,,,,,false
+9940,11,expense,Personal Expense,Family & Lifestyle,Personal Care & Salon,personal,current,library,Scissors,#52A5CE,"Haircuts, styling, nails, barber, salon services, and personal grooming.",,,,,,,false
+9940,12,expense,Personal Expense,Family & Lifestyle,Clothing,personal,current,library,Shirt,#52A5CE,Clothing and apparel.,,,,,,,false
+9940,13,expense,Personal Expense,Family & Lifestyle,Shoes & Accessories,personal,current,library,Watch,#52A5CE,"Shoes, bags, and accessories.",,,,,,,false
+9940,14,expense,Personal Expense,Family & Lifestyle,Electronics,personal,current,library,Laptop,#52A5CE,"Phones, computers, and gadgets.",,,,,,,false
+9940,15,expense,Personal Expense,Family & Lifestyle,Home Goods,personal,current,library,Sofa,#52A5CE,"Household items, kitchenware, and decor.",,,,,,,false
+9940,16,expense,Personal Expense,Family & Lifestyle,Shopping,personal,current,library,ShoppingBag,#52A5CE,,,,,,,,false
+9940,17,expense,Personal Expense,Family & Lifestyle,Life Insurance,personal,current,library,Baby,#52A5CE,,,,,,,,false
+9940,18,expense,Personal Expense,Family & Lifestyle,Disability Insurance,personal,current,library,Baby,#52A5CE,,,,,,,,false
+9940,19,expense,Personal Expense,Family & Lifestyle,Child Support / Alimony Paid,personal,current,library,Baby,#52A5CE,,,,,,,,false
+9940,20,expense,Personal Expense,Family & Lifestyle,Legal Fees,personal,current,library,Baby,#52A5CE,,,,,,,,false
+9950,,expense,Personal Expense,Entertainment & Travel,Entertainment & Travel,personal,current,root,Sparkles,#6D1F42,"Root category, rollup only. Personal entertainment and travel. Business meals & entertainment post to 6300; business travel posts to 6500.",,,,,,,false
+9950,1,expense,Personal Expense,Entertainment & Travel,Entertainment,personal,current,library,Sparkles,#6D1F42,"Movies, amusement parks, and other outings. Concerts and ticketed events go to Events & Concerts.",,,,,,,false
+9950,2,expense,Personal Expense,Entertainment & Travel,Events & Concerts,personal,current,library,Ticket,#6D1F42,Concert and event tickets.,,,,,,,false
+9950,3,expense,Personal Expense,Entertainment & Travel,Streaming,personal,current,library,Tv,#6D1F42,Video and music streaming services.,,,,,,,false
+9950,4,expense,Personal Expense,Entertainment & Travel,Subscriptions,personal,current,library,Package,#6D1F42,"Recurring app, membership, and service subscriptions that aren't streaming.",,,,,,,false
+9950,5,expense,Personal Expense,Entertainment & Travel,Travel,personal,current,library,Plane,#6D1F42,Flights and vacation transportation.,,,,,,,false
+9950,6,expense,Personal Expense,Entertainment & Travel,Hotels,personal,current,library,Hotel,#6D1F42,Hotel and accommodation expenses.,,,,,,,false
+9950,7,expense,Personal Expense,Entertainment & Travel,Hobbies,personal,current,library,Star,#6D1F42,Hobby supplies and activities.,,,,,,,false
+9950,8,expense,Personal Expense,Entertainment & Travel,Recreation,personal,current,library,Mountain,#6D1F42,Sports and recreational activities.,,,,,,,false
+9950,9,expense,Personal Expense,Entertainment & Travel,Gaming,personal,current,library,Gamepad,#6D1F42,"Video games, consoles, and in-game purchases.",,,,,,,false
+9950,10,expense,Personal Expense,Entertainment & Travel,Books,personal,current,library,Book,#6D1F42,"Books, audiobooks, and magazines.",,,,,,,false
+9950,11,expense,Personal Expense,Entertainment & Travel,Digital Media,personal,current,library,Headphones,#6D1F42,"One-time purchases of digital movies, music, books, and downloads.",,,,,,,false
+9950,12,expense,Personal Expense,Entertainment & Travel,Outdoor & Camping,personal,current,library,Tent,#6D1F42,"Camping, hiking, and outdoor gear.",,,,,,,false
+9960,,expense,Personal Expense,Giving,Giving,personal,current,root,Gift,#8BA888,"Root category, rollup only.",,,,,,,false
+9960,1,expense,Personal Expense,Giving,Gifts,personal,current,library,Gift,#8BA888,"Birthday, holiday, and personal gifts.",,,,,,,false
+9960,2,expense,Personal Expense,Giving,Charitable Donations,personal,current,library,HandHeart,#8BA888,Donations to charities and nonprofits.,,,,,,,false
+9960,3,expense,Personal Expense,Giving,Religious Giving,personal,current,library,HandHeart,#8BA888,"Tithes, offerings, and religious contributions.",,,,,,,false
+9960,4,expense,Personal Expense,Giving,Tips & Gratuities,personal,current,library,CircleDollarSign,#8BA888,Tips for services and gratuities.,,,,,,,false
+9970,,expense,Personal Expense,Taxes & Fees,Taxes & Fees,personal,current,root,Landmark,#7B8A8E,"Root category, rollup only.",,,,,,,false
+9970,1,expense,Personal Expense,Taxes & Fees,Income Taxes,personal,current,library,Landmark,#7B8A8E,"Federal, state, and quarterly estimated tax payments.",,,,,,,false
+9970,2,expense,Personal Expense,Taxes & Fees,Credit Card Interest,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
+9970,3,expense,Personal Expense,Taxes & Fees,Loan Interest,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
+9970,4,expense,Personal Expense,Taxes & Fees,Bank Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
+9970,5,expense,Personal Expense,Taxes & Fees,Late Fees,personal,current,library,Landmark,#7B8A8E,,,,,,,,false
+9990,,expense,Personal Expense,Rental Property Expenses,Rental Property Expenses,personal,current,root,Home,#25533F,"Root category, rollup only. Operating expenses for personal rental property.",,,,,,,true
+9990,1,expense,Personal Expense,Rental Property Expenses,Mortgage Interest,personal,current,library,Home,#25533F,,,,,,,,true
+9990,2,expense,Personal Expense,Rental Property Expenses,Property Tax,personal,current,library,Home,#25533F,,,,,,,,true
+9990,3,expense,Personal Expense,Rental Property Expenses,Insurance,personal,current,library,Home,#25533F,,,,,,,,true
+9990,4,expense,Personal Expense,Rental Property Expenses,Repairs,personal,current,library,Home,#25533F,,,,,,,,true
+9990,5,expense,Personal Expense,Rental Property Expenses,Property Management,personal,current,library,Home,#25533F,,,,,,,,true
+9990,6,expense,Personal Expense,Rental Property Expenses,Utilities,personal,current,library,Home,#25533F,,,,,,,,true
+9990,7,expense,Personal Expense,Rental Property Expenses,HOA,personal,current,library,Home,#25533F,,,,,,,,true
+9990,8,expense,Personal Expense,Rental Property Expenses,Supplies,personal,current,library,Home,#25533F,,,,,,,,true
+9999,,expense,Personal Expense,Other Expense,Other Expense,personal,current,root,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized. Monitor balance as a data quality metric.,,,,,,,false
+9999,1,expense,Personal Expense,Other Expense,Uncategorized Expense,personal,current,library,HelpCircle,#9ca3af,Catch-all for personal expenses that cannot be auto-categorized.,,,,,,,false
