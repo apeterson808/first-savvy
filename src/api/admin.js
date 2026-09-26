@@ -78,7 +78,7 @@ export async function adminCreateAccountTemplate(template) {
 }
 
 export async function adminUpdateAccountTemplate(id, updates) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('account_templates')
     .update({
       sub_order: updates.sub_order,
@@ -91,8 +91,13 @@ export async function adminUpdateAccountTemplate(id, updates) {
       default_color: updates.default_color || null,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', id);
+    .eq('id', id)
+    .select();
   if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('Permission denied: your account does not have admin access to update account templates.');
+  }
+  return data[0];
 }
 
 export async function adminDeleteAccountTemplate(id) {
@@ -104,7 +109,7 @@ export async function adminDeleteAccountTemplate(id) {
 }
 
 export async function adminUpdateCoaTemplate(accountNumber, updates) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('chart_of_accounts')
     .update({
       default_display_name: updates.default_display_name,
@@ -120,8 +125,13 @@ export async function adminUpdateCoaTemplate(accountNumber, updates) {
       tax_line_mapping_s_corp: updates.tax_line_mapping_s_corp || null,
       updated_at: new Date().toISOString(),
     })
-    .eq('account_number', accountNumber);
+    .eq('account_number', accountNumber)
+    .select();
   if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('Permission denied: your account does not have admin access to update chart of accounts.');
+  }
+  return data[0];
 }
 
 export async function adminGetUserDetail(userId) {
