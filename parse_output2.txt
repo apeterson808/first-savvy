@@ -1,0 +1,335 @@
+Root-level tax lines (sub_order=null): 0
+
+All tax lines with non-null mapping: 63
+  4700 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None, review=False
+  4750 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None, review=False
+  4800 sub=1: sole=Schedule C: Line 2, s=Form 1120-S: Line 1b, part=None, c=None, pers=None, ded=None, review=False
+  4800 sub=2: sole=Schedule C: Line 2, s=Form 1120-S: Line 1b, part=None, c=None, pers=None, ded=None, review=False
+  4850 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None, review=False
+  5000 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  5100 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  5200 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  5300 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  5350 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  5400 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None, review=False
+  6000 sub=1: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None, review=False
+  6000 sub=2: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None, review=False
+  6000 sub=3: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None, review=False
+  6000 sub=4: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None, review=False
+  6000 sub=5: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None, review=False
+  6050 sub=1: sole=Schedule C: Line 22, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6100 sub=1: sole=Schedule C: Line 18, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6100 sub=2: sole=Schedule C: Line 18, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6150 sub=1: sole=Schedule C: Line 20b, s=Form 1120-S: Line 11, part=None, c=None, pers=None, ded=None, review=False
+  6150 sub=2: sole=Schedule C: Line 20b, s=Form 1120-S: Line 11, part=None, c=None, pers=None, ded=None, review=False
+  6150 sub=3: sole=Schedule C: Line 20b, s=Form 1120-S: Line 11, part=None, c=None, pers=None, ded=None, review=False
+  6150 sub=4: sole=Schedule C: Line 20a, s=Form 1120-S: Line 11, part=None, c=None, pers=None, ded=None, review=True
+  6200 sub=1: sole=Schedule C: Line 25, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6200 sub=2: sole=Schedule C: Line 25, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6200 sub=3: sole=Schedule C: Line 25, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6250 sub=1: sole=Schedule C: Line 17, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6250 sub=2: sole=Schedule C: Line 17, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6250 sub=3: sole=Schedule C: Line 17, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6300 sub=1: sole=Schedule C: Line 24b, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=50, review=False
+  6300 sub=2: sole=Schedule C: Line 24b, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=0, review=False
+  6300 sub=3: sole=Schedule C: Line 24b, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=100, review=False
+  6300 sub=4: sole=Schedule C: Line 24b, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=0, review=False
+  6350 sub=1: sole=Schedule C: Line 15, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6350 sub=2: sole=Schedule C: Line 15, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6400 sub=1: sole=Schedule C: Line 26, s=Form 1120-S: Line 8, part=Form 1065: Line 9, c=Form 1120: Line 13, pers=None, ded=None, review=True
+  6400 sub=2: sole=Schedule C: Line 23, s=Form 1120-S: Line 12, part=Form 1065: Line 14, c=Form 1120: Line 17, pers=None, ded=None, review=True
+  6400 sub=3: sole=Schedule C: Line 14, s=Form 1120-S: Line 18, part=Form 1065: Line 19, c=Form 1120: Line 24, pers=None, ded=None, review=True
+  6400 sub=4: sole=Schedule C: Line 26, s=Form 1120-S: Line 7, part=None, c=Form 1120: Line 12, pers=None, ded=None, review=True
+  6400 sub=5: sole=Schedule C: Line 19, s=Form 1120-S: Line 17, part=Form 1065: Line 18, c=Form 1120: Line 23, pers=None, ded=None, review=True
+  6450 sub=1: sole=Schedule C: Line 11, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6500 sub=1: sole=Schedule C: Line 24a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6500 sub=2: sole=Schedule C: Line 24a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6550 sub=1: sole=Schedule C: Line 9, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6550 sub=3: sole=Schedule C: Line 9, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6600 sub=1: sole=Schedule C: Line 21, s=Form 1120-S: Line 9 (Repairs and maintenance), part=None, c=None, pers=None, ded=None, review=False
+  6650 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6700 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6750 sub=1: sole=Schedule C: Line 16b, s=Form 1120-S: Line 13, part=None, c=None, pers=None, ded=None, review=False
+  6800 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6850 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  6900 sub=1: sole=Schedule C: Line 27a (Part V), s=Form 1120-S: Line 10, part=None, c=None, pers=None, ded=None, review=False
+  6950 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  7000 sub=1: sole=Schedule A: Itemized Deductions (not Schedule C), s=Form 1120-S: Schedule K, Line 12a, part=None, c=None, pers=None, ded=None, review=False
+  7050 sub=1: sole=Schedule C: Line 23, s=Form 1120-S: Line 12, part=None, c=None, pers=None, ded=None, review=False
+  7050 sub=2: sole=Schedule C: Line 23, s=Form 1120-S: Line 12, part=None, c=None, pers=None, ded=None, review=False
+  7050 sub=3: sole=Schedule C: Line 23, s=Form 1120-S: Line 12, part=None, c=None, pers=None, ded=0, review=True
+  7100 sub=1: sole=Schedule C: Line 10, s=Form 1120-S: Line 20, part=Form 1065: Line 10, c=Form 1120: Line 20, pers=None, ded=None, review=True
+  8000 sub=1: sole=Schedule C: Line 13 (Depreciation & Section 179), s=Form 1120-S: Line 14, part=None, c=None, pers=None, ded=None, review=False
+  8100 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+  8200 sub=1: sole=Schedule C: Line 30 (Form 8829), s=Form 1120-S: Line 17 (Other deductions), part=None, c=None, pers=None, ded=None, review=False
+  8200 sub=2: sole=Schedule C: Line 30 (Form 8829), s=Form 1120-S: Line 17 (Other deductions), part=None, c=None, pers=None, ded=None, review=False
+  8999 sub=1: sole=Schedule C: Line 27a, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None, review=False
+
+All tax lines with non-null deductible_pct: 5
+  6300 sub=1: ded=50
+  6300 sub=2: ded=0
+  6300 sub=3: ded=100
+  6300 sub=4: ded=0
+  7050 sub=3: ded=0
+
+Tax lines with needs_cpa_review=true: 28
+  4650 sub=1
+  4900 sub=1
+  4900 sub=2
+  4900 sub=3
+  6150 sub=4
+  6400 sub=1
+  6400 sub=2
+  6400 sub=3
+  6400 sub=4
+  6400 sub=5
+  7050 sub=3
+  7100 sub=1
+  7250 sub=1
+  7250 sub=2
+  7250 sub=3
+  7250 sub=4
+  7250 sub=5
+  7250 sub=6
+  7250 sub=7
+  7250 sub=8
+  9990 sub=1
+  9990 sub=2
+  9990 sub=3
+  9990 sub=4
+  9990 sub=5
+  9990 sub=6
+  9990 sub=7
+  9990 sub=8
+
+--- Tax line sub_order values ---
+Unique sub_orders: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+--- Templates per root account ---
+  1000: 1 templates
+  1100: 3 templates
+  1150: 4 templates
+  1200: 3 templates
+  1250: 6 templates
+  1260: 3 templates
+  1270: 1 templates
+  1400: 3 templates
+  1500: 3 templates
+  1800: 1 templates
+  1850: 3 templates
+  1860: 2 templates
+  1900: 1 templates
+  1920: 3 templates
+  1950: 2 templates
+  1960: 1 templates
+  1965: 1 templates
+  1970: 1 templates
+  1980: 1 templates
+  1985: 1 templates
+  2000: 3 templates
+  2100: 2 templates
+  2200: 5 templates
+  2250: 1 templates
+  2750: 1 templates
+  2760: 1 templates
+  2770: 1 templates
+  2800: 1 templates
+  2850: 2 templates
+  2860: 2 templates
+  2900: 1 templates
+  2950: 2 templates
+  3000: 1 templates
+  3100: 1 templates
+  3200: 1 templates
+  3300: 1 templates
+  3400: 1 templates
+  3450: 1 templates
+  3500: 2 templates
+  3550: 1 templates
+  3600: 1 templates
+  3700: 1 templates
+  3800: 2 templates
+  4650: 1 templates
+  4700: 1 templates
+  4750: 1 templates
+  4800: 2 templates
+  4850: 1 templates
+  4900: 3 templates
+  4999: 1 templates
+  5000: 1 templates
+  5100: 1 templates
+  5200: 1 templates
+  5300: 1 templates
+  5350: 1 templates
+  5400: 1 templates
+  6000: 5 templates
+  6050: 1 templates
+  6100: 2 templates
+  6150: 4 templates
+  6200: 3 templates
+  6250: 3 templates
+  6300: 4 templates
+  6350: 2 templates
+  6400: 5 templates
+  6450: 1 templates
+  6500: 2 templates
+  6550: 2 templates
+  6600: 1 templates
+  6650: 1 templates
+  6700: 1 templates
+  6750: 1 templates
+  6800: 1 templates
+  6850: 1 templates
+  6900: 1 templates
+  6950: 1 templates
+  7000: 1 templates
+  7050: 3 templates
+  7100: 1 templates
+  7250: 8 templates
+  7900: 3 templates
+  7910: 2 templates
+  7920: 2 templates
+  7930: 3 templates
+  7940: 1 templates
+  7950: 2 templates
+  7960: 2 templates
+  7970: 4 templates
+  7999: 1 templates
+  8000: 1 templates
+  8100: 1 templates
+  8200: 2 templates
+  8999: 1 templates
+  9900: 15 templates
+  9910: 8 templates
+  9920: 10 templates
+  9930: 8 templates
+  9940: 19 templates
+  9950: 12 templates
+  9960: 4 templates
+  9970: 5 templates
+  9990: 8 templates
+  9999: 1 templates
+
+--- Roots per section ---
+  asset: 20
+  cogs: 6
+  equity: 11
+  expense: 38
+  income: 16
+  liability: 12
+
+--- Templates per section ---
+  asset: 44
+  cogs: 6
+  equity: 13
+  expense: 150
+  income: 30
+  liability: 22
+
+--- Tax lines not in templates: 0
+
+--- Templates not in tax lines: 0
+
+--- Root account numbers in tax lines with sub_order=null: ---
+
+--- Unique root_display_names in tax lines: 100 ---
+  Accounts Payable
+  Accounts Receivable
+  Accrued Liabilities
+  Accumulated Amortization
+  Accumulated Depreciation
+  Additional Paid-in Capital
+  Amortization
+  Auto Loan
+  Bad Debt
+  Bank Fees
+  Brokerage
+  Business Real Estate
+  Business Taxes & Licenses
+  Business Travel
+  Cash on Hand
+  Charitable Contributions
+  Checking
+  Commissions & Fees
+  Common Stock
+  Contra Revenue
+  Contractors
+  Credit Card
+  Deferred Revenue
+  Depreciation
+  Digital Assets
+  Direct Labor
+  Dividends Declared
+  Due to Officer / Shareholder
+  Dues & Memberships
+  Education & Health Savings
+  Education & Training
+  Employment Income
+  Entertainment & Travel
+  Equipment
+  Family & Lifestyle
+  Food & Drink
+  Fulfillment
+  Giving
+  Government Benefits
+  Health & Wellness
+  Home Office Expense
+  Hosting & Cloud (COGS)
+  Housing & Utilities
+  Insurance (Business)
+  Intangible Assets
+  Interest (Business)
+  Interest Income
+  Inventory
+  Investment Income
+  Legal & Professional
+  Line of Credit
+  Marketing & Advertising
+  Materials
+  Meals & Entertainment
+  Merchant Fees (COGS)
+  Mortgage
+  Notes Payable
+  Notes Receivable
+  Office & Supplies
+  Opening Balance
+  Other Expense
+  Other Income
+  Other Miscellaneous Income
+  Owner Capital Contributions
+  Owner Draw & Distributions
+  Owner's Capital
+  Owner's Equity
+  Partners' Capital
+  Payroll
+  Payroll Liabilities
+  Personal Loan
+  Prepaid Expenses
+  Product Sales
+  Real Estate
+  Recruiting
+  Rent & Facilities
+  Rental Income
+  Rental Property Expenses
+  Repairs & Maintenance
+  Research & Development
+  Retained Earnings
+  Retirement
+  Royalties & Affiliates
+  Savings
+  Security Deposits
+  Self-Employment Income
+  Service Revenue
+  Software & Subscriptions
+  Subcontractors (COGS)
+  Subscription Revenue
+  Taxes & Fees
+  Taxes Payable
+  Transportation
+  Treasury Stock
+  Uncategorized Expense
+  Uncategorized Income
+  Undeposited Funds
+  Utilities (Business)
+  Vehicle & Auto
+  Vehicle & Valuables

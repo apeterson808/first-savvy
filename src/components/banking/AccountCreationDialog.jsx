@@ -45,7 +45,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const { data: library = [], isLoading: libraryLoading } = useQuery({
     queryKey: ['account-templates-library', entityType],
-    queryFn: () => getAccountTemplatesLibrary(entityType),
+    queryFn: () => getAccountTemplatesLibrary(entityType, activeProfile?.id),
     enabled: !!open,
     staleTime: 5 * 60 * 1000,
   });

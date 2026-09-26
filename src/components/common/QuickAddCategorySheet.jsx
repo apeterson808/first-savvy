@@ -92,6 +92,28 @@ export default function QuickAddCategorySheet({
     staleTime: 30 * 1000,
   });
 
+  const { data: profileData } = useQuery({
+    queryKey: ['profile-owns-rental', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return null;
+      const { data, error } = await firstsavvy
+        .from('profiles')
+        .select('owns_rental_property')
+        .eq('id', activeProfile.id)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    },
+    enabled: !!activeProfile?.id && open,
+    staleTime: 30 * 1000,
+  });
+
+  const showRentalPropertyExpenses = useMemo(() => {
+    const hasRentalAsset = userAccounts.some(a => a.account_number === 1400 && (a.sub_account_order || 1) === 2);
+    const hasRentalIncome = userAccounts.some(a => a.account_number === 7920);
+    return hasRentalAsset || hasRentalIncome || profileData?.owns_rental_property === true;
+  }, [userAccounts, profileData]);
+
   const { data: budgetRows = [] } = useQuery({
     queryKey: ['budgets', activeProfile?.id],
     queryFn: async () => {
@@ -152,6 +174,7 @@ export default function QuickAddCategorySheet({
     return templates
       .filter((template) => {
         if (template.status === 'retired') return false;
+        if (template.account_number === 9990 && !showRentalPropertyExpenses) return false;
         const root = roots.find((item) => item.account_number === template.account_number && item.section === categoryClass);
         return root && !existingKeys.has(`${template.account_number}-${template.sub_order || 1}`);
       })
@@ -171,7 +194,7 @@ export default function QuickAddCategorySheet({
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [templates, roots, userAccounts, categoryClass]);
+  }, [templates, roots, userAccounts, categoryClass, showRentalPropertyExpenses]);
 
   const candidates = useMemo(() => {
     const normalized = searchTerm.trim().toLowerCase();

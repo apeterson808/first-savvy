@@ -1,0 +1,13 @@
+Markdown written: /tmp/cc-agent/61486229/project/docs/coa-source-of-truth-v5.md (141118 bytes)
+CSV written: /tmp/cc-agent/61486229/project/docs/coa-final-export.csv (368 rows)
+
+Roots: 103
+Templates: 265
+CSV rows (roots + templates): 368
+Sections: ['asset', 'liability', 'equity', 'income', 'expense', 'cogs']
+  asset: 20 roots, 44 templates
+  liability: 12 roots, 22 templates
+  equity: 11 roots, 13 templates
+  income: 16 roots, 30 templates
+  expense: 38 roots, 150 templates
+  cogs: 6 roots, 6 templates

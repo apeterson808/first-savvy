@@ -11,7 +11,7 @@ export const getChartOfAccountsTemplates = async () => {
   return data;
 };
 
-export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
+export const getAccountTemplatesLibrary = async (entityType = 'personal', profileId = null) => {
   const { data: roots, error: rootsError } = await supabase
     .from('chart_of_accounts')
     .select('account_number, section, account_type, sub_type, default_display_name, entity_types, is_bridge, is_custodial_eligible, default_icon, default_color, status')
@@ -28,6 +28,17 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   if (templatesError) throw templatesError;
 
+  let showRentalPropertyExpenses = true;
+  if (entityType === 'personal' && profileId) {
+    const [{ data: profileData }, { data: userAccounts }] = await Promise.all([
+      supabase.from('profiles').select('owns_rental_property').eq('id', profileId).maybeSingle(),
+      supabase.from('user_chart_of_accounts').select('account_number, sub_account_order').eq('profile_id', profileId),
+    ]);
+    const hasRentalAsset = (userAccounts || []).some(a => a.account_number === 1400 && (a.sub_account_order || 1) === 2);
+    const hasRentalIncome = (userAccounts || []).some(a => a.account_number === 7920);
+    showRentalPropertyExpenses = hasRentalAsset || hasRentalIncome || profileData?.owns_rental_property === true;
+  }
+
   const { data: taxLines, error: taxError } = await supabase
     .from('v_account_tax_lines')
     .select('*');
@@ -41,12 +52,14 @@ export const getAccountTemplatesLibrary = async (entityType = 'personal') => {
 
   const filteredRoots = (roots || []).filter(r =>
     r.entity_types && r.entity_types.includes(entityType) &&
-    r.status !== 'retired'
+    r.status !== 'retired' &&
+    !(r.account_number === 9990 && !showRentalPropertyExpenses)
   );
 
   const filteredTemplates = (templates || []).filter(t =>
     t.entity_types && t.entity_types.includes(entityType) &&
-    t.status !== 'retired'
+    t.status !== 'retired' &&
+    !(t.account_number === 9990 && !showRentalPropertyExpenses)
   );
 
   const library = filteredRoots.map(root => {

@@ -1,0 +1,206 @@
+Roots: 103
+Templates: 265
+Tax lines: 265
+
+--- Root sample (first) ---
+{
+  "account_number": 1920,
+  "section": "asset",
+  "account_type": "Fixed Asset",
+  "sub_type": "Business Real Estate",
+  "default_display_name": "Business Real Estate",
+  "entity_types": [
+    "sole_prop",
+    "partnership",
+    "s_corp",
+    "c_corp"
+  ],
+  "status": "current",
+  "is_bridge": false,
+  "is_custodial_eligible": false,
+  "is_register_account": false,
+  "default_icon": null,
+  "default_color": null,
+  "notes": "Root category \u2014 ROLLUP ONLY. Business real estate owned by the entity.",
+  "sort_order": 0
+}
+
+--- Template sample (first) ---
+{
+  "id": "38e23879-b566-468e-98c4-ec5afab2533e",
+  "account_number": 1000,
+  "sub_order": 1,
+  "tier": "library",
+  "default_display_name": "Cash / Petty Cash",
+  "entity_types": [
+    "personal",
+    "sole_prop",
+    "partnership",
+    "s_corp",
+    "c_corp"
+  ],
+  "status": "current",
+  "default_icon": "Wallet",
+  "default_color": "#AACC96",
+  "notes": null
+}
+
+--- Tax line sample (first) ---
+{
+  "account_number": 1000,
+  "sub_order": 1,
+  "sub_display_name": "Cash / Petty Cash",
+  "root_display_name": "Cash on Hand",
+  "tax_line_sole_prop": null,
+  "tax_line_s_corp": null,
+  "tax_line_partnership": null,
+  "tax_line_c_corp": null,
+  "tax_line_personal": null,
+  "deductible_pct": null,
+  "needs_cpa_review": false,
+  "is_override_sole_prop": false,
+  "is_override_s_corp": false,
+  "is_override_partnership": false,
+  "is_override_c_corp": false,
+  "is_override_personal": false
+}
+
+--- All roots ---
+  1920: asset / Business Real Estate / type=Fixed Asset / sub=Business Real Estate
+  1985: asset / Accumulated Amortization / type=Intangible Asset / sub=Accumulated Amortization
+  4650: income / Rental Income / type=Business Income / sub=Rental Income
+  4900: income / Other Income / type=Business Income / sub=Other Income
+  4999: income / Uncategorized Income / type=Business Income / sub=Uncategorized Income
+  7100: expense / Commissions & Fees / type=Expense / sub=Commissions & Fees
+  7250: expense / Rental Property Expenses / type=Expense / sub=Rental Property Expenses
+  9990: expense / Rental Property Expenses / type=Personal Expense / sub=Rental Property Expenses
+  1000: asset / Cash on Hand / type=Cash / sub=Cash on Hand
+  1100: asset / Checking / type=Bank Account / sub=Checking
+  1150: asset / Savings / type=Bank Account / sub=Savings
+  1200: asset / Brokerage / type=Investment Account / sub=Brokerage
+  1250: asset / Retirement / type=Investment Account / sub=Retirement
+  1260: asset / Education & Health Savings / type=Investment Account / sub=Education & Health Savings
+  1270: asset / Digital Assets / type=Investment Account / sub=Digital Assets
+  1400: asset / Real Estate / type=Fixed Asset / sub=Real Estate
+  1500: asset / Vehicle & Valuables / type=Fixed Asset / sub=Vehicle & Valuables
+  1800: asset / Undeposited Funds / type=Current Asset / sub=Undeposited Funds
+  1850: asset / Accounts Receivable / type=Accounts Receivable / sub=Accounts Receivable
+  1860: asset / Notes Receivable / type=Other Asset / sub=Notes Receivable
+  1900: asset / Inventory / type=Current Asset / sub=Inventory
+  1950: asset / Equipment / type=Fixed Asset / sub=Equipment
+  1960: asset / Prepaid Expenses / type=Current Asset / sub=Prepaid Expenses
+  1965: asset / Security Deposits / type=Other Asset / sub=Security Deposits
+  1970: asset / Accumulated Depreciation / type=Fixed Asset / sub=Accumulated Depreciation
+  1980: asset / Intangible Assets / type=Other Asset / sub=Intangible Assets
+  2000: liability / Credit Card / type=Credit Card / sub=Credit Card
+  2100: liability / Mortgage / type=Long-Term Liability / sub=Mortgage
+  2200: liability / Personal Loan / type=Long-Term Liability / sub=Personal Loan
+  2250: liability / Auto Loan / type=Long-Term Liability / sub=Auto Loan
+  2750: liability / Payroll Liabilities / type=Current Liability / sub=Payroll Liabilities
+  2760: liability / Deferred Revenue / type=Current Liability / sub=Deferred Revenue
+  2770: liability / Accrued Liabilities / type=Current Liability / sub=Accrued Liabilities
+  2800: liability / Accounts Payable / type=Accounts Payable / sub=Accounts Payable
+  2850: liability / Taxes Payable / type=Current Liability / sub=Taxes Payable
+  2860: liability / Notes Payable / type=Long-Term Liability / sub=Notes Payable
+  2900: liability / Line of Credit / type=Long-Term Liability / sub=Line of Credit
+  2950: liability / Due to Officer / Shareholder / type=Current Liability / sub=Due to Officer / Shareholder
+  3000: equity / Opening Balance / type=Equity / sub=Opening Balance
+  3100: equity / Owner's Equity / type=Equity / sub=Owner's Equity
+  3200: equity / Owner's Capital / type=Equity / sub=Owner's Capital
+  3300: equity / Partners' Capital / type=Equity / sub=Partners' Capital
+  3400: equity / Common Stock / type=Equity / sub=Common Stock
+  3450: equity / Additional Paid-in Capital / type=Equity / sub=Additional Paid-in Capital
+  3500: equity / Retained Earnings / type=Equity / sub=Retained Earnings
+  3550: equity / Treasury Stock / type=Equity / sub=Treasury Stock
+  3600: equity / Dividends Declared / type=Equity / sub=Dividends Declared
+  3700: equity / Owner Capital Contributions / type=Equity / sub=Owner Capital Contributions
+  3800: equity / Owner Draw & Distributions / type=Equity / sub=Owner Draw & Distributions
+  4700: income / Product Sales / type=Income / sub=Product Sales
+  4750: income / Service Revenue / type=Income / sub=Service Revenue
+  4800: income / Contra Revenue / type=Income / sub=Contra Revenue
+  4850: income / Subscription Revenue / type=Income / sub=Subscription Revenue
+  5000: cogs / Materials / type=Cost of Goods Sold / sub=Materials
+  5100: cogs / Merchant Fees (COGS) / type=Cost of Goods Sold / sub=Merchant Fees (COGS)
+  5200: cogs / Fulfillment / type=Cost of Goods Sold / sub=Fulfillment
+  5300: cogs / Direct Labor / type=Cost of Goods Sold / sub=Direct Labor
+  5350: cogs / Subcontractors (COGS) / type=Cost of Goods Sold / sub=Subcontractors (COGS)
+  5400: cogs / Hosting & Cloud (COGS) / type=Cost of Goods Sold / sub=Hosting & Cloud (COGS)
+  6000: expense / Marketing & Advertising / type=Expense / sub=Marketing & Advertising
+  6050: expense / Software & Subscriptions / type=Expense / sub=Software & Subscriptions
+  6100: expense / Office & Supplies / type=Expense / sub=Office & Supplies
+  6150: expense / Rent & Facilities / type=Expense / sub=Rent & Facilities
+  6200: expense / Utilities (Business) / type=Expense / sub=Utilities (Business)
+  6250: expense / Legal & Professional / type=Expense / sub=Legal & Professional
+  6300: expense / Meals & Entertainment / type=Expense / sub=Meals & Entertainment
+  6350: expense / Insurance (Business) / type=Expense / sub=Insurance (Business)
+  6400: expense / Payroll / type=Expense / sub=Payroll
+  6450: expense / Contractors / type=Expense / sub=Contractors
+  6500: expense / Business Travel / type=Expense / sub=Business Travel
+  6550: expense / Vehicle & Auto / type=Expense / sub=Vehicle & Auto
+  6600: expense / Repairs & Maintenance / type=Expense / sub=Repairs & Maintenance
+  6650: expense / Education & Training / type=Expense / sub=Education & Training
+  6700: expense / Dues & Memberships / type=Expense / sub=Dues & Memberships
+  6750: expense / Interest (Business) / type=Expense / sub=Interest (Business)
+  6800: expense / Bank Fees / type=Expense / sub=Bank Fees
+  6850: expense / Research & Development / type=Expense / sub=Research & Development
+  6900: expense / Bad Debt / type=Expense / sub=Bad Debt
+  6950: expense / Recruiting / type=Expense / sub=Recruiting
+  7000: expense / Charitable Contributions / type=Expense / sub=Charitable Contributions
+  7050: expense / Business Taxes & Licenses / type=Expense / sub=Business Taxes & Licenses
+  7900: income / Employment Income / type=Personal Income / sub=Employment Income
+  7910: income / Self-Employment Income / type=Personal Income / sub=Self-Employment Income
+  7920: income / Rental Income / type=Personal Income / sub=Rental Income
+  7930: income / Investment Income / type=Personal Income / sub=Investment Income
+  7940: income / Interest Income / type=Personal Income / sub=Interest Income
+  7950: income / Royalties & Affiliates / type=Personal Income / sub=Royalties & Affiliates
+  7960: income / Government Benefits / type=Personal Income / sub=Government Benefits
+  7970: income / Other Miscellaneous Income / type=Personal Income / sub=Other Miscellaneous Income
+  7999: income / Uncategorized Income / type=Personal Income / sub=Uncategorized Income
+  8000: expense / Depreciation / type=Other Expense / sub=Depreciation
+  8100: expense / Amortization / type=Other Expense / sub=Amortization
+  8200: expense / Home Office Expense / type=Other Expense / sub=Home Office Expense
+  8999: expense / Uncategorized Expense / type=Other Expense / sub=Other
+  9900: expense / Housing & Utilities / type=Personal Expense / sub=Housing & Utilities
+  9910: expense / Food & Drink / type=Personal Expense / sub=Food & Drink
+  9920: expense / Transportation / type=Personal Expense / sub=Transportation
+  9930: expense / Health & Wellness / type=Personal Expense / sub=Health & Wellness
+  9940: expense / Family & Lifestyle / type=Personal Expense / sub=Family & Lifestyle
+  9950: expense / Entertainment & Travel / type=Personal Expense / sub=Entertainment & Travel
+  9960: expense / Giving / type=Personal Expense / sub=Giving
+  9970: expense / Taxes & Fees / type=Personal Expense / sub=Taxes & Fees
+  9999: expense / Other Expense / type=Personal Expense / sub=Other Expense
+
+--- Sections: ['asset', 'cogs', 'equity', 'expense', 'income', 'liability']
+
+--- Template keys: ['id', 'account_number', 'sub_order', 'tier', 'default_display_name', 'entity_types', 'status', 'default_icon', 'default_color', 'notes']
+--- Root keys: ['account_number', 'section', 'account_type', 'sub_type', 'default_display_name', 'entity_types', 'status', 'is_bridge', 'is_custodial_eligible', 'is_register_account', 'default_icon', 'default_color', 'notes', 'sort_order']
+--- Tax line keys: ['account_number', 'sub_order', 'sub_display_name', 'root_display_name', 'tax_line_sole_prop', 'tax_line_s_corp', 'tax_line_partnership', 'tax_line_c_corp', 'tax_line_personal', 'deductible_pct', 'needs_cpa_review', 'is_override_sole_prop', 'is_override_s_corp', 'is_override_partnership', 'is_override_c_corp', 'is_override_personal']
+
+--- Tax lines with non-null mapping: 63
+  4700 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None
+  4750 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None
+  4800 sub=1: sole=Schedule C: Line 2, s=Form 1120-S: Line 1b, part=None, c=None, pers=None, ded=None
+  4800 sub=2: sole=Schedule C: Line 2, s=Form 1120-S: Line 1b, part=None, c=None, pers=None, ded=None
+  4850 sub=1: sole=Schedule C: Line 1, s=Form 1120-S: Line 1a, part=None, c=None, pers=None, ded=None
+  5000 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  5100 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  5200 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  5300 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  5350 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  5400 sub=1: sole=Schedule C: Line 4, s=Form 1120-S: Line 2, part=None, c=None, pers=None, ded=None
+  6000 sub=1: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None
+  6000 sub=2: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None
+  6000 sub=3: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None
+  6000 sub=4: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None
+  6000 sub=5: sole=Schedule C: Line 8, s=Form 1120-S: Line 16, part=None, c=None, pers=None, ded=None
+  6050 sub=1: sole=Schedule C: Line 22, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None
+  6100 sub=1: sole=Schedule C: Line 18, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None
+  6100 sub=2: sole=Schedule C: Line 18, s=Form 1120-S: Line 20, part=None, c=None, pers=None, ded=None
+  6150 sub=1: sole=Schedule C: Line 20b, s=Form 1120-S: Line 11, part=None, c=None, pers=None, ded=None
+
+--- Tax lines with non-null deductible_pct: 5
+  6300 sub=1: ded=50
+  6300 sub=2: ded=0
+  6300 sub=3: ded=100
+  6300 sub=4: ded=0
+  7050 sub=3: ded=0

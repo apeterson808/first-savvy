@@ -5,6 +5,17 @@ import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator
 import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName, getUserChartOfAccounts } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
 
+function DeductiblePctLabel({ account }) {
+  const pct = account.deductible_pct;
+  if (pct == null || pct === 100) return null;
+  const label = pct === 0 ? 'Not deductible' : `${pct}% deductible`;
+  return (
+    <span className="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+      {label}
+    </span>
+  );
+}
+
 /**
  * Reusable parent-account dropdown for the "Make this a subaccount" flow.
  *
@@ -122,6 +133,7 @@ export default function ParentAccountDropdown({
                   New
                 </span>
               )}
+              <DeductiblePctLabel account={account} />
             </ClickThroughSelectItem>
           );
         })}

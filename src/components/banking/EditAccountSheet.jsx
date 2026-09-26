@@ -41,7 +41,7 @@ export default function EditAccountSheet({ open, onOpenChange, account, onSucces
   const entityType = activeProfile?.profile_type === 'household' ? 'personal' : (activeProfile?.profile_type || 'personal');
   const { data: coaLibrary = [] } = useQuery({
     queryKey: ['account-templates-library', entityType],
-    queryFn: () => getAccountTemplatesLibrary(entityType),
+    queryFn: () => getAccountTemplatesLibrary(entityType, activeProfile?.id),
     enabled: !!open,
     staleTime: 5 * 60 * 1000,
   });

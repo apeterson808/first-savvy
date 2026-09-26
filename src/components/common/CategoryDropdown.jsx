@@ -3,6 +3,17 @@ import { useProfile } from '@/contexts/ProfileContext';
 import { useQuery } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
 import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
+
+function DeductiblePctLabel({ account }) {
+  const pct = account.deductible_pct;
+  if (pct == null || pct === 100) return null;
+  const label = pct === 0 ? 'Not deductible' : `${pct}% deductible`;
+  return (
+    <span className="flex-shrink-0 inline-flex items-center px-1 py-0.5 rounded text-[9px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+      {label}
+    </span>
+  );
+}
 import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
@@ -204,6 +215,7 @@ export default function CategoryDropdown({
                   </Tooltip>
                 </TooltipProvider>
               )}
+              <DeductiblePctLabel account={account} />
             </ClickThroughSelectItem>
           );
         })}
@@ -294,6 +306,7 @@ export default function CategoryDropdown({
                           New
                         </span>
                       )}
+                      <DeductiblePctLabel account={account} />
                     </span>
                     <Sparkles className="w-3 h-3 text-blue-500 ml-2 flex-shrink-0" />
                   </ClickThroughSelectItem>

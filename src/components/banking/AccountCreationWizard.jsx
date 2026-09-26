@@ -206,7 +206,7 @@ export default function AccountCreationWizard({
 
   const { data: libraryData = [] } = useQuery({
     queryKey: ['account-templates-library', entityType],
-    queryFn: () => getAccountTemplatesLibrary(entityType),
+    queryFn: () => getAccountTemplatesLibrary(entityType, activeProfile?.id),
     enabled: open && !!user,
     staleTime: 5 * 60 * 1000,
   });
