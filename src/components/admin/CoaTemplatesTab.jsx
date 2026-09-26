@@ -171,12 +171,15 @@ export default function CoaTemplatesTab() {
 
     for (const sec of SECTION_ORDER) {
       const config = SECTION_CONFIG[sec];
-      const accounts = templates.filter(a => a.section === sec);
+      const accounts = filteredAccounts.filter(a => a.section === sec);
 
       if (accounts.length === 0) continue;
 
       for (const a of accounts) {
-        const subs = (accountTemplates.filter(t => t.account_number === a.account_number))
+        const subs = (accountTemplates.filter(t =>
+          t.account_number === a.account_number &&
+          (filter === 'all' || (t.entity_types || []).includes(filter))
+        ))
           .sort((x, y) => (x.sub_order ?? 999) - (y.sub_order ?? 999));
         const rootDisplayName = subs.length > 0 ? '' : (a.default_display_name || '');
 
