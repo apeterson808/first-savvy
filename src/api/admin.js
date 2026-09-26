@@ -108,6 +108,13 @@ export async function adminUpdateAccountTemplate(id, updates) {
   return data[0];
 }
 
+export async function adminCheckTemplateCanDelete(id) {
+  const { data, error } = await supabase
+    .rpc('check_template_can_delete', { p_template_id: id });
+  if (error) throw error;
+  return data?.[0] || { can_delete: false, reference_count: 0 };
+}
+
 export async function adminDeleteAccountTemplate(id) {
   const { error } = await supabase
     .from('account_templates')

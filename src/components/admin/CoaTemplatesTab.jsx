@@ -19,6 +19,7 @@ import {
   adminCreateAccountTemplate,
   adminUpdateAccountTemplate,
   adminDeleteAccountTemplate,
+  adminCheckTemplateCanDelete,
   adminUpdateCoaTemplate,
 } from '@/api/admin';
 import { supabase } from '@/api/supabaseClient';
@@ -115,6 +116,10 @@ export default function CoaTemplatesTab() {
   const [editTemplateForm, setEditTemplateForm] = useState(null);
   const [savingTemplateEdit, setSavingTemplateEdit] = useState(false);
   const [taxLines, setTaxLines] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteCheck, setDeleteCheck] = useState(null);
+  const [checkingDelete, setCheckingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -307,13 +312,34 @@ export default function CoaTemplatesTab() {
     }
   };
 
-  const handleDeleteTemplate = async (id) => {
+  const handleDeleteTemplate = async (template) => {
+    setDeleteTarget(template);
+    setDeleteCheck(null);
+    setCheckingDelete(true);
     try {
-      await adminDeleteAccountTemplate(id);
-      toast.success('Template removed');
+      const result = await adminCheckTemplateCanDelete(template.id);
+      setDeleteCheck(result);
+    } catch (err) {
+      toast.error('Failed to check template: ' + err.message);
+      setDeleteTarget(null);
+    } finally {
+      setCheckingDelete(false);
+    }
+  };
+
+  const confirmDeleteTemplate = async () => {
+    if (!deleteTarget || !deleteCheck?.can_delete) return;
+    setDeleting(true);
+    try {
+      await adminDeleteAccountTemplate(deleteTarget.id);
+      toast.success('Template deleted');
+      setDeleteTarget(null);
+      setDeleteCheck(null);
       await load();
     } catch (err) {
-      toast.error('Failed to remove template: ' + err.message);
+      toast.error('Failed to delete template: ' + err.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -678,7 +704,7 @@ export default function CoaTemplatesTab() {
                                   <Pencil className="w-3 h-3" />
                                 </button>
                                 <button
-                                  onClick={() => handleDeleteTemplate(t.id)}
+                                  onClick={() => handleDeleteTemplate(t)}
                                   className="p-0.5 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -1127,6 +1153,62 @@ export default function CoaTemplatesTab() {
             <Button onClick={handleSaveTemplate} disabled={savingTemplate || !newTemplate?.default_display_name}>
               {savingTemplate ? 'Saving...' : 'Add Template'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Template Confirmation Dialog */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete Template</DialogTitle>
+          </DialogHeader>
+          {checkingDelete && (
+            <p className="text-sm text-slate-500 py-4">Checking for user accounts...</p>
+          )}
+          {deleteCheck && !deleteCheck.can_delete && (
+            <div className="space-y-3 py-2">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-slate-900">Cannot delete — template is in use</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {deleteCheck.reference_count} user account{deleteCheck.reference_count === 1 ? '' : 's'} reference this template.
+                    Deleting it would break those accounts. Retire it instead — retired templates are hidden from the library and seeding, but existing user copies keep working.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span>To retire: edit this template and set Status to "Retired".</span>
+              </div>
+            </div>
+          )}
+          {deleteCheck && deleteCheck.can_delete && (
+            <div className="space-y-3 py-2">
+              <p className="text-sm text-slate-600">
+                Delete <strong>{deleteTarget?.default_display_name}</strong> ({deleteTarget?.account_number}.{deleteTarget?.sub_order})?
+              </p>
+              <p className="text-xs text-slate-400">No user accounts reference this template. This cannot be undone.</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            {deleteCheck && !deleteCheck.can_delete && (
+              <Button
+                onClick={() => {
+                  if (deleteTarget) openEditTemplateDialog(deleteTarget);
+                  setDeleteTarget(null);
+                  setDeleteCheck(null);
+                }}
+              >
+                Retire Instead
+              </Button>
+            )}
+            {deleteCheck && deleteCheck.can_delete && (
+              <Button variant="destructive" onClick={confirmDeleteTemplate} disabled={deleting}>
+                {deleting ? 'Deleting...' : 'Delete Permanently'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

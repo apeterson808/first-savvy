@@ -123,3 +123,22 @@ All test profiles deleted after verification. Build passes.
 ### Phase 2 Report: Real profiles affected
 
 No real profiles hold any accounts affected by 2.3 (2800), 2.4 (3700, 3800), 2.5 (8200), or 2.7 (3500). No transactions reference these accounts either. No admin panel cleanup needed.
+
+### Post-Phase 2: Template cleanup
+
+Permanently deleted 5 retired templates (no user accounts or transactions referenced them, no FK cascades):
+- 1250.1 Retirement Account
+- 2900.2 SBA Loan
+- 6550.2 Mileage Log
+- 9900.15 Utilities
+- 9940.9 Personal Care
+
+Sub_order gaps left as-is (no renumbering). The `status='retired'` mechanism remains for future use.
+
+### Rule: Delete vs Retire
+
+Delete a template only when no user account references it. If any user account references it, retire it instead. The admin panel enforces this: the Delete action checks for user account references and blocks deletion with a message suggesting Retire when references exist.
+
+## Phase 3: TBD
+
+Phase 3 content has not been defined yet.
