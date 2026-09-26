@@ -28,9 +28,9 @@ const SECTION_CONFIG = {
   asset: { label: 'Asset', range: '1000–1999', color: '#2F5FBF', stripClass: 'bg-blue-500' },
   liability: { label: 'Liability', range: '2000–2999', color: '#C0392B', stripClass: 'bg-red-500' },
   equity: { label: 'Equity', range: '3000–3999', color: '#6B40B8', stripClass: 'bg-purple-500' },
-  income: { label: 'Business Revenue', range: '4000–4999', color: '#1A7A50', stripClass: 'bg-emerald-500' },
+  income: { label: 'Income', range: '4000–4999', color: '#1A7A50', stripClass: 'bg-emerald-500' },
   cogs: { label: 'Cost of Goods Sold', range: '5000–5499', color: '#B07A1A', stripClass: 'bg-amber-600' },
-  expense: { label: 'Business & Personal Expenses', range: '6000–8999, 9900–9999', color: '#555F70', stripClass: 'bg-slate-500' },
+  expense: { label: 'Expense', range: '6000–8999, 9900–9999', color: '#555F70', stripClass: 'bg-slate-500' },
 };
 
 const SECTION_ORDER = ['asset', 'liability', 'equity', 'income', 'cogs', 'expense'];
