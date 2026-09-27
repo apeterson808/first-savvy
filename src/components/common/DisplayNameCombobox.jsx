@@ -52,7 +52,11 @@ export default function DisplayNameCombobox({
   const handleInputChange = (e) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    setOpen(Boolean(newValue.trim()));
+    const normalized = newValue.trim().toLowerCase();
+    const hasMatches = normalized && templates.some(t =>
+      (t.default_display_name || '').toLowerCase().includes(normalized)
+    );
+    setOpen(hasMatches);
     onChange?.(newValue, null);
   };
 
@@ -64,7 +68,7 @@ export default function DisplayNameCombobox({
   };
 
   const handleInputFocus = () => {
-    if (!disabled && inputValue.trim()) setOpen(true);
+    if (!disabled && inputValue.trim() && filteredTemplates.length > 0) setOpen(true);
   };
 
   const handleInputBlur = () => {
@@ -74,6 +78,12 @@ export default function DisplayNameCombobox({
       }
     }, 150);
   };
+
+  useEffect(() => {
+    if (open && filteredTemplates.length === 0) {
+      setOpen(false);
+    }
+  }, [open, filteredTemplates.length]);
 
   if (disabled) {
     return (

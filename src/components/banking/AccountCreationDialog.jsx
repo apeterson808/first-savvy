@@ -547,8 +547,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       icon={icon}
                       onColorChange={setColor}
                       onIconChange={setIcon}
-                      buttonClassName="w-10 h-10 rounded-md"
-                      iconClassName="w-5 h-5 text-white"
+                      buttonClassName="w-10 h-10 rounded-full"
+                      iconClassName="w-6 h-6 text-white"
                     />
                     <div ref={nameInputRef} className="flex-1">
                       <DisplayNameCombobox
