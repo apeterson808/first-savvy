@@ -65,19 +65,19 @@ export function InsightsCard({
             <div className="inline-flex h-9 items-center border border-border rounded-lg bg-muted/30 p-1">
               <TabsList className="h-auto p-0 bg-transparent gap-0.5">
               {showTrendTab && (
-                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
+                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                   {isBudgetable ? <BarChart3 className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   {isBudgetable ? 'Trend' : 'Balance'}
                 </TabsTrigger>
               )}
               {showCashFlowTab && (
-                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
+                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                   <Wallet className="w-3.5 h-3.5" />
                   {accountClass === 'liability' ? 'Payments' : 'Cash Flow'}
                 </TabsTrigger>
               )}
               {showBudgetTab && (
-                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
+                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm data-[state=active]:font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors">
                   <Target className="w-3.5 h-3.5" />
                   Budget
                 </TabsTrigger>
