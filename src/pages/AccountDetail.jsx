@@ -71,6 +71,7 @@ import ContactDropdown from '@/components/common/ContactDropdown';
 import { TRANSACTION_TABLE_CONFIG, getRowClassName, getHeaderCellClassName, getBodyCellClassName } from '@/components/common/TransactionTableConfig';
 import EditAccountSheet from '@/components/banking/EditAccountSheet';
 import { AccountOverviewCard } from '@/components/banking/AccountOverviewCard';
+import { usePersistedViewState } from '@/hooks/usePersistedViewState';
 
 
 function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmount) {
@@ -119,6 +120,12 @@ export default function AccountDetail() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { activeProfile } = useProfile();
+  const [budgetingPrefs] = usePersistedViewState(
+    'budgeting',
+    { spendingOnlyMode: false },
+    activeProfile?.id
+  );
+  const spendingOnlyMode = budgetingPrefs?.spendingOnlyMode === true;
 
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [importStep, setImportStep] = useState('upload');
@@ -1355,7 +1362,7 @@ export default function AccountDetail() {
           </Button>
         </div>
 
-        {isBudgetableAccount && (
+        {isBudgetableAccount && !spendingOnlyMode && (
           <BudgetOverviewCard
             budget={budget}
             categoryAccount={account}
@@ -1369,21 +1376,23 @@ export default function AccountDetail() {
         {isBudgetableAccount ? (
           <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <BudgetPerformanceCard
-              budget={budget}
-              currentSpending={currentMonthSpending}
-              performanceHistory={performanceHistory}
-              comparativeData={comparativeData}
-              historicalData={historicalData}
-              childAccounts={childAccounts}
-              childBudgets={childBudgets}
-              childSpending={childSpending}
-              childAnalytics={childAnalytics}
-              parentName={account?.name || account?.display_name}
-              account={account}
-              selectedMonth={budgetMonth}
-              onMonthChange={setBudgetMonth}
-            />
+            {!spendingOnlyMode && (
+              <BudgetPerformanceCard
+                budget={budget}
+                currentSpending={currentMonthSpending}
+                performanceHistory={performanceHistory}
+                comparativeData={comparativeData}
+                historicalData={historicalData}
+                childAccounts={childAccounts}
+                childBudgets={childBudgets}
+                childSpending={childSpending}
+                childAnalytics={childAnalytics}
+                parentName={account?.name || account?.display_name}
+                account={account}
+                selectedMonth={budgetMonth}
+                onMonthChange={setBudgetMonth}
+              />
+            )}
             <SpendingAndVendorCard historicalData={historicalData} budget={budget} vendorData={vendorData} />
           </div>
 
