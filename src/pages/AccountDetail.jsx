@@ -2,35 +2,10 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import {
   Select,
   SelectTrigger,
@@ -38,16 +13,10 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
-import {
-  Building2, Hash, DollarSign, Calendar, Edit2, X, Trash2, ArrowLeft,
-  TrendingUp, TrendingDown, Link2, Car, CreditCard as CreditCardIcon, Wallet,
-  Download, Printer, Search, Filter, ExternalLink, FileText, Minus, Equal, History, Upload,
-  Target, Undo, Check, Undo2, MoreHorizontal, Landmark, CalendarClock, Save
-} from 'lucide-react';
+import { X, Save } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/components/utils/formatters';
-import DatePresetDropdown from '@/components/common/DatePresetDropdown';
 import { getAccountWithLinks } from '@/api/vehiclesAndLoans';
 import { getAccountDisplayName } from '@/components/utils/constants';
 import { useAuth } from '@/contexts/AuthContext';
@@ -62,28 +31,21 @@ import CsvColumnMapper from '@/components/banking/CsvColumnMapper';
 import { processStatementFile, matchTransfersInBatch, mapCsvToTransactions, splitTransactionsByGoLiveDate, calculateOpeningBalanceFromPreCutoff, trimAccountNumberLast4 } from '@/components/banking/StatementProcessor';
 import { detectDuplicateTransactions } from '@/api/duplicateDetection';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
-import { BudgetOverviewCard } from '@/components/budgeting/BudgetOverviewCard';
-import { BudgetPerformanceCard } from '@/components/budgeting/BudgetPerformanceCard';
-import { SpendingAndVendorCard } from '@/components/budgeting/SpendingAndVendorCard';
-import { ChildBudgetSection } from '@/components/budgeting/ChildBudgetSection';
-import CategoryDropdown from '@/components/common/CategoryDropdown';
-import ContactDropdown from '@/components/common/ContactDropdown';
-import { TRANSACTION_TABLE_CONFIG, getRowClassName, getHeaderCellClassName, getBodyCellClassName } from '@/components/common/TransactionTableConfig';
+import { updateAccountIconColor } from '@/api/chartOfAccounts';
 import EditAccountSheet from '@/components/banking/EditAccountSheet';
-import { AccountOverviewCard } from '@/components/banking/AccountOverviewCard';
 import { usePersistedViewState } from '@/hooks/usePersistedViewState';
+import { AccountHeaderCard } from '@/components/account/AccountHeaderCard';
+import { InsightsCard } from '@/components/account/InsightsCard';
+import { AccountLedgerCard } from '@/components/account/AccountLedgerCard';
 
 
 function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmount) {
-  // New specific types — just clean up the name
   if (!['adjustment', 'transaction'].includes(entryType)) {
     return entryType.replace(/_/g, ' ');
   }
-  // Fallback derivation for old adjustment entries not yet backfilled
   const cls = (accountClass || '').toLowerCase();
   const hasDebit = parseFloat(debitAmount || 0) > 0;
   if (cls === 'liability') {
-    // debit on cc = charge (spending); credit = payment
     return hasDebit ? 'charge' : 'payment';
   }
   if (cls === 'expense') {
@@ -390,10 +352,6 @@ export default function AccountDetail() {
     enabled: !!id && !!activeProfile?.id && isBudgetableAccount && childAccounts.length > 0
   });
 
-  // NOTE: Pending transactions are NOT shown in the register (QuickBooks behavior)
-  // Transactions only appear in the register after they've been posted to journal entries
-
-  // SOURCE OF TRUTH: Query posted journal entry lines with pagination
   const hasChildAccounts = childAccounts.length > 0;
   const allAccountIds = useMemo(() => [id, ...childAccountIds], [id, childAccountIds]);
   const PAGE_SIZE = 10;
@@ -594,28 +552,6 @@ export default function AccountDetail() {
     }
   });
 
-  const toggleCategoryActiveMutation = useMutation({
-    mutationFn: async ({ categoryId, is_active }) => {
-      const { error } = await firstsavvy
-        .from('user_chart_of_accounts')
-        .update({ is_active })
-        .eq('id', categoryId);
-      if (error) throw error;
-    },
-    onSuccess: async (_, variables) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['account-detail'] }),
-        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts'] }),
-        queryClient.invalidateQueries({ queryKey: ['user-chart-accounts-income-expense'] }),
-        queryClient.invalidateQueries({ queryKey: ['budgets'] }),
-      ]);
-      toast.success(variables.is_active ? 'Category added to budget' : 'Category removed from budget');
-    },
-    onError: (error) => {
-      toast.error(`Failed to update category: ${error.message}`);
-    }
-  });
-
   const startEditingTransaction = async (activity) => {
     if (!activity.transactionId) return;
 
@@ -660,13 +596,11 @@ export default function AccountDetail() {
     updateTransactionMutation.mutate({ transactionId, updates });
   };
 
-  // Determine if this is a bank account (asset/liability with bank-related detail)
   const isBankAccount = useMemo(() => {
     if (!account) return false;
     const accountClass = account.account_class || account.class;
     const accountDetail = account.account_detail;
 
-    // Check if it's an asset or liability with bank-related account_detail
     if ((accountClass === 'asset' || accountClass === 'liability') && accountDetail) {
       const bankDetails = ['checking_account', 'savings_account', 'Checking', 'Savings', 'money_market', 'certificate_of_deposit'];
       return bankDetails.includes(accountDetail);
@@ -681,7 +615,6 @@ export default function AccountDetail() {
     const accountClass = account?.account_class || account?.class || 'asset';
     const isDebitNormal = accountClass === 'asset' || accountClass === 'expense';
 
-    // ALL accounts show only posted journal lines (no pending transactions)
     let combined = journalLines.map(jl => {
       const entryType = jl.entry_type || 'adjustment';
 
@@ -746,9 +679,8 @@ export default function AccountDetail() {
     combined.sort((a, b) => {
       const dateA = new Date(a.displayDate);
       const dateB = new Date(b.displayDate);
-      const dateDiff = dateB - dateA; // Reversed: newest first
+      const dateDiff = dateB - dateA;
 
-      // If dates are the same, ensure opening balance entries come last (when showing newest first)
       if (dateDiff === 0) {
         if (a.entryType === 'opening_balance' && b.entryType !== 'opening_balance') return 1;
         if (a.entryType !== 'opening_balance' && b.entryType === 'opening_balance') return -1;
@@ -757,23 +689,14 @@ export default function AccountDetail() {
       return dateDiff;
     });
 
-    // Use natural accounting presentation:
-    // - For expenses: debits = expenses (money out), credits = refunds (money in)
-    // - For assets: debits = increases (money in), credits = decreases (money out)
-    // - For liabilities/credit cards: debits = payments, credits = purchases
-    // - For equity: credits = increases (positive), debits = decreases (negative) — same flip as expense
     const flipDebitsCredits = accountClass === 'expense' || accountClass === 'equity';
 
-    // The DB already computes running_balance as a cumulative window function over
-    // ALL rows for this account. Use it directly — never re-accumulate in the frontend,
-    // as that breaks on any page > 1 and gives wrong values when rows are paginated.
     const activitiesWithBalance = combined.map(activity => ({
       ...activity,
       calculatedDebit: flipDebitsCredits ? activity.creditAmount || 0 : activity.debitAmount || 0,
       calculatedCredit: flipDebitsCredits ? activity.debitAmount || 0 : activity.creditAmount || 0
     }));
 
-    // Beginning balance: balance of the oldest visible row minus its own net change
     let beginningBal = null;
     if (dateRange.start && activitiesWithBalance.length > 0) {
       const oldestActivity = activitiesWithBalance[activitiesWithBalance.length - 1];
@@ -816,8 +739,6 @@ export default function AccountDetail() {
     const isDebitNormal = accountClass === 'asset' || accountClass === 'expense';
 
     let combined = auditHistoryLines.map(jl => {
-      // For transfers and credit card payments, show special labels
-      // For regular transactions, show contact name
       const entryType = jl.entry_type || 'adjustment';
       let fromToDisplay = '';
 
@@ -863,12 +784,8 @@ export default function AccountDetail() {
       return dateB - dateA;
     });
 
-    // Use natural accounting presentation for audit history
     const flipDebitsCredits = accountClass === 'expense' || accountClass === 'equity';
 
-    // The DB already computes running_balance as a cumulative window function over
-    // ALL rows (undo rows have bl_net_change=0 so they don't move the balance).
-    // Use the DB value directly — never re-accumulate in the frontend.
     const activitiesWithBalance = combined.map(activity => ({
       ...activity,
       calculatedDebit: flipDebitsCredits ? activity.creditAmount || 0 : activity.debitAmount || 0,
@@ -890,7 +807,6 @@ export default function AccountDetail() {
     };
   }, [auditHistoryLines, account, searchQuery, activeTab, budgetLedgerTab]);
 
-  // Pagination handlers
   const goToNextPage = () => {
     if (hasNextPage) {
       setCurrentPage(prev => prev + 1);
@@ -915,7 +831,6 @@ export default function AccountDetail() {
     }
   };
 
-  // Reset page when filters change
   React.useEffect(() => {
     setCurrentPage(0);
   }, [datePreset, id, searchQuery, filters]);
@@ -1000,14 +915,6 @@ export default function AccountDetail() {
   const handlePrint = () => {
     window.print();
     toast.info('Opening print dialog...');
-  };
-
-  const handleImport = () => {
-    setShowImportDialog(true);
-    setImportStep('upload');
-    setUploadedFile(null);
-    setProcessedData(null);
-    setMappedTransactions([]);
   };
 
   const handleFileUpload = async (file) => {
@@ -1195,7 +1102,6 @@ export default function AccountDetail() {
 
     setIsImporting(true);
     try {
-      // Create opening balance journal entry if this is the first import
       if (beginningBalance !== null && beginningBalance !== undefined && totalJournalLines === 0) {
         const earliestDate = transactions.reduce((earliest, txn) => {
           const txnDate = new Date(txn.date);
@@ -1299,6 +1205,33 @@ export default function AccountDetail() {
     }
   };
 
+  const handleUndoTransaction = async (transactionId) => {
+    try {
+      const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
+        p_transaction_id: transactionId
+      });
+
+      if (error) {
+        console.error('RPC Error:', error);
+        toast.error(error.message || 'Failed to undo transaction');
+        return;
+      }
+
+      if (data?.success) {
+        toast.success('Transaction moved back to pending');
+        queryClient.invalidateQueries(['journal-lines-paginated']);
+        queryClient.invalidateQueries(['audit-history-paginated']);
+        queryClient.invalidateQueries(['transactions']);
+      } else {
+        console.error('Function returned error:', data);
+        toast.error(data?.error || 'Failed to undo transaction');
+      }
+    } catch (error) {
+      console.error('Error undoing transaction:', error);
+      toast.error(error.message || 'Failed to undo transaction');
+    }
+  };
+
   if (accountLoading) {
     return (
       <div className="p-8">
@@ -1323,6 +1256,12 @@ export default function AccountDetail() {
       </div>
     );
   }
+
+  const ledgerTitle = isOpeningBalanceEquity
+    ? 'Opening Balance Entries'
+    : isTransactionBasedAccount
+      ? 'Account Register'
+      : 'General Ledger Activity';
 
   return (
     <div className="px-3 md:px-4 pt-0.5 pb-3 md:pb-4">
@@ -1362,1332 +1301,103 @@ export default function AccountDetail() {
           </Button>
         </div>
 
-        {isBudgetableAccount && !spendingOnlyMode && (
-          <BudgetOverviewCard
+        <AccountHeaderCard
+          account={account}
+          endingBalance={endingBalance}
+          beginningBalance={beginningBalance}
+          analytics={analytics}
+          transactionCount={transactionCount}
+          pendingCount={pendingCount}
+          isBankAccount={isBankAccount}
+          onEdit={() => setEditSheetOpen(true)}
+          onExport={handleExport}
+          onPrint={handlePrint}
+          onDelete={handleDelete}
+          budget={budget}
+          childAccounts={childAccounts}
+          childBudgets={childBudgets}
+          isBudgetEditMode={isBudgetEditMode}
+          onBudgetEditChange={setIsBudgetEditMode}
+          spendingOnlyMode={spendingOnlyMode}
+          linkedAccounts={linkedAccounts}
+          onNavigateToLinked={(linkedId) => navigate(`/Banking/account/${linkedId}`)}
+        />
+
+        {isBudgetableAccount && (
+          <InsightsCard
+            account={account}
             budget={budget}
-            categoryAccount={account}
+            historicalData={historicalData}
+            vendorData={vendorData}
+            currentMonthSpending={currentMonthSpending}
+            performanceHistory={performanceHistory}
+            comparativeData={comparativeData}
             childAccounts={childAccounts}
             childBudgets={childBudgets}
-            isEditing={isBudgetEditMode}
-            onEditChange={setIsBudgetEditMode}
+            childSpending={childSpending}
+            childAnalytics={childAnalytics}
+            spendingOnlyMode={spendingOnlyMode}
+            selectedMonth={budgetMonth}
+            onMonthChange={setBudgetMonth}
           />
         )}
 
-        {isBudgetableAccount ? (
-          <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {!spendingOnlyMode && (
-              <BudgetPerformanceCard
-                budget={budget}
-                currentSpending={currentMonthSpending}
-                performanceHistory={performanceHistory}
-                comparativeData={comparativeData}
-                historicalData={historicalData}
-                childAccounts={childAccounts}
-                childBudgets={childBudgets}
-                childSpending={childSpending}
-                childAnalytics={childAnalytics}
-                parentName={account?.name || account?.display_name}
-                account={account}
-                selectedMonth={budgetMonth}
-                onMonthChange={setBudgetMonth}
-              />
-            )}
-            <SpendingAndVendorCard historicalData={historicalData} budget={budget} vendorData={vendorData} />
-          </div>
-
-          <Card>
-            <CardHeader className="pb-2 pt-3 px-3">
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Account Ledger</p>
-            </CardHeader>
-            <CardContent className="pt-2">
-              <Tabs value={budgetLedgerTab} onValueChange={setBudgetLedgerTab} className="w-full">
-                <div className="space-y-2 mb-3">
-                  <TabsList className="w-full">
-                    <TabsTrigger value="register" className="flex-1 flex items-center justify-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5" />
-                      Register
-                    </TabsTrigger>
-                    <TabsTrigger value="audit" className="flex-1 flex items-center justify-center gap-1.5">
-                      <History className="w-3.5 h-3.5" />
-                      Audit History
-                    </TabsTrigger>
-                  </TabsList>
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1 min-w-0">
-                      <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      <Input
-                        placeholder="Search transactions..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 w-full h-8 text-sm"
-                      />
-                    </div>
-                    <Button
-                      variant={activeFilterCount > 0 ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setShowFilters(!showFilters)}
-                      className="h-8 gap-1 px-2 sm:px-3 shrink-0"
-                    >
-                      <Filter className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Filters</span>
-                      {activeFilterCount > 0 && (
-                        <Badge variant="secondary" className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs">
-                          {activeFilterCount}
-                        </Badge>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                {showFilters && (
-                  <div className="border-b bg-slate-50 px-4 py-3">
-                    <div className="flex items-end gap-3 flex-wrap">
-                      {!isBudgetableAccount && (
-                        <div className="flex-1 min-w-[160px]">
-                          <Label className="text-xs mb-1.5 block">Date Range</Label>
-                          <DatePresetDropdown
-                            value={datePreset}
-                            onValueChange={setDatePreset}
-                            triggerClassName="w-full h-8 text-sm"
-                          />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-[180px]">
-                        <Label className="text-xs mb-1.5 block">Transaction Type</Label>
-                        <Select
-                          value={filters.entryType}
-                          onValueChange={(value) => setFilters({ ...filters, entryType: value })}
-                        >
-                          <SelectTrigger className="h-8 text-sm">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            <SelectItem value="transaction">Regular Transaction</SelectItem>
-                            <SelectItem value="transfer">Transfer</SelectItem>
-                            <SelectItem value="credit_card_payment">Credit Card Payment</SelectItem>
-                            <SelectItem value="adjustment">Adjustment</SelectItem>
-                            <SelectItem value="opening_balance">Opening Balance</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex-1 min-w-[140px]">
-                        <Label className="text-xs mb-1.5 block">Min Amount</Label>
-                        <Input
-                          type="number"
-                          placeholder="0.00"
-                          value={filters.minAmount}
-                          onChange={(e) => setFilters({ ...filters, minAmount: e.target.value })}
-                          className="h-8 text-sm"
-                          step="0.01"
-                          min="0"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-[140px]">
-                        <Label className="text-xs mb-1.5 block">Max Amount</Label>
-                        <Input
-                          type="number"
-                          placeholder="0.00"
-                          value={filters.maxAmount}
-                          onChange={(e) => setFilters({ ...filters, maxAmount: e.target.value })}
-                          className="h-8 text-sm"
-                          step="0.01"
-                          min="0"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-[180px]">
-                        <Label className="text-xs mb-1.5 block">Contact/Vendor</Label>
-                        <Input
-                          placeholder="Filter by contact..."
-                          value={filters.contact}
-                          onChange={(e) => setFilters({ ...filters, contact: e.target.value })}
-                          className="h-8 text-sm"
-                        />
-                      </div>
-                      {activeFilterCount > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={clearFilters}
-                          className="h-8"
-                        >
-                          <X className="w-3.5 h-3.5 mr-1" />
-                          Clear
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <TabsContent value="register" className="mt-0">
-                  {journalLinesLoading ? (
-                    <p className="text-center text-slate-500 py-3 text-sm">Loading register...</p>
-                  ) : journalLinesError ? (
-                    <div className="text-center py-6 space-y-2">
-                      <p className="text-sm text-red-600">Failed to load register data</p>
-                      <p className="text-xs text-slate-500">{journalLinesError.message}</p>
-                    </div>
-                  ) : allActivity.length === 0 ? (
-                    <p className="text-center text-slate-500 py-6 text-sm">No activity found</p>
-                  ) : (
-                    <div ref={registerTableRef} className="rounded-md border overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className={TRANSACTION_TABLE_CONFIG.header.rowClass}>
-                            {TRANSACTION_TABLE_CONFIG.columns.map((col) => (
-                              <TableHead key={col.id} className={getHeaderCellClassName(col)}>
-                                {col.label}
-                              </TableHead>
-                            ))}
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {allActivity.map((activity, index) => (
-                            <TableRow
-                              key={`${activity.id || index}`}
-                              className={getRowClassName(index)}
-                            >
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[0])}>
-                                {format(parseISO(activity.displayDate), 'MM/dd/yy')}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[1])}>
-                                {activity.account_name || '\u2014'}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[2])}>
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <input
-                                    type="text"
-                                    value={editDescription}
-                                    onChange={(e) => setEditDescription(e.target.value)}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.inputClass}
-                                    autoFocus
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => activity.transactionId && startEditingTransaction(activity)}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.buttonClass}
-                                    disabled={!activity.transactionId}
-                                  >
-                                    {activity.displayDescription}
-                                  </button>
-                                )}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[3])}>
-                                {activity.checkNumber || '\u2014'}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[4])}>
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <ContactDropdown
-                                    value={editContactId}
-                                    onChange={setEditContactId}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.dropdownClass}
-                                    profileId={activeProfile?.id}
-                                    allowClear
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => activity.transactionId && startEditingTransaction(activity)}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.buttonClass}
-                                    disabled={!activity.transactionId}
-                                  >
-                                    {activity.contact || '\u2014'}
-                                  </button>
-                                )}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[5])}>
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <CategoryDropdown
-                                    value={editCategoryId}
-                                    onChange={setEditCategoryId}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.dropdownClass}
-                                    profileId={activeProfile?.id}
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => activity.transactionId && startEditingTransaction(activity)}
-                                    className={TRANSACTION_TABLE_CONFIG.editField.buttonClass}
-                                    disabled={!activity.transactionId}
-                                  >
-                                    {activity.category || '\u2014'}
-                                  </button>
-                                )}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[6])}>
-                                {(() => {
-                                  const amount = (activity.calculatedDebit || 0) - (activity.calculatedCredit || 0);
-                                  return (
-                                    <span className={amount < 0 ? 'text-red-600' : amount > 0 ? 'text-green-600' : ''}>
-                                      {formatCurrency(amount)}
-                                    </span>
-                                  );
-                                })()}
-                              </TableCell>
-                              <TableCell className={getBodyCellClassName(TRANSACTION_TABLE_CONFIG.columns[7])}>
-                                {activity.transactionId && activity.journalEntryId && (
-                                  editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                    <div className="flex items-center gap-1">
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          cancelEditingTransaction();
-                                        }}
-                                        className={TRANSACTION_TABLE_CONFIG.actionButtons.cancelClass}
-                                      >
-                                        <X className="w-4 h-4" />
-                                      </button>
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          saveTransactionEdit(activity.transactionId);
-                                        }}
-                                        disabled={updateTransactionMutation.isPending}
-                                        className={TRANSACTION_TABLE_CONFIG.actionButtons.saveClass}
-                                      >
-                                        <Check className="w-4 h-4" />
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <Button
-                                      variant="link"
-                                      size="sm"
-                                      onClick={async (e) => {
-                                        e?.stopPropagation();
-                                        try {
-                                          const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
-                                            p_transaction_id: activity.transactionId
-                                          });
-
-                                          if (error) {
-                                            console.error('RPC Error:', error);
-                                            toast.error(error.message || 'Failed to undo transaction');
-                                            return;
-                                          }
-
-                                          if (data?.success) {
-                                            toast.success('Transaction moved back to pending');
-                                            queryClient.invalidateQueries(['journal-lines-paginated']);
-                                            queryClient.invalidateQueries(['transactions']);
-                                          } else {
-                                            console.error('Function returned error:', data);
-                                            toast.error(data?.error || 'Failed to undo transaction');
-                                          }
-                                        } catch (error) {
-                                          console.error('Error undoing transaction:', error);
-                                          toast.error(error.message || 'Failed to undo transaction');
-                                        }
-                                      }}
-                                      className={TRANSACTION_TABLE_CONFIG.actionButtons.undoClass}
-                                    >
-                                      Undo
-                                    </Button>
-                                  )
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                      {totalJournalLines > 0 && (
-                        <div className="text-xs text-slate-500 text-center py-1.5 border-t flex items-center justify-between px-3">
-                          <span>Showing {currentPage * PAGE_SIZE + 1}-{Math.min((currentPage + 1) * PAGE_SIZE, totalJournalLines)} of {totalJournalLines} transactions</span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToPreviousPage}
-                              disabled={!hasPreviousPage || journalLinesLoading}
-                              className="h-7 text-xs"
-                            >
-                              Previous
-                            </Button>
-                            <span className="text-xs text-slate-600">Page {currentPage + 1} of {totalPages}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToNextPage}
-                              disabled={!hasNextPage || journalLinesLoading}
-                              className="h-7 text-xs"
-                            >
-                              Next
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </TabsContent>
-
-                <TabsContent value="audit" className="mt-0">
-                  {auditHistoryLoading ? (
-                    <p className="text-center text-slate-500 py-3 text-sm">Loading audit history...</p>
-                  ) : auditHistoryError ? (
-                    <div className="text-center py-6 space-y-2">
-                      <p className="text-sm text-red-600">Failed to load audit history</p>
-                      <p className="text-xs text-slate-500">{auditHistoryError.message}</p>
-                    </div>
-                  ) : allAuditActivity.length === 0 ? (
-                    <p className="text-center text-slate-500 py-6 text-sm">No audit history found</p>
-                  ) : (
-                    <div className="rounded-md border overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="h-8 bg-slate-100">
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Action Time</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Date</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Reference</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Type</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Description</TableHead>
-                            {childAccounts.length > 0 && (
-                              <TableHead className="py-1.5 text-[11px] font-semibold">Account</TableHead>
-                            )}
-                            <TableHead className="py-1.5 text-[11px] font-semibold">From/To</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">By</TableHead>
-                            <TableHead className="text-right py-1.5 text-[11px] font-semibold">Amount</TableHead>
-                            <TableHead className="text-right py-1.5 text-[11px] font-semibold">Balance</TableHead>
-                            <TableHead className="w-[40px] py-1.5"></TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {allAuditActivity.map((activity, index) => (
-                            <TableRow
-                              key={`${activity.id || index}`}
-                              className={`h-7 ${
-                                index % 2 === 0
-                                  ? 'bg-white hover:bg-slate-50'
-                                  : 'bg-slate-50/50 hover:bg-slate-100'
-                              }`}
-                            >
-                              <TableCell className="py-1 text-[11px] text-slate-600 whitespace-nowrap">
-                                {activity.createdAt ? format(new Date(activity.createdAt), 'MMM d, h:mm a') : '\u2014'}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap text-[11px] py-1">
-                                {format(parseISO(activity.displayDate), 'MMM d, yyyy')}
-                              </TableCell>
-                              <TableCell className="py-1">
-                                <span
-                                  className="font-mono text-[10px] text-slate-600 cursor-pointer hover:text-slate-900 transition-colors"
-                                  onClick={() => activity.journalEntryId && setSelectedJournalEntryId(activity.journalEntryId)}
-                                >
-                                  {activity.entryNumber}
-                                </span>
-                              </TableCell>
-                              <TableCell className="py-1">
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[10px] h-5 capitalize ${activity.entryType === 'undo' ? 'border-amber-300 text-amber-700 bg-amber-50' : ''}`}
-                                >
-                                  {getAuditEntryTypeLabel(activity.entryType, accountClass, activity.debitAmount, activity.creditAmount)}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="py-1 max-w-[250px]">
-                                <div className="text-[11px] truncate">
-                                  {activity.displayDescription}
-                                </div>
-                              </TableCell>
-                              {childAccounts.length > 0 && (
-                                <TableCell className="text-[11px] text-slate-600 py-1">
-                                  <div className="truncate max-w-[150px]">
-                                    {activity.account_name || '\u2014'}
-                                  </div>
-                                </TableCell>
-                              )}
-                              <TableCell className="text-[11px] text-slate-600 py-1">
-                                {activity.offsettingAccounts || '\u2014'}
-                              </TableCell>
-                              <TableCell className="text-[11px] py-1">
-                                {activity.actorName ? (
-                                  <span className="inline-flex items-center gap-1 text-slate-500">
-                                    <span className="inline-flex h-4 w-4 rounded-full bg-slate-200 items-center justify-center text-[9px] font-semibold text-slate-600 flex-shrink-0">
-                                      {activity.actorName.charAt(0).toUpperCase()}
-                                    </span>
-                                    {activity.actorName.split(' ')[0]}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-300">{'\u2014'}</span>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right text-[11px] py-1">
-                                {(() => {
-                                  const amount = (activity.calculatedDebit || 0) - (activity.calculatedCredit || 0);
-                                  return (
-                                    <span className={amount < 0 ? 'text-red-600' : amount > 0 ? 'text-green-600' : ''}>
-                                      {formatCurrency(amount)}
-                                    </span>
-                                  );
-                                })()}
-                              </TableCell>
-                              <TableCell className="text-right text-[11px] py-1 font-medium text-slate-700">
-                                {formatCurrency(activity.runningBalance || 0)}
-                              </TableCell>
-                              <TableCell className="py-1">
-                                <div className="flex items-center gap-1">
-                                  {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                    <>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => saveTransactionEdit(activity.transactionId)}
-                                        className="h-6 w-6 p-0"
-                                        title="Save"
-                                        disabled={updateTransactionMutation.isPending}
-                                      >
-                                        <Save className="w-3 h-3 text-green-600" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={cancelEditingTransaction}
-                                        className="h-6 w-6 p-0"
-                                        title="Cancel"
-                                        disabled={updateTransactionMutation.isPending}
-                                      >
-                                        <X className="w-3 h-3 text-slate-400" />
-                                      </Button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      {activity.entryType !== 'undo' && activity.journalEntryId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => setSelectedJournalEntryId(activity.journalEntryId)}
-                                          className="h-6 w-6 p-0"
-                                          title="View Journal Entry"
-                                        >
-                                          <ExternalLink className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                      {activity.transactionId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => setSelectedTransactionForAudit(activity.transactionId)}
-                                          className="h-6 w-6 p-0"
-                                          title="View Audit History"
-                                        >
-                                          <History className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                      {activity.entryType !== 'undo' && activity.transactionId && activity.journalEntryId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={async (e) => {
-                                            e?.stopPropagation();
-                                            try {
-                                              const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
-                                                p_transaction_id: activity.transactionId
-                                              });
-
-                                              if (error) {
-                                                console.error('RPC Error:', error);
-                                                toast.error(error.message || 'Failed to undo transaction');
-                                                return;
-                                              }
-
-                                              if (data?.success) {
-                                                toast.success('Transaction moved back to pending');
-                                                queryClient.invalidateQueries(['journal-lines-paginated']);
-                                                queryClient.invalidateQueries(['transactions']);
-                                              } else {
-                                                console.error('Function returned error:', data);
-                                                toast.error(data?.error || 'Failed to undo transaction');
-                                              }
-                                            } catch (error) {
-                                              console.error('Error undoing transaction:', error);
-                                              toast.error(error.message || 'Failed to undo transaction');
-                                            }
-                                          }}
-                                          className="h-6 w-6 p-0"
-                                          title="Undo Transaction"
-                                        >
-                                          <Undo className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                      {totalAuditLines > 0 && (
-                        <div className="text-xs text-slate-500 text-center py-1.5 border-t flex items-center justify-between px-3">
-                          <span>Showing {currentAuditPage * PAGE_SIZE + 1}-{Math.min((currentAuditPage + 1) * PAGE_SIZE, totalAuditLines)} of {totalAuditLines} entries</span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToPreviousAuditPage}
-                              disabled={!hasPreviousAuditPage || auditHistoryLoading}
-                              className="h-7 text-xs"
-                            >
-                              Previous
-                            </Button>
-                            <span className="text-xs text-slate-600">Page {currentAuditPage + 1} of {totalAuditPages}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToNextAuditPage}
-                              disabled={!hasNextAuditPage || auditHistoryLoading}
-                              className="h-7 text-xs"
-                            >
-                              Next
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-
-          </>
-        ) : (
-          <AccountOverviewCard
-            account={account}
-            endingBalance={endingBalance}
-            beginningBalance={beginningBalance}
-            analytics={analytics}
-            transactionCount={transactionCount}
-            pendingCount={pendingCount}
-            isBankAccount={isBankAccount}
-            onEdit={() => setEditSheetOpen(true)}
-            onExport={handleExport}
-            onPrint={handlePrint}
-            onDelete={handleDelete}
-          />
-        )}
-
-        {(account.entityType === 'Asset' || account.entityType === 'Liability') && linkedAccounts.length > 0 && (
-          <Card>
-            <CardHeader className="pb-3 pt-4">
-              <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-slate-600" />
-                <h2 className="text-base font-semibold">
-                  {account.entityType === 'Asset' ? 'Linked Liabilities' : 'Linked Assets'}
-                </h2>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {linkedAccounts.map((linkedAccount) => (
-                  <div
-                    key={linkedAccount.id}
-                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                    onClick={() => navigate(`/account/${linkedAccount.id}`)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        {linkedAccount.entityType === 'Asset' ? (
-                          <Car className="w-4 h-4 text-primary" />
-                        ) : (
-                          <CreditCardIcon className="w-4 h-4 text-primary" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-sm">{linkedAccount.name}</p>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <Badge variant="outline" className="text-xs capitalize h-4">
-                            {linkedAccount.type}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className={`text-base font-semibold ${linkedAccount.entityType === 'Liability' ? 'text-burgundy' : 'text-forest-green'}`}>
-                        {formatCurrency(linkedAccount.current_balance || 0)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {!isBudgetableAccount && (
-          <Card>
-            <CardHeader className="pb-2 pt-4">
-              <div className="space-y-2">
-                <h2 className="text-base font-semibold">
-                  {isOpeningBalanceEquity
-                    ? 'Opening Balance Entries'
-                    : (isTransactionBasedAccount ? 'Account Register' : 'General Ledger Activity')}
-                </h2>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                    <Input
-                      placeholder="Search transactions..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-8 w-full h-8 text-sm"
-                    />
-                  </div>
-                  <Button
-                    variant={activeFilterCount > 0 ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setShowFilters(!showFilters)}
-                    className="h-8 gap-1 px-2 sm:px-3 shrink-0"
-                  >
-                    <Filter className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Filters</span>
-                    {activeFilterCount > 0 && (
-                      <Badge variant="secondary" className="ml-0.5 h-5 w-5 p-0 flex items-center justify-center text-xs">
-                        {activeFilterCount}
-                      </Badge>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {showFilters && (
-                <div className="border-b bg-slate-50 px-4 py-3 -mx-6 -mt-3 mb-3">
-                  <div className="flex items-end gap-3 flex-wrap">
-                    {!isOpeningBalanceEquity && (
-                      <div className="flex-1 min-w-[160px]">
-                        <Label className="text-xs mb-1.5 block">Date Range</Label>
-                        <DatePresetDropdown
-                          value={datePreset}
-                          onValueChange={setDatePreset}
-                          triggerClassName="w-full h-8 text-sm"
-                        />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-[180px]">
-                      <Label className="text-xs mb-1.5 block">Transaction Type</Label>
-                      <Select
-                        value={filters.entryType}
-                        onValueChange={(value) => setFilters({ ...filters, entryType: value })}
-                      >
-                        <SelectTrigger className="h-8 text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Types</SelectItem>
-                          <SelectItem value="transaction">Regular Transaction</SelectItem>
-                          <SelectItem value="transfer">Transfer</SelectItem>
-                          <SelectItem value="credit_card_payment">Credit Card Payment</SelectItem>
-                          <SelectItem value="adjustment">Adjustment</SelectItem>
-                          <SelectItem value="opening_balance">Opening Balance</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex-1 min-w-[140px]">
-                      <Label className="text-xs mb-1.5 block">Min Amount</Label>
-                      <Input
-                        type="number"
-                        placeholder="0.00"
-                        value={filters.minAmount}
-                        onChange={(e) => setFilters({ ...filters, minAmount: e.target.value })}
-                        className="h-8 text-sm"
-                        step="0.01"
-                        min="0"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-[140px]">
-                      <Label className="text-xs mb-1.5 block">Max Amount</Label>
-                      <Input
-                        type="number"
-                        placeholder="0.00"
-                        value={filters.maxAmount}
-                        onChange={(e) => setFilters({ ...filters, maxAmount: e.target.value })}
-                        className="h-8 text-sm"
-                        step="0.01"
-                        min="0"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-[180px]">
-                      <Label className="text-xs mb-1.5 block">Contact/Vendor</Label>
-                      <Input
-                        placeholder="Filter by contact..."
-                        value={filters.contact}
-                        onChange={(e) => setFilters({ ...filters, contact: e.target.value })}
-                        className="h-8 text-sm"
-                      />
-                    </div>
-                    {activeFilterCount > 0 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearFilters}
-                        className="h-8"
-                      >
-                        <X className="w-3.5 h-3.5 mr-1" />
-                        Clear
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardHeader>
-          <CardContent>
-            {isOpeningBalanceEquity ? (
-              <div className="mt-0">
-                {journalLinesLoading ? (
-                  <p className="text-center text-slate-500 py-3 text-sm">Loading entries...</p>
-                ) : journalLinesError ? (
-                  <div className="text-center py-6 space-y-2">
-                    <p className="text-sm text-red-600">Failed to load entries</p>
-                    <p className="text-xs text-slate-500">{journalLinesError.message}</p>
-                  </div>
-                ) : allActivity.length === 0 ? (
-                  <p className="text-center text-slate-500 py-6 text-sm">No opening balance entries found</p>
-                ) : (
-                  <div className="rounded-md border overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="h-8 bg-slate-100">
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Date</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Reference</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Description</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">From/To</TableHead>
-                          <TableHead className="text-right py-1.5 text-[11px] font-semibold">Amount</TableHead>
-                          <TableHead className="text-right py-1.5 text-[11px] font-semibold">Balance</TableHead>
-                          <TableHead className="w-[40px] py-1.5"></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {allActivity.map((activity, index) => {
-                          const amount = (activity.calculatedDebit || 0) - (activity.calculatedCredit || 0);
-                          return (
-                            <TableRow
-                              key={`${activity.id || index}`}
-                              className={`h-7 ${
-                                index % 2 === 0
-                                  ? 'bg-white hover:bg-slate-50'
-                                  : 'bg-slate-50/50 hover:bg-slate-100'
-                              }`}
-                            >
-                              <TableCell className="whitespace-nowrap text-[11px] py-1">
-                                {format(parseISO(activity.displayDate), 'MMM d, yyyy')}
-                              </TableCell>
-                              <TableCell className="py-1">
-                                <span
-                                  className="font-mono text-[10px] text-slate-600 cursor-pointer hover:text-slate-900 transition-colors"
-                                  onClick={() => activity.journalEntryId && setSelectedJournalEntryId(activity.journalEntryId)}
-                                >
-                                  {activity.entryNumber}
-                                </span>
-                              </TableCell>
-                              <TableCell className="py-1 max-w-[300px]">
-                                <div className="text-[11px] truncate">{activity.displayDescription}</div>
-                              </TableCell>
-                              <TableCell className="text-[11px] text-slate-600 py-1">
-                                {activity.offsettingAccounts || '—'}
-                              </TableCell>
-                              <TableCell className={`text-right text-[11px] py-1 font-medium ${
-                                amount > 0 ? 'text-forest-green' : amount < 0 ? 'text-burgundy' : ''
-                              }`}>
-                                {amount !== 0 ? formatCurrency(amount) : '—'}
-                              </TableCell>
-                              <TableCell className="text-right font-semibold text-[11px] py-1">
-                              {formatCurrency(activity.runningBalance)}
-                            </TableCell>
-                            <TableCell className="py-1">
-                              <div className="flex items-center gap-1">
-                                {activity.journalEntryId && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSelectedJournalEntryId(activity.journalEntryId)}
-                                    className="h-6 w-6 p-0"
-                                    title="View Journal Entry"
-                                  >
-                                    <ExternalLink className="w-3 h-3 text-slate-400" />
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                    {totalJournalLines > 0 && (
-                      <div className="text-xs text-slate-500 text-center py-1.5 border-t flex items-center justify-between px-3">
-                        <span>Showing {currentPage * PAGE_SIZE + 1}-{Math.min((currentPage + 1) * PAGE_SIZE, totalJournalLines)} of {totalJournalLines} entries</span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={goToPreviousPage}
-                            disabled={!hasPreviousPage || journalLinesLoading}
-                            className="h-7 text-xs"
-                          >
-                            Previous
-                          </Button>
-                          <span className="text-xs text-slate-600">Page {currentPage + 1} of {totalPages}</span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={goToNextPage}
-                            disabled={!hasNextPage || journalLinesLoading}
-                            className="h-7 text-xs"
-                          >
-                            Next
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="w-full mb-3">
-                  <TabsTrigger value="register" className="flex-1 flex items-center justify-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5" />
-                    Register
-                  </TabsTrigger>
-                  <TabsTrigger value="audit" className="flex-1 flex items-center justify-center gap-1.5">
-                    <History className="w-3.5 h-3.5" />
-                    Audit History
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="register" className="mt-0">
-                  {journalLinesLoading ? (
-                    <p className="text-center text-slate-500 py-3 text-sm">Loading register...</p>
-                  ) : journalLinesError ? (
-                    <div className="text-center py-6 space-y-2">
-                      <p className="text-sm text-red-600">Failed to load register data</p>
-                      <p className="text-xs text-slate-500">{journalLinesError.message}</p>
-                    </div>
-                  ) : allActivity.length === 0 ? (
-                    <p className="text-center text-slate-500 py-6 text-sm">No activity found</p>
-                  ) : (
-                    <div className="rounded-md border overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="h-8 bg-slate-100">
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Date</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Reference</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Description</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Category</TableHead>
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Contact</TableHead>
-                            <TableHead className="text-right py-1.5 text-[11px] font-semibold">Amount</TableHead>
-                            <TableHead className="text-right py-1.5 text-[11px] font-semibold">Balance</TableHead>
-                            <TableHead className="w-[40px] py-1.5"></TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {allActivity.map((activity, index) => (
-                            <TableRow
-                              key={`${activity.id || index}`}
-                              className={`h-7 ${
-                                index % 2 === 0
-                                  ? 'bg-white hover:bg-slate-50'
-                                  : 'bg-slate-50/50 hover:bg-slate-100'
-                              }`}
-                            >
-                              <TableCell className="whitespace-nowrap text-[11px] py-1">
-                                {format(parseISO(activity.displayDate), 'MMM d, yyyy')}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap py-1">
-                                <span
-                                  className="font-mono text-[10px] text-slate-600 cursor-pointer hover:text-slate-900 transition-colors"
-                                  onClick={() => activity.journalEntryId && setSelectedJournalEntryId(activity.journalEntryId)}
-                                >
-                                  {activity.entryNumber}
-                                </span>
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap py-1 max-w-[300px]">
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <Input
-                                    value={editDescription}
-                                    onChange={(e) => setEditDescription(e.target.value)}
-                                    className="h-6 text-[11px] px-1.5 py-0.5"
-                                  />
-                                ) : (
-                                  <div className="text-[11px] truncate">{activity.displayDescription}</div>
-                                )}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap text-[11px] text-slate-600 py-1">
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <CategoryDropdown
-                                    value={editCategoryId}
-                                    onChange={setEditCategoryId}
-                                    className="h-6 text-[11px]"
-                                    profileId={activeProfile?.id}
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => activity.transactionId && startEditingTransaction(activity)}
-                                    className="text-left hover:bg-slate-100 px-1 py-0.5 rounded transition-colors w-full"
-                                    disabled={!activity.transactionId}
-                                  >
-                                    {activity.category || '\u2014'}
-                                  </button>
-                                )}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap text-[11px] text-slate-600 py-1">
-                                {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                  <ContactDropdown
-                                    value={editContactId}
-                                    onChange={setEditContactId}
-                                    className="h-6 text-[11px]"
-                                    profileId={activeProfile?.id}
-                                    allowClear
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => activity.transactionId && startEditingTransaction(activity)}
-                                    className="text-left hover:bg-slate-100 px-1 py-0.5 rounded transition-colors w-full"
-                                    disabled={!activity.transactionId}
-                                  >
-                                    {activity.contact || '\u2014'}
-                                  </button>
-                                )}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap text-right text-[11px] py-1">
-                                {(() => {
-                                  const amount = (activity.calculatedDebit || 0) - (activity.calculatedCredit || 0);
-                                  return (
-                                    <span className={amount < 0 ? 'text-red-600' : amount > 0 ? 'text-green-600' : ''}>
-                                      {formatCurrency(amount)}
-                                    </span>
-                                  );
-                                })()}
-                              </TableCell>
-                              <TableCell className="whitespace-nowrap text-right font-semibold text-[11px] py-1">
-                                {formatCurrency(activity.runningBalance)}
-                              </TableCell>
-                              <TableCell className="py-1">
-                                <div className="flex items-center gap-1">
-                                  {editingTransactionId !== null && editingTransactionId === activity.transactionId ? (
-                                    <>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => saveTransactionEdit(activity.transactionId)}
-                                        className="h-6 w-6 p-0"
-                                        title="Save"
-                                        disabled={updateTransactionMutation.isPending}
-                                      >
-                                        <Save className="w-3 h-3 text-green-600" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={cancelEditingTransaction}
-                                        className="h-6 w-6 p-0"
-                                        title="Cancel"
-                                        disabled={updateTransactionMutation.isPending}
-                                      >
-                                        <X className="w-3 h-3 text-slate-400" />
-                                      </Button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      {activity.entryType !== 'undo' && activity.journalEntryId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => setSelectedJournalEntryId(activity.journalEntryId)}
-                                          className="h-6 w-6 p-0"
-                                          title="View Journal Entry"
-                                        >
-                                          <ExternalLink className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                      {activity.transactionId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => setSelectedTransactionForAudit(activity.transactionId)}
-                                          className="h-6 w-6 p-0"
-                                          title="View Audit History"
-                                        >
-                                          <History className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                      {activity.entryType !== 'undo' && activity.transactionId && activity.journalEntryId && (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={async (e) => {
-                                            e?.stopPropagation();
-                                            try {
-                                              const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
-                                                p_transaction_id: activity.transactionId
-                                              });
-
-                                              if (error) {
-                                                console.error('RPC Error:', error);
-                                                toast.error(error.message || 'Failed to undo transaction');
-                                                return;
-                                              }
-
-                                              if (data?.success) {
-                                                toast.success('Transaction moved back to pending');
-                                                queryClient.invalidateQueries(['journal-lines-paginated']);
-                                                queryClient.invalidateQueries(['transactions']);
-                                              } else {
-                                                console.error('Function returned error:', data);
-                                                toast.error(data?.error || 'Failed to undo transaction');
-                                              }
-                                            } catch (error) {
-                                              console.error('Error undoing transaction:', error);
-                                              toast.error(error.message || 'Failed to undo transaction');
-                                            }
-                                          }}
-                                          className="h-6 w-6 p-0"
-                                          title="Undo Transaction"
-                                        >
-                                          <Undo className="w-3 h-3 text-slate-400" />
-                                        </Button>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                      {totalJournalLines > 0 && (
-                        <div className="text-xs text-slate-500 text-center py-1.5 border-t flex items-center justify-between px-3">
-                          <span>Showing {currentPage * PAGE_SIZE + 1}-{Math.min((currentPage + 1) * PAGE_SIZE, totalJournalLines)} of {totalJournalLines} transactions</span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToPreviousPage}
-                              disabled={!hasPreviousPage || journalLinesLoading}
-                              className="h-7 text-xs"
-                            >
-                              Previous
-                            </Button>
-                            <span className="text-xs text-slate-600">Page {currentPage + 1} of {totalPages}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={goToNextPage}
-                              disabled={!hasNextPage || journalLinesLoading}
-                              className="h-7 text-xs"
-                            >
-                              Next
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </TabsContent>
-
-              <TabsContent value="audit" className="mt-0">
-                <div className="mb-2 px-1">
-                  <p className="text-xs text-slate-600">
-                    Complete journal entry history including edits and all accounting changes.
-                  </p>
-                </div>
-                {auditHistoryLoading ? (
-                  <p className="text-center text-slate-500 py-3 text-sm">Loading audit history...</p>
-                ) : auditHistoryError ? (
-                  <div className="text-center py-6 space-y-2">
-                    <p className="text-sm text-red-600">Failed to load audit history</p>
-                    <p className="text-xs text-slate-500">{auditHistoryError.message}</p>
-                  </div>
-                ) : allAuditActivity.length === 0 ? (
-                  <p className="text-center text-slate-500 py-6 text-sm">No audit history found</p>
-                ) : (
-                  <div className="rounded-md border overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="h-8 bg-slate-100">
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Action Time</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Date</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Reference</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Type</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">Description</TableHead>
-                          {childAccounts.length > 0 && (
-                            <TableHead className="py-1.5 text-[11px] font-semibold">Account</TableHead>
-                          )}
-                          <TableHead className="py-1.5 text-[11px] font-semibold">From/To</TableHead>
-                          <TableHead className="py-1.5 text-[11px] font-semibold">By</TableHead>
-                          <TableHead className="text-right py-1.5 text-[11px] font-semibold">Amount</TableHead>
-                          <TableHead className="text-right py-1.5 text-[11px] font-semibold">Balance</TableHead>
-                          <TableHead className="w-[40px] py-1.5"></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {allAuditActivity.map((activity, index) => (
-                          <TableRow
-                            key={`${activity.id || index}`}
-                            className={`h-7 ${
-                              index % 2 === 0
-                                ? 'bg-white hover:bg-slate-50'
-                                : 'bg-slate-50/50 hover:bg-slate-100'
-                            }`}
-                          >
-                            <TableCell className="py-1 text-[11px] text-slate-600 whitespace-nowrap">
-                              {activity.createdAt ? format(new Date(activity.createdAt), 'MMM d, h:mm a') : '—'}
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap text-[11px] py-1">
-                              {format(parseISO(activity.displayDate), 'MMM d, yyyy')}
-                            </TableCell>
-                            <TableCell className="py-1">
-                              <span
-                                className="font-mono text-[10px] text-slate-600 cursor-pointer hover:text-slate-900 transition-colors"
-                                onClick={() => activity.journalEntryId && setSelectedJournalEntryId(activity.journalEntryId)}
-                              >
-                                {activity.entryNumber}
-                              </span>
-                            </TableCell>
-                            <TableCell className="py-1">
-                              <Badge
-                                variant="outline"
-                                className={`text-[10px] h-5 capitalize ${activity.entryType === 'undo' ? 'border-amber-300 text-amber-700 bg-amber-50' : ''}`}
-                              >
-                                {getAuditEntryTypeLabel(activity.entryType, accountClass, activity.debitAmount, activity.creditAmount)}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="py-1 max-w-[250px]">
-                              <div className="text-[11px] truncate">
-                                {activity.displayDescription}
-                              </div>
-                            </TableCell>
-                            {childAccounts.length > 0 && (
-                              <TableCell className="text-[11px] text-slate-600 py-1">
-                                <div className="truncate max-w-[150px]">
-                                  {activity.account_name || '\u2014'}
-                                </div>
-                              </TableCell>
-                            )}
-                            <TableCell className="text-[11px] text-slate-600 py-1">
-                              {activity.offsettingAccounts || '—'}
-                            </TableCell>
-                            <TableCell className="text-[11px] py-1">
-                              {activity.actorName ? (
-                                <span className="inline-flex items-center gap-1 text-slate-500">
-                                  <span className="inline-flex h-4 w-4 rounded-full bg-slate-200 items-center justify-center text-[9px] font-semibold text-slate-600 flex-shrink-0">
-                                    {activity.actorName.charAt(0).toUpperCase()}
-                                  </span>
-                                  {activity.actorName.split(' ')[0]}
-                                </span>
-                              ) : (
-                                <span className="text-slate-300">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right text-[11px] py-1">
-                              {(() => {
-                                const amount = (activity.calculatedCredit || 0) - (activity.calculatedDebit || 0);
-                                return (
-                                  <span className={amount < 0 ? 'text-red-600' : amount > 0 ? 'text-green-600' : ''}>
-                                    {formatCurrency(amount)}
-                                  </span>
-                                );
-                              })()}
-                            </TableCell>
-                            <TableCell className="text-right text-[11px] py-1 font-medium text-slate-700">
-                              {formatCurrency(activity.runningBalance || 0)}
-                            </TableCell>
-                            <TableCell className="py-1">
-                              <div className="flex items-center gap-1">
-                                {activity.journalEntryId && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSelectedJournalEntryId(activity.journalEntryId)}
-                                    className="h-6 w-6 p-0"
-                                    title="View Journal Entry"
-                                  >
-                                    <ExternalLink className="w-3 h-3 text-slate-400" />
-                                  </Button>
-                                )}
-                                {activity.transactionId && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSelectedTransactionForAudit(activity.transactionId)}
-                                    className="h-6 w-6 p-0"
-                                    title="View Audit History"
-                                  >
-                                    <History className="w-3 h-3 text-slate-400" />
-                                  </Button>
-                                )}
-                                {activity.transactionId && activity.journalEntryId && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={async (e) => {
-                                      e?.stopPropagation();
-                                      try {
-                                        const { data, error } = await firstsavvy.rpc('undo_posted_transaction', {
-                                          p_transaction_id: activity.transactionId
-                                        });
-
-                                        if (error) {
-                                          console.error('RPC Error:', error);
-                                          toast.error(error.message || 'Failed to undo transaction');
-                                          return;
-                                        }
-
-                                        if (data?.success) {
-                                          toast.success('Transaction moved back to pending');
-                                          queryClient.invalidateQueries(['audit-history-paginated']);
-                                          queryClient.invalidateQueries(['transactions']);
-                                        } else {
-                                          console.error('Function returned error:', data);
-                                          toast.error(data?.error || 'Failed to undo transaction');
-                                        }
-                                      } catch (error) {
-                                        console.error('Error undoing transaction:', error);
-                                        toast.error(error.message || 'Failed to undo transaction');
-                                      }
-                                    }}
-                                    className="h-6 w-6 p-0"
-                                    title="Undo Transaction"
-                                  >
-                                    <Undo className="w-3 h-3 text-slate-400" />
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                    {totalAuditLines > 0 && (
-                      <div className="text-xs text-slate-500 text-center py-1.5 border-t flex items-center justify-between px-3">
-                        <span>Showing {currentAuditPage * PAGE_SIZE + 1}-{Math.min((currentAuditPage + 1) * PAGE_SIZE, totalAuditLines)} of {totalAuditLines} entries</span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={goToPreviousAuditPage}
-                            disabled={!hasPreviousAuditPage || auditHistoryLoading}
-                            className="h-7 text-xs"
-                          >
-                            Previous
-                          </Button>
-                          <span className="text-xs text-slate-600">Page {currentAuditPage + 1} of {totalAuditPages}</span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={goToNextAuditPage}
-                            disabled={!hasNextAuditPage || auditHistoryLoading}
-                            className="h-7 text-xs"
-                          >
-                            Next
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </TabsContent>
-              </Tabs>
-            )}
-          </CardContent>
-        </Card>
-        )}
+        <AccountLedgerCard
+          title={ledgerTitle}
+          isOpeningBalanceEquity={isOpeningBalanceEquity}
+          isBudgetable={isBudgetableAccount}
+          allActivity={allActivity}
+          allAuditActivity={allAuditActivity}
+          journalLinesLoading={journalLinesLoading}
+          journalLinesError={journalLinesError}
+          auditHistoryLoading={auditHistoryLoading}
+          auditHistoryError={auditHistoryError}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalJournalLines={totalJournalLines}
+          pageSize={PAGE_SIZE}
+          onPrevPage={goToPreviousPage}
+          onNextPage={goToNextPage}
+          hasPreviousPage={hasPreviousPage}
+          hasNextPage={hasNextPage}
+          currentAuditPage={currentAuditPage}
+          totalAuditPages={totalAuditPages}
+          totalAuditLines={totalAuditLines}
+          onPrevAuditPage={goToPreviousAuditPage}
+          onNextAuditPage={goToNextAuditPage}
+          hasPreviousAuditPage={hasPreviousAuditPage}
+          hasNextAuditPage={hasNextAuditPage}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          showFilters={showFilters}
+          onToggleFilters={() => setShowFilters(!showFilters)}
+          activeFilterCount={activeFilterCount}
+          filters={filters}
+          onFiltersChange={setFilters}
+          datePreset={datePreset}
+          onDatePresetChange={setDatePreset}
+          onClearFilters={clearFilters}
+          editingTransactionId={editingTransactionId}
+          editDescription={editDescription}
+          onEditDescriptionChange={setEditDescription}
+          editCategoryId={editCategoryId}
+          onEditCategoryIdChange={setEditCategoryId}
+          editContactId={editContactId}
+          onEditContactIdChange={setEditContactId}
+          onStartEditing={startEditingTransaction}
+          onSaveEdit={saveTransactionEdit}
+          onCancelEdit={cancelEditingTransaction}
+          updateTransactionPending={updateTransactionMutation.isPending}
+          onViewJournalEntry={setSelectedJournalEntryId}
+          onViewAuditHistory={setSelectedTransactionForAudit}
+          onUndoTransaction={handleUndoTransaction}
+          profileId={activeProfile?.id}
+          childAccounts={childAccounts}
+          accountClass={accountClass}
+          getAuditEntryTypeLabel={getAuditEntryTypeLabel}
+          activeTab={isBudgetableAccount ? budgetLedgerTab : activeTab}
+          onTabChange={isBudgetableAccount ? setBudgetLedgerTab : setActiveTab}
+        />
 
         <EditAccountSheet
           open={editSheetOpen}
@@ -2881,7 +1591,12 @@ export default function AccountDetail() {
                     Back
                   </Button>
                   <Button
-                    onClick={handleConfirmImport}
+                    onClick={() => handleCsvMapping({
+                      columnMappings: {},
+                      amountType: 'single',
+                      beginningBalance: null,
+                      endingBalance: null
+                    })}
                     disabled={isImporting}
                     className="bg-blue-600 hover:bg-blue-700"
                   >

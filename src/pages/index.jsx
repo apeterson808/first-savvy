@@ -11,7 +11,6 @@ import CreditScore from "./CreditScore";
 import Contacts from "./Contacts";
 import ContactDetail from "./ContactDetail";
 import AccountDetail from "./AccountDetail";
-import ExpenseCategoryDetail from "./ExpenseCategoryDetail";
 import Settings from "./Settings";
 import UserSettings from "./UserSettings";
 import Admin from "./Admin";
