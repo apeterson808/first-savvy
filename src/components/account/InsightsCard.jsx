@@ -102,7 +102,7 @@ export function InsightsCard({
               {isBudgetable ? (
                 <SpendingAndVendorCard
                   historicalData={historicalData}
-                  budget={budget}
+                  budget={spendingOnlyMode ? null : budget}
                   vendorData={vendorData}
                   embedded
                 />
