@@ -4,6 +4,19 @@ import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { Loader2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+const CADENCE_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'bi-weekly', label: 'Bi-Weekly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'yearly', label: 'Yearly' },
+];
 
 function adjustColorOpacity(hex, opacity = 0.5) {
   const num = parseInt(hex.replace('#', ''), 16);
@@ -83,6 +96,10 @@ export default function EditableBudgetPill({
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef(null);
+  const [showActivatePopover, setShowActivatePopover] = useState(false);
+  const [activateAmount, setActivateAmount] = useState('');
+  const [activateCadence, setActivateCadence] = useState('monthly');
+  const activateAmountRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -97,6 +114,21 @@ export default function EditableBudgetPill({
       inputRef.current.select();
     }
   }, [isEditing]);
+
+  useEffect(() => {
+    if (showActivatePopover && activateAmountRef.current) {
+      activateAmountRef.current.focus();
+      activateAmountRef.current.select();
+    }
+  }, [showActivatePopover]);
+
+  useEffect(() => {
+    if (showActivatePopover) {
+      const defaultAmt = isSuggested && suggestedAmount != null ? Math.round(suggestedAmount) : 0;
+      setActivateAmount(String(defaultAmt));
+      setActivateCadence('monthly');
+    }
+  }, [showActivatePopover, isSuggested, suggestedAmount]);
 
   const handlePillClick = () => {
     if (budget?.chart_account_id && onSelect) {
@@ -263,22 +295,94 @@ export default function EditableBudgetPill({
               </div>
             )}
             {isSuggested && onActivate && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const numericValue = isEditing
-                    ? parseInt(inputValue.replace(/,/g, '')) || 0
-                    : (suggestedAmount != null ? suggestedAmount : 0);
-                  setIsEditing(false);
-                  setInputValue('');
-                  onActivate(numericValue);
-                }}
-                className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded px-1.5 py-0.5 transition-all"
-                title="Add this suggested category to your budget"
-              >
-                <Plus className="w-3 h-3" />
-                Add
-              </button>
+              <Popover open={showActivatePopover} onOpenChange={setShowActivatePopover}>
+                <PopoverTrigger asChild>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowActivatePopover(true);
+                    }}
+                    className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded px-1.5 py-0.5 transition-all"
+                    title="Add this suggested category to your budget"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Add
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-3" align="end" onClick={(e) => e.stopPropagation()}>
+                  <div className="space-y-3">
+                    <div className="text-xs font-semibold text-slate-700">
+                      Activate "{categoryData?.display_name || 'Category'}"
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Amount</Label>
+                      <div className="flex items-center gap-1">
+                        <span className="text-sm text-slate-500">$</span>
+                        <Input
+                          ref={activateAmountRef}
+                          type="text"
+                          value={activateAmount}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/[^\d.]/g, '');
+                            setActivateAmount(clean);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const num = parseFloat(activateAmount) || 0;
+                              if (num > 0) {
+                                setShowActivatePopover(false);
+                                onActivate(num, activateCadence);
+                              }
+                            }
+                          }}
+                          className="h-8 text-sm tabular-nums"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Cadence</Label>
+                      <Select value={activateCadence} onValueChange={setActivateCadence}>
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CADENCE_OPTIONS.map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 h-8"
+                        onClick={() => setShowActivatePopover(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="flex-1 h-8 bg-blue-600 hover:bg-blue-700"
+                        disabled={parseFloat(activateAmount) <= 0}
+                        onClick={() => {
+                          const num = parseFloat(activateAmount) || 0;
+                          if (num > 0) {
+                            setShowActivatePopover(false);
+                            onActivate(num, activateCadence);
+                          }
+                        }}
+                      >
+                        Activate
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             )}
             {!isSuggested && onRemove && (
               <button

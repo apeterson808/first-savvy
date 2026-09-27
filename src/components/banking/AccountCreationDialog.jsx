@@ -21,9 +21,19 @@ import { getIconComponent } from '../utils/iconMapper';
 import { buildCascade, findDetailType, isDuplicateName, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import { convertCadence } from '@/utils/cadenceUtils';
+import { Switch } from '@/components/ui/switch';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
+
+const CADENCE_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'bi-weekly', label: 'Bi-Weekly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'yearly', label: 'Yearly' },
+];
 
 const SECTION_COLORS = {
   asset: 'bg-emerald-500',
@@ -83,6 +93,22 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     staleTime: 30 * 1000,
   });
 
+  const { data: budgetGroupsData = [] } = useQuery({
+    queryKey: ['budget-groups', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return [];
+      const { data, error } = await supabase
+        .from('budget_groups')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .order('sort_order', { ascending: true });
+      if (error) return [];
+      return data || [];
+    },
+    enabled: !!open && !!activeProfile?.id,
+    staleTime: 30 * 1000,
+  });
+
   const cascade = useMemo(() => {
     const built = buildCascade(library);
     return { sections: built.sections.filter(s => s.value !== 'equity') };
@@ -126,6 +152,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [propertyBathrooms, setPropertyBathrooms] = useState('');
   const [propertySquareFeet, setPropertySquareFeet] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addToBudget, setAddToBudget] = useState(false);
+  const [budgetAmount, setBudgetAmount] = useState(0);
+  const [budgetCadence, setBudgetCadence] = useState('monthly');
+  const [budgetGroupId, setBudgetGroupId] = useState(null);
   const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
@@ -142,6 +172,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const showBalanceField = isAssetOrLiability;
   const showLoanToggle = isVehicle || isProperty;
   const isCustodialEligible = !!selectedDetail?.rootData?.is_custodial_eligible;
+  const isIncomeOrExpense = selectedDetail?.rootData?.section === 'income' || selectedDetail?.rootData?.section === 'expense';
 
   const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
 
@@ -190,6 +221,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setPropertyBedrooms('');
     setPropertyBathrooms('');
     setPropertySquareFeet('');
+    setAddToBudget(false);
+    setBudgetAmount(0);
+    setBudgetCadence('monthly');
+    setBudgetGroupId(null);
   };
 
   useEffect(() => {
@@ -198,6 +233,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       return;
     }
     if (prefillData && cascade.sections.length > 0) {
+      if (prefillData.fromBudgeting) {
+        setAddToBudget(true);
+        const section = cascade.sections.find(s => s.value === prefillData.section);
+        if (section) setSelectedSection(section.value);
+        return;
+      }
       const section = cascade.sections.find(s => s.value === prefillData.section);
       if (section) {
         setSelectedSection(section.value);
@@ -305,6 +346,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (showBalanceField && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
     if (hasLoan && loanBalance == null) return false;
+    if (isIncomeOrExpense && addToBudget && parseFloat(budgetAmount) <= 0) return false;
     return true;
   };
 
@@ -406,11 +448,58 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         }
       }
 
+      if (isIncomeOrExpense && addToBudget && accountId) {
+        const monthlyAmount = convertCadence(
+          parseFloat(budgetAmount) || 0,
+          budgetCadence,
+          'monthly'
+        );
+
+        let groupId = budgetGroupId;
+        if (!groupId) {
+          const defaultGroupName = selectedSection === 'income' ? 'Income' : 'General Expenses';
+          const { data: existingGroups } = await supabase
+            .from('budget_groups')
+            .select('id')
+            .eq('profile_id', profileId)
+            .eq('class', selectedSection)
+            .eq('name', defaultGroupName)
+            .limit(1);
+          if (existingGroups && existingGroups.length > 0) {
+            groupId = existingGroups[0].id;
+          } else {
+            const { data: newGroup } = await supabase
+              .from('budget_groups')
+              .insert({
+                profile_id: profileId,
+                name: defaultGroupName,
+                class: selectedSection,
+                sort_order: 0,
+              })
+              .select('id')
+              .single();
+            if (newGroup) groupId = newGroup.id;
+          }
+        }
+
+        await supabase.from('budgets').insert({
+          profile_id: profileId,
+          chart_account_id: accountId,
+          allocated_amount: monthlyAmount,
+          cadence: 'monthly',
+          is_active: true,
+          group_id: groupId,
+        });
+
+        queryClient.invalidateQueries({ queryKey: ['budgets'] });
+        queryClient.invalidateQueries({ queryKey: ['budget-groups'] });
+      }
+
       queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
 
-      toast.success('Account created successfully');
+      toast.success(isIncomeOrExpense && addToBudget ? 'Account created and added to budget' : 'Account created successfully');
       onAccountCreated?.();
       onOpenChange(false);
     } catch (err) {
@@ -433,6 +522,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     ? `${selectedSection}:${selectedAccountType}`
     : '';
   const parentAccountSection = selectedDetail?.rootData?.section || null;
+  const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -913,6 +1003,71 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         className="h-9"
                       />
                     </div>
+                  </div>
+                )}
+
+                {isIncomeOrExpense && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-blue-50/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-sm font-medium">Add to budget</Label>
+                        <p className="text-xs text-slate-500">Create a budget for this category</p>
+                      </div>
+                      <Switch
+                        checked={addToBudget}
+                        onCheckedChange={setAddToBudget}
+                      />
+                    </div>
+                    {addToBudget && (
+                      <div className="space-y-3 pt-1">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Budget Amount</Label>
+                            <CalculatorAmountInput
+                              value={parseFloat(budgetAmount) || 0}
+                              onChange={(val) => setBudgetAmount(val.toFixed(2))}
+                              placeholder="0.00"
+                              className="h-9"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Cadence</Label>
+                            <Select value={budgetCadence} onValueChange={setBudgetCadence}>
+                              <SelectTrigger className="h-9">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CADENCE_OPTIONS.map(opt => (
+                                  <SelectItem key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        {budgetGroupsForSection.length > 1 && (
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Budget Group</Label>
+                            <Select
+                              value={budgetGroupId || ''}
+                              onValueChange={setBudgetGroupId}
+                            >
+                              <SelectTrigger className="h-9">
+                                <SelectValue placeholder="Select group..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {budgetGroupsForSection.map(group => (
+                                  <SelectItem key={group.id} value={group.id}>
+                                    {group.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </>

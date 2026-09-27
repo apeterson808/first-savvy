@@ -14,7 +14,7 @@ import BudgetTrackerContainer from '../components/budgeting/BudgetTrackerContain
 import SpendingTrackerContainer from '../components/budgeting/SpendingTrackerContainer';
 import BudgetLinearBar from '../components/budgeting/BudgetLinearBar';
 import BudgetOverviewHeader from '../components/budgeting/BudgetOverviewHeader';
-import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
+import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
 
 export default function Budgeting() {
@@ -30,8 +30,8 @@ export default function Budgeting() {
     return localStorage.getItem('overview_hideSuggested') === 'true';
   });
   const [hoveredCategory, setHoveredCategory] = useState(null);
-  const [showQuickAdd, setShowQuickAdd] = useState(false);
-  const [quickAddClass, setQuickAddClass] = useState(null);
+  const [showAccountDialog, setShowAccountDialog] = useState(false);
+  const [accountDialogPrefill, setAccountDialogPrefill] = useState(null);
 
   const [budgetingPrefs, setBudgetingPrefs] = usePersistedViewState(
     'budgeting',
@@ -123,8 +123,8 @@ export default function Budgeting() {
   }
 
   const handleQuickAdd = (cls) => {
-    setQuickAddClass(cls);
-    setShowQuickAdd(true);
+    setAccountDialogPrefill({ fromBudgeting: true, section: cls });
+    setShowAccountDialog(true);
   };
 
   const handleToggleSpendingOnly = () => {
@@ -284,11 +284,11 @@ export default function Budgeting() {
         </Tabs>
       </div>
 
-      <QuickAddCategorySheet
-        open={showQuickAdd}
-        onOpenChange={setShowQuickAdd}
-        initialClass={quickAddClass}
-        onCategoryCreated={() => {
+      <AccountCreationDialog
+        open={showAccountDialog}
+        onOpenChange={setShowAccountDialog}
+        prefillData={accountDialogPrefill}
+        onAccountCreated={() => {
           queryClient.invalidateQueries();
         }}
       />

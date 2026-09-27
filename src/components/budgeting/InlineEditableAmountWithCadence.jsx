@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 const CADENCE_LABELS = {
   daily: '/day',
   weekly: '/wk',
+  'bi-weekly': '/2wk',
   monthly: '/mo',
+  quarterly: '/qtr',
   yearly: '/yr'
 };
 
-const CADENCE_CYCLE = ['daily', 'weekly', 'monthly', 'yearly'];
+const CADENCE_CYCLE = ['daily', 'weekly', 'bi-weekly', 'monthly', 'quarterly', 'yearly'];
 
 export default function InlineEditableAmountWithCadence({
   suggestedAmount = 0,

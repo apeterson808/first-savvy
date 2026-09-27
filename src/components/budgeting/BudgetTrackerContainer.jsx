@@ -29,7 +29,7 @@ import SpendingPaceCard from './SpendingPaceCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
 import GroupBudgetBar from './GroupBudgetBar';
 import AddGroupSheet from './AddGroupSheet';
-import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
+import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import { convertCadence } from '@/utils/cadenceUtils';
 
@@ -58,8 +58,8 @@ export default function BudgetTrackerContainer({
 
   const [expandedParents, setExpandedParents] = useState({});
   const [updatingBudgetId, setUpdatingBudgetId] = useState(null);
-  const [showQuickAdd, setShowQuickAdd] = useState(false);
-  const [quickAddClass, setQuickAddClass] = useState(null);
+  const [showAccountDialog, setShowAccountDialog] = useState(false);
+  const [accountDialogPrefill, setAccountDialogPrefill] = useState(null);
   const [dragState, setDragState] = useState(null);
   const [selectedBudgetId, setSelectedBudgetId] = useState(null);
   const [collapsedGroups, setCollapsedGroups] = useState({});
@@ -67,7 +67,7 @@ export default function BudgetTrackerContainer({
   const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
-  const [groupSelectModal, setGroupSelectModal] = useState({ open: false, category: null, amount: 0 });
+  const [groupSelectModal, setGroupSelectModal] = useState({ open: false, category: null, amount: 0, cadence: 'monthly' });
 
   useEffect(() => {
     setSelectedBudgetId(null);
@@ -394,22 +394,23 @@ export default function BudgetTrackerContainer({
     }
   };
 
-  const handleSuggestedActivate = (category, newAmount) => {
+  const handleSuggestedActivate = (category, newAmount, newCadence = 'monthly') => {
     const availableGroups = budgetGroups.filter((g) => g.class === category.class);
     if (availableGroups.length === 1) {
-      handleActivateSuggested(category, newAmount, availableGroups[0].id);
+      handleActivateSuggested(category, newAmount, availableGroups[0].id, newCadence);
     } else if (availableGroups.length > 1) {
-      setGroupSelectModal({ open: true, category, amount: newAmount });
+      setGroupSelectModal({ open: true, category, amount: newAmount, cadence: newCadence });
     } else {
-      handleActivateSuggested(category, newAmount);
+      handleActivateSuggested(category, newAmount, null, newCadence);
     }
   };
 
-  const handleActivateSuggested = async (categoryWithBudget, newAmount, targetGroupId = null) => {
+  const handleActivateSuggested = async (categoryWithBudget, newAmount, targetGroupId = null, newCadence = 'monthly') => {
     try {
       const suggestedAmount = newAmount > 0 ? newAmount : historicalAverages[categoryWithBudget.id] || 0;
+      const monthlyAmount = convertCadence(suggestedAmount, newCadence, 'monthly');
       const budgetData = {
-        allocated_amount: suggestedAmount,
+        allocated_amount: monthlyAmount,
         cadence: 'monthly',
         is_active: true,
         ...(targetGroupId ? { group_id: targetGroupId } : {}),
@@ -783,9 +784,9 @@ export default function BudgetTrackerContainer({
             }
             onActivate={
               isSuggested
-                ? (newAmount) => {
+                ? (newAmount, newCadence) => {
                     const cat = allCats.find((c) => c.id === budget.chart_account_id);
-                    if (cat) handleSuggestedActivate(cat, newAmount);
+                    if (cat) handleSuggestedActivate(cat, newAmount, newCadence);
                   }
                 : undefined
             }
@@ -1009,8 +1010,8 @@ export default function BudgetTrackerContainer({
                 <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenuItem
                     onClick={() => {
-                      setQuickAddClass(classType);
-                      setShowQuickAdd(true);
+                      setAccountDialogPrefill({ fromBudgeting: true, section: classType });
+                      setShowAccountDialog(true);
                     }}
                   >
                     <Plus className="h-3.5 w-3.5 mr-2" />
@@ -1158,11 +1159,11 @@ export default function BudgetTrackerContainer({
         onCancel={() => setParentBudgetDialog((prev) => ({ ...prev, open: false }))}
       />
 
-      <QuickAddCategorySheet
-        open={showQuickAdd}
-        onOpenChange={setShowQuickAdd}
-        initialClass={quickAddClass}
-        onCategoryCreated={() => {
+      <AccountCreationDialog
+        open={showAccountDialog}
+        onOpenChange={setShowAccountDialog}
+        prefillData={accountDialogPrefill}
+        onAccountCreated={() => {
           invalidateBudgetQueries();
         }}
       />
@@ -1182,8 +1183,8 @@ export default function BudgetTrackerContainer({
                 <button
                   key={group.id}
                   onClick={() => {
-                    handleActivateSuggested(groupSelectModal.category, groupSelectModal.amount, group.id);
-                    setGroupSelectModal({ open: false, category: null, amount: 0 });
+                    handleActivateSuggested(groupSelectModal.category, groupSelectModal.amount, group.id, groupSelectModal.cadence);
+                    setGroupSelectModal({ open: false, category: null, amount: 0, cadence: 'monthly' });
                   }}
                   className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 transition-colors text-sm font-medium text-slate-700 border border-slate-200 hover:border-slate-300"
                 >
