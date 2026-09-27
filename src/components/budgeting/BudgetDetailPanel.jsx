@@ -37,6 +37,7 @@ export default function BudgetDetailPanel({
   onAmountChange,
   onBack,
   isLoading = false,
+  spendingOnlyMode = false,
 }) {
   const [historicalData, setHistoricalData] = useState(null);
   const [dataLoading, setDataLoading] = useState(true);
@@ -133,18 +134,17 @@ export default function BudgetDetailPanel({
     if (!historicalData?.monthlyData) return [];
     return historicalData.monthlyData.map((m) => ({
       ...m,
-      budget: currentDragValue,
+      budget: spendingOnlyMode ? 0 : currentDragValue,
     }));
-  }, [historicalData, currentDragValue]);
+  }, [historicalData, currentDragValue, spendingOnlyMode]);
 
   const yMax = useMemo(() => {
     if (!chartData.length) return 100;
     const maxSpent = Math.max(...chartData.map((d) => d.totalSpent));
-    const maxBudget = Math.max(...chartData.map((d) => d.budget));
-    const maxVal = Math.max(maxSpent, maxBudget, 0);
+    const maxVal = spendingOnlyMode ? maxSpent : Math.max(maxSpent, Math.max(...chartData.map((d) => d.budget)), 0);
     if (maxVal === 0) return 100;
     return Math.ceil(maxVal * 1.15 / 50) * 50;
-  }, [chartData]);
+  }, [chartData, spendingOnlyMode]);
 
   const viewMonthTransactions = useMemo(() => {
     if (!transactions.length || !budget?.chart_account_id) return [];
@@ -348,7 +348,7 @@ export default function BudgetDetailPanel({
               <div
                 ref={chartContainerRef}
                 className="w-full h-48 relative"
-                style={{ cursor: 'default' }}
+                style={{ cursor: spendingOnlyMode ? 'default' : (isDragging ? 'ns-resize' : 'pointer') }}
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -370,7 +370,7 @@ export default function BudgetDetailPanel({
                       content={({ active, payload }) => {
                         if (!active || !payload?.length) return null;
                         const d = payload[0].payload;
-                        const overBudget = d.totalSpent > d.budget && d.budget > 0;
+                        const overBudget = !spendingOnlyMode && d.budget > 0 && d.totalSpent > d.budget;
                         return (
                           <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-2.5 text-xs">
                             <p className="font-semibold text-slate-900 mb-1.5">{d.month}</p>
@@ -381,10 +381,12 @@ export default function BudgetDetailPanel({
                                   {formatCurrency(d.totalSpent)}
                                 </span>
                               </div>
-                              <div className="flex justify-between gap-4">
-                                <span className="text-slate-500">Budget</span>
-                                <span className="font-medium text-slate-700">{formatCurrency(d.budget)}</span>
-                              </div>
+                              {!spendingOnlyMode && (
+                                <div className="flex justify-between gap-4">
+                                  <span className="text-slate-500">Budget</span>
+                                  <span className="font-medium text-slate-700">{formatCurrency(d.budget)}</span>
+                                </div>
+                              )}
                               <div className="flex justify-between gap-4">
                                 <span className="text-slate-500">Transactions</span>
                                 <span className="font-medium text-slate-700">{d.transactionCount}</span>
@@ -397,7 +399,7 @@ export default function BudgetDetailPanel({
                     />
                     <Bar dataKey="totalSpent" radius={[2, 2, 0, 0]} maxBarSize={8} barSize={8} onClick={(d) => handleBarClick(d.monthKey)} style={{ cursor: 'pointer' }}>
                       {chartData.map((entry, index) => {
-                        const overBudget = entry.budget > 0 && entry.totalSpent > entry.budget;
+                        const overBudget = !spendingOnlyMode && entry.budget > 0 && entry.totalSpent > entry.budget;
                         const isViewMonth = format(viewMonth, 'yyyy-MM') === entry.monthKey;
                         return (
                           <Cell
@@ -411,53 +413,55 @@ export default function BudgetDetailPanel({
                   </BarChart>
                 </ResponsiveContainer>
 
-                {/* Budget line + value label — one unit */}
-                <div
-                  className="absolute left-0 right-0 z-30 flex items-center"
-                  style={{
-                    top: `calc(${(1 - lineY / yMax)} * (100% - 20px))`,
-                    height: '0px',
-                  }}
-                >
-                  {/* Amount box handle */}
+                {/* Budget line + value label — hidden in spending-only mode */}
+                {!spendingOnlyMode && (
                   <div
-                    className="px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md select-none whitespace-nowrap"
+                    className="absolute left-0 right-0 z-30 flex items-center"
                     style={{
-                      backgroundColor: lineColor,
-                      cursor: isDragging ? 'ns-resize' : 'pointer',
-                      touchAction: 'none',
+                      top: `calc(${(1 - lineY / yMax)} * (100% - 20px))`,
+                      height: '0px',
                     }}
-                    onMouseDown={handleDragStart}
-                    onTouchStart={handleDragStart}
-                    onClick={handleLineClick}
                   >
-                    {showExactInput ? (
-                      <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                        $
-                        <input
-                          ref={exactInputRef}
-                          type="text"
-                          value={exactInputValue}
-                          onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
-                          onKeyDown={handleExactKeyDown}
-                          onBlur={handleExactSubmit}
-                          className="w-14 bg-white/95 text-slate-900 rounded px-1 text-[11px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
-                          placeholder={String(Math.round(budgetedMonthly))}
-                        />
-                      </span>
-                    ) : (
-                      formatCurrency(currentDragValue)
-                    )}
+                    {/* Amount box handle */}
+                    <div
+                      className="px-2 py-1 rounded-md text-[11px] font-bold text-white shadow-md select-none whitespace-nowrap"
+                      style={{
+                        backgroundColor: lineColor,
+                        cursor: isDragging ? 'ns-resize' : 'pointer',
+                        touchAction: 'none',
+                      }}
+                      onMouseDown={handleDragStart}
+                      onTouchStart={handleDragStart}
+                      onClick={handleLineClick}
+                    >
+                      {showExactInput ? (
+                        <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                          $
+                          <input
+                            ref={exactInputRef}
+                            type="text"
+                            value={exactInputValue}
+                            onChange={(e) => setExactInputValue(e.target.value.replace(/[^0-9]/g, ''))}
+                            onKeyDown={handleExactKeyDown}
+                            onBlur={handleExactSubmit}
+                            className="w-14 bg-white/95 text-slate-900 rounded px-1 text-[11px] font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-white"
+                            placeholder={String(Math.round(budgetedMonthly))}
+                          />
+                        </span>
+                      ) : (
+                        formatCurrency(currentDragValue)
+                      )}
+                    </div>
+                    {/* Horizontal line spanning the rest of the width */}
+                    <div
+                      className="flex-1 border-t-2 border-dashed"
+                      style={{
+                        borderColor: lineColor,
+                        opacity: 0.8,
+                      }}
+                    />
                   </div>
-                  {/* Horizontal line spanning the rest of the width */}
-                  <div
-                    className="flex-1 border-t-2 border-dashed"
-                    style={{
-                      borderColor: lineColor,
-                      opacity: 0.8,
-                    }}
-                  />
-                </div>
+                )}
               </div>
             </div>
 
@@ -469,7 +473,10 @@ export default function BudgetDetailPanel({
                   {formatCurrency(viewMonthTotal)}
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  of {formatCurrency(currentDragValue)} budget
+                  {spendingOnlyMode
+                    ? `${viewMonthTransactions.length} transactions`
+                    : `of ${formatCurrency(currentDragValue)} budget`
+                  }
                 </p>
               </div>
               <div className="bg-slate-50 rounded-lg px-2.5 py-2">

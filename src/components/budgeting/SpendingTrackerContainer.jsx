@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import * as Icons from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ChevronDown, ChevronRight, TrendingUp, TrendingDown } from 'lucide-react';
-import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
+import { startOfMonth, endOfMonth, differenceInDays, getDate, getDaysInMonth, subMonths, format } from 'date-fns';
+import BudgetDetailPanel from './BudgetDetailPanel';
+import { budgetAnalytics } from '@/api/budgetAnalytics';
 
 function formatCurrencyShort(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -13,25 +15,15 @@ function formatCurrencyShort(amount) {
   }).format(amount);
 }
 
-function adjustColorOpacity(hex, opacity = 0.5) {
-  const num = parseInt(hex.replace('#', ''), 16);
-  const r = num >> 16;
-  const g = (num >> 8) & 0x00ff;
-  const b = num & 0x0000ff;
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-}
-
-function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParent, isExpanded, onToggle, isChild }) {
+function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParent, isExpanded, onToggle, isChild, onClick }) {
   const IconComponent = category?.icon && Icons[category.icon] ? Icons[category.icon] : Icons.Circle;
   const iconColor = category?.color || '#64748b';
 
   const displayAmount = Math.abs(actualAmount);
   const referenceAmount = averageAmount || 0;
-  const percentage = referenceAmount > 0 ? (displayAmount / referenceAmount) * 100 : displayAmount > 0 ? 100 : 0;
-  const displayPercentage = Math.min(percentage, 100);
 
-  const isOverAverage = percentage >= 100;
-  const isNearAverage = percentage >= 75 && percentage < 100;
+  const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
+  const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
@@ -44,34 +36,37 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
     progressColor = 'rgba(134, 239, 172, 0.85)';
   }
 
+  // Bar logic: full bar = max(displayAmount, referenceAmount)
+  // If under average: full bar = average, fill = spending
+  // If over average: full bar = spending, marker = average position
+  const barMax = Math.max(displayAmount, referenceAmount);
+  const fillWidth = barMax > 0 ? (displayAmount / barMax) * 100 : 0;
+  const averageMarkerPct = barMax > 0 && referenceAmount > 0 ? (referenceAmount / barMax) * 100 : 0;
+
   const [animatedWidth, setAnimatedWidth] = useState(0);
   useEffect(() => {
-    const timer = setTimeout(() => setAnimatedWidth(displayPercentage), 50);
+    const timer = setTimeout(() => setAnimatedWidth(fillWidth), 50);
     return () => clearTimeout(timer);
-  }, [displayPercentage]);
-
-  const now = new Date();
-  const monthStartDate = startOfMonth(now);
-  const monthEndDate = endOfMonth(now);
-  const totalDaysInMonth = differenceInDays(monthEndDate, monthStartDate) + 1;
-  const daysPassed = differenceInDays(now, monthStartDate) + 1;
-  const monthProgressPercentage = (daysPassed / totalDaysInMonth) * 100;
+  }, [fillWidth]);
 
   return (
     <div className="group relative">
       <div
-        className="relative h-7 rounded-lg overflow-hidden shadow-sm border border-slate-200 transition-all duration-200"
+        className="relative h-7 rounded-lg overflow-hidden shadow-sm border border-slate-200 transition-all duration-200 cursor-pointer hover:shadow-md"
         style={{ backgroundColor: '#f8fafc' }}
+        onClick={onClick}
       >
         <div
           className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
           style={{ width: `${animatedWidth}%`, backgroundColor: progressColor }}
         />
-        <div
-          className="absolute top-0 h-full w-0.5 bg-slate-400 z-20 opacity-60"
-          style={{ left: `${monthProgressPercentage}%` }}
-          title={`${daysPassed} of ${totalDaysInMonth} days through the month`}
-        />
+        {referenceAmount > 0 && isOverAverage && (
+          <div
+            className="absolute top-0 h-full w-0.5 bg-slate-600 z-20 opacity-70"
+            style={{ left: `${averageMarkerPct}%` }}
+            title={`6-mo avg: ${formatCurrencyShort(referenceAmount)}`}
+          />
+        )}
         <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {isParent && onToggle ? (
@@ -87,26 +82,89 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
               </button>
             ) : null}
             <IconComponent className="w-3.5 h-3.5 flex-shrink-0" style={{ color: iconColor }} />
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className={`font-semibold text-sm truncate ${isChild ? 'text-slate-600' : 'text-slate-900'}`}>
-                {category?.display_name || 'Unknown Category'}
-              </span>
-              <span className="text-xs text-slate-400 font-normal flex-shrink-0">
-                {percentage.toFixed(0)}%
-              </span>
-            </div>
+            <span className={`font-semibold text-sm truncate ${isChild ? 'text-slate-600' : 'text-slate-900'}`}>
+              {category?.display_name || 'Unknown Category'}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 text-xs font-medium flex-shrink-0 ml-3">
             <span className={isIncome ? 'text-green-600' : 'text-slate-900'}>
               {formatCurrencyShort(displayAmount)}
             </span>
             {referenceAmount > 0 && (
-              <>
-                <span className="text-slate-400">/</span>
-                <span className="text-slate-500" title="Monthly average">
-                  {formatCurrencyShort(referenceAmount)}
-                </span>
-              </>
+              <span className="text-slate-400" title="6-month average">
+                {formatCurrencyShort(referenceAmount)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GroupTotalBar({ totalActual, totalAverage, isIncome, label }) {
+  const displayAmount = Math.abs(totalActual);
+  const referenceAmount = totalAverage || 0;
+
+  const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
+  const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
+
+  let progressColor;
+  if (isIncome) {
+    progressColor = 'rgba(134, 239, 172, 0.85)';
+  } else if (isOverAverage) {
+    progressColor = 'rgba(239, 68, 68, 0.85)';
+  } else if (isNearAverage) {
+    progressColor = 'rgba(251, 191, 36, 0.85)';
+  } else {
+    progressColor = 'rgba(134, 239, 172, 0.85)';
+  }
+
+  const barMax = Math.max(displayAmount, referenceAmount);
+  const fillWidth = barMax > 0 ? (displayAmount / barMax) * 100 : 0;
+  const averageMarkerPct = barMax > 0 && referenceAmount > 0 ? (referenceAmount / barMax) * 100 : 0;
+
+  const [animatedWidth, setAnimatedWidth] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimatedWidth(fillWidth), 50);
+    return () => clearTimeout(timer);
+  }, [fillWidth]);
+
+  const diff = displayAmount - referenceAmount;
+
+  return (
+    <div className="px-4 pb-3 pt-1">
+      <div className="relative h-6 rounded-lg overflow-hidden border border-slate-200" style={{ backgroundColor: '#f8fafc' }}>
+        <div
+          className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
+          style={{ width: `${animatedWidth}%`, backgroundColor: progressColor }}
+        />
+        {referenceAmount > 0 && isOverAverage && (
+          <div
+            className="absolute top-0 h-full w-0.5 bg-slate-600 z-20 opacity-70"
+            style={{ left: `${averageMarkerPct}%` }}
+          />
+        )}
+        <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
+          <span className="text-xs font-semibold text-slate-700 truncate">{label}</span>
+          <div className="flex items-center gap-1.5 text-xs font-medium">
+            <span className={isIncome ? 'text-green-600' : 'text-slate-900'}>
+              {formatCurrencyShort(displayAmount)}
+            </span>
+            {referenceAmount > 0 && (
+              <span className="text-slate-400">
+                {formatCurrencyShort(referenceAmount)}
+              </span>
+            )}
+            {referenceAmount > 0 && (
+              <span className={`text-xs font-semibold ${
+                isOverAverage ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
+              }`}>
+                {isOverAverage
+                  ? `${formatCurrencyShort(Math.abs(diff))} over`
+                  : `${formatCurrencyShort(Math.abs(diff))} ${isIncome ? 'below' : 'under'}`
+              }
+              </span>
             )}
           </div>
         </div>
@@ -128,6 +186,7 @@ export default function SpendingTrackerContainer({
 }) {
   const [expandedParents, setExpandedParents] = useState({});
   const [collapsedGroups, setCollapsedGroups] = useState({});
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
 
   const toggleParent = (id) => {
     setExpandedParents((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -137,9 +196,17 @@ export default function SpendingTrackerContainer({
     setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
-  // Historical averages per category
+  // Prorated 6-month average: for each of the past 6 months, sum spending
+  // only up to the same day-of-month as today, then average those partial totals
   const historicalAverages = useMemo(() => {
     const averages = {};
+    const now = new Date();
+    const currentDayOfMonth = getDate(now);
+    const currentMonthKey = `${now.getFullYear()}-${now.getMonth()}`;
+    const isCurrentMonth = selectedMonth &&
+      selectedMonth.getFullYear() === now.getFullYear() &&
+      selectedMonth.getMonth() === now.getMonth();
+
     categories.forEach((category) => {
       const childCategories = categories.filter((c) => c.parent_account_id === category.id);
       const relevantCategoryIds = [category.id, ...childCategories.map((c) => c.id)];
@@ -153,21 +220,58 @@ export default function SpendingTrackerContainer({
         averages[category.id] = 0;
         return;
       }
-      const monthlyTotals = categoryTransactions.reduce((acc, t) => {
-        const date = new Date(t.date);
-        const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
-        acc[monthKey] = (acc[monthKey] || 0) + Math.abs(t.amount);
-        return acc;
-      }, {});
-      const months = Object.keys(monthlyTotals).length;
-      const totalSpent = Object.values(monthlyTotals).reduce((sum, amt) => sum + amt, 0);
-      averages[category.id] = months > 0 ? totalSpent / months : 0;
+
+      // For each of the past 6 months (excluding current month), sum spending
+      // up to the same day-of-month as today
+      const partialTotals = [];
+      for (let i = 1; i <= 6; i++) {
+        const targetDate = subMonths(now, i);
+        const targetMonth = targetDate.getMonth();
+        const targetYear = targetDate.getFullYear();
+        const daysInTargetMonth = getDaysInMonth(targetDate);
+        const cutoffDay = Math.min(currentDayOfMonth, daysInTargetMonth);
+
+        let monthTotal = 0;
+        categoryTransactions.forEach((t) => {
+          if (!t.date) return;
+          const tDate = new Date(t.date);
+          if (isNaN(tDate.getTime())) return;
+          if (tDate.getFullYear() === targetYear && tDate.getMonth() === targetMonth) {
+            if (isCurrentMonth && tDate.getDate() <= cutoffDay) {
+              monthTotal += Math.abs(t.amount);
+            } else if (!isCurrentMonth) {
+              // For non-current months being viewed, use full month data
+              monthTotal += Math.abs(t.amount);
+            }
+          }
+        });
+        if (monthTotal > 0) {
+          partialTotals.push(monthTotal);
+        }
+      }
+
+      // Also include current month's spending up to today
+      if (isCurrentMonth) {
+        let currentMonthTotal = 0;
+        categoryTransactions.forEach((t) => {
+          if (!t.date) return;
+          const tDate = new Date(t.date);
+          if (isNaN(tDate.getTime())) return;
+          if (tDate.getFullYear() === now.getFullYear() && tDate.getMonth() === now.getMonth() && tDate.getDate() <= currentDayOfMonth) {
+            currentMonthTotal += Math.abs(t.amount);
+          }
+        });
+        // Don't include current month in the average - only use past 6 months
+      }
+
+      averages[category.id] = partialTotals.length > 0
+        ? partialTotals.reduce((sum, amt) => sum + amt, 0) / partialTotals.length
+        : 0;
     });
     return averages;
-  }, [categories, transactions]);
+  }, [categories, transactions, selectedMonth]);
 
-  // Build a unified list of all categories with their spending data,
-  // merged with budget group assignments
+  // Build a unified list of all categories with their spending data
   const buildCategoryItems = (allCats, spendingMap, isIncome) => {
     const budgetMap = new Map();
     budgets.forEach((b) => {
@@ -182,7 +286,6 @@ export default function SpendingTrackerContainer({
         const budget = budgetMap.get(cat.id);
         const actual = spendingMap[cat.id] || 0;
         const avg = historicalAverages[cat.id] || 0;
-        // Show category if it has spending, an average, or a budget group assignment
         const hasData = actual > 0 || avg > 0 || !!budget;
         return {
           category: cat,
@@ -220,6 +323,45 @@ export default function SpendingTrackerContainer({
     const childSpending = childCats.reduce((sum, c) => sum + (spendingMap[c.id] || 0), 0);
     return direct + childSpending;
   };
+
+  const calculateAverageWithChildren = (categoryId) => {
+    const direct = historicalAverages[categoryId] || 0;
+    const childCats = categories.filter((c) => c.parent_account_id === categoryId);
+    const childAvg = childCats.reduce((sum, c) => sum + (historicalAverages[c.id] || 0), 0);
+    return direct + childAvg;
+  };
+
+  // Find the budget for the selected category (to pass to BudgetDetailPanel)
+  const selectedBudget = useMemo(() => {
+    if (!selectedCategoryId) return null;
+    const budget = budgets.find((b) => b.chart_account_id === selectedCategoryId);
+    if (budget) return budget;
+    // No budget exists - create a pseudo-budget object for the detail panel
+    const category = categories.find((c) => c.id === selectedCategoryId);
+    if (!category) return null;
+    return {
+      chart_account_id: selectedCategoryId,
+      chartAccount: category,
+      profile_id: category.profile_id,
+      allocated_amount: 0,
+      cadence: 'monthly',
+      is_active: false,
+      rollover_enabled: false,
+    };
+  }, [selectedCategoryId, budgets, categories]);
+
+  const selectedBudgetIsIncome = useMemo(() => {
+    if (!selectedBudget) return false;
+    return selectedBudget.chartAccount?.class === 'income';
+  }, [selectedBudget]);
+
+  const handleCategoryClick = useCallback((categoryId) => {
+    setSelectedCategoryId((prev) => (prev === categoryId ? null : categoryId));
+  }, []);
+
+  const handleBackToOverview = useCallback(() => {
+    setSelectedCategoryId(null);
+  }, []);
 
   const renderSection = (items, spendingMap, isIncome, sectionKey, allCats) => {
     if (items.length === 0 && allCats.filter((c) => c.budgetStatus !== 'inactive').length === 0) {
@@ -259,7 +401,9 @@ export default function SpendingTrackerContainer({
         totalActual += isIncome
           ? calculateSpendingWithChildren(item.category.id, incomeItems, incomeByCategory)
           : calculateSpendingWithChildren(item.category.id, expenseItems, spendingByCategory);
-        totalAverage += item.average || 0;
+        totalAverage += isIncome
+          ? calculateAverageWithChildren(item.category.id)
+          : calculateAverageWithChildren(item.category.id);
       });
       return { totalActual, totalAverage };
     };
@@ -268,30 +412,6 @@ export default function SpendingTrackerContainer({
       if (groupItems.length === 0 && !group.id) return null;
       const isCollapsed = group.id ? (collapsedGroups[group.id] || false) : false;
       const { totalActual, totalAverage } = computeGroupTotals(groupItems);
-      const diff = totalActual - totalAverage;
-      const isOver = diff > 0 && totalAverage > 0;
-
-      const footerNumbers = (
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs tabular-nums text-slate-500">
-            {formatCurrencyShort(totalActual)}
-            {totalAverage > 0 && (
-              <> / {formatCurrencyShort(totalAverage)}</>
-            )}
-          </span>
-          {totalAverage > 0 && (
-            <span
-              className={`text-xs font-semibold tabular-nums ${
-                isOver ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
-              }`}
-            >
-              {isOver
-                ? `${formatCurrencyShort(Math.abs(diff))} over avg`
-                : `${formatCurrencyShort(Math.abs(diff))} ${isIncome ? 'below avg' : 'under avg'}`}
-            </span>
-          )}
-        </div>
-      );
 
       return (
         <Card
@@ -315,57 +435,66 @@ export default function SpendingTrackerContainer({
                   {group.name}
                 </span>
               </div>
-              {footerNumbers}
             </div>
           </CardHeader>
           {isCollapsed ? null : (
-            <CardContent className="px-4 pb-4 space-y-2">
-              {groupItems.length === 0 ? (
-                <div className="h-12 rounded-lg border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
-                  No spending in this group
-                </div>
-              ) : (
-                groupItems.map((item) => {
-                  const children = childItems.filter(
-                    (child) => child.category.parent_account_id === item.category.id
-                  );
-                  const hasChildren = children.length > 0;
-                  const isExpanded = expandedParents[item.category.id] !== false;
+            <>
+              <CardContent className="px-4 pb-4 space-y-2">
+                {groupItems.length === 0 ? (
+                  <div className="h-12 rounded-lg border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
+                    No spending in this group
+                  </div>
+                ) : (
+                  groupItems.map((item) => {
+                    const children = childItems.filter(
+                      (child) => child.category.parent_account_id === item.category.id
+                    );
+                    const hasChildren = children.length > 0;
+                    const isExpanded = expandedParents[item.category.id] !== false;
 
-                  return (
-                    <div key={item.category.id}>
-                      <SpendingPill
-                        category={item.category}
-                        actualAmount={
-                          isIncome
-                            ? calculateSpendingWithChildren(item.category.id, incomeItems, incomeByCategory)
-                            : calculateSpendingWithChildren(item.category.id, expenseItems, spendingByCategory)
-                        }
-                        averageAmount={item.average}
-                        isIncome={isIncome}
-                        isParent={hasChildren}
-                        isExpanded={isExpanded}
-                        onToggle={hasChildren ? () => toggleParent(item.category.id) : undefined}
-                      />
-                      {hasChildren && isExpanded && (
-                        <div className="ml-6 mt-2 space-y-2">
-                          {children.map((child) => (
-                            <SpendingPill
-                              key={child.category.id}
-                              category={child.category}
-                              actualAmount={child.actual}
-                              averageAmount={child.average}
-                              isIncome={isIncome}
-                              isChild={true}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </CardContent>
+                    return (
+                      <div key={item.category.id}>
+                        <SpendingPill
+                          category={item.category}
+                          actualAmount={
+                            isIncome
+                              ? calculateSpendingWithChildren(item.category.id, incomeItems, incomeByCategory)
+                              : calculateSpendingWithChildren(item.category.id, expenseItems, spendingByCategory)
+                          }
+                          averageAmount={calculateAverageWithChildren(item.category.id)}
+                          isIncome={isIncome}
+                          isParent={hasChildren}
+                          isExpanded={isExpanded}
+                          onToggle={hasChildren ? () => toggleParent(item.category.id) : undefined}
+                          onClick={() => handleCategoryClick(item.category.id)}
+                        />
+                        {hasChildren && isExpanded && (
+                          <div className="ml-6 mt-2 space-y-2">
+                            {children.map((child) => (
+                              <SpendingPill
+                                key={child.category.id}
+                                category={child.category}
+                                actualAmount={child.actual}
+                                averageAmount={child.average}
+                                isIncome={isIncome}
+                                isChild={true}
+                                onClick={() => handleCategoryClick(child.category.id)}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </CardContent>
+              <GroupTotalBar
+                totalActual={totalActual}
+                totalAverage={totalAverage}
+                isIncome={isIncome}
+                label={group.name}
+              />
+            </>
           )}
         </Card>
       );
@@ -389,6 +518,16 @@ export default function SpendingTrackerContainer({
   const totalIncomeReceived = useMemo(
     () => allIncomeCategories.reduce((sum, cat) => sum + (incomeByCategory[cat.id] || 0), 0),
     [allIncomeCategories, incomeByCategory]
+  );
+
+  const totalExpenseAverage = useMemo(
+    () => allExpenseCategories.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0),
+    [allExpenseCategories, historicalAverages]
+  );
+
+  const totalIncomeAverage = useMemo(
+    () => allIncomeCategories.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0),
+    [allIncomeCategories, historicalAverages]
   );
 
   const hasAnyData = incomeItems.length > 0 || expenseItems.length > 0;
@@ -418,33 +557,60 @@ export default function SpendingTrackerContainer({
       </div>
 
       <div className="lg:sticky lg:top-4 lg:self-start space-y-4">
-        <Card className="shadow-sm border-slate-200 bg-white">
-          <CardHeader className="pb-2 pt-4 px-4">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">This Month</p>
-          </CardHeader>
-          <CardContent className="px-4 pb-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Total Spent</span>
-              <span className="text-lg font-bold tabular-nums text-slate-900">
-                {formatCurrencyShort(totalExpenseSpending)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Income Received</span>
-              <span className="text-lg font-bold tabular-nums text-green-600">
-                {formatCurrencyShort(totalIncomeReceived)}
-              </span>
-            </div>
-            <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
-              <span className="text-sm text-slate-600">Net</span>
-              <span className={`text-lg font-bold tabular-nums ${
-                totalIncomeReceived - totalExpenseSpending >= 0 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {formatCurrencyShort(totalIncomeReceived - totalExpenseSpending)}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+        {selectedBudget ? (
+          <BudgetDetailPanel
+            budget={selectedBudget}
+            isIncome={selectedBudgetIsIncome}
+            selectedMonth={selectedMonth}
+            categories={categories}
+            transactions={transactions}
+            onBack={handleBackToOverview}
+            isLoading={false}
+            spendingOnlyMode={true}
+          />
+        ) : (
+          <Card className="shadow-sm border-slate-200 bg-white">
+            <CardHeader className="pb-2 pt-4 px-4">
+              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">This Month</p>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-slate-600">Total Spent</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-bold tabular-nums text-slate-900">
+                    {formatCurrencyShort(totalExpenseSpending)}
+                  </span>
+                  {totalExpenseAverage > 0 && (
+                    <span className="text-xs text-slate-400">
+                      avg {formatCurrencyShort(totalExpenseAverage)}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-slate-600">Income Received</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-bold tabular-nums text-green-600">
+                    {formatCurrencyShort(totalIncomeReceived)}
+                  </span>
+                  {totalIncomeAverage > 0 && (
+                    <span className="text-xs text-slate-400">
+                      avg {formatCurrencyShort(totalIncomeAverage)}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
+                <span className="text-sm text-slate-600">Net</span>
+                <span className={`text-lg font-bold tabular-nums ${
+                  totalIncomeReceived - totalExpenseSpending >= 0 ? 'text-green-600' : 'text-red-600'
+                }`}>
+                  {formatCurrencyShort(totalIncomeReceived - totalExpenseSpending)}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
