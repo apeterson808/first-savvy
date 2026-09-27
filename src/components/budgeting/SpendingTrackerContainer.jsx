@@ -23,8 +23,8 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
   const referenceAmount = averageAmount || 0;
   const diff = displayAmount - referenceAmount;
 
-  const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
-  const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
+  const isOverAverage = comparisonAvailable && referenceAmount > 0 && displayAmount > referenceAmount;
+  const isNearAverage = comparisonAvailable && referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
@@ -42,16 +42,16 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
     diffColor = isOverAverage ? 'text-emerald-700' : 'text-slate-500';
   } else if (isOverAverage) {
     diffColor = 'text-red-700';
-  } else if (referenceAmount > 0) {
+  } else if (comparisonAvailable && referenceAmount > 0) {
     diffColor = 'text-emerald-700';
   } else {
     diffColor = 'text-slate-400';
   }
 
-  const diffLabel = referenceAmount > 0
+  const diffLabel = comparisonAvailable && referenceAmount > 0
     ? (isOverAverage
-        ? `${formatCurrencyShort(Math.abs(diff))} over avg`
-        : `${formatCurrencyShort(Math.abs(diff))} under avg`)
+        ? `${formatCurrencyExact(Math.abs(diff))} over avg`
+        : `${formatCurrencyExact(Math.abs(diff))} under avg`)
     : '';
 
   // Bar logic: full bar = max(displayAmount, referenceAmount)
@@ -116,13 +116,22 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
   );
 }
 
-function CollapsedGroupBar({ totalActual, totalAverage, isIncome }) {
+function formatCurrencyExact(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function CollapsedGroupBar({ totalActual, totalAverage, isIncome, comparisonAvailable }) {
   const displayAmount = Math.abs(totalActual);
   const referenceAmount = totalAverage || 0;
   const diff = displayAmount - referenceAmount;
 
-  const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
-  const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
+  const isOverAverage = comparisonAvailable && referenceAmount > 0 && displayAmount > referenceAmount;
+  const isNearAverage = comparisonAvailable && referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
@@ -140,16 +149,16 @@ function CollapsedGroupBar({ totalActual, totalAverage, isIncome }) {
     diffColor = isOverAverage ? 'text-emerald-700' : 'text-slate-500';
   } else if (isOverAverage) {
     diffColor = 'text-red-700';
-  } else if (referenceAmount > 0) {
+  } else if (comparisonAvailable && referenceAmount > 0) {
     diffColor = 'text-emerald-700';
   } else {
     diffColor = 'text-slate-400';
   }
 
-  const diffLabel = referenceAmount > 0
+  const diffLabel = comparisonAvailable && referenceAmount > 0
     ? (isOverAverage
-        ? `${formatCurrencyShort(Math.abs(diff))} over avg`
-        : `${formatCurrencyShort(Math.abs(diff))} under avg`)
+        ? `${formatCurrencyExact(Math.abs(diff))} over avg`
+        : `${formatCurrencyExact(Math.abs(diff))} under avg`)
     : '';
 
   const barMax = Math.max(displayAmount, referenceAmount);
@@ -173,7 +182,7 @@ function CollapsedGroupBar({ totalActual, totalAverage, isIncome }) {
           <span className={`text-xs font-bold ${diffColor}`}>{diffLabel}</span>
         )}
         <span className={`text-xs font-bold tabular-nums ${isIncome ? 'text-emerald-700' : 'text-slate-900'}`}>
-          {formatCurrencyShort(displayAmount)}
+          {formatCurrencyExact(displayAmount)}
         </span>
       </div>
     </div>
@@ -401,21 +410,22 @@ export default function SpendingTrackerContainer({
     const computeGroupTotals = (groupItems) => {
       let totalActual = 0;
       let totalAverage = 0;
+      let allHaveAverage = true;
       groupItems.forEach((item) => {
         totalActual += isIncome
           ? calculateSpendingWithChildren(item.category.id, incomeItems, incomeByCategory)
           : calculateSpendingWithChildren(item.category.id, expenseItems, spendingByCategory);
-        totalAverage += isIncome
-          ? calculateAverageWithChildren(item.category.id)
-          : calculateAverageWithChildren(item.category.id);
+        const avg = calculateAverageWithChildren(item.category.id);
+        totalAverage += avg;
+        if (avg <= 0) allHaveAverage = false;
       });
-      return { totalActual, totalAverage };
+      return { totalActual, totalAverage, comparisonAvailable: allHaveAverage };
     };
 
     const renderGroupCard = (group, groupItems) => {
       if (groupItems.length === 0 && !group.id) return null;
       const isCollapsed = group.id ? (collapsedGroups[group.id] || false) : false;
-      const { totalActual, totalAverage } = computeGroupTotals(groupItems);
+      const { totalActual, totalAverage, comparisonAvailable } = computeGroupTotals(groupItems);
 
       return (
         <Card
@@ -447,6 +457,7 @@ export default function SpendingTrackerContainer({
                 totalActual={totalActual}
                 totalAverage={totalAverage}
                 isIncome={isIncome}
+                comparisonAvailable={comparisonAvailable}
               />
             </div>
           ) : (
