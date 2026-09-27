@@ -91,14 +91,9 @@ function getAuditEntryTypeLabel(entryType, accountClass, debitAmount, creditAmou
   return hasDebit ? 'deposit' : 'withdrawal';
 }
 
-export default function AccountDetail({ accountId: propAccountId, onNavigate: propOnNavigate }) {
-  const routeParams = useParams();
-  const routeNavigate = useNavigate();
-  const id = propAccountId || routeParams.id;
-  const navigate = (to, opts) => {
-    if (propOnNavigate) return propOnNavigate(to, opts);
-    return routeNavigate(to, opts);
-  };
+export default function AccountDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [isBudgetEditMode, setIsBudgetEditMode] = useState(false);
   const [datePreset, setDatePreset] = useState('all');
@@ -139,8 +134,8 @@ export default function AccountDetail({ accountId: propAccountId, onNavigate: pr
   const [isReassigning, setIsReassigning] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
-  const returnUrl = propAccountId ? '' : (urlParams.get('from') || '?tab=accounts');
-  const returnTo = propAccountId ? 'budgeting' : urlParams.get('returnTo');
+  const returnUrl = urlParams.get('from') || '?tab=accounts';
+  const returnTo = urlParams.get('returnTo');
 
   const dateRange = useMemo(() => getDateRangeFromPreset(datePreset), [datePreset]);
 
