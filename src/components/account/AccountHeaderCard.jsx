@@ -391,8 +391,8 @@ function BudgetHeaderSection({
 
   const hasChildren = childAccounts.length > 0;
   const gridColumns = isIncomeCategory
-    ? '1fr max-content max-content max-content max-content'
-    : '1fr max-content max-content max-content';
+    ? '1fr max-content max-content max-content max-content max-content'
+    : '1fr max-content max-content max-content max-content';
 
   return (
     <Card className="overflow-hidden">
@@ -505,6 +505,33 @@ function BudgetHeaderSection({
               </div>
             )}
 
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={onEdit} className="gap-2">
+                  <Edit2 className="w-3.5 h-3.5" />
+                  Edit budget category
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onExport} className="gap-2">
+                  <Download className="w-3.5 h-3.5" />
+                  Export
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onPrint} className="gap-2">
+                  <Printer className="w-3.5 h-3.5" />
+                  Print
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onDelete} className="gap-2 text-destructive focus:text-destructive">
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             {hasChildren && (
               <div className="border-t -mx-1" style={{ gridColumn: '1 / -1' }} />
             )}
@@ -526,12 +553,6 @@ function BudgetHeaderSection({
           </div>
         </TooltipProvider>
 
-        <ActionMenu
-          onEdit={onEdit}
-          onExport={onExport}
-          onPrint={onPrint}
-          onDelete={onDelete}
-        />
       </CardContent>
     </Card>
   );
@@ -653,10 +674,6 @@ function LedgerHeaderSection({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <Button variant="outline" size="sm" onClick={onEdit} className="h-8 gap-1.5 hidden sm:flex">
-              <Edit2 className="w-3.5 h-3.5" />
-              <span className="text-xs">Edit</span>
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700">
@@ -664,9 +681,9 @@ function LedgerHeaderSection({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem onClick={onEdit} className="gap-2 sm:hidden">
+                <DropdownMenuItem onClick={onEdit} className="gap-2">
                   <Edit2 className="w-3.5 h-3.5" />
-                  Edit
+                  Edit account
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onExport} className="gap-2">
                   <Download className="w-3.5 h-3.5" />
@@ -783,39 +800,4 @@ function LedgerHeaderSection({
   );
 }
 
-function ActionMenu({ onEdit, onExport, onPrint, onDelete }) {
-  return (
-    <div className="flex items-center justify-end gap-1 mt-3 pt-3 border-t border-slate-100">
-      <Button variant="outline" size="sm" onClick={onEdit} className="h-8 gap-1.5 hidden sm:flex">
-        <Edit2 className="w-3.5 h-3.5" />
-        <span className="text-xs">Edit</span>
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700">
-            <MoreHorizontal className="w-4 h-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onClick={onEdit} className="gap-2 sm:hidden">
-            <Edit2 className="w-3.5 h-3.5" />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onExport} className="gap-2">
-            <Download className="w-3.5 h-3.5" />
-            Export
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onPrint} className="gap-2">
-            <Printer className="w-3.5 h-3.5" />
-            Print
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onDelete} className="gap-2 text-destructive focus:text-destructive">
-            <Trash2 className="w-3.5 h-3.5" />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
-}
+
