@@ -134,8 +134,14 @@ export default function DisplayNameCombobox({
               className="w-[--radix-popover-trigger-width] p-0"
               align="start"
               onOpenAutoFocus={(e) => e.preventDefault()}
+              onWheel={(e) => e.stopPropagation()}
+              style={{ overflow: 'hidden' }}
             >
-              <div className="max-h-[280px] overflow-auto p-1">
+              <div
+                style={{ maxHeight: '280px', overflowY: 'auto', overscrollBehavior: 'contain' }}
+                onWheel={(e) => { e.stopPropagation(); }}
+                className="p-1"
+              >
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   {inputValue.trim() ? 'Matching Names' : 'All Templates'}
                 </div>
