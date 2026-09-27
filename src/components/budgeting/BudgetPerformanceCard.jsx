@@ -408,12 +408,12 @@ export function BudgetPerformanceCard({ budget, currentSpending, performanceHist
               </span>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1 border border-border rounded-lg bg-background px-1 py-0.5">
+              <div className="flex h-9 items-center border border-border rounded-lg bg-background px-1">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handlePreviousMonth}
-                  className="h-6 w-6 p-0"
+                  className="h-7 w-7 p-0"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </Button>
@@ -425,7 +425,7 @@ export function BudgetPerformanceCard({ budget, currentSpending, performanceHist
                   size="sm"
                   onClick={handleNextMonth}
                   disabled={!canGoForward}
-                  className="h-6 w-6 p-0 disabled:opacity-30"
+                  className="h-7 w-7 p-0 disabled:opacity-30"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </Button>

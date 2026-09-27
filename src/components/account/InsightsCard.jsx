@@ -52,8 +52,8 @@ export function InsightsCard({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="px-4 py-3 border-b">
-            <div className="inline-flex border border-border rounded-lg bg-muted/30 p-1">
+          <div className="px-4 pt-4 pb-2">
+            <div className="inline-flex h-9 items-center border border-border rounded-lg bg-muted/30 p-1">
               <TabsList className="h-auto p-0 bg-transparent gap-0.5">
               {showTrendTab && (
                 <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
