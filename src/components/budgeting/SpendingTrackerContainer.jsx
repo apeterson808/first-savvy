@@ -332,10 +332,7 @@ export default function SpendingTrackerContainer({
   };
 
   const calculateAverageWithChildren = (categoryId) => {
-    const direct = historicalAverages[categoryId] || 0;
-    const childCats = categories.filter((c) => c.parent_account_id === categoryId);
-    const childAvg = childCats.reduce((sum, c) => sum + (historicalAverages[c.id] || 0), 0);
-    return direct + childAvg;
+    return historicalAverages[categoryId] || 0;
   };
 
   // Find the budget for the selected category (to pass to BudgetDetailPanel)
@@ -527,15 +524,15 @@ export default function SpendingTrackerContainer({
     [allIncomeCategories, incomeByCategory]
   );
 
-  const totalExpenseAverage = useMemo(
-    () => allExpenseCategories.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0),
-    [allExpenseCategories, historicalAverages]
-  );
+  const totalExpenseAverage = useMemo(() => {
+    const parentCats = allExpenseCategories.filter((c) => !c.parent_account_id);
+    return parentCats.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0);
+  }, [allExpenseCategories, historicalAverages]);
 
-  const totalIncomeAverage = useMemo(
-    () => allIncomeCategories.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0),
-    [allIncomeCategories, historicalAverages]
-  );
+  const totalIncomeAverage = useMemo(() => {
+    const parentCats = allIncomeCategories.filter((c) => !c.parent_account_id);
+    return parentCats.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0);
+  }, [allIncomeCategories, historicalAverages]);
 
   const hasAnyData = incomeItems.length > 0 || expenseItems.length > 0;
 
