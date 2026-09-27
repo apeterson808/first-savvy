@@ -84,7 +84,8 @@ export default function Budgeting() {
     monthStart,
     monthEnd,
     allIncomeCategories,
-    allExpenseCategories
+    allExpenseCategories,
+    accounts
   } = useBudgetData(selectedMonth);
 
   const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income');
