@@ -877,15 +877,15 @@ export function AccountLedgerCard({
           />
         ) : (
           <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-            <div className="space-y-2 mb-3">
-              <TabsList className="w-full">
-                <TabsTrigger value="register" className="flex-1 flex items-center justify-center gap-1.5">
+            <div className="flex items-center gap-2 mb-3">
+              <TabsList className="shrink-0">
+                <TabsTrigger value="register" className="flex items-center justify-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" />
-                  Register
+                  <span className="hidden sm:inline">Register</span>
                 </TabsTrigger>
-                <TabsTrigger value="audit" className="flex-1 flex items-center justify-center gap-1.5">
+                <TabsTrigger value="audit" className="flex items-center justify-center gap-1.5">
                   <History className="w-3.5 h-3.5" />
-                  Audit History
+                  <span className="hidden sm:inline">Audit History</span>
                 </TabsTrigger>
               </TabsList>
               <SearchAndFilterBar
