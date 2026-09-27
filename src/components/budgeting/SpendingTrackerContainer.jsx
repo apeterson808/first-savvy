@@ -15,6 +15,15 @@ function formatCurrencyShort(amount) {
   }).format(amount);
 }
 
+function formatCurrencyExact(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParent, isExpanded, onToggle, isChild, onClick }) {
   const IconComponent = category?.icon && Icons[category.icon] ? Icons[category.icon] : Icons.Circle;
   const iconColor = category?.color || '#64748b';
@@ -23,8 +32,8 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
   const referenceAmount = averageAmount || 0;
   const diff = displayAmount - referenceAmount;
 
-  const isOverAverage = comparisonAvailable && referenceAmount > 0 && displayAmount > referenceAmount;
-  const isNearAverage = comparisonAvailable && referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
+  const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
+  const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
@@ -42,13 +51,13 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
     diffColor = isOverAverage ? 'text-emerald-700' : 'text-slate-500';
   } else if (isOverAverage) {
     diffColor = 'text-red-700';
-  } else if (comparisonAvailable && referenceAmount > 0) {
+  } else if (referenceAmount > 0) {
     diffColor = 'text-emerald-700';
   } else {
     diffColor = 'text-slate-400';
   }
 
-  const diffLabel = comparisonAvailable && referenceAmount > 0
+  const diffLabel = referenceAmount > 0
     ? (isOverAverage
         ? `${formatCurrencyExact(Math.abs(diff))} over avg`
         : `${formatCurrencyExact(Math.abs(diff))} under avg`)
@@ -114,15 +123,6 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
       </div>
     </div>
   );
-}
-
-function formatCurrencyExact(amount) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }
 
 function CollapsedGroupBar({ totalActual, totalAverage, isIncome, comparisonAvailable }) {
