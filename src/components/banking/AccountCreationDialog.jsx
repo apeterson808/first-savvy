@@ -538,35 +538,35 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Name + Icon Picker inline */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Name</Label>
-                  <div className="flex items-start gap-2">
+                {/* Icon Picker + Name field */}
+                <div className="flex items-start gap-2">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="text-sm font-medium opacity-0 select-none">&nbsp;</span>
                     <InlineAppearancePicker
                       color={color}
                       icon={icon}
                       onColorChange={setColor}
                       onIconChange={setIcon}
-                      buttonClassName="w-10 h-10 rounded-full"
-                      iconClassName="w-6 h-6 text-white"
+                      buttonClassName="w-12 h-12 rounded-full"
+                      iconClassName="w-7 h-7 text-white"
                     />
-                    <div ref={nameInputRef} className="flex-1">
-                      <DisplayNameCombobox
-                        templates={allTemplates}
-                        value={displayName}
-                        onChange={handleDisplayNameChange}
-                        existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
-                        placeholder="Enter account name..."
-                        label={null}
-                      />
-                    </div>
                   </div>
-                  {nameIsDuplicate && (
-                    <p className="text-xs text-red-500">
-                      An account with this name already exists. Please choose a different name.
-                    </p>
-                  )}
+                  <div ref={nameInputRef} className="flex-1">
+                    <DisplayNameCombobox
+                      templates={allTemplates}
+                      value={displayName}
+                      onChange={handleDisplayNameChange}
+                      existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+                      placeholder="Enter account name..."
+                      label="Name"
+                    />
+                  </div>
                 </div>
+                {nameIsDuplicate && (
+                  <p className="text-xs text-red-500">
+                    An account with this name already exists. Please choose a different name.
+                  </p>
+                )}
 
                 {/* Category Summary or Manual Selectors */}
                 {selectedDetail && !showManualCategory ? (
