@@ -500,7 +500,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
 
       toast.success(isIncomeOrExpense && addToBudget ? 'Account created and added to budget' : 'Account created successfully');
-      onAccountCreated?.();
+      onAccountCreated?.({ id: accountId });
       onOpenChange(false);
     } catch (err) {
       toast.error(err.message || 'Failed to create account');

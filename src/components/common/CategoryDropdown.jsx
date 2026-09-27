@@ -16,7 +16,7 @@ function DeductiblePctLabel({ account }) {
 }
 import { getCategoryAccounts, getBudgetedAccountIds, getDisplayName } from '@/api/chartOfAccounts';
 import { getIconComponent } from '@/components/utils/iconMapper';
-import QuickAddCategorySheet from '@/components/common/QuickAddCategorySheet';
+import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function CategoryDropdown({
@@ -385,7 +385,7 @@ export default function CategoryDropdown({
       )}
     </ClickThroughSelect>
 
-    <QuickAddCategorySheet
+    <AccountCreationDialog
       open={showAddWizard}
       onOpenChange={(open) => {
         setShowAddWizard(open);
@@ -393,13 +393,12 @@ export default function CategoryDropdown({
           setWizardInitialName('');
         }
       }}
-      initialClass={transactionType}
-      initialName={wizardInitialName}
-      onCategoryCreated={(result) => {
+      prefillData={wizardInitialName ? { section: transactionType, displayName: wizardInitialName } : { section: transactionType }}
+      onAccountCreated={(result) => {
         setWizardInitialName('');
 
-        if (result?.account && onValueChange) {
-          onValueChange(result.account.id);
+        if (result?.id && onValueChange) {
+          onValueChange(result.id);
         }
       }}
     />
