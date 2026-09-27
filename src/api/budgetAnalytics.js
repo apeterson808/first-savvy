@@ -284,7 +284,7 @@ export const budgetAnalytics = {
       .eq('account_id', accountId)
       .eq('profile_id', profileId)
       .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
-      .order('journal_entries.entry_date', { ascending: true });
+      .order('entry_date', { foreignTable: 'journal_entries', ascending: true });
 
     if (error) throw error;
 
@@ -373,7 +373,7 @@ export const budgetAnalytics = {
       .eq('account_id', accountId)
       .eq('profile_id', profileId)
       .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
-      .order('journal_entries.entry_date', { ascending: false });
+      .order('entry_date', { foreignTable: 'journal_entries', ascending: false });
 
     if (error) throw error;
 
@@ -462,7 +462,7 @@ export const budgetAnalytics = {
       .eq('account_id', accountId)
       .eq('profile_id', profileId)
       .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
-      .order('journal_entries.entry_date', { ascending: false });
+      .order('entry_date', { foreignTable: 'journal_entries', ascending: false });
 
     if (error) throw error;
 
