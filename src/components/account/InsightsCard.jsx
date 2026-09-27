@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 import { BarChart3, Target, TrendingUp, Wallet } from 'lucide-react';
 import { SpendingAndVendorCard } from '@/components/budgeting/SpendingAndVendorCard';
 import { BudgetPerformanceCard } from '@/components/budgeting/BudgetPerformanceCard';
@@ -51,8 +52,9 @@ export function InsightsCard({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="px-4 pt-3 pb-2 border-b bg-muted/30">
-            <TabsList className="h-auto p-0.5 bg-transparent gap-0.5">
+          <div className="px-4 py-3 border-b">
+            <div className="inline-flex border border-border rounded-lg bg-muted/30 p-1">
+              <TabsList className="h-auto p-0 bg-transparent gap-0.5">
               {showTrendTab && (
                 <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
                   {isBudgetable ? <BarChart3 className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
@@ -71,7 +73,8 @@ export function InsightsCard({
                   Budget
                 </TabsTrigger>
               )}
-            </TabsList>
+              </TabsList>
+            </div>
           </div>
 
           {showTrendTab && (

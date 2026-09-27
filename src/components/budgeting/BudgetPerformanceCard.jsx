@@ -369,47 +369,74 @@ export function BudgetPerformanceCard({ budget, currentSpending, performanceHist
 
   return (
     <Wrapper {...wrapperProps}>
-      <HeaderWrapper {...headerProps}>
-        <div className="flex items-center justify-end">
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handlePreviousMonth}
-              className="h-6 w-6 p-0"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </Button>
-            <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">
-              {monthLabel}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleNextMonth}
-              disabled={!canGoForward}
-              className="h-6 w-6 p-0 disabled:opacity-30"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
+      {!embedded && (
+        <HeaderWrapper {...headerProps}>
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Budget Performance</p>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handlePreviousMonth}
+                className="h-6 w-6 p-0"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">
+                {monthLabel}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleNextMonth}
+                disabled={!canGoForward}
+                className="h-6 w-6 p-0 disabled:opacity-30"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
-        </div>
-      </HeaderWrapper>
+        </HeaderWrapper>
+      )}
       <ContentWrapper {...contentProps}>
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-1.5 pt-1">
               <ParentIcon className="w-4 h-4 flex-shrink-0" style={{ color: iconColor }} />
               <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                 {parentName || 'Budget Progress'}
               </span>
             </div>
-            <span className={`text-xs tabular-nums ${percentUsed > 100 ? 'text-red-600 font-semibold' : percentUsed > 90 ? 'text-amber-600' : 'text-slate-500'}`}>
-              {percentUsed > 100
-                ? `${formatCurrency(spent - effectiveBudget)} (${Math.round(percentUsed - 100)}%) over`
-                : `${formatCurrency(effectiveBudget - spent)} (${100 - Math.round(percentUsed)}%) remaining`
-              }
-            </span>
+            <div className="flex flex-col items-end gap-1">
+              <div className="flex items-center gap-1 border border-border rounded-lg bg-background px-1 py-0.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handlePreviousMonth}
+                  className="h-6 w-6 p-0"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
+                <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">
+                  {monthLabel}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleNextMonth}
+                  disabled={!canGoForward}
+                  className="h-6 w-6 p-0 disabled:opacity-30"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <span className={`text-xs tabular-nums ${percentUsed > 100 ? 'text-red-600 font-semibold' : percentUsed > 90 ? 'text-amber-600' : 'text-slate-500'}`}>
+                {percentUsed > 100
+                  ? `${formatCurrency(spent - effectiveBudget)} (${Math.round(percentUsed - 100)}%) over`
+                  : `${formatCurrency(effectiveBudget - spent)} (${100 - Math.round(percentUsed)}%) remaining`
+                }
+              </span>
+            </div>
           </div>
           <div className="relative">
             <Progress value={Math.min(percentUsed, 100)} className="h-3" />
