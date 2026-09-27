@@ -21,24 +21,40 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
 
   const displayAmount = Math.abs(actualAmount);
   const referenceAmount = averageAmount || 0;
+  const diff = displayAmount - referenceAmount;
 
   const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
   const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(186, 230, 253, 0.65)';
   } else if (isOverAverage) {
-    progressColor = 'rgba(239, 68, 68, 0.85)';
+    progressColor = 'rgba(254, 202, 202, 0.6)';
   } else if (isNearAverage) {
-    progressColor = 'rgba(251, 191, 36, 0.85)';
+    progressColor = 'rgba(254, 240, 138, 0.6)';
   } else {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(187, 247, 208, 0.6)';
   }
 
+  let diffColor;
+  if (isIncome) {
+    diffColor = isOverAverage ? 'text-emerald-700' : 'text-slate-500';
+  } else if (isOverAverage) {
+    diffColor = 'text-red-700';
+  } else if (referenceAmount > 0) {
+    diffColor = 'text-emerald-700';
+  } else {
+    diffColor = 'text-slate-400';
+  }
+
+  const diffLabel = referenceAmount > 0
+    ? (isOverAverage
+        ? `${formatCurrencyShort(Math.abs(diff))} over avg`
+        : `${formatCurrencyShort(Math.abs(diff))} under avg`)
+    : '';
+
   // Bar logic: full bar = max(displayAmount, referenceAmount)
-  // If under average: full bar = average, fill = spending
-  // If over average: full bar = spending, marker = average position
   const barMax = Math.max(displayAmount, referenceAmount);
   const fillWidth = barMax > 0 ? (displayAmount / barMax) * 100 : 0;
   const averageMarkerPct = barMax > 0 && referenceAmount > 0 ? (referenceAmount / barMax) * 100 : 0;
@@ -62,7 +78,7 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
         />
         {referenceAmount > 0 && isOverAverage && (
           <div
-            className="absolute top-0 h-full w-0.5 bg-slate-600 z-20 opacity-70"
+            className="absolute top-0 h-full w-0.5 bg-slate-500 z-20 opacity-50"
             style={{ left: `${averageMarkerPct}%` }}
             title={`6-mo avg: ${formatCurrencyShort(referenceAmount)}`}
           />
@@ -86,43 +102,58 @@ function SpendingPill({ category, actualAmount, averageAmount, isIncome, isParen
               {category?.display_name || 'Unknown Category'}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-medium flex-shrink-0 ml-3">
-            <span className={isIncome ? 'text-green-600' : 'text-slate-900'}>
-              {formatCurrencyShort(displayAmount)}
+          {diffLabel && (
+            <span className={`text-xs font-bold flex-shrink-0 ml-2 ${diffColor}`}>
+              {diffLabel}
             </span>
-            {referenceAmount > 0 && (
-              <span className="text-slate-400" title="6-month average">
-                {formatCurrencyShort(referenceAmount)}
-              </span>
-            )}
-          </div>
+          )}
+          <span className={`text-sm font-bold tabular-nums flex-shrink-0 ml-2 ${isIncome ? 'text-emerald-700' : 'text-slate-900'}`}>
+            {formatCurrencyShort(displayAmount)}
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function GroupTotalBar({ totalActual, totalAverage, isIncome, label }) {
+function CollapsedGroupBar({ totalActual, totalAverage, isIncome }) {
   const displayAmount = Math.abs(totalActual);
   const referenceAmount = totalAverage || 0;
+  const diff = displayAmount - referenceAmount;
 
   const isOverAverage = referenceAmount > 0 && displayAmount > referenceAmount;
   const isNearAverage = referenceAmount > 0 && displayAmount >= referenceAmount * 0.75 && displayAmount < referenceAmount;
 
   let progressColor;
   if (isIncome) {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(186, 230, 253, 0.65)';
   } else if (isOverAverage) {
-    progressColor = 'rgba(239, 68, 68, 0.85)';
+    progressColor = 'rgba(254, 202, 202, 0.6)';
   } else if (isNearAverage) {
-    progressColor = 'rgba(251, 191, 36, 0.85)';
+    progressColor = 'rgba(254, 240, 138, 0.6)';
   } else {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(187, 247, 208, 0.6)';
   }
+
+  let diffColor;
+  if (isIncome) {
+    diffColor = isOverAverage ? 'text-emerald-700' : 'text-slate-500';
+  } else if (isOverAverage) {
+    diffColor = 'text-red-700';
+  } else if (referenceAmount > 0) {
+    diffColor = 'text-emerald-700';
+  } else {
+    diffColor = 'text-slate-400';
+  }
+
+  const diffLabel = referenceAmount > 0
+    ? (isOverAverage
+        ? `${formatCurrencyShort(Math.abs(diff))} over avg`
+        : `${formatCurrencyShort(Math.abs(diff))} under avg`)
+    : '';
 
   const barMax = Math.max(displayAmount, referenceAmount);
   const fillWidth = barMax > 0 ? (displayAmount / barMax) * 100 : 0;
-  const averageMarkerPct = barMax > 0 && referenceAmount > 0 ? (referenceAmount / barMax) * 100 : 0;
 
   const [animatedWidth, setAnimatedWidth] = useState(0);
   useEffect(() => {
@@ -130,44 +161,20 @@ function GroupTotalBar({ totalActual, totalAverage, isIncome, label }) {
     return () => clearTimeout(timer);
   }, [fillWidth]);
 
-  const diff = displayAmount - referenceAmount;
-
   return (
-    <div className="px-4 pb-3 pt-1">
-      <div className="relative h-6 rounded-lg overflow-hidden border border-slate-200" style={{ backgroundColor: '#f8fafc' }}>
-        <div
-          className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
-          style={{ width: `${animatedWidth}%`, backgroundColor: progressColor }}
-        />
-        {referenceAmount > 0 && isOverAverage && (
-          <div
-            className="absolute top-0 h-full w-0.5 bg-slate-600 z-20 opacity-70"
-            style={{ left: `${averageMarkerPct}%` }}
-          />
+    <div className="relative h-6 rounded-lg overflow-hidden border border-slate-200" style={{ backgroundColor: '#f8fafc' }}>
+      <div
+        className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
+        style={{ width: `${animatedWidth}%`, backgroundColor: progressColor }}
+      />
+      <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
+        <span className="text-xs font-bold text-slate-700">Total</span>
+        {diffLabel && (
+          <span className={`text-xs font-bold ${diffColor}`}>{diffLabel}</span>
         )}
-        <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
-          <span className="text-xs font-semibold text-slate-700 truncate">{label}</span>
-          <div className="flex items-center gap-1.5 text-xs font-medium">
-            <span className={isIncome ? 'text-green-600' : 'text-slate-900'}>
-              {formatCurrencyShort(displayAmount)}
-            </span>
-            {referenceAmount > 0 && (
-              <span className="text-slate-400">
-                {formatCurrencyShort(referenceAmount)}
-              </span>
-            )}
-            {referenceAmount > 0 && (
-              <span className={`text-xs font-semibold ${
-                isOverAverage ? 'text-red-600' : isIncome ? 'text-slate-600' : 'text-green-600'
-              }`}>
-                {isOverAverage
-                  ? `${formatCurrencyShort(Math.abs(diff))} over`
-                  : `${formatCurrencyShort(Math.abs(diff))} ${isIncome ? 'below' : 'under'}`
-              }
-              </span>
-            )}
-          </div>
-        </div>
+        <span className={`text-xs font-bold tabular-nums ${isIncome ? 'text-emerald-700' : 'text-slate-900'}`}>
+          {formatCurrencyShort(displayAmount)}
+        </span>
       </div>
     </div>
   );
@@ -437,9 +444,16 @@ export default function SpendingTrackerContainer({
               </div>
             </div>
           </CardHeader>
-          {isCollapsed ? null : (
-            <>
-              <CardContent className="px-4 pb-4 space-y-2">
+          {isCollapsed ? (
+            <div className="px-4 pb-3">
+              <CollapsedGroupBar
+                totalActual={totalActual}
+                totalAverage={totalAverage}
+                isIncome={isIncome}
+              />
+            </div>
+          ) : (
+            <CardContent className="px-4 pb-4 space-y-2">
                 {groupItems.length === 0 ? (
                   <div className="h-12 rounded-lg border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
                     No spending in this group
@@ -487,14 +501,7 @@ export default function SpendingTrackerContainer({
                     );
                   })
                 )}
-              </CardContent>
-              <GroupTotalBar
-                totalActual={totalActual}
-                totalAverage={totalAverage}
-                isIncome={isIncome}
-                label={group.name}
-              />
-            </>
+            </CardContent>
           )}
         </Card>
       );
