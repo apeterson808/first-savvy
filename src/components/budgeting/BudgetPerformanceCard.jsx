@@ -407,36 +407,12 @@ export function BudgetPerformanceCard({ budget, currentSpending, performanceHist
                 {parentName || 'Budget Progress'}
               </span>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex h-9 items-center border border-border rounded-lg bg-background px-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handlePreviousMonth}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">
-                  {monthLabel}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleNextMonth}
-                  disabled={!canGoForward}
-                  className="h-7 w-7 p-0 disabled:opacity-30"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-              <span className={`text-xs tabular-nums ${percentUsed > 100 ? 'text-red-600 font-semibold' : percentUsed > 90 ? 'text-amber-600' : 'text-slate-500'}`}>
-                {percentUsed > 100
-                  ? `${formatCurrency(spent - effectiveBudget)} (${Math.round(percentUsed - 100)}%) over`
-                  : `${formatCurrency(effectiveBudget - spent)} (${100 - Math.round(percentUsed)}%) remaining`
-                }
-              </span>
-            </div>
+            <span className={`text-xs tabular-nums pt-1.5 ${percentUsed > 100 ? 'text-red-600 font-semibold' : percentUsed > 90 ? 'text-amber-600' : 'text-slate-500'}`}>
+              {percentUsed > 100
+                ? `${formatCurrency(spent - effectiveBudget)} (${Math.round(percentUsed - 100)}%) over`
+                : `${formatCurrency(effectiveBudget - spent)} (${100 - Math.round(percentUsed)}%) remaining`
+              }
+            </span>
           </div>
           <div className="relative">
             <Progress value={Math.min(percentUsed, 100)} className="h-3" />

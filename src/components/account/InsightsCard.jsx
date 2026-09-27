@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { BarChart3, Target, TrendingUp, Wallet } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Target, TrendingUp, Wallet } from 'lucide-react';
+import { format, subMonths, addMonths, isSameMonth } from 'date-fns';
 import { SpendingAndVendorCard } from '@/components/budgeting/SpendingAndVendorCard';
 import { BudgetPerformanceCard } from '@/components/budgeting/BudgetPerformanceCard';
 import { BalanceTrendChart } from '@/components/account/BalanceTrendChart';
@@ -48,33 +49,52 @@ export function InsightsCard({
 
   const [activeTab, setActiveTab] = useState(tabs[0] || 'trend');
 
+  const activeMonth = selectedMonth || new Date();
+  const now = new Date();
+  const canGoForward = !isSameMonth(activeMonth, now);
+  const monthLabel = format(activeMonth, 'MMMM yyyy');
+  const handlePreviousMonth = () => onMonthChange?.(subMonths(activeMonth, 1));
+  const handleNextMonth = () => { if (canGoForward) onMonthChange?.(addMonths(activeMonth, 1)); };
+  const showMonthPicker = activeTab === 'budget' && showBudgetTab;
+
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="px-4 pt-4 pb-2">
+          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
             <div className="inline-flex h-9 items-center border border-border rounded-lg bg-muted/30 p-1">
               <TabsList className="h-auto p-0 bg-transparent gap-0.5">
               {showTrendTab && (
-                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
                   {isBudgetable ? <BarChart3 className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   {isBudgetable ? 'Trend' : 'Balance'}
                 </TabsTrigger>
               )}
               {showCashFlowTab && (
-                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
                   <Wallet className="w-3.5 h-3.5" />
                   {accountClass === 'liability' ? 'Payments' : 'Cash Flow'}
                 </TabsTrigger>
               )}
               {showBudgetTab && (
-                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:shadow-sm data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:font-semibold text-muted-foreground">
                   <Target className="w-3.5 h-3.5" />
                   Budget
                 </TabsTrigger>
               )}
               </TabsList>
             </div>
+            {showMonthPicker && (
+              <div className="flex h-9 items-center border border-border rounded-lg bg-background px-1">
+                <Button variant="ghost" size="sm" onClick={handlePreviousMonth} className="h-7 w-7 p-0">
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
+                <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">{monthLabel}</span>
+                <Button variant="ghost" size="sm" onClick={handleNextMonth} disabled={!canGoForward} className="h-7 w-7 p-0 disabled:opacity-30">
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
           </div>
 
           {showTrendTab && (
