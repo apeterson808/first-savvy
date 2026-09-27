@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { X, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import {
   Home, ShoppingCart, Coffee, Utensils, Car, Plane, Hotel,
   Smartphone, Laptop, Tv, Music, Gamepad, Book, GraduationCap,
@@ -119,7 +120,7 @@ const CUSTOM_COLOR_PALETTE = [
 
 const DEFAULT_COLOR = '#52A5CE';
 
-export default function InlineAppearancePicker({ color, icon, onColorChange, onIconChange }) {
+export default function InlineAppearancePicker({ color, icon, onColorChange, onIconChange, buttonClassName, iconClassName }) {
   const [open, setOpen] = useState(false);
   const [stage, setStage] = useState('color');
   const [search, setSearch] = useState('');
@@ -162,10 +163,13 @@ export default function InlineAppearancePicker({ color, icon, onColorChange, onI
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 hover:opacity-80 transition-opacity ring-2 ring-transparent hover:ring-slate-200"
+          className={cn(
+            "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 hover:opacity-80 transition-opacity ring-2 ring-transparent hover:ring-slate-200",
+            buttonClassName
+          )}
           style={{ backgroundColor: selectedColor }}
         >
-          <SelectedIcon className="w-5 h-5 text-white" />
+          <SelectedIcon className={cn("w-5 h-5 text-white", iconClassName)} />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3" align="start" onKeyDown={(e) => {

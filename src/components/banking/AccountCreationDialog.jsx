@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
@@ -538,29 +538,27 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Account Name + Inline Appearance Picker */}
+                {/* Name + Icon Picker inline */}
                 <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Account Name</Label>
-                  <div ref={nameInputRef}>
-                    <DisplayNameCombobox
-                      templates={allTemplates}
-                      value={displayName}
-                      onChange={handleDisplayNameChange}
-                      existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
-                      placeholder="Enter account name..."
-                      label={null}
-                    />
-                  </div>
-                  <div className="flex items-center gap-3 pt-1">
+                  <Label className="text-sm font-medium">Name</Label>
+                  <div className="flex items-start gap-2">
                     <InlineAppearancePicker
                       color={color}
                       icon={icon}
                       onColorChange={setColor}
                       onIconChange={setIcon}
+                      buttonClassName="w-10 h-10 rounded-md"
+                      iconClassName="w-5 h-5 text-white"
                     />
-                    <div>
-                      <p className="text-sm font-medium text-slate-700">Appearance</p>
-                      <p className="text-xs text-slate-500">Choose an icon and color for this account</p>
+                    <div ref={nameInputRef} className="flex-1">
+                      <DisplayNameCombobox
+                        templates={allTemplates}
+                        value={displayName}
+                        onChange={handleDisplayNameChange}
+                        existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+                        placeholder="Enter account name..."
+                        label={null}
+                      />
                     </div>
                   </div>
                   {nameIsDuplicate && (
@@ -601,19 +599,19 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         </SelectTrigger>
                         <SelectContent>
                           {cascade.sections.map(section => (
-                            <React.Fragment key={section.value}>
-                              <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
+                            <SelectGroup key={section.value}>
+                              <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
                                 <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
                                 <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
                                   {section.label}
                                 </span>
-                              </div>
+                              </SelectLabel>
                               {section.accountTypes.map(at => (
                                 <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
                                   <span className="pl-3">{at.label}</span>
                                 </SelectItem>
                               ))}
-                            </React.Fragment>
+                            </SelectGroup>
                           ))}
                         </SelectContent>
                       </Select>
