@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { formatCurrency } from '@/components/utils/formatters';
@@ -142,7 +142,7 @@ function VendorLegend({ sortedVendors, vendorColorMap, totalsByVendor, monthCoun
   );
 }
 
-export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
+export function SpendingAndVendorCard({ historicalData, budget, vendorData, embedded = false }) {
   const [hoveredVendor, setHoveredVendor] = useState(null);
   const budgetAmount = budget?.allocated_amount || 0;
   const summary = historicalData?.summary;
@@ -153,6 +153,9 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
   );
 
   if (!historicalData?.monthlyData) {
+    if (embedded) {
+      return <div className="py-10 text-center text-sm text-muted-foreground">No spending data available</div>;
+    }
     return (
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
@@ -171,20 +174,9 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
 
   const trend = getTrendInfo();
 
-  return (
-    <Card>
-      <CardHeader className="pb-1 pt-3 px-4">
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">12-Month Spending</p>
-          <div className={`flex items-center gap-1.5 ${trend.color}`}>
-            {trend.icon}
-            <span className="text-xs font-medium">{trend.label}</span>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="pt-2 space-y-4">
-        <div className="h-56">
+  const content = (
+    <>
+      <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={merged} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
               <defs>
@@ -259,6 +251,13 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
           </ResponsiveContainer>
         </div>
 
+        <div className="flex items-center justify-between pt-1">
+          <div className={`flex items-center gap-1.5 ${trend.color}`}>
+            {trend.icon}
+            <span className="text-xs font-medium">{trend.label}</span>
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-3 pt-1">
           <div className="text-center">
             <p className="text-xs text-muted-foreground">Lowest</p>
@@ -305,6 +304,17 @@ export function SpendingAndVendorCard({ historicalData, budget, vendorData }) {
             />
           </div>
         )}
+    </>
+  );
+
+  if (embedded) {
+    return <div className="p-4 space-y-4">{content}</div>;
+  }
+
+  return (
+    <Card>
+      <CardContent className="pt-2 space-y-4">
+        {content}
       </CardContent>
     </Card>
   );

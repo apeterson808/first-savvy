@@ -277,7 +277,7 @@ function ChildBudgetBars({ childAccounts, childBudgets, childSpending, percentOf
   );
 }
 
-export function BudgetPerformanceCard({ budget, currentSpending, performanceHistory, comparativeData, historicalData, childAccounts, childBudgets, childSpending, childAnalytics, compact = false, parentName = null, account = null, selectedMonth, onMonthChange }) {
+export function BudgetPerformanceCard({ budget, currentSpending, performanceHistory, comparativeData, historicalData, childAccounts, childBudgets, childSpending, childAnalytics, compact = false, parentName = null, account = null, selectedMonth, onMonthChange, embedded = false }) {
   const [hoveredChild, setHoveredChild] = useState(null);
   const [internalMonth, setInternalMonth] = useState(new Date());
   const clearTimerRef = useRef(null);
@@ -358,18 +358,19 @@ export function BudgetPerformanceCard({ budget, currentSpending, performanceHist
     : budgetAmount;
   const activeAdherenceRate = activePerformanceHistory?.adherenceRate || 0;
 
-  const Wrapper = compact ? 'div' : Card;
-  const wrapperProps = compact ? { className: 'border rounded-lg h-full flex flex-col' } : { className: 'h-full flex flex-col' };
-  const HeaderWrapper = compact ? 'div' : CardHeader;
-  const headerProps = compact ? { className: 'px-3 pt-2 pb-1' } : { className: 'pb-2 pt-3 px-3' };
-  const ContentWrapper = compact ? 'div' : CardContent;
-  const contentProps = compact ? { className: 'px-3 pb-3 space-y-3 flex-1' } : { className: 'space-y-4 flex-1' };
+  const Wrapper = embedded ? 'div' : (compact ? 'div' : Card);
+  const wrapperProps = embedded
+    ? { className: 'h-full flex flex-col' }
+    : (compact ? { className: 'border rounded-lg h-full flex flex-col' } : { className: 'h-full flex flex-col' });
+  const HeaderWrapper = (embedded || compact) ? 'div' : CardHeader;
+  const headerProps = (embedded || compact) ? { className: 'px-3 pt-2 pb-1' } : { className: 'pb-2 pt-3 px-3' };
+  const ContentWrapper = (embedded || compact) ? 'div' : CardContent;
+  const contentProps = (embedded || compact) ? { className: 'px-3 pb-3 space-y-3 flex-1' } : { className: 'space-y-4 flex-1' };
 
   return (
     <Wrapper {...wrapperProps}>
       <HeaderWrapper {...headerProps}>
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Budget Performance</p>
+        <div className="flex items-center justify-end">
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"

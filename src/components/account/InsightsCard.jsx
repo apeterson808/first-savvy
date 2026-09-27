@@ -51,22 +51,22 @@ export function InsightsCard({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="px-3 pt-3 pb-2 border-b">
+          <div className="px-4 pt-3 pb-2 border-b bg-muted/30">
             <TabsList className="h-auto p-0.5 bg-transparent gap-0.5">
               {showTrendTab && (
-                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-7 px-2.5 text-xs">
+                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
                   {isBudgetable ? <BarChart3 className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   {isBudgetable ? 'Trend' : 'Balance'}
                 </TabsTrigger>
               )}
               {showCashFlowTab && (
-                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-7 px-2.5 text-xs">
+                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
                   <Wallet className="w-3.5 h-3.5" />
                   {accountClass === 'liability' ? 'Payments' : 'Cash Flow'}
                 </TabsTrigger>
               )}
               {showBudgetTab && (
-                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-7 px-2.5 text-xs">
+                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
                   <Target className="w-3.5 h-3.5" />
                   Budget
                 </TabsTrigger>
@@ -81,11 +81,13 @@ export function InsightsCard({
                   historicalData={historicalData}
                   budget={budget}
                   vendorData={vendorData}
+                  embedded
                 />
               ) : (
                 <BalanceTrendChart
                   balanceData={balanceData}
                   accountClass={accountClass}
+                  embedded
                 />
               )}
             </TabsContent>
@@ -97,6 +99,7 @@ export function InsightsCard({
                 cashFlowData={cashFlowData}
                 counterparties={counterparties}
                 accountClass={accountClass}
+                embedded
               />
             </TabsContent>
           )}
@@ -117,6 +120,7 @@ export function InsightsCard({
                 account={account}
                 selectedMonth={selectedMonth}
                 onMonthChange={onMonthChange}
+                embedded
               />
             </TabsContent>
           )}
