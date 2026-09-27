@@ -85,6 +85,31 @@ export function findDetailType(cascade, sectionValue, accountTypeValue, detailTy
   return accountType.detailTypes.find(dt => dt.value === detailTypeValue) || null;
 }
 
+export function flattenAllTemplates(cascade) {
+  const results = [];
+  if (!cascade?.sections) return results;
+  for (const section of cascade.sections) {
+    for (const accountType of section.accountTypes) {
+      for (const detailType of accountType.detailTypes) {
+        for (const template of detailType.templates) {
+          results.push({
+            ...template,
+            section: section.value,
+            sectionLabel: section.label,
+            accountType: accountType.value,
+            accountTypeLabel: accountType.label,
+            detailType: detailType.value,
+            detailTypeLabel: detailType.label,
+            rootAccountNumber: detailType.rootAccountNumber,
+            rootData: detailType.rootData,
+          });
+        }
+      }
+    }
+  }
+  return results;
+}
+
 export function isDuplicateName(name, existingAccounts) {
   if (!name || !name.trim()) return false;
   const normalized = name.trim().toLowerCase();

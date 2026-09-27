@@ -18,7 +18,7 @@ import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
 import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { getIconComponent } from '../utils/iconMapper';
-import { buildCascade, findDetailType, isDuplicateName, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
+import { buildCascade, findDetailType, isDuplicateName, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -114,6 +114,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     return { sections: built.sections.filter(s => s.value !== 'equity') };
   }, [library]);
 
+  const allTemplates = useMemo(() => flattenAllTemplates(cascade), [cascade]);
+
   const [step, setStep] = useState(1);
   const [selectedSection, setSelectedSection] = useState(null);
   const [selectedAccountType, setSelectedAccountType] = useState(null);
@@ -156,6 +158,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetAmount, setBudgetAmount] = useState(0);
   const [budgetCadence, setBudgetCadence] = useState('monthly');
   const [budgetGroupId, setBudgetGroupId] = useState(null);
+  const [showManualCategory, setShowManualCategory] = useState(false);
   const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
@@ -171,6 +174,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const isAssetOrLiability = selectedDetail?.rootData?.section === 'asset' || selectedDetail?.rootData?.section === 'liability';
   const showBalanceField = isAssetOrLiability;
   const showLoanToggle = isVehicle || isProperty;
+  const needsDetailsStep = isVehicle || isProperty;
   const isCustodialEligible = !!selectedDetail?.rootData?.is_custodial_eligible;
   const isIncomeOrExpense = selectedDetail?.rootData?.section === 'income' || selectedDetail?.rootData?.section === 'expense';
 
@@ -225,6 +229,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setBudgetAmount(0);
     setBudgetCadence('monthly');
     setBudgetGroupId(null);
+    setShowManualCategory(false);
   };
 
   useEffect(() => {
@@ -264,26 +269,23 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (prefillData.institutionName) setInstitutionName(prefillData.institutionName);
       if (prefillData.last4) setLast4(prefillData.last4);
       if (prefillData.openingBalance != null) setOpeningBalance(String(prefillData.openingBalance));
-      if (selectedDetailType) setStep(2);
     }
   }, [open, prefillData, cascade]);
 
   useEffect(() => {
-    if (open && step === 2) {
+    if (open) {
       setTimeout(() => {
         const input = nameInputRef.current?.querySelector?.('input');
         if (input) input.focus();
       }, 100);
     }
-  }, [open, step]);
+  }, [open]);
 
   const handleAccountTypeChange = (val) => {
     const [section, accountType] = (val || '').split(':');
     setSelectedSection(section || null);
     setSelectedAccountType(accountType || null);
     setSelectedDetailType(null);
-    setDisplayName('');
-    setDescription('');
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
@@ -293,8 +295,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const handleDetailTypeChange = (val) => {
     setSelectedDetailType(val);
-    setDisplayName('');
-    setDescription('');
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
@@ -304,8 +304,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const handleDisplayNameChange = (name, template) => {
     setDisplayName(name);
-    if (template) {
+    if (template && template.section) {
+      setSelectedSection(template.section);
+      setSelectedAccountType(template.accountType);
+      setSelectedDetailType(template.detailType);
       setSelectedTemplateId(template.id || null);
+      setShowManualCategory(false);
       if (template.default_icon) setIcon(template.default_icon);
       if (template.default_color) setColor(template.default_color);
     } else {
@@ -330,12 +334,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       setOwnerTag(childName);
       setIsCustodial(true);
     }
-  };
-
-  const canProceedStep1 = () => {
-    if (!selectedDetail) return false;
-    if (isSubaccount && !parentAccountId) return false;
-    return true;
   };
 
   const canSubmit = () => {
@@ -517,188 +515,28 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const SelectedIcon = getIconComponent(icon);
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
   const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
-  const availableTemplates = selectedDetail?.templates || [];
   const selectedAccountTypeOption = selectedSection && selectedAccountType
     ? `${selectedSection}:${selectedAccountType}`
     : '';
   const parentAccountSection = selectedDetail?.rootData?.section || null;
   const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
+  const categorySummary = selectedDetail
+    ? `${selectedDetail.rootData?.section ? (SECTION_COLORS[selectedDetail.rootData.section] ? selectedDetail.rootData.section.charAt(0).toUpperCase() + selectedDetail.rootData.section.slice(1) : '') : ''} > ${selectedDetail.rootData?.account_type || ''} > ${selectedDetail.rootData?.sub_type || selectedDetail.rootData?.account_type || ''}`
+    : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[560px] max-w-[90vw] p-0">
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="text-lg">
-            New Account {step === 1 ? '- Step 1 of 2' : '- Step 2 of 2'}
+            New Account{needsDetailsStep && step === 2 ? ' - Details' : ''}
           </DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="max-h-[70vh]">
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
-              <>
-                {/* Account Type + Detail Type on same row */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium">Account Type</Label>
-                    <Select
-                      value={selectedAccountTypeOption}
-                      onValueChange={handleAccountTypeChange}
-                      disabled={libraryLoading}
-                    >
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {cascade.sections.map(section => (
-                          <React.Fragment key={section.value}>
-                            <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
-                              <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
-                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                                {section.label}
-                              </span>
-                            </div>
-                            {section.accountTypes.map(at => (
-                              <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                                <span className="pl-3">{at.label}</span>
-                              </SelectItem>
-                            ))}
-                          </React.Fragment>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium">Detail Type</Label>
-                    <Select
-                      value={selectedDetailType || ''}
-                      onValueChange={handleDetailTypeChange}
-                      disabled={!selectedAccountType}
-                    >
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableDetailTypes.map(dt => (
-                          <SelectItem key={dt.value} value={dt.value}>
-                            {dt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Make this a subaccount */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="is-subaccount"
-                      checked={isSubaccount}
-                      onCheckedChange={(checked) => {
-                        setIsSubaccount(!!checked);
-                        if (!checked) setParentAccountId('');
-                      }}
-                    />
-                    <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
-                      Make this a subaccount
-                    </Label>
-                  </div>
-                  {isSubaccount && (
-                    <ParentAccountDropdown
-                      accountClass={parentAccountSection}
-                      value={parentAccountId || null}
-                      onChange={(val) => setParentAccountId(val || '')}
-                      triggerClassName="h-10 text-sm"
-                      enabled={open}
-                    />
-                  )}
-                </div>
-
-                {/* Ownership */}
-                <div className="space-y-3 border-t pt-3">
-                  {!isCustodial && (owner || member) && (
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Ownership</Label>
-                      <p className="text-xs text-slate-500">Who owns this account?</p>
-                      <div className="flex items-center gap-3 pt-1">
-                        {owner && (
-                          <button type="button" onClick={() => handleOwnerToggle(owner.name)} className="group flex flex-col items-center gap-1">
-                            <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
-                              <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                              <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
-                          </button>
-                        )}
-                        {member && (
-                          <button type="button" onClick={() => handleOwnerToggle(member.name)} className="group flex flex-col items-center gap-1">
-                            <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
-                              <AvatarImage src={member.avatarUrl} alt={member.name} />
-                              <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {isCustodial && children.length > 0 && (
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Owned by</Label>
-                      <p className="text-xs text-slate-500">Which child owns this account?</p>
-                      <div className="flex items-center gap-3 pt-1 flex-wrap">
-                        {children.map(child => {
-                          const childName = child.display_name || child.child_name;
-                          const isSelected = ownerTag === childName;
-                          return (
-                            <button key={child.id} type="button" onClick={() => handleChildSelect(child)} className="group flex flex-col items-center gap-1">
-                              <ChildAvatar child={child} className={`w-10 h-10 text-xs transition-all ${isSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`} />
-                              <span className="text-xs text-slate-600">{childName}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {!isCustodial && ownerTag !== 'household' && (
-                    <div className="flex items-start gap-3">
-                      <Checkbox
-                        id="new-acct-abm"
-                        checked={acquiredBeforeMarriage}
-                        onCheckedChange={(checked) => setAcquiredBeforeMarriage(!!checked)}
-                        className="mt-0.5"
-                      />
-                      <div>
-                        <Label htmlFor="new-acct-abm" className="text-sm font-medium cursor-pointer">Acquired before marriage</Label>
-                        <p className="text-xs text-slate-500">Marks this as separate property</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {isCustodialEligible && (
-                  <div className="flex items-start gap-3">
-                    <Checkbox
-                      id="new-acct-custodial"
-                      checked={isCustodial}
-                      onCheckedChange={(checked) => {
-                        setIsCustodial(!!checked);
-                        if (!checked) setOwnerTag('household');
-                      }}
-                      className="mt-0.5"
-                    />
-                    <div>
-                      <Label htmlFor="new-acct-custodial" className="text-sm font-medium cursor-pointer">Custodial account</Label>
-                      <p className="text-xs text-slate-500">Belongs to a child — excluded from net worth</p>
-                    </div>
-                  </div>
-                  )}
-                </div>
-              </>
-            ) : (
               <>
                 {/* Account Name + Inline Appearance Picker */}
                 <div className="space-y-1.5">
@@ -712,7 +550,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     />
                     <div ref={nameInputRef} className="flex-1">
                       <DisplayNameCombobox
-                        templates={availableTemplates}
+                        templates={allTemplates}
                         value={displayName}
                         onChange={handleDisplayNameChange}
                         existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
@@ -728,39 +566,142 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   )}
                 </div>
 
+                {/* Category Summary or Manual Selectors */}
+                {selectedDetail && !showManualCategory ? (
+                  <div className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={`w-1.5 h-5 rounded-full flex-shrink-0 ${SECTION_COLORS[selectedDetail.rootData?.section] || 'bg-slate-400'}`} />
+                      <span className="text-sm text-slate-700 truncate">
+                        {categorySummary}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualCategory(true)}
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium flex-shrink-0 ml-2"
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Account Type</Label>
+                      <Select
+                        value={selectedAccountTypeOption}
+                        onValueChange={handleAccountTypeChange}
+                        disabled={libraryLoading}
+                      >
+                        <SelectTrigger className="h-10">
+                          <SelectValue placeholder="Select..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cascade.sections.map(section => (
+                            <React.Fragment key={section.value}>
+                              <div className="flex items-center gap-2 px-2 py-1.5 select-none border-b border-slate-100">
+                                <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
+                                <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                  {section.label}
+                                </span>
+                              </div>
+                              {section.accountTypes.map(at => (
+                                <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                                  <span className="pl-3">{at.label}</span>
+                                </SelectItem>
+                              ))}
+                            </React.Fragment>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Detail Type</Label>
+                      <Select
+                        value={selectedDetailType || ''}
+                        onValueChange={handleDetailTypeChange}
+                        disabled={!selectedAccountType}
+                      >
+                        <SelectTrigger className="h-10">
+                          <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableDetailTypes.map(dt => (
+                            <SelectItem key={dt.value} value={dt.value}>
+                              {dt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Make this a subaccount */}
+                {selectedDetail && (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="is-subaccount"
+                        checked={isSubaccount}
+                        onCheckedChange={(checked) => {
+                          setIsSubaccount(!!checked);
+                          if (!checked) setParentAccountId('');
+                        }}
+                      />
+                      <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
+                        Make this a subaccount
+                      </Label>
+                    </div>
+                    {isSubaccount && (
+                      <ParentAccountDropdown
+                        accountClass={parentAccountSection}
+                        value={parentAccountId || null}
+                        onChange={(val) => setParentAccountId(val || '')}
+                        triggerClassName="h-10 text-sm"
+                        enabled={open}
+                      />
+                    )}
+                  </div>
+                )}
+
                 {/* Description */}
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Description</Label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Optional description for this account..."
-                    className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  />
-                </div>
+                {selectedDetail && (
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Description</Label>
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Optional description for this account..."
+                      className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    />
+                  </div>
+                )}
 
                 {/* Institution + Last 4 */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium">Institution</Label>
-                    <Input
-                      value={institutionName}
-                      onChange={(e) => setInstitutionName(e.target.value)}
-                      placeholder="e.g., Chase, Vanguard"
-                      className="h-10"
-                    />
+                {selectedDetail && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Institution</Label>
+                      <Input
+                        value={institutionName}
+                        onChange={(e) => setInstitutionName(e.target.value)}
+                        placeholder="e.g., Chase, Vanguard"
+                        className="h-10"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Last 4 Digits</Label>
+                      <Input
+                        value={last4}
+                        onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="1234"
+                        maxLength={4}
+                        className="h-10"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium">Last 4 Digits</Label>
-                    <Input
-                      value={last4}
-                      onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="1234"
-                      maxLength={4}
-                      className="h-10"
-                    />
-                  </div>
-                </div>
+                )}
 
                 {/* Current Balance */}
                 {showBalanceField && (
@@ -787,6 +728,160 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </div>
                   </div>
                 )}
+
+                {/* Ownership */}
+                {isAssetOrLiability && (
+                  <div className="space-y-3 border-t pt-3">
+                    {!isCustodial && (owner || member) && (
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Ownership</Label>
+                        <p className="text-xs text-slate-500">Who owns this account?</p>
+                        <div className="flex items-center gap-3 pt-1">
+                          {owner && (
+                            <button type="button" onClick={() => handleOwnerToggle(owner.name)} className="group flex flex-col items-center gap-1">
+                              <Avatar className={`h-10 w-10 transition-all ${ownerSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
+                                <AvatarImage src={owner.avatarUrl} alt={owner.name} />
+                                <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(owner.firstName, owner.lastName)}</AvatarFallback>
+                              </Avatar>
+                              <span className="text-xs text-slate-600">{owner.firstName || owner.name}</span>
+                            </button>
+                          )}
+                          {member && (
+                            <button type="button" onClick={() => handleOwnerToggle(member.name)} className="group flex flex-col items-center gap-1">
+                              <Avatar className={`h-10 w-10 transition-all ${memberSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`}>
+                                <AvatarImage src={member.avatarUrl} alt={member.name} />
+                                <AvatarFallback className="text-xs bg-blue-100 text-blue-700 font-medium">{getInitials(member.firstName, member.lastName)}</AvatarFallback>
+                              </Avatar>
+                              <span className="text-xs text-slate-600">{member.firstName || member.name}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {isCustodial && children.length > 0 && (
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Owned by</Label>
+                        <p className="text-xs text-slate-500">Which child owns this account?</p>
+                        <div className="flex items-center gap-3 pt-1 flex-wrap">
+                          {children.map(child => {
+                            const childName = child.display_name || child.child_name;
+                            const isSelected = ownerTag === childName;
+                            return (
+                              <button key={child.id} type="button" onClick={() => handleChildSelect(child)} className="group flex flex-col items-center gap-1">
+                                <ChildAvatar child={child} className={`w-10 h-10 text-xs transition-all ${isSelected ? 'ring-2 ring-blue-500' : 'ring-2 ring-transparent opacity-40'}`} />
+                                <span className="text-xs text-slate-600">{childName}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {!isCustodial && ownerTag !== 'household' && (
+                      <div className="flex items-start gap-3">
+                        <Checkbox
+                          id="new-acct-abm"
+                          checked={acquiredBeforeMarriage}
+                          onCheckedChange={(checked) => setAcquiredBeforeMarriage(!!checked)}
+                          className="mt-0.5"
+                        />
+                        <div>
+                          <Label htmlFor="new-acct-abm" className="text-sm font-medium cursor-pointer">Acquired before marriage</Label>
+                          <p className="text-xs text-slate-500">Marks this as separate property</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {isCustodialEligible && (
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="new-acct-custodial"
+                        checked={isCustodial}
+                        onCheckedChange={(checked) => {
+                          setIsCustodial(!!checked);
+                          if (!checked) setOwnerTag('household');
+                        }}
+                        className="mt-0.5"
+                      />
+                      <div>
+                        <Label htmlFor="new-acct-custodial" className="text-sm font-medium cursor-pointer">Custodial account</Label>
+                        <p className="text-xs text-slate-500">Belongs to a child — excluded from net worth</p>
+                      </div>
+                    </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Add to Budget (Income/Expense) */}
+                {isIncomeOrExpense && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-blue-50/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-sm font-medium">Add to budget</Label>
+                        <p className="text-xs text-slate-500">Create a budget for this category</p>
+                      </div>
+                      <Switch
+                        checked={addToBudget}
+                        onCheckedChange={setAddToBudget}
+                      />
+                    </div>
+                    {addToBudget && (
+                      <div className="space-y-3 pt-1">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Budget Amount</Label>
+                            <CalculatorAmountInput
+                              value={parseFloat(budgetAmount) || 0}
+                              onChange={(val) => setBudgetAmount(val.toFixed(2))}
+                              placeholder="0.00"
+                              className="h-9"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Cadence</Label>
+                            <Select value={budgetCadence} onValueChange={setBudgetCadence}>
+                              <SelectTrigger className="h-9">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CADENCE_OPTIONS.map(opt => (
+                                  <SelectItem key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        {budgetGroupsForSection.length > 1 && (
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Budget Group</Label>
+                            <Select
+                              value={budgetGroupId || ''}
+                              onValueChange={setBudgetGroupId}
+                            >
+                              <SelectTrigger className="h-9">
+                                <SelectValue placeholder="Select group..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {budgetGroupsForSection.map(group => (
+                                  <SelectItem key={group.id} value={group.id}>
+                                    {group.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {/* Step 2: Vehicle or Property Details */}
 
                 {/* Vehicle Fields */}
                 {isVehicle && (
@@ -1005,71 +1100,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </div>
                   </div>
                 )}
-
-                {isIncomeOrExpense && (
-                  <div className="space-y-3 border rounded-lg p-3 bg-blue-50/50">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label className="text-sm font-medium">Add to budget</Label>
-                        <p className="text-xs text-slate-500">Create a budget for this category</p>
-                      </div>
-                      <Switch
-                        checked={addToBudget}
-                        onCheckedChange={setAddToBudget}
-                      />
-                    </div>
-                    {addToBudget && (
-                      <div className="space-y-3 pt-1">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="space-y-1.5">
-                            <Label className="text-xs">Budget Amount</Label>
-                            <CalculatorAmountInput
-                              value={parseFloat(budgetAmount) || 0}
-                              onChange={(val) => setBudgetAmount(val.toFixed(2))}
-                              placeholder="0.00"
-                              className="h-9"
-                            />
-                          </div>
-                          <div className="space-y-1.5">
-                            <Label className="text-xs">Cadence</Label>
-                            <Select value={budgetCadence} onValueChange={setBudgetCadence}>
-                              <SelectTrigger className="h-9">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {CADENCE_OPTIONS.map(opt => (
-                                  <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                        {budgetGroupsForSection.length > 1 && (
-                          <div className="space-y-1.5">
-                            <Label className="text-xs">Budget Group</Label>
-                            <Select
-                              value={budgetGroupId || ''}
-                              onValueChange={setBudgetGroupId}
-                            >
-                              <SelectTrigger className="h-9">
-                                <SelectValue placeholder="Select group..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {budgetGroupsForSection.map(group => (
-                                  <SelectItem key={group.id} value={group.id}>
-                                    {group.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -1082,14 +1112,34 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
                 Cancel
               </Button>
-              <Button
-                onClick={() => setStep(2)}
-                disabled={!canProceedStep1() || isSubmitting}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Continue
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
+              {needsDetailsStep ? (
+                <Button
+                  onClick={() => setStep(2)}
+                  disabled={!canSubmit() || isSubmitting}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  Continue
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              ) : (
+                <Button
+                  onClick={handleSubmit}
+                  disabled={!canSubmit() || isSubmitting}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4 mr-1" />
+                      Create Account
+                    </>
+                  )}
+                </Button>
+              )}
             </>
           ) : (
             <>

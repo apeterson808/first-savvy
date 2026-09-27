@@ -155,7 +155,12 @@ export default function DisplayNameCombobox({
                         inputValue === template.default_display_name ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <span>{template.default_display_name}</span>
+                    <span className="flex-1 truncate">{template.default_display_name}</span>
+                    {template.sectionLabel && (
+                      <span className="text-xs text-muted-foreground flex-shrink-0">
+                        {template.sectionLabel}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
