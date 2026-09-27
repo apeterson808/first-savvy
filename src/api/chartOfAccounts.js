@@ -354,15 +354,20 @@ export const getExpenseAccounts = async (profileId) => {
 };
 
 export const getCategoryAccounts = async (profileId, accountClass) => {
-  const [userAccounts, roots, templates, taxLines] = await Promise.all([
-    getUserChartOfAccounts(profileId, { class: accountClass }),
-    supabase.from('chart_of_accounts')
-      .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, status')
-      .eq('section', accountClass)
-      .eq('status', 'current')
-      .order('sort_order')
-      .order('account_number')
-      .then(({ data, error }) => { if (error) throw error; return data || []; }),
+  const fetchAll = accountClass === 'all';
+  const sections = fetchAll ? ['asset', 'liability', 'equity', 'income', 'expense'] : [accountClass];
+
+  const [userAccountsAll, rootsAll, templatesAll, taxLines] = await Promise.all([
+    getUserChartOfAccounts(profileId, fetchAll ? {} : { class: accountClass }),
+    Promise.all(sections.map(sec =>
+      supabase.from('chart_of_accounts')
+        .select('account_number, section, account_type, sub_type, default_display_name, entity_types, default_icon, default_color, status')
+        .eq('section', sec)
+        .eq('status', 'current')
+        .order('sort_order')
+        .order('account_number')
+        .then(({ data, error }) => { if (error) throw error; return data || []; })
+    )).then(results => results.flat()),
     supabase.from('account_templates')
       .select('id, account_number, sub_order, tier, default_display_name, entity_types, default_icon, default_color, status')
       .order('account_number')
@@ -372,6 +377,10 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
       .select('*')
       .then(({ data, error }) => { if (error) throw error; return data || []; }),
   ]);
+
+  const userAccounts = userAccountsAll;
+  const roots = rootsAll;
+  const templates = templatesAll;
 
   const taxMap = new Map();
   taxLines.forEach(tl => {
@@ -418,7 +427,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
           id: `library-${root.account_number}-1`,
           account_number: root.account_number,
           display_name: root.default_display_name,
-          class: accountClass,
+          class: root.section,
           account_type: root.account_type,
           account_detail: root.sub_type,
           is_active: false,
@@ -450,7 +459,7 @@ export const getCategoryAccounts = async (profileId, accountClass) => {
             id: `library-${root.account_number}-${subOrder}`,
             account_number: root.account_number,
             display_name: tmpl.default_display_name,
-            class: accountClass,
+            class: root.section,
             account_type: root.account_type,
             account_detail: root.sub_type,
             is_active: false,
@@ -594,11 +603,7 @@ export const resolveLibraryCategoryId = async (categoryId, profileId) => {
   const parts = categoryId.replace('library-', '').split('-');
   const accountNumber = parseInt(parts[0], 10);
   const subOrder = parseInt(parts[1], 10) || 1;
-  const [catExpense, catIncome] = await Promise.all([
-    getCategoryAccounts(profileId, 'expense'),
-    getCategoryAccounts(profileId, 'income'),
-  ]);
-  const allCatAccounts = [...catExpense, ...catIncome];
+  const allCatAccounts = await getCategoryAccounts(profileId, 'all');
   const account = allCatAccounts.find(a =>
     a._isLibraryOnly &&
     a.account_number === accountNumber &&

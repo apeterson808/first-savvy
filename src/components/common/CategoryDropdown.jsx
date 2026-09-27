@@ -44,13 +44,11 @@ export default function CategoryDropdown({
   const [showAddWizard, setShowAddWizard] = useState(false);
   const [wizardInitialName, setWizardInitialName] = useState('');
 
-  const accountClass = transactionType === 'income' ? 'income' : 'expense';
-
   const { data: accounts = [] } = useQuery({
-    queryKey: ['category-accounts', accountClass, activeProfile?.id],
+    queryKey: ['category-accounts', 'all', activeProfile?.id],
     queryFn: async () => {
       if (!activeProfile) return [];
-      return await getCategoryAccounts(activeProfile.id, accountClass);
+      return await getCategoryAccounts(activeProfile.id, 'all');
     },
     enabled: !!activeProfile,
     staleTime: 30000,

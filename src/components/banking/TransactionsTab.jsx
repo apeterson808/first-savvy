@@ -1659,7 +1659,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                    />
                   </th>
                   <th className="font-semibold text-slate-700 border-r border-slate-200 relative bg-slate-100 text-left px-4 pl-2 py-2" style={{ width: columnWidths.categorize }}>
-                   Category
+                   Categorize
                    <div 
                      className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-400"
                      onMouseDown={(e) => startResize('categorize', e)}
