@@ -52,20 +52,14 @@ export default function BudgetProgressPill({ budget, actualAmount = 0, isIncome 
   bgColor = '#f8fafc';
 
   if (isIncome) {
-    // For income, show green progress
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(220, 252, 231, 0.85)';
   } else {
-    // Apply status colors to both parent and child categories
     if (isOverBudget) {
-      // Stronger red for over budget (100%+)
-      progressColor = 'rgba(239, 68, 68, 0.85)';
-      bgColor = '#fef2f2';
+      progressColor = 'rgba(254, 202, 202, 0.85)';
     } else if (isNearLimit) {
-      // Amber for approaching limit (75-99%)
-      progressColor = 'rgba(251, 191, 36, 0.85)';
+      progressColor = 'rgba(254, 243, 199, 0.85)';
     } else {
-      // Light green for on-track (0-74%)
-      progressColor = 'rgba(134, 239, 172, 0.85)';
+      progressColor = 'rgba(220, 252, 231, 0.85)';
     }
   }
 

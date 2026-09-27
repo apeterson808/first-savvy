@@ -61,14 +61,13 @@ export default function EditableBudgetPill({
     progressColor = adjustColorOpacity(iconColor, 0.3);
     bgColor = '#f1f5f9';
   } else if (isIncome) {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(220, 252, 231, 0.85)';
   } else if (isOverBudget) {
-    progressColor = 'rgba(239, 68, 68, 0.85)';
-    bgColor = '#fef2f2';
+    progressColor = 'rgba(254, 202, 202, 0.85)';
   } else if (isNearLimit) {
-    progressColor = 'rgba(251, 191, 36, 0.85)';
+    progressColor = 'rgba(254, 243, 199, 0.85)';
   } else {
-    progressColor = 'rgba(134, 239, 172, 0.85)';
+    progressColor = 'rgba(220, 252, 231, 0.85)';
   }
 
   const displayPercentage = Math.min(percentage, 100);
