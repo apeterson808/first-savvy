@@ -190,6 +190,7 @@ export default function Budgeting() {
                 transactions={transactions}
                 budgets={budgets}
                 budgetGroups={budgetGroups}
+                accounts={accounts}
                 selectedMonth={selectedMonth}
               />
             ) : (
@@ -274,6 +275,7 @@ export default function Budgeting() {
                     categories={categories}
                     transactions={transactions}
                     budgetGroups={budgetGroups}
+                    accounts={accounts}
                     hideSuggested={overviewHideSuggested}
                     selectedMonth={selectedMonth}
                   />

@@ -199,6 +199,7 @@ export default function SpendingTrackerContainer({
   transactions = [],
   budgetGroups = [],
   budgets = [],
+  accounts = [],
   selectedMonth = new Date(),
 }) {
   const [expandedParents, setExpandedParents] = useState({});
@@ -629,8 +630,7 @@ export default function SpendingTrackerContainer({
         )}
         <ReimbursablesCard
           transactions={transactions}
-          categories={categories}
-          selectedMonth={selectedMonth}
+          accounts={accounts}
         />
       </div>
     </div>

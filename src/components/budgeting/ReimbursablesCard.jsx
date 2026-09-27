@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { motion } from 'framer-motion';
 import { ArrowDownLeft, ArrowUpRight, HandCoins } from 'lucide-react';
-import { format, isWithinInterval, startOfMonth, endOfMonth } from 'date-fns';
+import { format } from 'date-fns';
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -25,31 +25,21 @@ function formatCurrencyDetailed(amount) {
 const RECEIVABLE_TYPES = ['Accounts Receivable', 'Reimbursable Expenses'];
 const PAYABLE_TYPES = ['Accounts Payable'];
 
-export default function ReimbursablesCard({ transactions = [], categories = [], selectedMonth = new Date() }) {
+export default function ReimbursablesCard({ transactions = [], accounts = [] }) {
   const { owedToYou, youOwe, totalOwedToYou, totalYouOwe } = useMemo(() => {
-    const monthStart = startOfMonth(selectedMonth);
-    const monthEnd = endOfMonth(selectedMonth);
-
-    const receivableCategoryIds = new Set(
-      categories
-        .filter((c) => RECEIVABLE_TYPES.includes(c.account_type) || RECEIVABLE_TYPES.includes(c.account_detail))
-        .map((c) => c.id)
+    const receivableAccountIds = new Set(
+      accounts
+        .filter((a) => RECEIVABLE_TYPES.includes(a.account_type) || RECEIVABLE_TYPES.includes(a.account_detail))
+        .map((a) => a.id)
     );
-    const payableCategoryIds = new Set(
-      categories
-        .filter((c) => PAYABLE_TYPES.includes(c.account_type) || PAYABLE_TYPES.includes(c.account_detail))
-        .map((c) => c.id)
+    const payableAccountIds = new Set(
+      accounts
+        .filter((a) => PAYABLE_TYPES.includes(a.account_type) || PAYABLE_TYPES.includes(a.account_detail))
+        .map((a) => a.id)
     );
-
-    const inMonth = (t) => {
-      if (!t.date) return false;
-      const d = new Date(t.date);
-      if (isNaN(d.getTime())) return false;
-      return isWithinInterval(d, { start: monthStart, end: monthEnd });
-    };
 
     const owedToYou = transactions
-      .filter((t) => t.category_account_id && receivableCategoryIds.has(t.category_account_id) && inMonth(t))
+      .filter((t) => t.category_account_id && receivableAccountIds.has(t.category_account_id) && t.status === 'posted')
       .map((t) => ({
         id: t.id,
         date: t.date,
@@ -59,7 +49,7 @@ export default function ReimbursablesCard({ transactions = [], categories = [], 
       .sort((a, b) => new Date(b.date) - new Date(a.date));
 
     const youOwe = transactions
-      .filter((t) => t.category_account_id && payableCategoryIds.has(t.category_account_id) && inMonth(t))
+      .filter((t) => t.category_account_id && payableAccountIds.has(t.category_account_id) && t.status === 'posted')
       .map((t) => ({
         id: t.id,
         date: t.date,
@@ -74,7 +64,7 @@ export default function ReimbursablesCard({ transactions = [], categories = [], 
       totalOwedToYou: owedToYou.reduce((sum, t) => sum + t.amount, 0),
       totalYouOwe: youOwe.reduce((sum, t) => sum + t.amount, 0),
     };
-  }, [transactions, categories, selectedMonth]);
+  }, [transactions, accounts]);
 
   const hasAny = owedToYou.length > 0 || youOwe.length > 0;
 
@@ -87,7 +77,7 @@ export default function ReimbursablesCard({ transactions = [], categories = [], 
         <CardContent className="pt-0">
           <div className="flex flex-col items-center justify-center h-32 text-sm text-slate-400 gap-2">
             <HandCoins className="w-6 h-6 text-slate-300" />
-            <span>No reimbursables this month</span>
+            <span>No reimbursables outstanding</span>
           </div>
         </CardContent>
       </Card>

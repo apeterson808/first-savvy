@@ -49,6 +49,7 @@ export default function BudgetTrackerContainer({
   categories = [],
   transactions = [],
   budgetGroups = [],
+  accounts = [],
   onHoverChange,
   hideSuggested = false,
   selectedMonth = new Date(),
@@ -1144,8 +1145,7 @@ export default function BudgetTrackerContainer({
               />
               <ReimbursablesCard
                 transactions={transactions}
-                categories={categories}
-                selectedMonth={selectedMonth}
+                accounts={accounts}
               />
             </>
           )}
