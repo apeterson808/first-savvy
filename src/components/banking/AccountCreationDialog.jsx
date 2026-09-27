@@ -527,7 +527,25 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
-      <DialogContent className="w-[560px] max-w-[90vw] p-0">
+      <DialogContent
+        className="w-[560px] max-w-[90vw] p-0"
+        onInteractOutside={(e) => {
+          const target = e.target;
+          if (target?.closest?.('[role="listbox"]') ||
+              target?.closest?.('[data-radix-popper-content-wrapper]') ||
+              target?.closest?.('[data-radix-select-content]')) {
+            e.preventDefault();
+          }
+        }}
+        onPointerDownOutside={(e) => {
+          const target = e.target;
+          if (target?.closest?.('[role="listbox"]') ||
+              target?.closest?.('[data-radix-popper-content-wrapper]') ||
+              target?.closest?.('[data-radix-select-content]')) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="text-lg">
             New Account{needsDetailsStep && step === 2 ? ' - Details' : ''}
