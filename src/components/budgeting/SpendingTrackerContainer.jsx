@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ChevronDown, ChevronRight, TrendingUp, TrendingDown } from 'lucide-react';
 import { startOfMonth, endOfMonth, differenceInDays, getDate, getDaysInMonth, subMonths, format } from 'date-fns';
 import BudgetDetailPanel from './BudgetDetailPanel';
+import ReimbursablesCard from './ReimbursablesCard';
 import { budgetAnalytics } from '@/api/budgetAnalytics';
 
 function formatCurrencyShort(amount) {
@@ -571,7 +572,7 @@ export default function SpendingTrackerContainer({
         {renderSection(expenseItems, spendingByCategory, false, 'expense', allExpenseCategories)}
       </div>
 
-      <div className="lg:sticky lg:top-4 lg:self-start space-y-4">
+      <div className="space-y-4">
         {selectedBudget ? (
           <BudgetDetailPanel
             budget={selectedBudget}
@@ -626,6 +627,11 @@ export default function SpendingTrackerContainer({
             </CardContent>
           </Card>
         )}
+        <ReimbursablesCard
+          transactions={transactions}
+          categories={categories}
+          selectedMonth={selectedMonth}
+        />
       </div>
     </div>
   );

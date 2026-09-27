@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dialog';
 import EditableBudgetPill from './EditableBudgetPill';
 import SpendingPaceCard from './SpendingPaceCard';
+import ReimbursablesCard from './ReimbursablesCard';
 import BudgetDetailPanel from './BudgetDetailPanel';
 import GroupBudgetBar from './GroupBudgetBar';
 import AddGroupSheet from './AddGroupSheet';
@@ -1119,8 +1120,8 @@ export default function BudgetTrackerContainer({
           )}
         </div>
 
-        {/* Sticky sidebar */}
-        <div className="lg:sticky lg:top-4 lg:self-start space-y-4">
+        {/* Sidebar */}
+        <div className="space-y-4">
           {selectedBudget ? (
             <BudgetDetailPanel
               budget={selectedBudget}
@@ -1133,13 +1134,20 @@ export default function BudgetTrackerContainer({
               isLoading={updatingBudgetId === selectedBudget.id}
             />
           ) : (
-            <SpendingPaceCard
-              budgets={budgets}
-              spendingByCategory={spendingByCategory}
-              selectedMonth={selectedMonth}
-              totalExpenseBudgeted={totalExpenseBudgeted}
-              totalExpenseActual={totalExpenseActual}
-            />
+            <>
+              <SpendingPaceCard
+                budgets={budgets}
+                spendingByCategory={spendingByCategory}
+                selectedMonth={selectedMonth}
+                totalExpenseBudgeted={totalExpenseBudgeted}
+                totalExpenseActual={totalExpenseActual}
+              />
+              <ReimbursablesCard
+                transactions={transactions}
+                categories={categories}
+                selectedMonth={selectedMonth}
+              />
+            </>
           )}
         </div>
       </div>
