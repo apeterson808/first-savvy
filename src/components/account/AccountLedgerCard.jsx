@@ -12,7 +12,7 @@ import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
 } from '@/components/ui/table';
 import {
-  Search, Filter, X, FileText, History, ExternalLink, Undo, Save,
+  Search, Filter, X, FileText, History, ExternalLink, Undo, Save, Check,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { formatCurrency } from '@/components/utils/formatters';
