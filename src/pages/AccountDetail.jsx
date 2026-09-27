@@ -352,6 +352,32 @@ export default function AccountDetail() {
     enabled: !!id && !!activeProfile?.id && isBudgetableAccount && childAccounts.length > 0
   });
 
+  const isNonBudgetableAccount = !isBudgetableAccount && !isOpeningBalanceEquity;
+
+  const { data: balanceData } = useQuery({
+    queryKey: ['account-balance-trend', id, activeProfile?.id],
+    queryFn: async () => {
+      return await budgetAnalytics.getAccountBalanceTrend(id, 12, activeProfile.id);
+    },
+    enabled: !!id && !!activeProfile?.id && isNonBudgetableAccount
+  });
+
+  const { data: cashFlowData } = useQuery({
+    queryKey: ['account-cash-flow', id, activeProfile?.id],
+    queryFn: async () => {
+      return await budgetAnalytics.getAccountCashFlow(id, 12, activeProfile.id);
+    },
+    enabled: !!id && !!activeProfile?.id && isNonBudgetableAccount && (account?.account_class === 'asset' || account?.class === 'asset' || account?.account_class === 'liability' || account?.class === 'liability')
+  });
+
+  const { data: counterparties } = useQuery({
+    queryKey: ['account-counterparties', id, activeProfile?.id],
+    queryFn: async () => {
+      return await budgetAnalytics.getAccountCounterparties(id, 12, activeProfile.id);
+    },
+    enabled: !!id && !!activeProfile?.id && isNonBudgetableAccount && (account?.account_class === 'asset' || account?.class === 'asset' || account?.account_class === 'liability' || account?.class === 'liability')
+  });
+
   const hasChildAccounts = childAccounts.length > 0;
   const allAccountIds = useMemo(() => [id, ...childAccountIds], [id, childAccountIds]);
   const PAGE_SIZE = 10;
@@ -1323,24 +1349,25 @@ export default function AccountDetail() {
           onNavigateToLinked={(linkedId) => navigate(`/Banking/account/${linkedId}`)}
         />
 
-        {isBudgetableAccount && (
-          <InsightsCard
-            account={account}
-            budget={budget}
-            historicalData={historicalData}
-            vendorData={vendorData}
-            currentMonthSpending={currentMonthSpending}
-            performanceHistory={performanceHistory}
-            comparativeData={comparativeData}
-            childAccounts={childAccounts}
-            childBudgets={childBudgets}
-            childSpending={childSpending}
-            childAnalytics={childAnalytics}
-            spendingOnlyMode={spendingOnlyMode}
-            selectedMonth={budgetMonth}
-            onMonthChange={setBudgetMonth}
-          />
-        )}
+        <InsightsCard
+          account={account}
+          budget={budget}
+          historicalData={historicalData}
+          vendorData={vendorData}
+          currentMonthSpending={currentMonthSpending}
+          performanceHistory={performanceHistory}
+          comparativeData={comparativeData}
+          childAccounts={childAccounts}
+          childBudgets={childBudgets}
+          childSpending={childSpending}
+          childAnalytics={childAnalytics}
+          spendingOnlyMode={spendingOnlyMode}
+          selectedMonth={budgetMonth}
+          onMonthChange={setBudgetMonth}
+          balanceData={balanceData}
+          cashFlowData={cashFlowData}
+          counterparties={counterparties?.counterparties}
+        />
 
         <AccountLedgerCard
           title={ledgerTitle}

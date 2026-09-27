@@ -270,6 +270,244 @@ export const budgetAnalytics = {
     };
   },
 
+  async getAccountBalanceTrend(accountId, monthsBack = 12, profileId) {
+    const now = new Date();
+    const startDate = startOfMonth(subMonths(now, monthsBack - 1));
+
+    const { data: lines, error } = await firstsavvy.supabase
+      .from('journal_entry_lines')
+      .select(`
+        debit_amount,
+        credit_amount,
+        journal_entries!inner(entry_date)
+      `)
+      .eq('account_id', accountId)
+      .eq('profile_id', profileId)
+      .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
+      .order('journal_entries.entry_date', { ascending: true });
+
+    if (error) throw error;
+
+    const accountClass = await firstsavvy.supabase
+      .from('user_chart_of_accounts')
+      .select('class')
+      .eq('id', accountId)
+      .maybeSingle();
+
+    const isDebitNormal = (accountClass.data?.class || 'asset') === 'asset' || (accountClass.data?.class || 'asset') === 'expense';
+
+    const monthMap = {};
+    let runningBalance = 0;
+
+    for (let i = monthsBack - 1; i >= 0; i--) {
+      const targetDate = subMonths(now, i);
+      const monthKey = format(targetDate, 'yyyy-MM');
+      monthMap[monthKey] = { inflow: 0, outflow: 0, transactionCount: 0 };
+    }
+
+    lines?.forEach(line => {
+      const date = new Date(line.journal_entries.entry_date);
+      const monthKey = format(date, 'yyyy-MM');
+      if (!monthMap[monthKey]) return;
+
+      const debit = parseFloat(line.debit_amount || 0);
+      const credit = parseFloat(line.credit_amount || 0);
+
+      if (isDebitNormal) {
+        monthMap[monthKey].inflow += debit;
+        monthMap[monthKey].outflow += credit;
+      } else {
+        monthMap[monthKey].inflow += credit;
+        monthMap[monthKey].outflow += debit;
+      }
+      monthMap[monthKey].transactionCount += 1;
+    });
+
+    const monthlyData = [];
+    for (let i = monthsBack - 1; i >= 0; i--) {
+      const targetDate = subMonths(now, i);
+      const monthKey = format(targetDate, 'yyyy-MM');
+      const entry = monthMap[monthKey] || { inflow: 0, outflow: 0, transactionCount: 0 };
+      runningBalance += entry.inflow - entry.outflow;
+      monthlyData.push({
+        month: format(targetDate, 'MMM yyyy'),
+        monthKey,
+        balance: runningBalance,
+        inflow: entry.inflow,
+        outflow: entry.outflow,
+        netFlow: entry.inflow - entry.outflow,
+        transactionCount: entry.transactionCount,
+      });
+    }
+
+    const balances = monthlyData.map(m => m.balance);
+    const average = balances.length > 0 ? balances.reduce((a, b) => a + b, 0) / balances.length : 0;
+    const max = balances.length > 0 ? Math.max(...balances) : 0;
+    const min = balances.length > 0 ? Math.min(...balances) : 0;
+
+    return {
+      monthlyData,
+      summary: {
+        average,
+        max,
+        min,
+        current: runningBalance,
+        trend: calculateBalanceTrend(monthlyData)
+      }
+    };
+  },
+
+  async getAccountCashFlow(accountId, monthsBack = 12, profileId) {
+    const now = new Date();
+    const startDate = startOfMonth(subMonths(now, monthsBack - 1));
+
+    const { data: lines, error } = await firstsavvy.supabase
+      .from('journal_entry_lines')
+      .select(`
+        debit_amount,
+        credit_amount,
+        journal_entry_id,
+        journal_entries!inner(entry_date, description),
+        account:user_chart_of_accounts!inner(class)
+      `)
+      .eq('account_id', accountId)
+      .eq('profile_id', profileId)
+      .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
+      .order('journal_entries.entry_date', { ascending: false });
+
+    if (error) throw error;
+
+    const accountClass = await firstsavvy.supabase
+      .from('user_chart_of_accounts')
+      .select('class')
+      .eq('id', accountId)
+      .maybeSingle();
+
+    const isDebitNormal = (accountClass.data?.class || 'asset') === 'asset' || (accountClass.data?.class || 'asset') === 'expense';
+
+    const monthMap = {};
+    for (let i = monthsBack - 1; i >= 0; i--) {
+      const targetDate = subMonths(now, i);
+      const monthKey = format(targetDate, 'yyyy-MM');
+      monthMap[monthKey] = { inflow: 0, outflow: 0, transactionCount: 0 };
+    }
+
+    lines?.forEach(line => {
+      const date = new Date(line.journal_entries.entry_date);
+      const monthKey = format(date, 'yyyy-MM');
+      if (!monthMap[monthKey]) return;
+
+      const debit = parseFloat(line.debit_amount || 0);
+      const credit = parseFloat(line.credit_amount || 0);
+
+      if (isDebitNormal) {
+        monthMap[monthKey].inflow += debit;
+        monthMap[monthKey].outflow += credit;
+      } else {
+        monthMap[monthKey].inflow += credit;
+        monthMap[monthKey].outflow += debit;
+      }
+      monthMap[monthKey].transactionCount += 1;
+    });
+
+    const monthlyData = [];
+    for (let i = monthsBack - 1; i >= 0; i--) {
+      const targetDate = subMonths(now, i);
+      const monthKey = format(targetDate, 'yyyy-MM');
+      const entry = monthMap[monthKey] || { inflow: 0, outflow: 0, transactionCount: 0 };
+      monthlyData.push({
+        month: format(targetDate, 'MMM yyyy'),
+        monthKey,
+        inflow: entry.inflow,
+        outflow: entry.outflow,
+        netFlow: entry.inflow - entry.outflow,
+        transactionCount: entry.transactionCount,
+      });
+    }
+
+    const totalInflow = monthlyData.reduce((sum, m) => sum + m.inflow, 0);
+    const totalOutflow = monthlyData.reduce((sum, m) => sum + m.outflow, 0);
+    const avgInflow = monthlyData.filter(m => m.inflow > 0).length > 0
+      ? totalInflow / monthlyData.filter(m => m.inflow > 0).length
+      : 0;
+    const avgOutflow = monthlyData.filter(m => m.outflow > 0).length > 0
+      ? totalOutflow / monthlyData.filter(m => m.outflow > 0).length
+      : 0;
+
+    return {
+      monthlyData,
+      summary: {
+        totalInflow,
+        totalOutflow,
+        avgInflow,
+        avgOutflow,
+        netFlow: totalInflow - totalOutflow,
+        trend: calculateTrend(monthlyData.map(m => ({ ...m, totalSpent: m.outflow })))
+      }
+    };
+  },
+
+  async getAccountCounterparties(accountId, monthsBack = 12, profileId) {
+    const now = new Date();
+    const startDate = startOfMonth(subMonths(now, monthsBack - 1));
+
+    const { data: lines, error } = await firstsavvy.supabase
+      .from('journal_entry_lines')
+      .select(`
+        debit_amount,
+        credit_amount,
+        journal_entry_id,
+        journal_entries!inner(entry_date, description)
+      `)
+      .eq('account_id', accountId)
+      .eq('profile_id', profileId)
+      .gte('journal_entries.entry_date', format(startDate, 'yyyy-MM-dd'))
+      .order('journal_entries.entry_date', { ascending: false });
+
+    if (error) throw error;
+
+    const counterpartieMap = {};
+
+    for (const line of lines || []) {
+      const { data: siblingLines, error: sibError } = await firstsavvy.supabase
+        .from('journal_entry_lines')
+        .select(`
+          debit_amount,
+          credit_amount,
+          account_id,
+          account:user_chart_of_accounts!inner(id, display_name, class, icon, color)
+        `)
+        .eq('journal_entry_id', line.journal_entry_id)
+        .neq('account_id', accountId)
+        .eq('profile_id', profileId);
+
+      if (sibError) continue;
+
+      for (const sib of siblingLines || []) {
+        const cpId = sib.account_id;
+        if (!counterpartieMap[cpId]) {
+          counterpartieMap[cpId] = {
+            id: cpId,
+            name: sib.account.display_name,
+            class: sib.account.class,
+            icon: sib.account.icon,
+            color: sib.account.color,
+            totalAmount: 0,
+            transactionCount: 0,
+          };
+        }
+        counterpartieMap[cpId].totalAmount += Math.abs(parseFloat(sib.debit_amount || 0) || parseFloat(sib.credit_amount || 0));
+        counterpartieMap[cpId].transactionCount += 1;
+      }
+    }
+
+    const counterparties = Object.values(counterpartieMap)
+      .sort((a, b) => b.totalAmount - a.totalAmount)
+      .slice(0, 8);
+
+    return { counterparties };
+  },
+
   async getComparativeAnalysis(categoryAccountId, profileId) {
     const now = new Date();
     const currentMonthStart = startOfMonth(now);
@@ -356,4 +594,20 @@ function calculateFrequency(transactions) {
   if (avgInterval <= 14) return 'biweekly';
   if (avgInterval <= 31) return 'monthly';
   return 'occasional';
+}
+
+function calculateBalanceTrend(monthlyData) {
+  if (monthlyData.length < 2) return 'stable';
+
+  const recentMonths = monthlyData.slice(-3);
+  const olderMonths = monthlyData.slice(0, Math.min(3, monthlyData.length - 3));
+
+  const recentAvg = recentMonths.reduce((sum, m) => sum + m.balance, 0) / recentMonths.length;
+  const olderAvg = olderMonths.length > 0
+    ? olderMonths.reduce((sum, m) => sum + m.balance, 0) / olderMonths.length
+    : recentAvg;
+
+  if (recentAvg > olderAvg * 1.1) return 'increasing';
+  if (recentAvg < olderAvg * 0.9) return 'decreasing';
+  return 'stable';
 }
