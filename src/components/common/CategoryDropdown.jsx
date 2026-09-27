@@ -124,6 +124,23 @@ export default function CategoryDropdown({
     [filteredAccounts]
   );
 
+  const LIBRARY_SECTION_ORDER = ['asset', 'liability', 'equity', 'income', 'expense'];
+  const LIBRARY_SECTION_LABELS = {
+    asset: 'Assets',
+    liability: 'Liabilities',
+    equity: 'Equity',
+    income: 'Income',
+    expense: 'Expenses',
+  };
+
+  const libraryAccountsBySection = useMemo(() => {
+    const grouped = {};
+    for (const sec of LIBRARY_SECTION_ORDER) {
+      grouped[sec] = libraryAccounts.filter(a => (a.class || a.section) === sec);
+    }
+    return grouped;
+  }, [libraryAccounts]);
+
   const selectedAccount = accounts.find(a => a.id === currentDisplayValue);
 
   const hasActualCategory = !!(value && value !== 'transfer' && value !== 'credit_card_payment' && selectedAccount);
@@ -326,7 +343,23 @@ export default function CategoryDropdown({
             <ClickThroughSelectSeparator />
           )}
 
-          {renderFlatList(libraryAccounts, 'From Account Library')}
+          {libraryAccounts.length > 0 && (
+            <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+              From Account Library
+            </div>
+          )}
+          {LIBRARY_SECTION_ORDER.map(sec => {
+            const sectionAccounts = libraryAccountsBySection[sec] || [];
+            if (sectionAccounts.length === 0) return null;
+            return (
+              <React.Fragment key={sec}>
+                <div className="px-2 pl-4 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 bg-gray-50">
+                  {LIBRARY_SECTION_LABELS[sec]}
+                </div>
+                {renderFlatList(sectionAccounts, null)}
+              </React.Fragment>
+            );
+          })}
 
           <ClickThroughSelectSeparator />
           <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
