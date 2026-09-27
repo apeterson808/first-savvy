@@ -48,6 +48,7 @@ export function InsightsCard({
   if (showBudgetTab) tabs.push('budget');
 
   const [activeTab, setActiveTab] = useState(tabs[0] || 'trend');
+  const hasMultipleTabs = tabs.length > 1;
 
   const activeMonth = selectedMonth || new Date();
   const now = new Date();
@@ -62,6 +63,7 @@ export function InsightsCard({
       <CardContent className="p-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
+            {hasMultipleTabs ? (
             <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 gap-0.5 border border-slate-200">
               <TabsList className="h-auto p-0 bg-transparent gap-0.5">
               {showTrendTab && (
@@ -84,6 +86,12 @@ export function InsightsCard({
               )}
               </TabsList>
             </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                {isBudgetable ? <BarChart3 className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
+                {isBudgetable ? 'Trend' : 'Balance'}
+              </div>
+            )}
             {showMonthPicker && (
               <div className="flex h-9 items-center border border-border rounded-lg bg-background px-1">
                 <Button variant="ghost" size="sm" onClick={handlePreviousMonth} className="h-7 w-7 p-0">
