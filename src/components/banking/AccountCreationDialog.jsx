@@ -541,22 +541,26 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 {/* Account Name + Inline Appearance Picker */}
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">Account Name</Label>
-                  <div className="flex items-start gap-2">
+                  <div ref={nameInputRef}>
+                    <DisplayNameCombobox
+                      templates={allTemplates}
+                      value={displayName}
+                      onChange={handleDisplayNameChange}
+                      existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+                      placeholder="Enter account name..."
+                      label={null}
+                    />
+                  </div>
+                  <div className="flex items-center gap-3 pt-1">
                     <InlineAppearancePicker
                       color={color}
                       icon={icon}
                       onColorChange={setColor}
                       onIconChange={setIcon}
                     />
-                    <div ref={nameInputRef} className="flex-1">
-                      <DisplayNameCombobox
-                        templates={allTemplates}
-                        value={displayName}
-                        onChange={handleDisplayNameChange}
-                        existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
-                        placeholder="Enter account name..."
-                        label={null}
-                      />
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">Appearance</p>
+                      <p className="text-xs text-slate-500">Choose an icon and color for this account</p>
                     </div>
                   </div>
                   {nameIsDuplicate && (

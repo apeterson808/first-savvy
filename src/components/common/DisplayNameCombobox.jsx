@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 export default function DisplayNameCombobox({
   templates = [],
@@ -52,6 +52,7 @@ export default function DisplayNameCombobox({
   const handleInputChange = (e) => {
     const newValue = e.target.value;
     setInputValue(newValue);
+    setOpen(Boolean(newValue.trim()));
     onChange?.(newValue, null);
   };
 
@@ -63,7 +64,7 @@ export default function DisplayNameCombobox({
   };
 
   const handleInputFocus = () => {
-    if (!disabled) setOpen(true);
+    if (!disabled && inputValue.trim()) setOpen(true);
   };
 
   const handleInputBlur = () => {
@@ -115,17 +116,7 @@ export default function DisplayNameCombobox({
                 >
                   <X className="w-4 h-4" />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onMouseDown={(e) => { e.preventDefault(); }}
-                  onClick={() => { setOpen(true); inputRef.current?.focus(); }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </button>
-              )}
+              ) : null}
             </div>
           </PopoverAnchor>
           {open && filteredTemplates.length > 0 && (
