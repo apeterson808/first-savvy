@@ -264,7 +264,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (prefillData.institutionName) setInstitutionName(prefillData.institutionName);
       if (prefillData.last4) setLast4(prefillData.last4);
       if (prefillData.openingBalance != null) setOpeningBalance(String(prefillData.openingBalance));
-      setStep(2);
+      if (selectedDetailType) setStep(2);
     }
   }, [open, prefillData, cascade]);
 
