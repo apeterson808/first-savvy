@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
 import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
 
@@ -39,6 +39,7 @@ export default function CategoryDropdown({
   matchMode = false
 }) {
   const { activeProfile } = useProfile();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [showAddWizard, setShowAddWizard] = useState(false);
@@ -397,6 +398,7 @@ export default function CategoryDropdown({
       prefillData={wizardInitialName ? { section: transactionType, displayName: wizardInitialName } : { section: transactionType }}
       onAccountCreated={(result) => {
         setWizardInitialName('');
+        queryClient.invalidateQueries({ queryKey: ['category-accounts'] });
 
         if (result?.id && onValueChange) {
           onValueChange(result.id);
