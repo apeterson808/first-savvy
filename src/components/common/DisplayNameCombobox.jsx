@@ -134,59 +134,55 @@ export default function DisplayNameCombobox({
   return (
     <div className="space-y-1.5">
       {label && <Label className="text-sm font-medium">{label}</Label>}
-      {hasMatches ? (
-        <Popover open={open} onOpenChange={setOpen} modal={false}>
-          <PopoverAnchor asChild>
-            {inputElement}
-          </PopoverAnchor>
-          {open && (
-            <PopoverContent
-              className="w-[--radix-popover-trigger-width] p-0"
-              align="start"
-              onOpenAutoFocus={(e) => e.preventDefault()}
-              onWheel={(e) => e.stopPropagation()}
-              style={{ overflow: 'hidden' }}
+      <Popover open={open && hasMatches} onOpenChange={setOpen} modal={false}>
+        <PopoverAnchor asChild>
+          {inputElement}
+        </PopoverAnchor>
+        {open && hasMatches && (
+          <PopoverContent
+            className="w-[--radix-popover-trigger-width] p-0"
+            align="start"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onWheel={(e) => e.stopPropagation()}
+            style={{ overflow: 'hidden' }}
+          >
+            <div
+              style={{ maxHeight: '280px', overflowY: 'auto', overscrollBehavior: 'contain' }}
+              onWheel={(e) => { e.stopPropagation(); }}
+              className="p-1"
             >
-              <div
-                style={{ maxHeight: '280px', overflowY: 'auto', overscrollBehavior: 'contain' }}
-                onWheel={(e) => { e.stopPropagation(); }}
-                className="p-1"
-              >
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  {inputValue.trim() ? 'Matching Names' : 'All Templates'}
-                </div>
-                {filteredTemplates.map((template, idx) => (
-                  <button
-                    key={template.id || idx}
-                    type="button"
-                    onMouseDown={(e) => { e.preventDefault(); }}
-                    onClick={() => handleSelectTemplate(template)}
-                    className={cn(
-                      'w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors',
-                      inputValue === template.default_display_name && 'bg-accent'
-                    )}
-                  >
-                    <Check
-                      className={cn(
-                        'h-4 w-4 flex-shrink-0',
-                        inputValue === template.default_display_name ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    <span className="flex-1 truncate">{template.default_display_name}</span>
-                    {template.sectionLabel && (
-                      <span className="text-xs text-muted-foreground flex-shrink-0">
-                        {template.sectionLabel}
-                      </span>
-                    )}
-                  </button>
-                ))}
+              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                {inputValue.trim() ? 'Matching Names' : 'All Templates'}
               </div>
-            </PopoverContent>
-          )}
-        </Popover>
-      ) : (
-        inputElement
-      )}
+              {filteredTemplates.map((template, idx) => (
+                <button
+                  key={template.id || idx}
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); }}
+                  onClick={() => handleSelectTemplate(template)}
+                  className={cn(
+                    'w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors',
+                    inputValue === template.default_display_name && 'bg-accent'
+                  )}
+                >
+                  <Check
+                    className={cn(
+                      'h-4 w-4 flex-shrink-0',
+                      inputValue === template.default_display_name ? 'opacity-100' : 'opacity-0'
+                    )}
+                  />
+                  <span className="flex-1 truncate">{template.default_display_name}</span>
+                  {template.sectionLabel && (
+                    <span className="text-xs text-muted-foreground flex-shrink-0">
+                      {template.sectionLabel}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        )}
+      </Popover>
       {isDuplicate && (
         <p className="text-xs text-red-500">
           An account with this name already exists. Please choose a different name.
