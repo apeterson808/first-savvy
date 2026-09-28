@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
-import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
+import AccountNamePicker from '@/components/banking/AccountNamePicker';
 import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { buildCascade, findDetailType, isDuplicateName, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
@@ -157,7 +157,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetAmount, setBudgetAmount] = useState(0);
   const [budgetCadence, setBudgetCadence] = useState('monthly');
   const [budgetGroupId, setBudgetGroupId] = useState(null);
-  const [showManualCategory, setShowManualCategory] = useState(false);
   const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
@@ -178,6 +177,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const isIncomeOrExpense = selectedDetail?.rootData?.section === 'income' || selectedDetail?.rootData?.section === 'expense';
 
   const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
+
+  const selectedAccountTypeOption = selectedSection && selectedAccountType
+    ? `${selectedSection}:${selectedAccountType}`
+    : '';
 
   useEffect(() => {
     if (selectedDetail) {
@@ -228,7 +231,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setBudgetAmount(0);
     setBudgetCadence('monthly');
     setBudgetGroupId(null);
-    setShowManualCategory(false);
   };
 
   useEffect(() => {
@@ -280,6 +282,20 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     }
   }, [open]);
 
+  const handleNameChange = (name, template) => {
+    setDisplayName(name);
+    if (template) {
+      setSelectedSection(template.section);
+      setSelectedAccountType(template.accountType);
+      setSelectedDetailType(template.detailType);
+      setSelectedTemplateId(template.id || null);
+      if (template.default_icon) setIcon(template.default_icon);
+      if (template.default_color) setColor(template.default_color);
+    } else {
+      setSelectedTemplateId(null);
+    }
+  };
+
   const handleAccountTypeChange = (val) => {
     const [section, accountType] = (val || '').split(':');
     setSelectedSection(section || null);
@@ -294,27 +310,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const handleDetailTypeChange = (val) => {
     setSelectedDetailType(val);
-    setShowManualCategory(false);
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
-    setIsCustodial(false);
-    setOwnerTag('household');
-  };
-
-  const handleDisplayNameChange = (name, template) => {
-    setDisplayName(name);
-    if (template && template.section) {
-      setSelectedSection(template.section);
-      setSelectedAccountType(template.accountType);
-      setSelectedDetailType(template.detailType);
-      setSelectedTemplateId(template.id || null);
-      setShowManualCategory(false);
-      if (template.default_icon) setIcon(template.default_icon);
-      if (template.default_color) setColor(template.default_color);
-    } else {
-      setSelectedTemplateId(null);
-    }
   };
 
   const handleOwnerToggle = (personName) => {
@@ -514,9 +512,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
   const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
-  const selectedAccountTypeOption = selectedSection && selectedAccountType
-    ? `${selectedSection}:${selectedAccountType}`
-    : '';
   const parentAccountSection = selectedDetail?.rootData?.section || null;
   const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
@@ -554,13 +549,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     />
                   </div>
                   <div ref={nameInputRef} className="flex-1">
-                    <DisplayNameCombobox
+                    <AccountNamePicker
                       templates={allTemplates}
                       value={displayName}
-                      onChange={handleDisplayNameChange}
+                      onChange={handleNameChange}
                       existingNames={existingAccounts.map(a => a.display_name || '')}
                       placeholder="Enter account name..."
                       label="Name"
+                      filterSection={selectedSection}
+                      filterAccountType={selectedAccountType}
+                      filterDetailType={selectedDetailType}
                     />
                   </div>
                 </div>
@@ -570,8 +568,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   </p>
                 )}
 
-                {/* Category Summary or Manual Selectors */}
-                {selectedDetail && !showManualCategory ? (
+                {/* Category Summary or Selectors */}
+                {selectedDetail ? (
                   <div className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className={`w-1.5 h-5 rounded-full flex-shrink-0 ${SECTION_COLORS[selectedDetail.rootData?.section] || 'bg-slate-400'}`} />
@@ -581,7 +579,11 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowManualCategory(true)}
+                      onClick={() => {
+                        setSelectedSection(null);
+                        setSelectedAccountType(null);
+                        setSelectedDetailType(null);
+                      }}
                       className="text-xs text-blue-600 hover:text-blue-700 font-medium flex-shrink-0 ml-2"
                     >
                       Change
