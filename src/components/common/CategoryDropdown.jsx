@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClickThroughSelect, ClickThroughSelectItem, ClickThroughSelectSeparator } from '@/components/ui/ClickThroughSelect';
-import { Sparkles, Link2Off, ArrowLeftRight } from 'lucide-react';
+import { Sparkles, Link2Off, ArrowLeftRight, HandCoins } from 'lucide-react';
 
 function DeductiblePctLabel({ account }) {
   const pct = account.deductible_pct;
@@ -144,7 +144,7 @@ export default function CategoryDropdown({
 
   const selectedAccount = accounts.find(a => a.id === currentDisplayValue);
 
-  const hasActualCategory = !!(value && value !== 'transfer' && value !== 'credit_card_payment' && selectedAccount);
+  const hasActualCategory = !!(value && value !== 'transfer' && value !== 'credit_card_payment' && value !== 'money_owed' && selectedAccount);
 
   let displayValue;
   if (isMatchedTransfer && matchedAccountName) {
@@ -153,6 +153,8 @@ export default function CategoryDropdown({
     displayValue = 'Bank Transfer';
   } else if (value === 'credit_card_payment') {
     displayValue = 'Credit Card Payment';
+  } else if (value === 'money_owed') {
+    displayValue = 'Money owed';
   } else if (selectedAccount) {
     displayValue = getDisplayName(selectedAccount);
   } else if (!hasActualCategory && topSuggestion) {
@@ -177,6 +179,19 @@ export default function CategoryDropdown({
     if (val.startsWith('__change_account__:')) {
       const accountId = val.replace('__change_account__:', '');
       onValueChange?.(accountId);
+      setIsOpen(false);
+      return;
+    }
+
+    if (val === 'money_owed') {
+      const arAccount = accounts.find(a =>
+        a.account_number === 1850 && (a.sub_account_order || 1) === 2
+      );
+      if (arAccount) {
+        onValueChange?.(arAccount._isLibraryOnly ? arAccount.id : arAccount.id);
+      } else {
+        onValueChange?.('library-1850-2');
+      }
       setIsOpen(false);
       return;
     }
@@ -381,6 +396,14 @@ export default function CategoryDropdown({
           >
             <ArrowLeftRight className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
             <span className="truncate flex-1">Credit Card Payment</span>
+          </ClickThroughSelectItem>
+          <ClickThroughSelectItem
+            value="money_owed"
+            data-display="Money owed"
+            className="flex items-center gap-2 whitespace-nowrap"
+          >
+            <HandCoins className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+            <span className="truncate flex-1">Money owed</span>
           </ClickThroughSelectItem>
         </>
       )}

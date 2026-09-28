@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link2, Clock, Bell, UserPlus, SlidersHorizontal, Heart, Home, Star } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Check, X, Link2, Clock, Bell, UserPlus, SlidersHorizontal, Heart, Home, Star, HandCoins } from 'lucide-react';
 import AddContactSheet from '@/components/contacts/AddContactSheet';
 import { useProfile } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -47,7 +47,7 @@ const FAMILY_ROLE_LABELS = {
   other: 'Family',
 };
 
-function ContactRow({ contact, onContactClick, isCurrentUser }) {
+function ContactRow({ contact, onContactClick, isCurrentUser, moneyOwedBalance }) {
   const initials = (contact.name || '?')
     .split(' ')
     .map(w => w[0])
@@ -95,13 +95,23 @@ function ContactRow({ contact, onContactClick, isCurrentUser }) {
             Invited
           </span>
         )}
+        {moneyOwedBalance && moneyOwedBalance !== 0 && (
+          <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
+            moneyOwedBalance > 0
+              ? 'bg-green-50 text-green-700 border-green-200'
+              : 'bg-orange-50 text-orange-700 border-orange-200'
+          }`}>
+            <HandCoins className="w-2.5 h-2.5" />
+            {moneyOwedBalance > 0 ? `owes you` : `you owe`}
+          </span>
+        )}
         <ChevronRight className="w-4 h-4 text-slate-300" />
       </div>
     </div>
   );
 }
 
-function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName, isMobile, currentUserId }) {
+function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCurrentPage, groupName, isMobile, currentUserId, moneyOwedBalances }) {
   const totalPages = Math.ceil(contacts.length / ROWS_PER_PAGE);
   const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
   const endIndex = startIndex + ROWS_PER_PAGE;
@@ -119,7 +129,7 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
             </p>
           ) : (
             paginatedContacts.map(contact => (
-              <ContactRow key={contact.id} contact={contact} onContactClick={onContactClick} isCurrentUser={contact.linked_user_id === currentUserId} />
+              <ContactRow key={contact.id} contact={contact} onContactClick={onContactClick} isCurrentUser={contact.linked_user_id === currentUserId} moneyOwedBalance={moneyOwedBalances?.[contact.id]} />
             ))
           )}
         </div>
@@ -209,6 +219,16 @@ function ContactsTable({ contacts, isLoading, onContactClick, currentPage, setCu
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
                           <Clock className="w-2.5 h-2.5" />
                           Invited
+                        </span>
+                      )}
+                      {moneyOwedBalances?.[contact.id] && moneyOwedBalances[contact.id] !== 0 && (
+                        <span className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full text-[10px] font-medium border ${
+                          moneyOwedBalances[contact.id] > 0
+                            ? 'bg-green-50 text-green-700 border-green-200'
+                            : 'bg-orange-50 text-orange-700 border-orange-200'
+                        }`}>
+                          <HandCoins className="w-2.5 h-2.5" />
+                          {moneyOwedBalances[contact.id] > 0 ? `owes you` : `you owe`}
                         </span>
                       )}
                     </span>
@@ -338,6 +358,34 @@ export default function Contacts() {
   const { data: contacts = [], isLoading } = useQuery({
     queryKey: ['contacts', activeProfile?.id],
     queryFn: () => firstsavvy.entities.Contact.list('name'),
+    enabled: !!activeProfile
+  });
+
+  const { data: moneyOwedBalances = {} } = useQuery({
+    queryKey: ['money-owed-balances', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile) return {};
+      const { data, error } = await firstsavvy.supabase
+        .from('transactions')
+        .select('contact_id, type, amount')
+        .eq('profile_id', activeProfile.id)
+        .eq('status', 'posted')
+        .not('contact_id', 'is', null)
+        .in('type', ['expense', 'income']);
+      if (error) throw error;
+      const balances = {};
+      (data || []).forEach(t => {
+        if (!t.contact_id) return;
+        const current = balances[t.contact_id] || 0;
+        if (t.type === 'expense') {
+          balances[t.contact_id] = current + Math.abs(t.amount || 0);
+        } else {
+          balances[t.contact_id] = current - Math.abs(t.amount || 0);
+        }
+      });
+      Object.keys(balances).forEach(k => { if (balances[k] === 0) delete balances[k]; });
+      return balances;
+    },
     enabled: !!activeProfile
   });
 
@@ -639,6 +687,7 @@ export default function Contacts() {
                 groupName={null}
                 isMobile={isMobile}
                 currentUserId={user?.id}
+                moneyOwedBalances={moneyOwedBalances}
               />
             </CardContent>
           </CollapsibleContent>
@@ -673,6 +722,7 @@ export default function Contacts() {
                 groupName={null}
                 isMobile={isMobile}
                 currentUserId={user?.id}
+                moneyOwedBalances={moneyOwedBalances}
               />
             </CardContent>
           </CollapsibleContent>
@@ -763,6 +813,7 @@ export default function Contacts() {
                     groupName={groupName}
                     isMobile={isMobile}
                     currentUserId={user?.id}
+                    moneyOwedBalances={moneyOwedBalances}
                   />
                 </CardContent>
               </CollapsibleContent>

@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus, RefreshCw, Heart } from 'lucide-react';
+import { Mail, Phone, MapPin, FileText, TrendingUp, TrendingDown, Hash, Calendar, Edit2, ArrowLeft, ChevronDown, Trash2, Send, X, Check, Undo2, Plus, RefreshCw, Heart, HandCoins } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/components/utils/formatters';
@@ -204,6 +204,21 @@ export default function ContactDetail() {
 
   const transactions = rawTransactionsData?.transactions || [];
   const totalTransactions = rawTransactionsData?.totalCount || 0;
+
+  const moneyOwedBalance = useMemo(() => {
+    const arTransactions = transactions.filter(
+      t => t.category_account?.account_number === 1850
+    );
+    if (arTransactions.length === 0) return null;
+    const owedToYou = arTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
+    const youOwed = arTransactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + Math.abs(t.amount || 0), 0);
+    const net = owedToYou - youOwed;
+    return { net, owedToYou, youOwed };
+  }, [transactions]);
   const totalPages = Math.ceil(totalTransactions / PAGE_SIZE);
   const hasNextPage = currentPage < totalPages - 1;
   const hasPreviousPage = currentPage > 0;
@@ -1041,6 +1056,42 @@ export default function ContactDetail() {
             </Card>
           </div>
         </div>
+
+        {moneyOwedBalance && moneyOwedBalance.net !== 0 && (
+          <div className={`mt-6 rounded-xl border p-4 flex items-center gap-3 ${
+            moneyOwedBalance.net > 0
+              ? 'bg-green-50 border-green-200'
+              : 'bg-orange-50 border-orange-200'
+          }`}>
+            <HandCoins className={`w-5 h-5 flex-shrink-0 ${
+              moneyOwedBalance.net > 0 ? 'text-green-600' : 'text-orange-600'
+            }`} />
+            <div>
+              <p className={`text-sm font-semibold ${
+                moneyOwedBalance.net > 0 ? 'text-green-800' : 'text-orange-800'
+              }`}>
+                {moneyOwedBalance.net > 0
+                  ? `${contact.name} owes you ${formatCurrency(moneyOwedBalance.net)}`
+                  : `You owe ${contact.name} ${formatCurrency(Math.abs(moneyOwedBalance.net))}`
+                }
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {moneyOwedBalance.net > 0
+                  ? `Based on ${formatCurrency(moneyOwedBalance.owedToYou)} lent and ${formatCurrency(moneyOwedBalance.youOwed)} repaid`
+                  : `Based on ${formatCurrency(moneyOwedBalance.youOwed)} borrowed and ${formatCurrency(moneyOwedBalance.owedToYou)} repaid`
+                }
+              </p>
+            </div>
+          </div>
+        )}
+        {moneyOwedBalance && moneyOwedBalance.net === 0 && (moneyOwedBalance.owedToYou > 0 || moneyOwedBalance.youOwed > 0) && (
+          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 flex items-center gap-3">
+            <HandCoins className="w-5 h-5 flex-shrink-0 text-slate-400" />
+            <p className="text-sm font-medium text-slate-600">
+              You're all settled up with {contact.name}
+            </p>
+          </div>
+        )}
 
         <div className="mt-6">
           <Card className="shadow-sm">
