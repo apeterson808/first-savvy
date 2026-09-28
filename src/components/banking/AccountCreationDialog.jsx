@@ -248,28 +248,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         setCategoryFilterActive(false);
         return;
       }
-      const section = cascade.sections.find(s => s.value === prefillData.section);
-      if (section) {
-        setSelectedSection(section.value);
-        setCategoryFilterActive(false);
-        const accountType = section.accountTypes.find(at =>
-          at.detailTypes.some(dt => dt.label === prefillData.detailType || dt.value === prefillData.detailType)
-        );
-        if (accountType) {
-          setSelectedAccountType(accountType.value);
-          const detailType = accountType.detailTypes.find(dt =>
-            dt.label === prefillData.detailType || dt.value === prefillData.detailType
-          );
-          if (detailType) {
-            setSelectedDetailType(detailType.value);
-            const detail = findDetailType(cascade, section.value, accountType.value, detailType.value);
-            if (detail) {
-              setIcon(detail.rootData?.default_icon || null);
-              setColor(detail.rootData?.default_color || null);
-            }
-          }
-        }
-      }
+      setCategoryFilterActive(false);
       if (prefillData.displayName) setDisplayName(prefillData.displayName);
       if (prefillData.institutionName) setInstitutionName(prefillData.institutionName);
       if (prefillData.last4) setLast4(prefillData.last4);

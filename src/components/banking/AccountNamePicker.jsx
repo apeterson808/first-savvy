@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ export default function AccountNamePicker({
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [highlightIndex, setHighlightIndex] = useState(-1);
+  const [menuPos, setMenuPos] = useState(null);
   const inputRef = useRef(null);
   const wrapperRef = useRef(null);
   const listRef = useRef(null);
@@ -43,9 +45,33 @@ export default function AccountNamePicker({
           setOpen(false);
         }
       };
+      const handleScroll = () => {
+        updateMenuPos();
+      };
       document.addEventListener('mousedown', handle);
-      return () => document.removeEventListener('mousedown', handle);
+      window.addEventListener('resize', handleScroll);
+      const scrollParent = findScrollParent(wrapperRef.current);
+      if (scrollParent) scrollParent.addEventListener('scroll', handleScroll, true);
+      return () => {
+        document.removeEventListener('mousedown', handle);
+        window.removeEventListener('resize', handleScroll);
+        if (scrollParent) scrollParent.removeEventListener('scroll', handleScroll, true);
+      };
     }
+  }, [open]);
+
+  const updateMenuPos = () => {
+    if (!inputRef.current) return;
+    const rect = inputRef.current.getBoundingClientRect();
+    setMenuPos({
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: rect.width,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (open) updateMenuPos();
   }, [open]);
 
   const isDuplicate = (() => {
@@ -191,6 +217,7 @@ export default function AccountNamePicker({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               if (templates.length > 0) {
+                updateMenuPos();
                 setOpen(true);
                 inputRef.current?.focus();
               }
@@ -201,10 +228,17 @@ export default function AccountNamePicker({
           </button>
         )}
 
-        {open && (
+        {open && menuPos && createPortal(
           <div
-            className="absolute z-50 left-0 right-0 mt-1 rounded-md border bg-popover shadow-md overflow-hidden"
-            style={{ maxHeight: '22vh', overflowY: 'auto', overscrollBehavior: 'contain' }}
+            className="fixed z-[100] rounded-md border bg-popover shadow-md overflow-hidden"
+            style={{
+              top: `${menuPos.top}px`,
+              left: `${menuPos.left}px`,
+              width: `${menuPos.width}px`,
+              maxHeight: '280px',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+            }}
           >
             <div className="p-1" ref={listRef}>
               {hasMatches ? (
@@ -243,7 +277,8 @@ export default function AccountNamePicker({
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
       {isDuplicate && (
@@ -253,4 +288,14 @@ export default function AccountNamePicker({
       )}
     </div>
   );
+}
+
+function findScrollParent(el) {
+  let node = el?.parentElement;
+  while (node) {
+    const style = getComputedStyle(node);
+    if (/(auto|scroll|hidden)/.test(style.overflowY)) return node;
+    node = node.parentElement;
+  }
+  return null;
 }
