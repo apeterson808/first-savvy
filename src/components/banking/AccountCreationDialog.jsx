@@ -81,7 +81,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (!activeProfile?.id) return [];
       const { data, error } = await supabase
         .from('user_chart_of_accounts')
-        .select('id, display_name, effective_display_name, class, section, is_active, parent_account_id')
+        .select('id, display_name, class, section, is_active, parent_account_id')
         .eq('profile_id', activeProfile.id)
         .eq('is_active', true)
         .order('display_name');
@@ -557,7 +557,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       templates={allTemplates}
                       value={displayName}
                       onChange={handleDisplayNameChange}
-                      existingNames={existingAccounts.map(a => a.display_name || a.effective_display_name || '')}
+                      existingNames={existingAccounts.map(a => a.display_name || '')}
                       placeholder="Enter account name..."
                       label="Name"
                     />
