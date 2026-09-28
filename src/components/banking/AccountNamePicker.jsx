@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { Check, X, ChevronDown, Search } from 'lucide-react';
+import { Check, X, ChevronDown } from 'lucide-react';
 
 const SECTION_COLORS = {
   asset: 'bg-emerald-500',
@@ -204,15 +204,9 @@ export default function AccountNamePicker({
         {open && (
           <div
             className="absolute z-50 left-0 right-0 mt-1 rounded-md border bg-popover shadow-md overflow-hidden"
-            style={{ maxHeight: '320px', overflowY: 'auto', overscrollBehavior: 'contain' }}
+            style={{ maxHeight: '22vh', overflowY: 'auto', overscrollBehavior: 'contain' }}
           >
             <div className="p-1" ref={listRef}>
-              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                <Search className="w-3 h-3" />
-                {inputValue.trim()
-                  ? `${filteredTemplates.length} matching${filteredTemplates.length === 1 ? '' : 'es'}`
-                  : `${filteredTemplates.length} template${filteredTemplates.length === 1 ? '' : 's'} available`}
-              </div>
               {hasMatches ? (
                 filteredTemplates.map((template, idx) => (
                   <button
