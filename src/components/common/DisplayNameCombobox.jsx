@@ -134,7 +134,7 @@ export default function DisplayNameCombobox({
   return (
     <div className="space-y-1.5">
       {label && <Label className="text-sm font-medium">{label}</Label>}
-      <Popover open={open && hasMatches} onOpenChange={setOpen} modal={false}>
+      <Popover open={open && hasMatches} onOpenChange={setOpen} modal={true}>
         <PopoverAnchor asChild>
           {inputElement}
         </PopoverAnchor>
