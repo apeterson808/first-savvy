@@ -367,7 +367,7 @@ export default function Contacts() {
       if (!activeProfile) return {};
       const { data, error } = await firstsavvy.supabase
         .from('transactions')
-        .select('contact_id, type, amount')
+        .select('contact_id, type, amount, category_account:chart_of_accounts!category_account_id(account_number)')
         .eq('profile_id', activeProfile.id)
         .eq('status', 'posted')
         .not('contact_id', 'is', null)
@@ -376,6 +376,7 @@ export default function Contacts() {
       const balances = {};
       (data || []).forEach(t => {
         if (!t.contact_id) return;
+        if (t.category_account?.account_number !== 1850) return;
         const current = balances[t.contact_id] || 0;
         if (t.type === 'expense') {
           balances[t.contact_id] = current + Math.abs(t.amount || 0);
