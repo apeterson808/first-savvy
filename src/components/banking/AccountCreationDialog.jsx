@@ -17,7 +17,6 @@ import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import DisplayNameCombobox from '@/components/common/DisplayNameCombobox';
 import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
-import { getIconComponent } from '../utils/iconMapper';
 import { buildCascade, findDetailType, isDuplicateName, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
@@ -512,7 +511,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const ownerSelected = ownerTag === 'household' || ownerTag === (owner?.name || 'owner');
   const memberSelected = ownerTag === 'household' || ownerTag === (member?.name || 'member');
 
-  const SelectedIcon = getIconComponent(icon);
   const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
   const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
   const selectedAccountTypeOption = selectedSection && selectedAccountType
@@ -529,22 +527,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent
         className="w-[560px] max-w-[90vw] p-0"
-        onInteractOutside={(e) => {
-          const target = e.target;
-          if (target?.closest?.('[role="listbox"]') ||
-              target?.closest?.('[data-radix-popper-content-wrapper]') ||
-              target?.closest?.('[data-radix-select-content]')) {
-            e.preventDefault();
-          }
-        }}
-        onPointerDownOutside={(e) => {
-          const target = e.target;
-          if (target?.closest?.('[role="listbox"]') ||
-              target?.closest?.('[data-radix-popper-content-wrapper]') ||
-              target?.closest?.('[data-radix-select-content]')) {
-            e.preventDefault();
-          }
-        }}
+        onInteractOutside={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
       >
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="text-lg">
