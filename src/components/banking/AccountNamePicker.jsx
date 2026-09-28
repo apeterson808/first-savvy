@@ -17,6 +17,7 @@ export default function AccountNamePicker({
   value = '',
   onChange,
   existingNames = [],
+  usedTemplateIds = null,
   disabled = false,
   placeholder = 'Enter account name...',
   label = 'Name',
@@ -56,6 +57,10 @@ export default function AccountNamePicker({
   const filteredTemplates = useMemo(() => {
     let result = templates;
 
+    if (usedTemplateIds && usedTemplateIds.size > 0) {
+      result = result.filter(t => !usedTemplateIds.has(t.id));
+    }
+
     if (filterSection) {
       result = result.filter(t => t.section === filterSection);
     }
@@ -74,7 +79,7 @@ export default function AccountNamePicker({
     }
 
     return result;
-  }, [templates, inputValue, filterSection, filterAccountType, filterDetailType]);
+  }, [templates, inputValue, filterSection, filterAccountType, filterDetailType, usedTemplateIds]);
 
   useEffect(() => {
     setHighlightIndex(-1);
@@ -109,7 +114,6 @@ export default function AccountNamePicker({
   };
 
   const handleInputFocus = () => {
-    if (!disabled && templates.length > 0) setOpen(true);
   };
 
   const handleKeyDown = (e) => {

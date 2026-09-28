@@ -81,7 +81,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (!activeProfile?.id) return [];
       const { data, error } = await supabase
         .from('user_chart_of_accounts')
-        .select('id, display_name, class, section, is_active, parent_account_id')
+        .select('id, display_name, class, section, is_active, parent_account_id, template_id')
         .eq('profile_id', activeProfile.id)
         .eq('is_active', true)
         .order('display_name');
@@ -124,6 +124,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [isSubaccount, setIsSubaccount] = useState(false);
   const [parentAccountId, setParentAccountId] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState(null);
+  const [categoryFilterActive, setCategoryFilterActive] = useState(false);
   const [institutionName, setInstitutionName] = useState('');
   const [last4, setLast4] = useState('');
   const [openingBalance, setOpeningBalance] = useState(0);
@@ -231,6 +232,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setBudgetAmount(0);
     setBudgetCadence('monthly');
     setBudgetGroupId(null);
+    setCategoryFilterActive(false);
   };
 
   useEffect(() => {
@@ -243,11 +245,13 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         setAddToBudget(true);
         const section = cascade.sections.find(s => s.value === prefillData.section);
         if (section) setSelectedSection(section.value);
+        setCategoryFilterActive(false);
         return;
       }
       const section = cascade.sections.find(s => s.value === prefillData.section);
       if (section) {
         setSelectedSection(section.value);
+        setCategoryFilterActive(false);
         const accountType = section.accountTypes.find(at =>
           at.detailTypes.some(dt => dt.label === prefillData.detailType || dt.value === prefillData.detailType)
         );
@@ -284,6 +288,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const handleNameChange = (name, template) => {
     setDisplayName(name);
+    setCategoryFilterActive(false);
     if (template) {
       setSelectedSection(template.section);
       setSelectedAccountType(template.accountType);
@@ -306,6 +311,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setSelectedTemplateId(null);
     setIsCustodial(false);
     setOwnerTag('household');
+    setCategoryFilterActive(true);
   };
 
   const handleDetailTypeChange = (val) => {
@@ -313,6 +319,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
+    setCategoryFilterActive(true);
   };
 
   const handleOwnerToggle = (personName) => {
@@ -554,11 +561,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       value={displayName}
                       onChange={handleNameChange}
                       existingNames={existingAccounts.map(a => a.display_name || '')}
+                      usedTemplateIds={new Set(existingAccounts.map(a => a.template_id).filter(Boolean))}
                       placeholder="Enter account name..."
                       label="Name"
-                      filterSection={selectedSection}
-                      filterAccountType={selectedAccountType}
-                      filterDetailType={selectedDetailType}
+                      filterSection={categoryFilterActive ? selectedSection : null}
+                      filterAccountType={categoryFilterActive ? selectedAccountType : null}
+                      filterDetailType={categoryFilterActive ? selectedDetailType : null}
                     />
                   </div>
                 </div>
