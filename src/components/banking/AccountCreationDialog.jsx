@@ -524,11 +524,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     : null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="w-[560px] max-w-[90vw] p-0"
-        onInteractOutside={(e) => e.preventDefault()}
-        onPointerDownOutside={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="text-lg">

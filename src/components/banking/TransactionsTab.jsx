@@ -60,7 +60,7 @@ import { buildCategorySuggestions } from '@/utils/categorySuggester';
 import { buildContactSuggestions } from '@/utils/contactSuggester';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
-import { getUserChartOfAccounts, getCategoryAccounts, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getCategoryAccounts, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
