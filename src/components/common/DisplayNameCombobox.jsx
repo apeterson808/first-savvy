@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -17,15 +16,23 @@ export default function DisplayNameCombobox({
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef(null);
-  const containerRef = useRef(null);
+  const wrapperRef = useRef(null);
 
   useEffect(() => {
-    if (value) {
-      setInputValue(value);
-    } else {
-      setInputValue('');
-    }
+    setInputValue(value || '');
   }, [value]);
+
+  useEffect(() => {
+    if (open) {
+      const handle = (e) => {
+        if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+          setOpen(false);
+        }
+      };
+      document.addEventListener('mousedown', handle);
+      return () => document.removeEventListener('mousedown', handle);
+    }
+  }, [open]);
 
   const isDuplicate = (() => {
     if (!inputValue || !inputValue.trim()) return false;
@@ -48,21 +55,13 @@ export default function DisplayNameCombobox({
     setInputValue(name);
     setOpen(false);
     onChange?.(name, template);
-    setTimeout(() => inputRef.current?.focus(), 0);
+    inputRef.current?.focus();
   };
 
   const handleInputChange = (e) => {
     const newValue = e.target.value;
     setInputValue(newValue);
-    const normalized = newValue.trim().toLowerCase();
-    const matches = normalized && templates.some(t =>
-      (t.default_display_name || '').toLowerCase().includes(normalized)
-    );
-    if (matches) {
-      setOpen(true);
-    } else if (!normalized) {
-      setOpen(true);
-    }
+    setOpen(true);
     onChange?.(newValue, null);
   };
 
@@ -70,19 +69,11 @@ export default function DisplayNameCombobox({
     setInputValue('');
     setOpen(false);
     onChange?.('', null);
-    setTimeout(() => inputRef.current?.focus(), 0);
+    inputRef.current?.focus();
   };
 
   const handleInputFocus = () => {
     if (!disabled && templates.length > 0) setOpen(true);
-  };
-
-  const handleInputBlur = () => {
-    setTimeout(() => {
-      if (!containerRef.current?.contains(document.activeElement)) {
-        setOpen(false);
-      }
-    }, 150);
   };
 
   if (disabled) {
@@ -96,65 +87,50 @@ export default function DisplayNameCombobox({
     );
   }
 
-  const inputElement = (
-    <div className="relative" ref={containerRef}>
-      <Input
-        ref={inputRef}
-        type="text"
-        value={inputValue}
-        onChange={handleInputChange}
-        onFocus={handleInputFocus}
-        onBlur={handleInputBlur}
-        placeholder={placeholder}
-        className={cn(
-          'h-10 pr-8',
-          isDuplicate && 'border-red-500 focus-visible:ring-red-500'
-        )}
-      />
-      {inputValue ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          onMouseDown={(e) => { e.preventDefault(); }}
-          onClick={handleClear}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      ) : (
-        <button
-          type="button"
-          tabIndex={-1}
-          onMouseDown={(e) => { e.preventDefault(); }}
-          onClick={() => { if (templates.length > 0) { setOpen(true); inputRef.current?.focus(); } }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        >
-          <ChevronDown className="w-4 h-4" />
-        </button>
-      )}
-    </div>
-  );
-
   return (
     <div className="space-y-1.5">
       {label && <Label className="text-sm font-medium">{label}</Label>}
-      <Popover open={open && hasMatches} onOpenChange={setOpen}>
-        <PopoverAnchor asChild>
-          {inputElement}
-        </PopoverAnchor>
-        {open && hasMatches && (
-          <PopoverContent
-            className="w-[--radix-popover-trigger-width] p-0"
-            align="start"
-            onOpenAutoFocus={(e) => e.preventDefault()}
-            onWheel={(e) => e.stopPropagation()}
-            style={{ overflow: 'hidden' }}
+      <div className="relative" ref={wrapperRef}>
+        <Input
+          ref={inputRef}
+          type="text"
+          value={inputValue}
+          onChange={handleInputChange}
+          onFocus={handleInputFocus}
+          placeholder={placeholder}
+          className={cn(
+            'h-10 pr-8',
+            isDuplicate && 'border-red-500 focus-visible:ring-red-500'
+          )}
+        />
+        {inputValue ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleClear}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >
-            <div
-              style={{ maxHeight: '280px', overflowY: 'auto', overscrollBehavior: 'contain' }}
-              onWheel={(e) => { e.stopPropagation(); }}
-              className="p-1"
-            >
+            <X className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => { if (templates.length > 0) { setOpen(true); inputRef.current?.focus(); } }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
+        )}
+
+        {open && hasMatches && (
+          <div
+            className="absolute z-50 left-0 right-0 mt-1 rounded-md border bg-popover shadow-md overflow-hidden"
+            style={{ maxHeight: '280px', overflowY: 'auto', overscrollBehavior: 'contain' }}
+          >
+            <div className="p-1">
               <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 {inputValue.trim() ? 'Matching Names' : 'All Templates'}
               </div>
@@ -162,7 +138,7 @@ export default function DisplayNameCombobox({
                 <button
                   key={template.id || idx}
                   type="button"
-                  onMouseDown={(e) => { e.preventDefault(); }}
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleSelectTemplate(template)}
                   className={cn(
                     'w-full flex items-center gap-2 rounded-sm px-2 py-2 text-sm text-left hover:bg-accent hover:text-accent-foreground transition-colors',
@@ -184,9 +160,9 @@ export default function DisplayNameCombobox({
                 </button>
               ))}
             </div>
-          </PopoverContent>
+          </div>
         )}
-      </Popover>
+      </div>
       {isDuplicate && (
         <p className="text-xs text-red-500">
           An account with this name already exists. Please choose a different name.
