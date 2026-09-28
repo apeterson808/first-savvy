@@ -294,6 +294,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const handleDetailTypeChange = (val) => {
     setSelectedDetailType(val);
+    setShowManualCategory(false);
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);

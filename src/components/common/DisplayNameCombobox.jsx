@@ -58,7 +58,11 @@ export default function DisplayNameCombobox({
     const matches = normalized && templates.some(t =>
       (t.default_display_name || '').toLowerCase().includes(normalized)
     );
-    setOpen(!!matches);
+    if (matches) {
+      setOpen(true);
+    } else if (!normalized) {
+      setOpen(true);
+    }
     onChange?.(newValue, null);
   };
 
@@ -70,7 +74,7 @@ export default function DisplayNameCombobox({
   };
 
   const handleInputFocus = () => {
-    if (!disabled && inputValue.trim() && hasMatches) setOpen(true);
+    if (!disabled && templates.length > 0) setOpen(true);
   };
 
   const handleInputBlur = () => {
@@ -122,7 +126,7 @@ export default function DisplayNameCombobox({
           type="button"
           tabIndex={-1}
           onMouseDown={(e) => { e.preventDefault(); }}
-          onClick={() => { if (hasMatches) { setOpen(true); inputRef.current?.focus(); } }}
+          onClick={() => { if (templates.length > 0) { setOpen(true); inputRef.current?.focus(); } }}
           className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
           <ChevronDown className="w-4 h-4" />
@@ -134,7 +138,7 @@ export default function DisplayNameCombobox({
   return (
     <div className="space-y-1.5">
       {label && <Label className="text-sm font-medium">{label}</Label>}
-      <Popover open={open && hasMatches} onOpenChange={setOpen} modal={true}>
+      <Popover open={open && hasMatches} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           {inputElement}
         </PopoverAnchor>
