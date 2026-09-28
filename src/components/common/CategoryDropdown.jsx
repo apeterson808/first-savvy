@@ -387,6 +387,7 @@ export default function CategoryDropdown({
 
     <AccountCreationDialog
       open={showAddWizard}
+      simpleMode
       onOpenChange={(open) => {
         setShowAddWizard(open);
         if (!open) {

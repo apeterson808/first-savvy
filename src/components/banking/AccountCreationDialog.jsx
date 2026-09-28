@@ -46,7 +46,7 @@ function getInitials(firstName, lastName) {
   return `${(firstName || '').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase() || '?';
 }
 
-export default function AccountCreationDialog({ open, onOpenChange, onAccountCreated, prefillData }) {
+export default function AccountCreationDialog({ open, onOpenChange, onAccountCreated, prefillData, simpleMode = false }) {
   const { activeProfile } = useProfile();
   const queryClient = useQueryClient();
 
@@ -325,7 +325,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (!displayName.trim()) return false;
     if (nameIsDuplicate) return false;
     if (isSubaccount && !parentAccountId) return false;
-    if (showBalanceField && openingBalance == null) return false;
+    if (showBalanceField && !simpleMode && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
     if (hasLoan && loanBalance == null) return false;
     if (isIncomeOrExpense && addToBudget && parseFloat(budgetAmount) <= 0) return false;
@@ -351,7 +351,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
       const accountId = await activateTemplateAccount(profileId, templateAccountNumber, {
         displayName: displayName.trim(),
-        initialBalance: showBalanceField ? parseFloat(openingBalance) || 0 : null,
+        initialBalance: (showBalanceField && !simpleMode) ? parseFloat(openingBalance) || 0 : null,
         institutionName: institutionName.trim() || null,
         accountNumberLast4: last4.trim() || null,
         openingBalanceDate: openingBalanceDate || null,
@@ -631,7 +631,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Make this a subaccount */}
-                {selectedDetail && (
+                {selectedDetail && !simpleMode && (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <Checkbox
@@ -659,7 +659,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Description */}
-                {selectedDetail && (
+                {selectedDetail && !simpleMode && (
                   <div className="space-y-1.5">
                     <Label className="text-sm font-medium">Description</Label>
                     <textarea
@@ -672,7 +672,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Institution + Last 4 */}
-                {selectedDetail && (
+                {selectedDetail && !simpleMode && (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Institution</Label>
@@ -697,7 +697,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Current Balance */}
-                {showBalanceField && (
+                {showBalanceField && !simpleMode && (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">
@@ -723,7 +723,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Ownership */}
-                {isAssetOrLiability && (
+                {isAssetOrLiability && !simpleMode && (
                   <div className="space-y-3 border-t pt-3">
                     {!isCustodial && (owner || member) && (
                       <div className="space-y-1.5">
@@ -807,7 +807,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Add to Budget (Income/Expense) */}
-                {isIncomeOrExpense && (
+                {isIncomeOrExpense && !simpleMode && (
                   <div className="space-y-3 border rounded-lg p-3 bg-blue-50/50">
                     <div className="flex items-center justify-between">
                       <div>
