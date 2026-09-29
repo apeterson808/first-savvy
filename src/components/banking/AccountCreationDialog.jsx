@@ -22,6 +22,10 @@ import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import AccountWizard from '@/components/banking/AccountWizard';
+import { LOAN_TEMPLATES, ASSET_TEMPLATES } from '@/utils/accountWizardConfig';
+import { Briefcase, ChevronDown } from 'lucide-react';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
@@ -158,6 +162,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetAmount, setBudgetAmount] = useState(0);
   const [budgetCadence, setBudgetCadence] = useState('monthly');
   const [budgetGroupId, setBudgetGroupId] = useState(null);
+  const [linkedAsset, setLinkedAsset] = useState(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [showLoanFields, setShowLoanFields] = useState(false);
   const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
@@ -170,12 +177,20 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const isVehicle = selectedDetail?.rootData?.sub_type === VEHICLE_SUB_TYPE && selectedDetail?.rootData?.section === 'asset';
   const isProperty = selectedDetail?.rootData?.sub_type === REAL_ESTATE_SUB_TYPE && selectedDetail?.rootData?.section === 'asset';
+  const linkedIsVehicle = linkedAsset?.subType === VEHICLE_SUB_TYPE;
+  const linkedIsProperty = linkedAsset?.subType === REAL_ESTATE_SUB_TYPE;
   const isAssetOrLiability = selectedDetail?.rootData?.section === 'asset' || selectedDetail?.rootData?.section === 'liability';
   const showBalanceField = isAssetOrLiability;
-  const showLoanToggle = isVehicle || isProperty;
-  const needsDetailsStep = isVehicle || isProperty;
+  const showLoanToggle = (isVehicle || isProperty) && !linkedAsset;
+  const needsDetailsStep = isVehicle || isProperty || (linkedAsset && (linkedAsset.subType === VEHICLE_SUB_TYPE || linkedAsset.subType === REAL_ESTATE_SUB_TYPE));
   const isCustodialEligible = !!selectedDetail?.rootData?.is_custodial_eligible;
   const isIncomeOrExpense = selectedDetail?.rootData?.section === 'income' || selectedDetail?.rootData?.section === 'expense';
+
+  // Check if this is a loan-type liability (mortgage, auto loan, etc.) that needs loan fields on step 1
+  const isLoanLiability = selectedDetail?.rootData?.section === 'liability' &&
+    selectedDetail?.rootData?.sub_type !== 'Credit Card' &&
+    selectedDetail?.rootData?.sub_type !== 'Line of Credit';
+  const showLoanDetailFields = isLoanLiability && !showLoanToggle;
 
   const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
 
@@ -195,6 +210,9 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setSelectedSection(null);
     setSelectedAccountType(null);
     setSelectedDetailType(null);
+    setLinkedAsset(null);
+    setAdvancedOpen(false);
+    setShowLoanFields(false);
     setDisplayName('');
     setDescription('');
     setIsSubaccount(false);
@@ -233,6 +251,22 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setBudgetCadence('monthly');
     setBudgetGroupId(null);
     setCategoryFilterActive(false);
+  };
+
+  const handleWizardSelect = (selection) => {
+    setSelectedSection(selection.section);
+    setSelectedAccountType(selection.accountType || null);
+    setSelectedDetailType(selection.subType || null);
+    setSelectedTemplateId(selection.templateId || null);
+    setLinkedAsset(selection.linkedAsset || null);
+    if (selection.linkedAsset) setShowLoanFields(true);
+    setCategoryFilterActive(true);
+    // Set icon/color from library root if available
+    const root = library.find(r => r.account_number === selection.accountNumber && r.section === selection.section);
+    if (root) {
+      setIcon(root.default_icon || null);
+      setColor(root.default_color || null);
+    }
   };
 
   useEffect(() => {
@@ -288,9 +322,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
+    setLinkedAsset(null);
+    setShowLoanFields(false);
     setIsCustodial(false);
     setOwnerTag('household');
     setCategoryFilterActive(true);
+    setAdvancedOpen(true);
   };
 
   const handleDetailTypeChange = (val) => {
@@ -298,6 +335,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsSubaccount(false);
     setParentAccountId('');
     setSelectedTemplateId(null);
+    setLinkedAsset(null);
+    setShowLoanFields(false);
     setCategoryFilterActive(true);
   };
 
@@ -328,6 +367,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (showBalanceField && !simpleMode && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
     if (hasLoan && loanBalance == null) return false;
+    if (showLoanDetailFields && !loanInstitution.trim()) return false;
+    if (showLoanDetailFields && loanBalance == null) return false;
     if (isIncomeOrExpense && addToBudget && parseFloat(budgetAmount) <= 0) return false;
     return true;
   };
@@ -425,6 +466,40 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               if (Object.keys(loanUpdates).length > 0) {
                 await supabase.from('user_chart_of_accounts').update(loanUpdates).eq('id', loanAccountId);
               }
+            }
+          }
+        }
+
+        // Create linked asset when user picked a loan from Things I owe and said yes to adding the asset
+        if (linkedAsset) {
+          const assetAccountId = await activateTemplateAccount(profileId, linkedAsset.accountNumber, {
+            displayName: displayName.trim(),
+            initialBalance: 0,
+            openingBalanceDate: openingBalanceDate || null,
+            icon: icon || null,
+            color: color || null,
+            templateId: linkedAsset.templateId || null,
+          });
+          if (assetAccountId) {
+            const assetUpdates = {};
+            if (ownerTag !== 'household') assetUpdates.owner_tag = ownerTag;
+            if (isVehicle || isProperty) {
+              const notes = {};
+              if (isVehicle) {
+                if (vehicleYear) notes.year = vehicleYear;
+                if (vehicleMake) notes.make = vehicleMake;
+                if (vehicleModel) notes.model = vehicleModel;
+              }
+              if (isProperty) {
+                if (propertyAddress) notes.address = propertyAddress;
+                if (propertyCity) notes.city = propertyCity;
+                if (propertyState) notes.state = propertyState;
+                if (propertyZip) notes.zip = propertyZip;
+              }
+              if (Object.keys(notes).length > 0) assetUpdates.notes = JSON.stringify(notes);
+            }
+            if (Object.keys(assetUpdates).length > 0) {
+              await supabase.from('user_chart_of_accounts').update(assetUpdates).eq('id', assetAccountId);
             }
           }
         }
@@ -555,7 +630,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   </p>
                 )}
 
-                {/* Category Summary or Selectors */}
+                {/* Category Summary or Wizard or Advanced Selectors */}
                 {selectedDetail ? (
                   <div className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">
@@ -570,6 +645,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         setSelectedSection(null);
                         setSelectedAccountType(null);
                         setSelectedDetailType(null);
+                        setLinkedAsset(null);
+                        setShowLoanFields(false);
                       }}
                       className="text-xs text-blue-600 hover:text-blue-700 font-medium flex-shrink-0 ml-2"
                     >
@@ -577,97 +654,186 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Account Type</Label>
-                      <Select
-                        value={selectedAccountTypeOption}
-                        onValueChange={handleAccountTypeChange}
-                        disabled={libraryLoading}
-                      >
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder="Select..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {cascade.sections.map(section => (
-                            <SelectGroup key={section.value}>
-                              <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
-                                <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
-                                <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                                  {section.label}
-                                </span>
-                              </SelectLabel>
-                              {section.accountTypes.map(at => (
-                                <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                                  <span className="pl-3">{at.label}</span>
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <>
+                    {/* Four-button guided wizard */}
+                    <AccountWizard
+                      library={library}
+                      onSelect={handleWizardSelect}
+                    />
 
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Detail Type</Label>
-                      <Select
-                        value={selectedDetailType || ''}
-                        onValueChange={handleDetailTypeChange}
-                        disabled={!selectedAccountType}
-                      >
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableDetailTypes.map(dt => (
-                            <SelectItem key={dt.value} value={dt.value}>
-                              {dt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+                    {/* Advanced details collapsible */}
+                    <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+                      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
+                        <span>Advanced details</span>
+                        <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} />
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="space-y-3 pt-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-sm font-medium">Account Type</Label>
+                            <Select
+                              value={selectedAccountTypeOption}
+                              onValueChange={handleAccountTypeChange}
+                              disabled={libraryLoading}
+                            >
+                              <SelectTrigger className="h-10">
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {cascade.sections.map(section => (
+                                  <SelectGroup key={section.value}>
+                                    <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
+                                      <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
+                                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                        {section.label}
+                                      </span>
+                                    </SelectLabel>
+                                    {section.accountTypes.map(at => (
+                                      <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                                        <span className="pl-3">{at.label}</span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                ))}
+                                {/* Include equity in advanced mode */}
+                                <SelectGroup key="equity">
+                                  <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
+                                    <div className="w-1.5 h-4 rounded-full bg-violet-500" />
+                                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">Equity</span>
+                                  </SelectLabel>
+                                  {library.filter(r => r.section === 'equity').map(r => (
+                                    <SelectItem key={`equity:${r.account_type}`} value={`equity:${r.account_type}`}>
+                                      <span className="pl-3">{r.account_type}</span>
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-sm font-medium">Detail Type</Label>
+                            <Select
+                              value={selectedDetailType || ''}
+                              onValueChange={handleDetailTypeChange}
+                              disabled={!selectedAccountType}
+                            >
+                              <SelectTrigger className="h-10">
+                                <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableDetailTypes.map(dt => (
+                                  <SelectItem key={dt.value} value={dt.value}>
+                                    {dt.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </>
                 )}
 
                 {/* Make this a subaccount */}
                 {selectedDetail && !simpleMode && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="is-subaccount"
-                        checked={isSubaccount}
-                        onCheckedChange={(checked) => {
-                          setIsSubaccount(!!checked);
-                          if (!checked) setParentAccountId('');
-                        }}
-                      />
-                      <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
-                        Make this a subaccount
-                      </Label>
-                    </div>
-                    {isSubaccount && (
-                      <ParentAccountDropdown
-                        accountClass={parentAccountSection}
-                        value={parentAccountId || null}
-                        onChange={(val) => setParentAccountId(val || '')}
-                        triggerClassName="h-10 text-sm"
-                        enabled={open}
-                      />
-                    )}
-                  </div>
+                  <Collapsible>
+                    <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
+                      <span>More options</span>
+                      <ChevronDown className="h-4 w-4" />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-3 pt-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="is-subaccount"
+                            checked={isSubaccount}
+                            onCheckedChange={(checked) => {
+                              setIsSubaccount(!!checked);
+                              if (!checked) setParentAccountId('');
+                            }}
+                          />
+                          <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
+                            Make this a subaccount
+                          </Label>
+                        </div>
+                        {isSubaccount && (
+                          <ParentAccountDropdown
+                            accountClass={parentAccountSection}
+                            value={parentAccountId || null}
+                            onChange={(val) => setParentAccountId(val || '')}
+                            triggerClassName="h-10 text-sm"
+                            enabled={open}
+                          />
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Description</Label>
+                        <textarea
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Optional description for this account..."
+                          className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        />
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
                 )}
 
-                {/* Description */}
-                {selectedDetail && !simpleMode && (
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium">Description</Label>
-                    <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Optional description for this account..."
-                      className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    />
+                {/* Loan detail fields for liability loans (mortgage, auto loan, personal loan, etc.) */}
+                {showLoanDetailFields && !simpleMode && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-orange-50">
+                    <div className="text-sm font-medium text-slate-700">Loan Details</div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Lender Name</Label>
+                      <Input
+                        value={loanInstitution}
+                        onChange={(e) => setLoanInstitution(e.target.value)}
+                        placeholder="e.g., Wells Fargo, Chase"
+                        className="h-9"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Current Balance</Label>
+                        <CalculatorAmountInput
+                          value={parseFloat(loanBalance) || 0}
+                          onChange={(val) => setLoanBalance(val.toFixed(2))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Interest Rate (%)</Label>
+                        <Input
+                          type="text"
+                          value={loanInterestRate}
+                          onChange={(e) => setLoanInterestRate(e.target.value.replace(/[^0-9.]/g, ''))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Monthly Payment</Label>
+                        <CalculatorAmountInput
+                          value={parseFloat(loanMonthlyPayment) || 0}
+                          onChange={(val) => setLoanMonthlyPayment(val.toFixed(2))}
+                          placeholder="0.00"
+                          className="h-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Loan Start Date</Label>
+                      <Input
+                        type="date"
+                        value={loanStartDate}
+                        onChange={(e) => setLoanStartDate(e.target.value)}
+                        className="h-9"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -877,7 +1043,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 {/* Step 2: Vehicle or Property Details */}
 
                 {/* Vehicle Fields */}
-                {isVehicle && (
+                {(isVehicle || linkedIsVehicle) && (
                   <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
                     <div className="text-sm font-medium text-slate-700">Vehicle Details</div>
                     <div className="grid grid-cols-3 gap-3">
@@ -937,7 +1103,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 )}
 
                 {/* Property Fields */}
-                {isProperty && (
+                {(isProperty || linkedIsProperty) && (
                   <div className="space-y-3 border rounded-lg p-3 bg-slate-50">
                     <div className="text-sm font-medium text-slate-700">Property Details</div>
                     <div className="space-y-1.5">
