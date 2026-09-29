@@ -60,7 +60,9 @@ import { buildCategorySuggestions } from '@/utils/categorySuggester';
 import { buildContactSuggestions } from '@/utils/contactSuggester';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
-import { getUserChartOfAccounts, getCategoryAccounts, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
+import { getUserChartOfAccounts, getCategoryAccounts, resolveLibraryCategoryId, activateTemplateAccount } from '@/api/chartOfAccounts';
+import { Checkbox } from '@/components/ui/checkbox';
+import { HandCoins } from 'lucide-react';
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
@@ -897,6 +899,22 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     },
     enabled: !!activeProfile?.id,
     refetchOnMount: true
+  });
+
+  const { data: reimbursablesAccount } = useQuery({
+    queryKey: ['reimbursables-account', activeProfile?.id],
+    queryFn: async () => {
+      const { data, error } = await firstsavvy.supabase
+        .from('user_chart_of_accounts')
+        .select('*')
+        .eq('profile_id', activeProfile.id)
+        .eq('account_number', 1850)
+        .eq('sub_account_order', 2)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!activeProfile?.id,
   });
 
   const { data: categorizationRules = [] } = useQuery({
@@ -3258,6 +3276,82 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         )}
                                       </div>
                                     </div>
+
+                                    {/* Reimbursable Checkbox */}
+                                    {!isSplitMode(transaction.id) && transaction.type !== 'transfer' && transaction.type !== 'credit_card_payment' && !isMatched(transaction) && (
+                                      <div className="px-4 pb-2 pt-2 border-t border-slate-200/70">
+                                        <div className="flex items-center gap-3">
+                                          <div className="flex items-center gap-2">
+                                            <Checkbox
+                                              id={`reimbursable-${transaction.id}`}
+                                              checked={reimbursablesAccount && transaction.category_account_id === reimbursablesAccount.id}
+                                              onCheckedChange={async (checked) => {
+                                                if (checked) {
+                                                  let accountId = reimbursablesAccount?.id;
+                                                  if (!accountId) {
+                                                    try {
+                                                      accountId = await resolveLibraryCategoryId('library-1850-2', activeProfile.id);
+                                                      queryClient.invalidateQueries(['reimbursables-account', activeProfile.id]);
+                                                    } catch (err) {
+                                                      toast.error('Could not activate Reimbursables account');
+                                                      return;
+                                                    }
+                                                  }
+                                                  updateMutation.mutate({
+                                                    id: transaction.id,
+                                                    data: { category_account_id: accountId, pending_category_id: null }
+                                                  });
+                                                } else {
+                                                  updateMutation.mutate({
+                                                    id: transaction.id,
+                                                    data: { category_account_id: null }
+                                                  });
+                                                }
+                                              }}
+                                            />
+                                            <Label htmlFor={`reimbursable-${transaction.id}`} className="text-xs font-medium text-slate-700 cursor-pointer flex items-center gap-1">
+                                              <HandCoins className="w-3.5 h-3.5 text-slate-500" />
+                                              Reimbursable
+                                            </Label>
+                                            <TooltipProvider>
+                                              <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                  <button className="text-slate-400 hover:text-slate-600">
+                                                    <Info className="w-3.5 h-3.5" />
+                                                  </button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                  <p className="max-w-xs text-xs">Mark this expense as reimbursable. It will be routed to your Reimbursables account and excluded from your budget. When you are paid back, categorize the payment to the same Reimbursables account.</p>
+                                                </TooltipContent>
+                                              </Tooltip>
+                                            </TooltipProvider>
+                                          </div>
+                                          {reimbursablesAccount && transaction.category_account_id === reimbursablesAccount.id && (
+                                            <div className="flex-1 min-w-0 max-w-xs">
+                                              <Label className="text-xs mb-1 block text-slate-600">Who owes you?</Label>
+                                              <ContactDropdown
+                                                value={transaction.contact_id}
+                                                onValueChange={(value) => {
+                                                  updateMutation.mutate({
+                                                    id: transaction.id,
+                                                    data: { contact_id: value, contact_manually_set: true }
+                                                  });
+                                                }}
+                                                transactionDescription={transaction.description}
+                                                onAddNew={(searchTerm) => {
+                                                  setContactSearchTerm(searchTerm);
+                                                  setTriggeringContactTransactionId(transaction.id);
+                                                  setAddContactSheetOpen(true);
+                                                }}
+                                                triggerClassName="w-full h-8 text-xs border-slate-300"
+                                                placeholder="Select contact"
+                                              />
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+
                                     <div className="flex items-center justify-between pt-2">
                                       <div className="flex items-center gap-2">
                                         {statusFilter === 'pending' && (
