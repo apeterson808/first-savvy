@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import {
   SECTIONS,
-  HELP_TEXT,
   getSectionChoices,
   getSectionConfig,
   CATCH_ALL_TEMPLATES,
@@ -264,10 +263,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
               </button>
             );
           })}
-        </div>
-        <div className="flex items-start gap-1.5 px-1">
-          <HelpCircle className="h-3.5 w-3.5 text-slate-400 mt-0.5 flex-shrink-0" />
-          <p className="text-xs text-slate-400 leading-snug">{HELP_TEXT}</p>
         </div>
       </div>
     );

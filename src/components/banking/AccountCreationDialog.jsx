@@ -22,10 +22,7 @@ import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import AccountWizard from '@/components/banking/AccountWizard';
-import { LOAN_TEMPLATES, ASSET_TEMPLATES } from '@/utils/accountWizardConfig';
-import { Briefcase, ChevronDown } from 'lucide-react';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
@@ -163,7 +160,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetCadence, setBudgetCadence] = useState('monthly');
   const [budgetGroupId, setBudgetGroupId] = useState(null);
   const [linkedAsset, setLinkedAsset] = useState(null);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [showLoanFields, setShowLoanFields] = useState(false);
   const nameInputRef = useRef(null);
 
@@ -211,7 +207,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setSelectedAccountType(null);
     setSelectedDetailType(null);
     setLinkedAsset(null);
-    setAdvancedOpen(false);
     setShowLoanFields(false);
     setDisplayName('');
     setDescription('');
@@ -327,7 +322,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsCustodial(false);
     setOwnerTag('household');
     setCategoryFilterActive(true);
-    setAdvancedOpen(true);
   };
 
   const handleDetailTypeChange = (val) => {
@@ -588,7 +582,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       >
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="text-lg">
-            New Account{needsDetailsStep && step === 2 ? ' - Details' : ''}
+            Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
           </DialogTitle>
         </DialogHeader>
 
@@ -660,126 +654,48 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       library={library}
                       onSelect={handleWizardSelect}
                     />
-
-                    {/* Advanced details collapsible */}
-                    <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-                      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
-                        <span>Advanced details</span>
-                        <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} />
-                      </CollapsibleTrigger>
-                      <CollapsibleContent className="space-y-3 pt-3">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">Account Type</Label>
-                            <Select
-                              value={selectedAccountTypeOption}
-                              onValueChange={handleAccountTypeChange}
-                              disabled={libraryLoading}
-                            >
-                              <SelectTrigger className="h-10">
-                                <SelectValue placeholder="Select..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {cascade.sections.map(section => (
-                                  <SelectGroup key={section.value}>
-                                    <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
-                                      <div className={`w-1.5 h-4 rounded-full ${SECTION_COLORS[section.value] || 'bg-slate-400'}`} />
-                                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                                        {section.label}
-                                      </span>
-                                    </SelectLabel>
-                                    {section.accountTypes.map(at => (
-                                      <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                                        <span className="pl-3">{at.label}</span>
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                ))}
-                                {/* Include equity in advanced mode */}
-                                <SelectGroup key="equity">
-                                  <SelectLabel className="flex items-center gap-2 px-2 py-1.5 border-b border-slate-100">
-                                    <div className="w-1.5 h-4 rounded-full bg-violet-500" />
-                                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">Equity</span>
-                                  </SelectLabel>
-                                  {library.filter(r => r.section === 'equity').map(r => (
-                                    <SelectItem key={`equity:${r.account_type}`} value={`equity:${r.account_type}`}>
-                                      <span className="pl-3">{r.account_type}</span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">Detail Type</Label>
-                            <Select
-                              value={selectedDetailType || ''}
-                              onValueChange={handleDetailTypeChange}
-                              disabled={!selectedAccountType}
-                            >
-                              <SelectTrigger className="h-10">
-                                <SelectValue placeholder={selectedAccountType ? 'Select...' : 'Select type first...'} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availableDetailTypes.map(dt => (
-                                  <SelectItem key={dt.value} value={dt.value}>
-                                    {dt.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
                   </>
                 )}
 
                 {/* Make this a subaccount */}
                 {selectedDetail && !simpleMode && (
-                  <Collapsible>
-                    <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">
-                      <span>More options</span>
-                      <ChevronDown className="h-4 w-4" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-3 pt-3">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            id="is-subaccount"
-                            checked={isSubaccount}
-                            onCheckedChange={(checked) => {
-                              setIsSubaccount(!!checked);
-                              if (!checked) setParentAccountId('');
-                            }}
-                          />
-                          <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
-                            Make this a subaccount
-                          </Label>
-                        </div>
-                        {isSubaccount && (
-                          <ParentAccountDropdown
-                            accountClass={parentAccountSection}
-                            value={parentAccountId || null}
-                            onChange={(val) => setParentAccountId(val || '')}
-                            triggerClassName="h-10 text-sm"
-                            enabled={open}
-                          />
-                        )}
-                      </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="is-subaccount"
+                        checked={isSubaccount}
+                        onCheckedChange={(checked) => {
+                          setIsSubaccount(!!checked);
+                          if (!checked) setParentAccountId('');
+                        }}
+                      />
+                      <Label htmlFor="is-subaccount" className="text-sm font-medium cursor-pointer">
+                        Make this a subaccount
+                      </Label>
+                    </div>
+                    {isSubaccount && (
+                      <ParentAccountDropdown
+                        accountClass={parentAccountSection}
+                        value={parentAccountId || null}
+                        onChange={(val) => setParentAccountId(val || '')}
+                        triggerClassName="h-10 text-sm"
+                        enabled={open}
+                      />
+                    )}
+                  </div>
+                )}
 
-                      <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">Description</Label>
-                        <textarea
-                          value={description}
-                          onChange={(e) => setDescription(e.target.value)}
-                          placeholder="Optional description for this account..."
-                          className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                        />
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
+                {/* Description */}
+                {selectedDetail && !simpleMode && (
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Description</Label>
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Optional description for this account..."
+                      className="w-full min-h-[60px] max-h-[120px] resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    />
+                  </div>
                 )}
 
                 {/* Loan detail fields for liability loans (mortgage, auto loan, personal loan, etc.) */}
