@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import { ArrowDownLeft, ArrowUpRight, HandCoins } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import * as Icons from 'lucide-react';
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -24,8 +23,7 @@ function formatCurrencyDetailed(amount) {
   }).format(Math.abs(amount));
 }
 
-const RECEIVABLE_TYPES = ['Accounts Receivable', 'Reimbursable Expenses'];
-const PAYABLE_TYPES = ['Accounts Payable'];
+const IOU_ACCOUNT_TYPES = ['Accounts Receivable', 'Reimbursable Expenses'];
 
 export default function ReimbursablesCard({ transactions = [], accounts = [] }) {
   const { data: contacts = [] } = useQuery({
@@ -34,29 +32,22 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   });
 
   const { personBalances, totalOwedToYou, totalYouOwe } = useMemo(() => {
-    const receivableAccountIds = new Set(
+    const iouAccountIds = new Set(
       accounts
-        .filter((a) => RECEIVABLE_TYPES.includes(a.account_type) || RECEIVABLE_TYPES.includes(a.account_detail))
+        .filter((a) => IOU_ACCOUNT_TYPES.includes(a.account_type) || IOU_ACCOUNT_TYPES.includes(a.account_detail))
         .map((a) => a.id)
     );
-    const payableAccountIds = new Set(
-      accounts
-        .filter((a) => PAYABLE_TYPES.includes(a.account_type) || PAYABLE_TYPES.includes(a.account_detail))
-        .map((a) => a.id)
-    );
-    const allIouAccountIds = new Set([...receivableAccountIds, ...payableAccountIds]);
 
     const contactMap = new Map(contacts.map((c) => [c.id, c]));
 
     const balances = {};
 
     transactions
-      .filter((t) => t.category_account_id && allIouAccountIds.has(t.category_account_id) && t.status === 'posted')
+      .filter((t) => t.category_account_id && iouAccountIds.has(t.category_account_id) && t.status === 'posted')
       .forEach((t) => {
         const contactId = t.contact_id;
         if (!contactId) return;
 
-        const isReceivable = receivableAccountIds.has(t.category_account_id);
         const amount = Math.abs(parseFloat(t.amount) || 0);
 
         if (!balances[contactId]) {
@@ -65,31 +56,18 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
             id: contactId,
             name: contact?.name || 'Unknown',
             avatarUrl: contact?.avatar_url || null,
-            owedToYou: 0,
-            youOwe: 0,
+            net: 0,
           };
         }
 
-        if (isReceivable) {
-          if (t.type === 'expense') {
-            balances[contactId].owedToYou += amount;
-          } else {
-            balances[contactId].youOwe += amount;
-          }
+        if (t.type === 'expense') {
+          balances[contactId].net += amount;
         } else {
-          if (t.type === 'expense') {
-            balances[contactId].youOwe += amount;
-          } else {
-            balances[contactId].owedToYou += amount;
-          }
+          balances[contactId].net -= amount;
         }
       });
 
     const personBalances = Object.values(balances)
-      .map((b) => ({
-        ...b,
-        net: b.owedToYou - b.youOwe,
-      }))
       .filter((b) => b.net !== 0)
       .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
 
