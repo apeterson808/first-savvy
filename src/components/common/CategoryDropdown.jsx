@@ -154,7 +154,7 @@ export default function CategoryDropdown({
   } else if (value === 'credit_card_payment') {
     displayValue = 'Credit Card Payment';
   } else if (value === 'money_owed') {
-    displayValue = 'IOUs';
+    displayValue = 'Money Owed';
   } else if (selectedAccount) {
     displayValue = getDisplayName(selectedAccount);
   } else if (!hasActualCategory && topSuggestion) {
@@ -399,11 +399,11 @@ export default function CategoryDropdown({
           </ClickThroughSelectItem>
           <ClickThroughSelectItem
             value="money_owed"
-            data-display="IOUs"
+            data-display="Money Owed"
             className="flex items-center gap-2 whitespace-nowrap"
           >
             <HandCoins className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-            <span className="truncate flex-1">IOUs</span>
+            <span className="truncate flex-1">Money Owed</span>
           </ClickThroughSelectItem>
         </>
       )}

@@ -130,8 +130,10 @@ export function useBudgetData(selectedMonth = null) {
       return tDate >= monthStart && tDate <= monthEnd && t.status === 'posted' && matchesActiveAccount && !isTransfer;
     });
 
-    const expenseTransactions = currentMonthTransactions.filter(t => t.type === 'expense');
-    const incomeTransactions = currentMonthTransactions.filter(t => t.type === 'income');
+    const incomeExpenseAccountIds = new Set(categories.map(c => c.id));
+
+    const expenseTransactions = currentMonthTransactions.filter(t => t.type === 'expense' && incomeExpenseAccountIds.has(t.category_account_id));
+    const incomeTransactions = currentMonthTransactions.filter(t => t.type === 'income' && incomeExpenseAccountIds.has(t.category_account_id));
 
     const refundTransactions = incomeTransactions.filter(t => t.original_type === 'expense');
     const regularIncomeTransactions = incomeTransactions.filter(t => t.original_type !== 'expense');
@@ -163,7 +165,7 @@ export function useBudgetData(selectedMonth = null) {
 
     const totalActualIncome = regularIncomeTransactions.reduce((sum, t) => sum + t.amount, 0);
     const totalRefunds = refundTransactions.reduce((sum, t) => sum + t.amount, 0);
-    const totalSpent = Object.values(spendingByCategory).reduce((sum, amt) => sum + amt, 0);
+    const totalSpent = expenseTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
     const budgetedIncome = budgets
       .filter(b => b.chartAccount?.class === 'income' && b.is_active === true && b.chartAccount?.is_active !== false)

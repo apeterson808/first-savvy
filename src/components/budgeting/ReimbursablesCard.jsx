@@ -23,7 +23,7 @@ function formatCurrencyDetailed(amount) {
   }).format(Math.abs(amount));
 }
 
-const IOU_ACCOUNT_TYPES = ['Accounts Receivable', 'Reimbursable Expenses'];
+const MONEY_OWED_ACCOUNT_NUMBER = 1850;
 
 export default function ReimbursablesCard({ transactions = [], accounts = [] }) {
   const { data: contacts = [] } = useQuery({
@@ -34,7 +34,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   const { personBalances, totalOwedToYou, totalYouOwe } = useMemo(() => {
     const iouAccountIds = new Set(
       accounts
-        .filter((a) => IOU_ACCOUNT_TYPES.includes(a.account_type) || IOU_ACCOUNT_TYPES.includes(a.account_detail))
+        .filter((a) => a.account_number === MONEY_OWED_ACCOUNT_NUMBER)
         .map((a) => a.id)
     );
 
@@ -87,12 +87,12 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
     return (
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-4 px-4">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">IOUs</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Money Owed</p>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="flex flex-col items-center justify-center h-32 text-sm text-slate-400 gap-2">
             <HandCoins className="w-6 h-6 text-slate-300" />
-            <span>No IOUs</span>
+            <span>No money owed</span>
           </div>
         </CardContent>
       </Card>
@@ -144,7 +144,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-4 px-4">
-        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">IOUs</p>
+        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Money Owed</p>
       </CardHeader>
       <CardContent className="pt-3 space-y-3">
         {owedToYou.length > 0 && (
