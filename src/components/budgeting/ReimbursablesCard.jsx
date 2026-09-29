@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { motion } from 'framer-motion';
 import { ArrowDownLeft, ArrowUpRight, HandCoins } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { firstsavvy } from '@/api/firstsavvyClient';
 import * as Icons from 'lucide-react';
 
 function formatCurrency(amount) {
@@ -19,14 +21,19 @@ function formatCurrencyDetailed(amount) {
     currency: 'USD',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(Math.abs(amount));
 }
 
 const RECEIVABLE_TYPES = ['Accounts Receivable', 'Reimbursable Expenses'];
 const PAYABLE_TYPES = ['Accounts Payable'];
 
 export default function ReimbursablesCard({ transactions = [], accounts = [] }) {
-  const { receivableAccounts, payableAccounts, totalOwedToYou, totalYouOwe } = useMemo(() => {
+  const { data: contacts = [] } = useQuery({
+    queryKey: ['contacts'],
+    queryFn: () => firstsavvy.entities.Contact.list('name', 1000),
+  });
+
+  const { personBalances, totalOwedToYou, totalYouOwe } = useMemo(() => {
     const receivableAccountIds = new Set(
       accounts
         .filter((a) => RECEIVABLE_TYPES.includes(a.account_type) || RECEIVABLE_TYPES.includes(a.account_detail))
@@ -37,46 +44,58 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
         .filter((a) => PAYABLE_TYPES.includes(a.account_type) || PAYABLE_TYPES.includes(a.account_detail))
         .map((a) => a.id)
     );
+    const allIouAccountIds = new Set([...receivableAccountIds, ...payableAccountIds]);
 
-    const sumByAccount = (accountIds) => {
-      const totals = {};
-      transactions
-        .filter((t) => t.category_account_id && accountIds.has(t.category_account_id) && t.status === 'posted')
-        .forEach((t) => {
-          const key = t.category_account_id;
-          totals[key] = (totals[key] || 0) + Math.abs(parseFloat(t.amount) || 0);
-        });
-      return totals;
-    };
+    const contactMap = new Map(contacts.map((c) => [c.id, c]));
 
-    const receivableTotals = sumByAccount(receivableAccountIds);
-    const payableTotals = sumByAccount(payableAccountIds);
+    const balances = {};
 
-    const buildAccountItems = (accountIds, totals) => {
-      return accounts
-        .filter((a) => accountIds.has(a.id) && (totals[a.id] || 0) > 0)
-        .map((a) => ({
-          id: a.id,
-          name: a.display_name || a.account_type || 'Unknown',
-          icon: a.icon,
-          color: a.color,
-          amount: totals[a.id] || 0,
-        }))
-        .sort((a, b) => b.amount - a.amount);
-    };
+    transactions
+      .filter((t) => t.category_account_id && allIouAccountIds.has(t.category_account_id) && t.status === 'posted')
+      .forEach((t) => {
+        const contactId = t.contact_id;
+        if (!contactId) return;
 
-    const receivableAccounts = buildAccountItems(receivableAccountIds, receivableTotals);
-    const payableAccounts = buildAccountItems(payableAccountIds, payableTotals);
+        const isReceivable = receivableAccountIds.has(t.category_account_id);
+        const amount = Math.abs(parseFloat(t.amount) || 0);
 
-    return {
-      receivableAccounts,
-      payableAccounts,
-      totalOwedToYou: receivableAccounts.reduce((sum, a) => sum + a.amount, 0),
-      totalYouOwe: payableAccounts.reduce((sum, a) => sum + a.amount, 0),
-    };
-  }, [transactions, accounts]);
+        if (!balances[contactId]) {
+          const contact = contactMap.get(contactId);
+          balances[contactId] = {
+            id: contactId,
+            name: contact?.name || 'Unknown',
+            avatarUrl: contact?.avatar_url || null,
+            owedToYou: 0,
+            youOwe: 0,
+          };
+        }
 
-  const hasAny = receivableAccounts.length > 0 || payableAccounts.length > 0;
+        if (isReceivable) {
+          balances[contactId].owedToYou += amount;
+        } else {
+          balances[contactId].youOwe += amount;
+        }
+      });
+
+    const personBalances = Object.values(balances)
+      .map((b) => ({
+        ...b,
+        net: b.owedToYou - b.youOwe,
+      }))
+      .filter((b) => b.net !== 0)
+      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+
+    const totalOwedToYou = personBalances
+      .filter((b) => b.net > 0)
+      .reduce((sum, b) => sum + b.net, 0);
+    const totalYouOwe = personBalances
+      .filter((b) => b.net < 0)
+      .reduce((sum, b) => sum + Math.abs(b.net), 0);
+
+    return { personBalances, totalOwedToYou, totalYouOwe };
+  }, [transactions, accounts, contacts]);
+
+  const hasAny = personBalances.length > 0;
 
   if (!hasAny) {
     return (
@@ -94,24 +113,43 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
     );
   }
 
-  const renderAccountRow = (acct, isIncome) => {
-    const IconComponent = acct.icon && Icons[acct.icon] ? Icons[acct.icon] : Icons.Circle;
-    const iconColor = acct.color || (isIncome ? '#16a34a' : '#ea580c');
+  const owedToYou = personBalances.filter((p) => p.net > 0);
+  const youOwe = personBalances.filter((p) => p.net < 0);
 
+  const renderPersonRow = (person, isOwedToYou) => {
     return (
       <motion.div
-        key={acct.id}
+        key={person.id}
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
         className="flex items-center justify-between text-xs py-1.5"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <IconComponent className="w-3.5 h-3.5 shrink-0" style={{ color: iconColor }} />
-          <span className="text-slate-700 truncate">{acct.name}</span>
+          {person.avatarUrl ? (
+            <img
+              src={person.avatarUrl}
+              alt=""
+              className="w-5 h-5 rounded-full shrink-0 object-cover"
+            />
+          ) : (
+            <div
+              className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[10px] font-semibold ${
+                isOwedToYou ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+              }`}
+            >
+              {person.name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span className="text-slate-700 truncate">{person.name}</span>
         </div>
-        <span className="text-slate-900 font-medium tabular-nums shrink-0 ml-2">
-          {formatCurrencyDetailed(acct.amount)}
+        <span
+          className={`font-medium tabular-nums shrink-0 ml-2 ${
+            isOwedToYou ? 'text-green-600' : 'text-orange-600'
+          }`}
+        >
+          {isOwedToYou ? '+' : '-'}
+          {formatCurrencyDetailed(person.net)}
         </span>
       </motion.div>
     );
@@ -123,7 +161,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
         <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">IOUs</p>
       </CardHeader>
       <CardContent className="pt-3 space-y-3">
-        {receivableAccounts.length > 0 && (
+        {owedToYou.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
@@ -131,16 +169,16 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
                 <span className="text-xs font-semibold text-slate-700">Owed to you</span>
               </div>
               <span className="text-sm font-bold tabular-nums text-green-600">
-                {formatCurrency(totalOwedToYou)}
+                +{formatCurrency(totalOwedToYou)}
               </span>
             </div>
             <div className="space-y-0.5">
-              {receivableAccounts.map((a) => renderAccountRow(a, true))}
+              {owedToYou.map((p) => renderPersonRow(p, true))}
             </div>
           </div>
         )}
 
-        {payableAccounts.length > 0 && (
+        {youOwe.length > 0 && (
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
@@ -148,11 +186,11 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
                 <span className="text-xs font-semibold text-slate-700">You owe</span>
               </div>
               <span className="text-sm font-bold tabular-nums text-orange-600">
-                {formatCurrency(totalYouOwe)}
+                -{formatCurrency(totalYouOwe)}
               </span>
             </div>
             <div className="space-y-0.5">
-              {payableAccounts.map((a) => renderAccountRow(a, false))}
+              {youOwe.map((p) => renderPersonRow(p, false))}
             </div>
           </div>
         )}
@@ -164,7 +202,8 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
               totalOwedToYou - totalYouOwe >= 0 ? 'text-green-600' : 'text-orange-600'
             }`}
           >
-            {formatCurrency(totalOwedToYou - totalYouOwe)}
+            {totalOwedToYou - totalYouOwe >= 0 ? '+' : '-'}
+            {formatCurrency(Math.abs(totalOwedToYou - totalYouOwe))}
           </span>
         </div>
       </CardContent>
