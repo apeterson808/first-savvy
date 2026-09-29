@@ -71,9 +71,17 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
         }
 
         if (isReceivable) {
-          balances[contactId].owedToYou += amount;
+          if (t.type === 'expense') {
+            balances[contactId].owedToYou += amount;
+          } else {
+            balances[contactId].youOwe += amount;
+          }
         } else {
-          balances[contactId].youOwe += amount;
+          if (t.type === 'expense') {
+            balances[contactId].youOwe += amount;
+          } else {
+            balances[contactId].owedToYou += amount;
+          }
         }
       });
 
