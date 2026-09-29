@@ -88,7 +88,7 @@ export const ASSET_CHOICES = [
   },
   {
     key: 'owed_to_me',
-    label: 'Someone owes me money',
+    label: 'Reimbursable',
     icon: 'HandCoins',
     accountNumber: 1850,
     refinement: [
