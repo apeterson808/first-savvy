@@ -575,11 +575,11 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
             <DialogTitle className="text-lg">
               Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
             </DialogTitle>
-            {step === 1 && !simpleMode && (
+            {step === 1 && (
               <button
                 type="button"
                 onClick={toggleCreationMode}
-                className="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2 transition-colors"
+                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50"
               >
                 {creationMode === 'wizard' ? 'Use classic form' : 'Use new wizard (beta)'}
               </button>
