@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
@@ -18,7 +17,7 @@ import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import ChildAvatar from '@/components/children/ChildAvatar';
 import { buildCascade, findDetailType, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
-import { Loader2, Check, ChevronRight, ChevronLeft, Plus } from 'lucide-react';
+import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
 import AccountWizard from '@/components/banking/AccountWizard';
@@ -170,36 +169,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [showLoanFields, setShowLoanFields] = useState(false);
   const wizardRef = useRef(null);
   const [wizardView, setWizardView] = useState('buttons');
-  const [classicSearch, setClassicSearch] = useState('');
-  const [classicPopoverOpen, setClassicPopoverOpen] = useState(false);
   const nameInputRef = useRef(null);
-  const [nameMenuPos, setNameMenuPos] = useState(null);
-
-  const updateNameMenuPos = () => {
-    if (!nameInputRef.current) return;
-    const rect = nameInputRef.current.getBoundingClientRect();
-    setNameMenuPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
-  };
-
-  useLayoutEffect(() => {
-    if (classicPopoverOpen) updateNameMenuPos();
-  }, [classicPopoverOpen]);
-
-  useEffect(() => {
-    if (!classicPopoverOpen) return;
-    const handle = (e) => {
-      if (nameInputRef.current && !nameInputRef.current.closest('[data-name-wrapper]')?.contains(e.target)) {
-        setClassicPopoverOpen(false);
-      }
-    };
-    const onResize = () => updateNameMenuPos();
-    document.addEventListener('mousedown', handle);
-    window.addEventListener('resize', onResize);
-    return () => {
-      document.removeEventListener('mousedown', handle);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [classicPopoverOpen]);
   const [creationMode, setCreationMode] = useState(() => {
     try { return sessionStorage.getItem('account-creation-mode') || 'classic'; }
     catch { return 'classic'; }
@@ -600,46 +570,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     return items;
   }, [cascade]);
 
-  const filteredLibraryItems = useMemo(() => {
-    let items = allLibraryItems;
-    if (selectedSection) {
-      items = items.filter(i => i.section === selectedSection);
-    }
-    if (selectedAccountType) {
-      items = items.filter(i => i.accountType === selectedAccountType);
-    }
-    if (selectedDetailType) {
-      items = items.filter(i => i.detailType === selectedDetailType);
-    }
-    const search = classicSearch.toLowerCase().trim();
-    if (search) {
-      items = items.filter(item =>
-        item.label.toLowerCase().includes(search) ||
-        item.sectionLabel.toLowerCase().includes(search) ||
-        item.accountType?.toLowerCase().includes(search)
-      );
-    }
-    return items;
-  }, [allLibraryItems, classicSearch, selectedSection, selectedAccountType, selectedDetailType]);
-
-  const groupedFilteredItems = useMemo(() => {
-    const groups = {};
-    for (const item of filteredLibraryItems) {
-      if (!groups[item.section]) groups[item.section] = { label: item.sectionLabel, items: [] };
-      groups[item.section].items.push(item);
-    }
-    return Object.entries(groups);
-  }, [filteredLibraryItems]);
-
-  const hasExactTemplateMatch = useMemo(() => {
-    const search = classicSearch.toLowerCase().trim();
-    if (!search) return false;
-    return allLibraryItems.some(item =>
-      item.label.toLowerCase() === search ||
-      (item.templates || []).some(t => (t.default_display_name || '').toLowerCase() === search)
-    );
-  }, [allLibraryItems, classicSearch]);
-
   const handleClassicSelect = (item) => {
     setSelectedSection(item.section);
     setSelectedAccountType(item.accountType);
@@ -653,16 +583,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setDisplayName(item.label);
     setIcon(item.icon || null);
     setColor(item.color || null);
-    setClassicPopoverOpen(false);
-    setClassicSearch('');
-  };
-
-  const handleClassicCustomName = () => {
-    const trimmed = classicSearch.trim();
-    if (!trimmed) return;
-    setDisplayName(trimmed);
-    setClassicPopoverOpen(false);
-    setClassicSearch('');
   };
 
   return (
@@ -730,8 +650,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   />
                 ) : (
                   <div className="space-y-4">
-                    {/* Avatar icon + Name label/input in one row */}
-                    <div className="flex items-end gap-3" data-name-wrapper>
+                    {/* Avatar icon + Account type + Name row */}
+                    <div className="flex items-end gap-3">
                       <div className="flex-shrink-0">
                         <InlineAppearancePicker
                           color={color}
@@ -742,139 +662,69 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                           iconClassName="w-10 h-10"
                         />
                       </div>
-                      <div className="flex-1 space-y-1.5">
-                      <Label className="text-sm font-medium">Name</Label>
-                      <Input
-                        ref={nameInputRef}
-                        value={categoryFilterActive ? displayName : classicSearch}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (categoryFilterActive) {
-                            setDisplayName(val);
-                          } else {
-                            setClassicSearch(val);
-                            setClassicPopoverOpen(true);
-                          }
-                        }}
-                        onFocus={() => {
-                          if (!categoryFilterActive) {
-                            updateNameMenuPos();
-                            setClassicPopoverOpen(true);
-                          }
-                        }}
-                        onKeyDown={(e) => { if (e.key === 'Escape') setClassicPopoverOpen(false); }}
-                        placeholder="Search or type account name..."
-                        className="h-10"
-                      />
-                      {classicPopoverOpen && nameMenuPos && createPortal(
-                        <div
-                          className="fixed z-[200] rounded-md border bg-white shadow-lg"
-                          style={{ top: nameMenuPos.top, left: nameMenuPos.left, width: nameMenuPos.width, maxHeight: 300, overflowY: 'auto' }}
-                          onWheel={(e) => {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            e.currentTarget.scrollTop += e.deltaY;
-                          }}
-                        >
-                          <div className="p-1">
-                            {groupedFilteredItems.length === 0 ? (
-                              <div className="px-3 py-6 text-center text-sm text-slate-400">
-                                {classicSearch.trim() ? `No matches for "${classicSearch.trim()}"` : 'Type to search accounts'}
-                              </div>
-                            ) : (
-                              groupedFilteredItems.map(([sectionKey, group]) => (
-                                <div key={sectionKey}>
-                                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wide sticky top-0 bg-white">
-                                    {group.label}
-                                  </div>
-                                  {group.items.map(item => (
-                                    <button
-                                      key={`${item.section}:${item.accountType}:${item.detailType}`}
-                                      type="button"
-                                      onMouseDown={(e) => e.preventDefault()}
-                                      onClick={() => handleClassicSelect(item)}
-                                      className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-slate-100 transition-colors"
-                                    >
-                                      <div
-                                        className="flex h-6 w-6 items-center justify-center rounded-md flex-shrink-0"
-                                        style={{ backgroundColor: item.color || '#52A5CE' }}
-                                      >
-                                        {(() => { const IC = getIconComponent(item.icon); return <IC className="h-3 w-3 text-white" />; })()}
-                                      </div>
-                                      <span className="flex-1 truncate text-slate-700">{item.label}</span>
-                                      <span className="text-xs text-slate-400 capitalize flex-shrink-0">{item.sectionLabel}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              ))
-                            )}
-                            {classicSearch.trim() && !hasExactTemplateMatch && selectedSection && selectedAccountType && selectedDetailType && (
-                              <button
-                                type="button"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={handleClassicCustomName}
-                                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t mt-1"
-                              >
-                                <Plus className="h-4 w-4 flex-shrink-0" />
-                                <span>Use "{classicSearch.trim()}" as a custom name</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>,
-                        document.body
-                      )}
-                      </div>{/* end flex-1 name column */}
-                    </div>{/* end avatar + name row */}
-
-                    {/* Account Detail selector grouped by account type */}
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Account Detail</Label>
-                      <Select
-                        value={selectedSection && selectedAccountType && selectedDetailType
-                          ? `${selectedSection}:${selectedAccountType}:${selectedDetailType}`
-                          : ''}
-                        onValueChange={(value) => {
-                          const item = allLibraryItems.find(option =>
-                            `${option.section}:${option.accountType}:${option.detailType}` === value
-                          );
-                          if (item) handleClassicSelect(item);
-                        }}
-                      >
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder="Select an account detail..." />
-                        </SelectTrigger>
-                        <SelectContent position="popper" className="max-h-[300px] overflow-y-auto">
-                          {cascade.sections.map(section => (
-                            section.accountTypes.map(accountType => (
-                              <SelectGroup key={`${section.value}:${accountType.value}`}>
-                                <SelectLabel className="flex items-center gap-2 px-2 py-1.5">
-                                  <span
-                                    className="w-1 h-4 rounded-full flex-shrink-0"
-                                    style={{ backgroundColor: SECTION_BAR_COLORS[section.value] || '#94a3b8' }}
-                                  />
-                                  <span className="text-xs font-semibold text-slate-600">
-                                    {accountType.label}
-                                  </span>
-                                </SelectLabel>
-                                {accountType.detailTypes.map(detailType => (
-                                  <SelectItem
-                                    key={`${section.value}:${accountType.value}:${detailType.value}`}
-                                    value={`${section.value}:${accountType.value}:${detailType.value}`}
-                                    className="pl-7"
-                                  >
-                                    <span className="flex w-full items-center gap-2">
-                                      <span className="truncate">{detailType.label}</span>
-                                      <span className="ml-auto text-xs text-slate-400 capitalize">
-                                        {section.label}
+                      <div className="flex-1 space-y-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-sm font-medium">Account Type</Label>
+                          <Select
+                            value={selectedSection && selectedAccountType && selectedDetailType
+                              ? `${selectedSection}:${selectedAccountType}:${selectedDetailType}`
+                              : ''}
+                            onValueChange={(value) => {
+                              const item = allLibraryItems.find(option =>
+                                `${option.section}:${option.accountType}:${option.detailType}` === value
+                              );
+                              if (item) handleClassicSelect(item);
+                            }}
+                          >
+                            <SelectTrigger className="h-10">
+                              <SelectValue placeholder="Select an account type..." />
+                            </SelectTrigger>
+                            <SelectContent position="popper">
+                              {cascade.sections.map(section => (
+                                section.accountTypes.map(accountType => (
+                                  <SelectGroup key={`${section.value}:${accountType.value}`}>
+                                    <SelectLabel className="flex items-center gap-2 px-2 py-1.5">
+                                      <span
+                                        className="w-1 h-4 rounded-full flex-shrink-0"
+                                        style={{ backgroundColor: SECTION_BAR_COLORS[section.value] || '#94a3b8' }}
+                                      />
+                                      <span className="text-xs font-semibold text-slate-600">
+                                        {accountType.label}
                                       </span>
-                                    </span>
-                                  </SelectItem>
-                                ))}
-                              </SelectGroup>
-                            ))
-                          ))}
-                        </SelectContent>
-                      </Select>
+                                    </SelectLabel>
+                                    {accountType.detailTypes.map(detailType => (
+                                      <SelectItem
+                                        key={`${section.value}:${accountType.value}:${detailType.value}`}
+                                        value={`${section.value}:${accountType.value}:${detailType.value}`}
+                                        className="pl-7"
+                                      >
+                                        <span className="flex w-full items-center gap-2">
+                                          <span className="truncate">{detailType.label}</span>
+                                          <span className="ml-auto text-xs text-slate-400 capitalize">
+                                            {section.label}
+                                          </span>
+                                        </span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                ))
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {categoryFilterActive && (
+                          <div className="space-y-1.5">
+                            <Label className="text-sm font-medium">Name</Label>
+                            <Input
+                              ref={nameInputRef}
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              placeholder="Account name..."
+                              className="h-10"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
