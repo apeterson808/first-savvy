@@ -23,9 +23,6 @@ function formatCurrencyDetailed(amount) {
   }).format(Math.abs(amount));
 }
 
-const REIMBURSABLES_ACCOUNT_NUMBER = 1850;
-const REIMBURSABLES_SUB_ORDER = 2;
-
 export default function ReimbursablesCard({ transactions = [], accounts = [] }) {
   const { data: contacts = [] } = useQuery({
     queryKey: ['contacts'],
@@ -35,10 +32,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   const { personBalances, totalOwedToYou, totalYouOwe } = useMemo(() => {
     const reimbursablesAccountIds = new Set(
       accounts
-        .filter((a) =>
-          a.account_number === REIMBURSABLES_ACCOUNT_NUMBER &&
-          (a.sub_account_order || a.sort_order || 1) === REIMBURSABLES_SUB_ORDER
-        )
+        .filter((a) => a.account_type === 'Accounts Receivable')
         .map((a) => a.id)
     );
 

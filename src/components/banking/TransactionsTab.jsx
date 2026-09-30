@@ -61,8 +61,7 @@ import { buildContactSuggestions } from '@/utils/contactSuggester';
 import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
 import { getUserChartOfAccounts, getCategoryAccounts, resolveLibraryCategoryId, activateTemplateAccount } from '@/api/chartOfAccounts';
-import { HandCoins } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+
 
 export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const { activeProfile } = useProfile();
@@ -124,7 +123,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
   const [matchingTransaction, setMatchingTransaction] = useState(null);
   const [potentialMatches, setPotentialMatches] = useState([]);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
-  const [reimbursableModalTransaction, setReimbursableModalTransaction] = useState(null);
+
 
   const getTransactionAccountId = (transaction) => {
     return transaction.bank_account_id;
@@ -902,21 +901,30 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     refetchOnMount: true
   });
 
-  const { data: reimbursablesAccount } = useQuery({
-    queryKey: ['reimbursables-account', activeProfile?.id],
+  const { data: accountsReceivableAccounts = [] } = useQuery({
+    queryKey: ['accounts-receivable-accounts', activeProfile?.id],
     queryFn: async () => {
       const { data, error } = await firstsavvy.supabase
         .from('user_chart_of_accounts')
-        .select('*')
+        .select('id')
         .eq('profile_id', activeProfile.id)
-        .eq('account_number', 1850)
-        .eq('sub_account_order', 2)
-        .maybeSingle();
+        .eq('account_type', 'Accounts Receivable')
+        .eq('is_active', true);
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!activeProfile?.id,
   });
+
+  const accountsReceivableAccountIds = useMemo(() =>
+    new Set(accountsReceivableAccounts.map(a => a.id)),
+    [accountsReceivableAccounts]
+  );
+
+  const isAccountsReceivableCategory = (transaction) => {
+    const catId = transaction.category_account_id || transaction.pending_category_id;
+    return catId && accountsReceivableAccountIds.has(catId);
+  };
 
   const { data: categorizationRules = [] } = useQuery({
     queryKey: ['categorizationRules', activeProfile?.id],
@@ -1332,6 +1340,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       }
       await firstsavvy.entities.Transaction.update(transaction.id, { category_account_id: realId, pending_category_id: null });
       transaction = { ...transaction, category_account_id: realId, pending_category_id: null };
+    }
+
+    // Require a contact (who owes you / who paid you) for Accounts Receivable transactions
+    if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && isAccountsReceivableCategory(transaction) && !transaction.contact_id) {
+      toast.error(transaction.type === 'expense' ? 'Please select who owes you before posting' : 'Please select who paid you before posting');
+      return false;
     }
 
     // Optimistically move the transaction to posted in the cache for instant UI feedback
@@ -1846,6 +1860,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                             }
 
                             // For regular transactions, show editable contact dropdown
+                            const isArCategory = isAccountsReceivableCategory(transaction);
+                            const arPlaceholder = isArCategory
+                              ? (transaction.type === 'expense' ? 'Who owes you' : 'Who paid you')
+                              : 'Select contact';
                             return (
                               <div onClick={(e) => e.stopPropagation()}>
                                 <ContactDropdown
@@ -1869,8 +1887,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                     setTriggeringContactTransactionId(transaction.id);
                                     setAddContactSheetOpen(true);
                                   }}
-                                  triggerClassName="w-full h-7 border-transparent bg-transparent shadow-none hover:border-slate-300 hover:bg-white focus:border-slate-300 focus:bg-white transition-colors text-xs"
-                                  placeholder="Select contact"
+                                  triggerClassName={`w-full h-7 border-transparent bg-transparent shadow-none hover:border-slate-300 hover:bg-white focus:border-slate-300 focus:bg-white transition-colors text-xs ${isArCategory && !transaction.contact_id ? 'border-amber-300 bg-amber-50' : ''}`}
+                                  placeholder={arPlaceholder}
                                 />
                               </div>
                             );
@@ -2040,10 +2058,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         data: updateData
                                       });
 
-                                      const isReimbursableCategory = reimbursablesAccount && categoryValue === reimbursablesAccount.id;
-                                      if (isReimbursableCategory) {
-                                        setReimbursableModalTransaction(transaction);
-                                      }
+
                                     }}
                                     transactionType={transaction.type}
                                     disabled={!activeAccountIds.includes(transaction.bank_account_id)}
@@ -3561,50 +3576,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                             }}
                           />
 
-                          <Dialog open={!!reimbursableModalTransaction} onOpenChange={(open) => { if (!open) setReimbursableModalTransaction(null); }}>
-                            <DialogContent
-                              className="max-w-sm"
-                              onOpenAutoFocus={(e) => e.preventDefault()}
-                            >
-                              <DialogHeader>
-                                <DialogTitle className="flex items-center gap-2">
-                                  <HandCoins className="w-4 h-4 text-slate-500" />
-                                  Who owes you?
-                                </DialogTitle>
-                                <DialogDescription>
-                                  This expense is marked as reimbursable. Connect it to a contact so you can track who needs to pay you back.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <div className="py-2">
-                                <ContactDropdown
-                                  value={reimbursableModalTransaction?.contact_id}
-                                  onValueChange={(value) => {
-                                    if (reimbursableModalTransaction) {
-                                      updateMutation.mutate({
-                                        id: reimbursableModalTransaction.id,
-                                        data: { contact_id: value, contact_manually_set: true }
-                                      });
-                                    }
-                                    setReimbursableModalTransaction(null);
-                                  }}
-                                  transactionDescription={reimbursableModalTransaction?.description}
-                                  onAddNew={(searchTerm) => {
-                                    setContactSearchTerm(searchTerm);
-                                    setTriggeringContactTransactionId(reimbursableModalTransaction?.id);
-                                    setReimbursableModalTransaction(null);
-                                    setAddContactSheetOpen(true);
-                                  }}
-                                  triggerClassName="w-full h-9 text-sm border-slate-300"
-                                  placeholder="Select contact"
-                                />
-                              </div>
-                              <DialogFooter>
-                                <Button variant="ghost" size="sm" onClick={() => setReimbursableModalTransaction(null)}>
-                                  Skip
-                                </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+
     </>
   );
 }
