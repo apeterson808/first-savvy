@@ -8,7 +8,6 @@ import {
   getSectionConfig,
   CATCH_ALL_TEMPLATES,
   BUSINESS_EXPENSE_CONFIG,
-  LOAN_TEMPLATES,
   ASSET_TEMPLATES,
 } from '@/utils/accountWizardConfig';
 import { ChevronLeft, HelpCircle, Briefcase, Check } from 'lucide-react';
@@ -34,25 +33,6 @@ const SECTION_TEXT = {
   expense: 'text-terracotta',
 };
 
-/**
- * @typedef {Object} WizardSelection
- * @property {string} section - 'asset' | 'liability' | 'income' | 'expense'
- * @property {number} accountNumber - root account number
- * @property {number} subOrder - template sub_order
- * @property {string} templateId - template UUID
- * @property {string} subType - sub_type label
- * @property {string} accountType - account_type from root
- * @property {Object|null} linkedAsset - when a loan should also create a linked asset
- * @property {Object|null} linkedLoan - when an asset should also create a linked loan
- * @property {boolean} isRentalBlocked - when property is a rental (don't create)
- */
-
-/**
- * Build the dynamic expense list from the library data already loaded by the dialog.
- * Groups templates by their parent account (sub_type).
- * @param {Array} library - the full library from getAccountTemplatesLibrary
- * @returns {Array} array of groups: { label, accountNumber, templates: [{subOrder, templateId, displayName}] }
- */
 function buildExpenseChoices(library) {
   const expenseRoots = (library || []).filter(r => r.section === 'expense');
   const choices = [];
@@ -73,51 +53,33 @@ function buildExpenseChoices(library) {
   return choices;
 }
 
-/**
- * @param {Object} props
- * @param {Array} props.library - full template library from getAccountTemplatesLibrary
- * @param {(selection: WizardSelection) => void} props.onSelect - called when user picks a type
- * @param {() => void} props.onSkip - called when user wants to use Advanced details instead
- */
 export default function AccountWizard({ library, onSelect, onSkip }) {
-  const [view, setView] = useState('buttons'); // 'buttons' | 'list' | 'refinement' | 'rental_question' | 'loan_question' | 'business_question'
+  const [view, setView] = useState('buttons');
   const [selectedSection, setSelectedSection] = useState(null);
   const [pendingChoice, setPendingChoice] = useState(null);
   const expenseChoices = useMemo(() => buildExpenseChoices(library), [library]);
 
   const handleSectionSelect = (section) => {
-    if (section === 'expense') {
-      setSelectedSection(section);
-      setView('list');
-    } else {
-      setSelectedSection(section);
-      setView('list');
-    }
+    setSelectedSection(section);
+    setView('list');
   };
 
   const handleChoiceSelect = (choice) => {
-    // Check if this choice has a refinement step
     if (choice.refinement) {
       setPendingChoice(choice);
       setView('refinement');
       return;
     }
-
-    // Check if this is a property -- ask rental question
     if (choice.key === 'property') {
       setPendingChoice(choice);
       setView('rental_question');
       return;
     }
-
-    // Check if this is a mortgage or auto loan -- ask if they want to add the asset too
     if (choice.askAddAsset) {
       setPendingChoice(choice);
       setView('loan_question');
       return;
     }
-
-    // Direct selection
     applyChoice(choice);
   };
 
@@ -143,26 +105,20 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
   const openTemplatePicker = (choice) => {
     const templates = getLibraryTemplates(choice);
-    const selectedTemplate = templates.find(template => template.id === choice.templateId) || templates[0];
     setPendingChoice({
       ...choice,
       section: choice.section || selectedSection,
       templates,
-      selectedTemplate,
-      customDisplayName: selectedTemplate?.default_display_name || choice.label || '',
-      customIcon: selectedTemplate?.default_icon || getLibraryRoot(choice)?.default_icon || choice.icon,
-      customColor: selectedTemplate?.default_color || getLibraryRoot(choice)?.default_color || null,
+      selectedTemplate: null,
+      customDisplayName: '',
+      customIcon: null,
+      customColor: null,
     });
     setView('template_picker');
   };
 
-  const applyChoice = (choice) => {
-    openTemplatePicker(choice);
-  };
-
-  const applyRefinement = (refinement) => {
-    openTemplatePicker(refinement);
-  };
+  const applyChoice = (choice) => openTemplatePicker(choice);
+  const applyRefinement = (refinement) => openTemplatePicker(refinement);
 
   const applyCatchAll = () => {
     const section = selectedSection;
@@ -171,8 +127,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     openTemplatePicker(catchAll);
   };
 
-
-
   const applyBusinessExpense = (isReimbursable) => {
     const config = isReimbursable ? BUSINESS_EXPENSE_CONFIG.reimbursable : BUSINESS_EXPENSE_CONFIG.nonReimbursable;
     openTemplatePicker(config);
@@ -180,11 +134,9 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
   const handleRentalAnswer = (isRental) => {
     if (isRental) {
-      // Don't create -- show note and go back
       setView('rental_note');
       return;
     }
-    // Proceed with property
     applyChoice(pendingChoice);
   };
 
@@ -226,6 +178,19 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     setPendingChoice(null);
   };
 
+  const BackFooter = ({ onClick, label = 'Back' }) => (
+    <div className="pt-2">
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 font-medium"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        {label}
+      </button>
+    </div>
+  );
+
   // Render: Four buttons
   if (view === 'buttons') {
     return (
@@ -260,16 +225,14 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     const sectionConfig = getSectionConfig(selectedSection);
     const choices = getSectionChoices(selectedSection);
     const Icon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
+    const iconBg = SECTION_ICON_BG[selectedSection] || 'bg-slate-400';
 
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBack} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <div className="flex items-center gap-2">
             {Icon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${SECTION_ICON_BG[selectedSection]}`}>
+              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
                 <Icon className="h-3.5 w-3.5 text-white" />
               </div>
             )}
@@ -300,8 +263,8 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
                 onClick={() => handleChoiceSelect(choice)}
                 className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                  <ChoiceIcon className="h-4 w-4 text-slate-600" />
+                <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${iconBg}`}>
+                  <ChoiceIcon className="h-4 w-4 text-white" />
                 </div>
                 <span className="text-sm font-medium text-slate-700 flex-1">{choice.label}</span>
                 <ChevronLeft className="h-4 w-4 text-slate-300 rotate-180" />
@@ -313,23 +276,23 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
         <button type="button" onClick={applyCatchAll} className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1">
           Not sure
         </button>
+
+        <BackFooter onClick={handleBack} />
       </div>
     );
   }
 
-  // Render: Refinement (e.g., bank account -> checking/savings)
+  // Render: Refinement
   if (view === 'refinement' && pendingChoice?.refinement) {
     const sectionConfig = getSectionConfig(selectedSection);
     const Icon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
+    const iconBg = SECTION_ICON_BG[selectedSection] || 'bg-slate-400';
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBackToList} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <div className="flex items-center gap-2">
             {Icon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${SECTION_ICON_BG[selectedSection]}`}>
+              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
                 <Icon className="h-3.5 w-3.5 text-white" />
               </div>
             )}
@@ -352,6 +315,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
         <button type="button" onClick={applyCatchAll} className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1">
           Not sure
         </button>
+        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -361,9 +325,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBackToList} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <span className="text-sm font-semibold text-slate-700">A home or property I own</span>
         </div>
         <p className="text-sm text-slate-600">Do you rent it out?</p>
@@ -383,6 +344,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
+        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -410,15 +372,12 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     );
   }
 
-  // Render: Loan question (want to add the home/vehicle too?)
+  // Render: Loan question
   if (view === 'loan_question' && pendingChoice) {
     const assetLabel = pendingChoice.askAddAsset === 'vehicle' ? 'vehicle' : 'home';
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBackToList} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <span className="text-sm font-semibold text-slate-700">{pendingChoice.label}</span>
         </div>
         <p className="text-sm text-slate-600">Want to add the {assetLabel} too?</p>
@@ -438,6 +397,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
+        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -447,9 +407,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBackToList} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <span className="text-sm font-semibold text-muted-gold">For my business</span>
         </div>
         <p className="text-sm text-slate-600">Will your business pay you back?</p>
@@ -469,39 +426,30 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
+        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
 
-  // Render: Template picker (final step before confirming)
+  // Render: Template picker
   if (view === 'template_picker' && pendingChoice) {
     const section = pendingChoice.section || selectedSection;
     const sectionConfig = getSectionConfig(section);
     const SectionIcon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
     const templates = pendingChoice.templates || [];
-    const activeTemplate = pendingChoice.selectedTemplate || templates[0];
+    const iconBg = SECTION_ICON_BG[section] || 'bg-slate-400';
 
-    const handleTemplateSelect = (template) => {
-      setPendingChoice(prev => ({
-        ...prev,
-        selectedTemplate: template,
-        customDisplayName: template?.default_display_name || prev.customDisplayName,
-        customIcon: template?.default_icon || prev.customIcon,
-        customColor: template?.default_color || prev.customColor,
-      }));
-    };
-
-    const handleConfirm = () => {
+    const fireOnSelect = (template) => {
       onSelect({
         section,
         accountNumber: pendingChoice.accountNumber,
-        subOrder: activeTemplate?.sub_order || pendingChoice.subOrder,
-        templateId: activeTemplate?.id || pendingChoice.templateId,
+        subOrder: template?.sub_order || pendingChoice.subOrder,
+        templateId: template?.id || pendingChoice.templateId,
         subType: pendingChoice.subType,
         accountType: getRootAccountType(library, section, pendingChoice.accountNumber),
-        customDisplayName: pendingChoice.customDisplayName,
-        customIcon: pendingChoice.customIcon,
-        customColor: pendingChoice.customColor,
+        customDisplayName: pendingChoice.customDisplayName || template?.default_display_name || '',
+        customIcon: template?.default_icon || pendingChoice.customIcon,
+        customColor: template?.default_color || pendingChoice.customColor,
         linkedAsset: pendingChoice.linkedAsset,
       });
     };
@@ -509,12 +457,9 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-2 pb-2 border-b">
-          <button type="button" onClick={handleBack} className="text-slate-400 hover:text-slate-600">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <div className="flex items-center gap-2">
             {SectionIcon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${SECTION_ICON_BG[section] || 'bg-slate-400'}`}>
+              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
                 <SectionIcon className="h-3.5 w-3.5 text-white" />
               </div>
             )}
@@ -525,43 +470,34 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
         </div>
 
         {/* Name + appearance */}
-        <div className="space-y-2">
-          <div className="text-xs font-medium text-slate-500">Account name</div>
-          <div className="flex items-center gap-2">
-            <InlineAppearancePicker
-              color={pendingChoice.customColor}
-              icon={pendingChoice.customIcon}
-              onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
-              onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
-              buttonClassName="w-10 h-10"
-              iconClassName="w-5 h-5"
-            />
-            <Input
-              value={pendingChoice.customDisplayName || ''}
-              onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
-              placeholder="Enter account name..."
-              className="flex-1"
-            />
-          </div>
+        <div className="flex items-center gap-2">
+          <InlineAppearancePicker
+            color={pendingChoice.customColor}
+            icon={pendingChoice.customIcon}
+            onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
+            onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
+            buttonClassName="w-10 h-10"
+            iconClassName="w-5 h-5"
+          />
+          <Input
+            value={pendingChoice.customDisplayName || ''}
+            onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
+            placeholder="Enter account name..."
+            className="flex-1"
+          />
         </div>
 
         {/* Template options from COA library */}
         {templates.length > 1 && (
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-slate-500 mb-1">Choose a type</div>
             {templates.map(template => {
               const TemplateIcon = getIconComponent(template.default_icon || pendingChoice.customIcon);
-              const isActive = activeTemplate?.id === template.id;
               return (
                 <button
                   key={template.id || template.sub_order}
                   type="button"
-                  onClick={() => handleTemplateSelect(template)}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${
-                    isActive
-                      ? 'border-sky-blue/40 bg-light-blue/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                  }`}
+                  onClick={() => fireOnSelect(template)}
+                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
                 >
                   <div
                     className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -572,20 +508,24 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
                   <span className="text-sm font-medium text-slate-700 flex-1">
                     {template.default_display_name}
                   </span>
-                  {isActive && <Check className="h-4 w-4 text-sky-blue" />}
                 </button>
               );
             })}
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={handleConfirm}
-          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90"
-        >
-          Confirm
-        </button>
+        {/* Single template: show Create button */}
+        {templates.length <= 1 && (
+          <button
+            type="button"
+            onClick={() => fireOnSelect(templates[0])}
+            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90"
+          >
+            Create
+          </button>
+        )}
+
+        <BackFooter onClick={handleBack} />
       </div>
     );
   }

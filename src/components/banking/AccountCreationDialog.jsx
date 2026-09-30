@@ -543,10 +543,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const parentAccountSection = selectedDetail?.rootData?.section || null;
   const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
-  const categorySummary = selectedDetail
-    ? `${selectedDetail.rootData?.section ? (SECTION_COLORS[selectedDetail.rootData.section] ? selectedDetail.rootData.section.charAt(0).toUpperCase() + selectedDetail.rootData.section.slice(1) : '') : ''} > ${selectedDetail.rootData?.account_type || ''} > ${selectedDetail.rootData?.sub_type || selectedDetail.rootData?.account_type || ''}`
-    : null;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -563,38 +559,11 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Category Summary or Wizard or Advanced Selectors */}
-                {selectedDetail ? (
-                  <div className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className={`w-1.5 h-5 rounded-full flex-shrink-0 ${SECTION_COLORS[selectedDetail.rootData?.section] || 'bg-slate-400'}`} />
-                      <span className="text-sm text-slate-700 truncate">
-                        {categorySummary}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedSection(null);
-                        setSelectedAccountType(null);
-                        setSelectedDetailType(null);
-                        setLinkedAsset(null);
-                        setShowLoanFields(false);
-                      }}
-                      className="text-xs text-blue-600 hover:text-blue-700 font-medium flex-shrink-0 ml-2"
-                    >
-                      Change
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    {/* Four-button guided wizard */}
-                    <AccountWizard
-                      library={library}
-                      onSelect={handleWizardSelect}
-                    />
-                  </>
-                )}
+                {/* Four-button guided wizard */}
+                <AccountWizard
+                  library={library}
+                  onSelect={handleWizardSelect}
+                />
 
                 {/* Make this a subaccount */}
                 {selectedDetail && !simpleMode && (
@@ -1149,7 +1118,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-1" />
-                      Create Account
+                      Add
                     </>
                   )}
                 </Button>
@@ -1174,7 +1143,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 ) : (
                   <>
                     <Check className="w-4 h-4 mr-1" />
-                    Create Account
+                    Add
                   </>
                 )}
               </Button>
