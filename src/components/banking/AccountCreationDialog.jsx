@@ -731,8 +731,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 ) : (
                   <div className="space-y-4">
                     {/* Avatar icon + Name label/input in one row */}
-                    <div className="flex items-start gap-3" data-name-wrapper>
-                      <div className="pt-5 flex-shrink-0">
+                    <div className="flex items-end gap-3" data-name-wrapper>
+                      <div className="flex-shrink-0">
                         <InlineAppearancePicker
                           color={color}
                           icon={icon}
