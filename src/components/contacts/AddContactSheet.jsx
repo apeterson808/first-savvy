@@ -247,6 +247,19 @@ export default function AddContactSheet({
 
         {/* Scrollable form body */}
         <form id="add-contact-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {/* Name */}
+          <div className="space-y-1.5">
+            <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
+            <Input
+              id="name"
+              value={form.name}
+              onChange={(e) => update('name', e.target.value)}
+              placeholder="e.g., Starbucks, Employer XYZ"
+              className="h-11"
+              required
+            />
+          </div>
+
           {/* Group */}
           <div className="space-y-1.5">
             <Label>Group</Label>
@@ -297,19 +310,6 @@ export default function AddContactSheet({
                 </Button>
               </div>
             )}
-          </div>
-
-          {/* Name */}
-          <div className="space-y-1.5">
-            <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
-            <Input
-              id="name"
-              value={form.name}
-              onChange={(e) => update('name', e.target.value)}
-              placeholder="e.g., Starbucks, Employer XYZ"
-              className="h-11"
-              required
-            />
           </div>
 
           {/* Email */}
@@ -370,14 +370,16 @@ export default function AddContactSheet({
             />
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-auto px-0 py-0 text-sm font-medium text-blue-600 hover:bg-transparent hover:text-blue-700"
-            onClick={() => setShowAdvancedOptions(prev => !prev)}
-          >
-            {showAdvancedOptions ? 'Simple options' : 'Advanced options'}
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-auto px-0 py-0 text-sm text-blue-600 hover:bg-transparent hover:text-blue-700"
+              onClick={() => setShowAdvancedOptions(prev => !prev)}
+            >
+              {showAdvancedOptions ? 'Simple options' : 'Advanced options'}
+            </Button>
+          </div>
 
           {showAdvancedOptions && (
             <>
