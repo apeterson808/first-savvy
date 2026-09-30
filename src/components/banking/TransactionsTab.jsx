@@ -3293,7 +3293,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                       accountId = await resolveLibraryCategoryId('library-1850-2', activeProfile.id);
                                                       queryClient.invalidateQueries(['reimbursables-account', activeProfile.id]);
                                                     } catch (err) {
-                                                      toast.error('Could not activate Reimbursables account');
+                                                      toast.error('Could not activate Reimbursable account');
                                                       return;
                                                     }
                                                   }
@@ -3321,7 +3321,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                                   </button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                  <p className="max-w-xs text-xs">Mark this expense as reimbursable. It will be routed to your Reimbursables account and excluded from your budget. When you are paid back, categorize the payment to the same Reimbursables account.</p>
+                                                  <p className="max-w-xs text-xs">Mark this expense as reimbursable. It will be routed to your Reimbursable account and excluded from your budget. When you are paid back, categorize the payment to the same Reimbursable account.</p>
                                                 </TooltipContent>
                                               </Tooltip>
                                             </TooltipProvider>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
@@ -14,10 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
-import AccountNamePicker from '@/components/banking/AccountNamePicker';
-import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
-import { buildCascade, findDetailType, isDuplicateName, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
+import { buildCascade, findDetailType, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
@@ -114,8 +112,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     return { sections: built.sections.filter(s => s.value !== 'equity') };
   }, [library]);
 
-  const allTemplates = useMemo(() => flattenAllTemplates(cascade), [cascade]);
-
   const [step, setStep] = useState(1);
   const [selectedSection, setSelectedSection] = useState(null);
   const [selectedAccountType, setSelectedAccountType] = useState(null);
@@ -161,7 +157,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetGroupId, setBudgetGroupId] = useState(null);
   const [linkedAsset, setLinkedAsset] = useState(null);
   const [showLoanFields, setShowLoanFields] = useState(false);
-  const nameInputRef = useRef(null);
 
   const selectedDetail = useMemo(
     () => {
@@ -187,8 +182,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     selectedDetail?.rootData?.sub_type !== 'Credit Card' &&
     selectedDetail?.rootData?.sub_type !== 'Line of Credit';
   const showLoanDetailFields = isLoanLiability && !showLoanToggle;
-
-  const nameIsDuplicate = isDuplicateName(displayName, existingAccounts);
 
   const selectedAccountTypeOption = selectedSection && selectedAccountType
     ? `${selectedSection}:${selectedAccountType}`
@@ -285,30 +278,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     }
   }, [open, prefillData, cascade]);
 
-  useEffect(() => {
-    if (open) {
-      setTimeout(() => {
-        const input = nameInputRef.current?.querySelector?.('input');
-        if (input) input.focus();
-      }, 100);
-    }
-  }, [open]);
-
-  const handleNameChange = (name, template) => {
-    setDisplayName(name);
-    setCategoryFilterActive(false);
-    if (template) {
-      setSelectedSection(template.section);
-      setSelectedAccountType(template.accountType);
-      setSelectedDetailType(template.detailType);
-      setSelectedTemplateId(template.id || null);
-      if (template.default_icon) setIcon(template.default_icon);
-      if (template.default_color) setColor(template.default_color);
-    } else {
-      setSelectedTemplateId(null);
-    }
-  };
-
   const handleAccountTypeChange = (val) => {
     const [section, accountType] = (val || '').split(':');
     setSelectedSection(section || null);
@@ -355,8 +324,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const canSubmit = () => {
     if (!selectedDetail) return false;
-    if (!displayName.trim()) return false;
-    if (nameIsDuplicate) return false;
     if (isSubaccount && !parentAccountId) return false;
     if (showBalanceField && !simpleMode && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
@@ -383,9 +350,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     try {
       const profileId = activeProfile.id;
       const templateAccountNumber = selectedDetail.rootAccountNumber;
+      const effectiveDisplayName = displayName.trim() || selectedDetail.rootData?.default_display_name || selectedDetail.rootData?.sub_type || 'New Account';
 
       const accountId = await activateTemplateAccount(profileId, templateAccountNumber, {
-        displayName: displayName.trim(),
+        displayName: effectiveDisplayName,
         initialBalance: (showBalanceField && !simpleMode) ? parseFloat(openingBalance) || 0 : null,
         institutionName: institutionName.trim() || null,
         accountNumberLast4: last4.trim() || null,
@@ -467,7 +435,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         // Create linked asset when user picked a loan from Things I owe and said yes to adding the asset
         if (linkedAsset) {
           const assetAccountId = await activateTemplateAccount(profileId, linkedAsset.accountNumber, {
-            displayName: displayName.trim(),
+            displayName: effectiveDisplayName,
             initialBalance: 0,
             openingBalanceDate: openingBalanceDate || null,
             icon: icon || null,
@@ -590,40 +558,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Icon Picker + Name field */}
-                <div className="flex items-start gap-2">
-                  <div className="flex flex-col items-center gap-1.5">
-                    <span className="text-sm font-medium opacity-0 select-none">&nbsp;</span>
-                    <InlineAppearancePicker
-                      color={color}
-                      icon={icon}
-                      onColorChange={setColor}
-                      onIconChange={setIcon}
-                      buttonClassName="w-12 h-12 rounded-full"
-                      iconClassName="w-7 h-7 text-white"
-                    />
-                  </div>
-                  <div ref={nameInputRef} className="flex-1">
-                    <AccountNamePicker
-                      templates={allTemplates}
-                      value={displayName}
-                      onChange={handleNameChange}
-                      existingNames={existingAccounts.map(a => a.display_name || '')}
-                      usedTemplateIds={new Set(existingAccounts.map(a => a.template_id).filter(Boolean))}
-                      placeholder="Enter account name..."
-                      label="Name"
-                      filterSection={categoryFilterActive ? selectedSection : null}
-                      filterAccountType={categoryFilterActive ? selectedAccountType : null}
-                      filterDetailType={categoryFilterActive ? selectedDetailType : null}
-                    />
-                  </div>
-                </div>
-                {nameIsDuplicate && (
-                  <p className="text-xs text-red-500">
-                    An account with this name already exists. Please choose a different name.
-                  </p>
-                )}
-
                 {/* Category Summary or Wizard or Advanced Selectors */}
                 {selectedDetail ? (
                   <div className="flex items-center justify-between rounded-lg border bg-slate-50 px-3 py-2.5">

@@ -4,20 +4,6 @@
 
 export const SECTIONS = [
   {
-    value: 'asset',
-    label: 'Things I own',
-    hint: 'Bank accounts, cash, investments, vehicles, property, and more',
-    icon: 'Wallet',
-    color: 'emerald',
-  },
-  {
-    value: 'liability',
-    label: 'Things I owe',
-    hint: 'Credit cards, mortgages, auto loans, student loans, and more',
-    icon: 'CreditCard',
-    color: 'rose',
-  },
-  {
     value: 'income',
     label: 'Money coming in',
     hint: 'Paychecks, money from your business, interest, and more',
@@ -30,6 +16,20 @@ export const SECTIONS = [
     hint: 'Housing, food, transportation, shopping, and more',
     icon: 'Receipt',
     color: 'amber',
+  },
+  {
+    value: 'asset',
+    label: 'Things I own',
+    hint: 'Bank accounts, cash, investments, vehicles, property, and more',
+    icon: 'Wallet',
+    color: 'emerald',
+  },
+  {
+    value: 'liability',
+    label: 'Things I owe',
+    hint: 'Credit cards, mortgages, auto loans, student loans, and more',
+    icon: 'CreditCard',
+    color: 'rose',
   },
 ];
 

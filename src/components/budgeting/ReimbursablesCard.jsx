@@ -91,7 +91,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
     return (
       <Card className="shadow-sm border-slate-200">
         <CardHeader className="pb-2 pt-4 px-4">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Reimbursables</p>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Reimbursable</p>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="flex flex-col items-center justify-center h-32 text-sm text-slate-400 gap-2">
@@ -148,7 +148,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader className="pb-2 pt-4 px-4">
-        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Reimbursables</p>
+        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Reimbursable</p>
       </CardHeader>
       <CardContent className="pt-3 space-y-3">
         {owedToYou.length > 0 && (
