@@ -230,17 +230,22 @@ export default function NetWorthChart({
       const allAccounts = [...assets, ...liabilities].filter(a => a.is_active);
       const allAccountIds = allAccounts.map(a => a.id);
       const nwTx = transactions.filter(t => t.date && !isNaN(new Date(t.date).getTime()) && allAccountIds.includes(t.bank_account_id));
+      const netWorthChangingTx = nwTx.filter(t => t.type === 'income' || t.type === 'expense');
+      const firstChangeDate = netWorthChangingTx.length > 0
+        ? startOfDay(new Date(Math.min(...netWorthChangingTx.map(t => new Date(t.date).getTime()))))
+        : null;
       const { startDate } = getTimeRangeConfig(timeRange);
       const finalStartDate = timeRange === 'all'
-        ? (nwTx.length > 0 ? new Date(Math.min(...nwTx.map(t => new Date(t.date).getTime()))) : subMonths(today, 12))
+        ? (firstChangeDate ? subDays(firstChangeDate, 1) : subMonths(today, 12))
         : startDate;
       eachDayOfInterval({ start: finalStartDate, end: today }).forEach(currentDayDate => {
         const currentDayStr = format(currentDayDate, 'yyyy-MM-dd');
-        let networthAtDay = netWorth;
+        let networthAtDay = firstChangeDate && currentDayDate < firstChangeDate ? 0 : netWorth;
         nwTx.forEach(t => {
           if (t.date.substring(0, 10) > currentDayStr) {
             const acc = allAccounts.find(a => a.id === t.bank_account_id);
             if (!acc) return;
+            if (firstChangeDate && currentDayDate < firstChangeDate) return;
             if (acc.class === 'asset') {
               if (t.type === 'income') networthAtDay -= t.amount;
               else if (t.type === 'expense') networthAtDay += Math.abs(t.amount);
