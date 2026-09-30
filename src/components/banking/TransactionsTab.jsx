@@ -3562,7 +3562,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                           />
 
                           <Dialog open={!!reimbursableModalTransaction} onOpenChange={(open) => { if (!open) setReimbursableModalTransaction(null); }}>
-                            <DialogContent className="max-w-sm">
+                            <DialogContent
+                              className="max-w-sm"
+                              onOpenAutoFocus={(e) => e.preventDefault()}
+                            >
                               <DialogHeader>
                                 <DialogTitle className="flex items-center gap-2">
                                   <HandCoins className="w-4 h-4 text-slate-500" />
