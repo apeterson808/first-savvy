@@ -16,13 +16,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import ChildAvatar from '@/components/children/ChildAvatar';
-import { buildCascade, findDetailType, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
+import { buildCascade, findDetailType, flattenAllTemplates, VEHICLE_SUB_TYPE, REAL_ESTATE_SUB_TYPE } from '@/utils/accountCascade';
 import { toast } from 'sonner';
-import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Loader2, Check, ChevronRight, ChevronLeft, Plus } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
 import AccountWizard from '@/components/banking/AccountWizard';
 import { getIconComponent } from '@/components/utils/iconMapper';
+import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
@@ -164,8 +165,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [classicSearch, setClassicSearch] = useState('');
   const [classicPopoverOpen, setClassicPopoverOpen] = useState(false);
   const [creationMode, setCreationMode] = useState(() => {
-    try { return sessionStorage.getItem('account-creation-mode') || 'wizard'; }
-    catch { return 'wizard'; }
+    try { return sessionStorage.getItem('account-creation-mode') || 'classic'; }
+    catch { return 'classic'; }
   });
 
   const toggleCreationMode = () => {
@@ -320,6 +321,12 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setIsCustodial(false);
     setOwnerTag('household');
     setCategoryFilterActive(true);
+    if (displayName) {
+      const stillValid = allLibraryItems.some(i =>
+        i.section === section && i.accountType === accountType && i.label === displayName
+      );
+      if (!stillValid) setDisplayName('');
+    }
   };
 
   const handleDetailTypeChange = (val) => {
@@ -330,6 +337,15 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setLinkedAsset(null);
     setShowLoanFields(false);
     setCategoryFilterActive(true);
+    if (displayName) {
+      const stillValid = allLibraryItems.some(i =>
+        i.section === selectedSection &&
+        i.accountType === selectedAccountType &&
+        i.detailType === val &&
+        i.label === displayName
+      );
+      if (!stillValid) setDisplayName('');
+    }
   };
 
   const handleOwnerToggle = (personName) => {
@@ -353,6 +369,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
 
   const canSubmit = () => {
     if (!selectedDetail) return false;
+    if (!displayName.trim()) return false;
     if (isSubaccount && !parentAccountId) return false;
     if (showBalanceField && !simpleMode && openingBalance == null) return false;
     if (hasLoan && !loanInstitution.trim()) return false;
@@ -567,6 +584,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const parentAccountSection = selectedDetail?.rootData?.section || null;
   const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
+  const allTemplates = useMemo(() => flattenAllTemplates(cascade), [cascade]);
+
   const allLibraryItems = useMemo(() => {
     if (!cascade?.sections) return [];
     const items = [];
@@ -583,6 +602,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
             rootAccountNumber: detailType.rootAccountNumber,
             icon: detailType.rootData?.default_icon,
             color: detailType.rootData?.default_color,
+            templates: detailType.templates,
           });
         }
       }
@@ -591,12 +611,26 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   }, [cascade]);
 
   const filteredLibraryItems = useMemo(() => {
+    let items = allLibraryItems;
+    if (selectedSection) {
+      items = items.filter(i => i.section === selectedSection);
+    }
+    if (selectedAccountType) {
+      items = items.filter(i => i.accountType === selectedAccountType);
+    }
+    if (selectedDetailType) {
+      items = items.filter(i => i.detailType === selectedDetailType);
+    }
     const search = classicSearch.toLowerCase().trim();
-    if (!search) return allLibraryItems;
-    return allLibraryItems.filter(item =>
-      item.label.toLowerCase().includes(search) || item.sectionLabel.toLowerCase().includes(search)
-    );
-  }, [allLibraryItems, classicSearch]);
+    if (search) {
+      items = items.filter(item =>
+        item.label.toLowerCase().includes(search) ||
+        item.sectionLabel.toLowerCase().includes(search) ||
+        item.accountType?.toLowerCase().includes(search)
+      );
+    }
+    return items;
+  }, [allLibraryItems, classicSearch, selectedSection, selectedAccountType, selectedDetailType]);
 
   const groupedFilteredItems = useMemo(() => {
     const groups = {};
@@ -606,6 +640,15 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     }
     return Object.entries(groups);
   }, [filteredLibraryItems]);
+
+  const hasExactTemplateMatch = useMemo(() => {
+    const search = classicSearch.toLowerCase().trim();
+    if (!search) return false;
+    return allLibraryItems.some(item =>
+      item.label.toLowerCase() === search ||
+      (item.templates || []).some(t => (t.default_display_name || '').toLowerCase() === search)
+    );
+  }, [allLibraryItems, classicSearch]);
 
   const handleClassicSelect = (item) => {
     setSelectedSection(item.section);
@@ -618,6 +661,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setOwnerTag('household');
     setCategoryFilterActive(true);
     setDisplayName(item.label);
+    setIcon(item.icon || null);
+    setColor(item.color || null);
+    setClassicPopoverOpen(false);
+    setClassicSearch('');
+  };
+
+  const handleClassicCustomName = () => {
+    const trimmed = classicSearch.trim();
+    if (!trimmed) return;
+    setDisplayName(trimmed);
     setClassicPopoverOpen(false);
     setClassicSearch('');
   };
@@ -640,13 +693,15 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
             </DialogTitle>
             {step === 1 && (
-              <button
-                type="button"
-                onClick={toggleCreationMode}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50"
-              >
-                {creationMode === 'wizard' ? 'Use classic form' : 'Use new wizard (beta)'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleCreationMode}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 whitespace-nowrap"
+                >
+                  {creationMode === 'wizard' ? 'Use classic form' : 'Use new wizard (beta)'}
+                </button>
+              </div>
             )}
           </div>
           {selectedDetail && step === 1 && (
@@ -691,110 +746,130 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   />
                 ) : (
                   <div className="space-y-4">
-                    {/* Searchable account picker */}
+                    {/* Icon/color picker + Account Name selector */}
                     <div className="space-y-1.5">
                       <Label className="text-sm font-medium">Account Name</Label>
-                      <Popover open={classicPopoverOpen} onOpenChange={setClassicPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 rounded-md border border-input bg-transparent h-10 px-3 text-left text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                          >
-                            {selectedDetail ? (
-                              <>
-                                <div
-                                  className="flex h-6 w-6 items-center justify-center rounded-md flex-shrink-0"
-                                  style={{ backgroundColor: color || '#52A5CE' }}
-                                >
-                                  {(() => {
-                                    const IconComp = getIconComponent(icon);
-                                    return <IconComp className="h-3 w-3 text-white" />;
-                                  })()}
-                                </div>
-                                <span className="flex-1 truncate text-slate-800">
-                                  {displayName || selectedDetail.label}
-                                </span>
-                                <span className="text-xs text-slate-400 capitalize flex-shrink-0">
-                                  {selectedDetail.rootData?.section}
-                                </span>
-                              </>
-                            ) : (
-                              <span className="text-muted-foreground">Search or select an account...</span>
-                            )}
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[510px] p-0" align="start">
-                          <div className="p-2 border-b">
-                            <Input
-                              value={classicSearch}
-                              onChange={(e) => setClassicSearch(e.target.value)}
-                              placeholder="Type to filter..."
-                              className="h-9"
-                              autoFocus
-                            />
-                          </div>
-                          <ScrollArea className="h-[300px]">
-                            <div className="p-1">
-                              {groupedFilteredItems.length === 0 && (
-                                <div className="px-3 py-6 text-center text-sm text-slate-400">No accounts found</div>
+                      <div className="flex items-center gap-2">
+                        <InlineAppearancePicker
+                          color={color}
+                          icon={icon}
+                          onColorChange={(c) => setColor(c)}
+                          onIconChange={(ic) => setIcon(ic)}
+                          buttonClassName="w-10 h-10"
+                          iconClassName="w-5 h-5"
+                        />
+                        <Popover open={classicPopoverOpen} onOpenChange={setClassicPopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              className="flex flex-1 items-center gap-2 rounded-md border border-input bg-transparent h-10 px-3 text-left text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                              {selectedDetail ? (
+                                <>
+                                  <span className="flex-1 truncate text-slate-800">
+                                    {displayName || selectedDetail.label}
+                                  </span>
+                                  <span className="text-xs text-slate-400 capitalize flex-shrink-0">
+                                    {selectedDetail.rootData?.section}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-muted-foreground">Search or select an account...</span>
                               )}
-                              {groupedFilteredItems.map(([sectionKey, group]) => (
-                                <div key={sectionKey}>
-                                  <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wide sticky top-0 bg-white">
-                                    {group.label}
-                                  </div>
-                                  {group.items.map(item => (
-                                    <button
-                                      key={`${item.section}:${item.accountType}:${item.detailType}`}
-                                      type="button"
-                                      onClick={() => handleClassicSelect(item)}
-                                      className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-slate-100 transition-colors"
-                                    >
-                                      <div
-                                        className="flex h-6 w-6 items-center justify-center rounded-md flex-shrink-0"
-                                        style={{ backgroundColor: item.color || '#52A5CE' }}
-                                      >
-                                        {(() => {
-                                          const IconComp = getIconComponent(item.icon);
-                                          return <IconComp className="h-3 w-3 text-white" />;
-                                        })()}
-                                      </div>
-                                      <span className="flex-1 truncate text-slate-700">{item.label}</span>
-                                      <span className="text-xs text-slate-400 capitalize flex-shrink-0">{item.sectionLabel}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              ))}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[460px] p-0" align="start">
+                            <div className="p-2 border-b">
+                              <Input
+                                value={classicSearch}
+                                onChange={(e) => setClassicSearch(e.target.value)}
+                                placeholder="Type to filter..."
+                                className="h-9"
+                                autoFocus
+                              />
                             </div>
-                          </ScrollArea>
-                        </PopoverContent>
-                      </Popover>
+                            <ScrollArea className="h-[300px]">
+                              <div className="p-1">
+                                {groupedFilteredItems.length === 0 && (
+                                  <div className="px-3 py-6 text-center text-sm text-slate-400">
+                                    {classicSearch.trim()
+                                      ? `No template matches "${classicSearch.trim()}"`
+                                      : 'No accounts found'}
+                                  </div>
+                                )}
+                                {groupedFilteredItems.map(([sectionKey, group]) => (
+                                  <div key={sectionKey}>
+                                    <div className="px-2 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wide sticky top-0 bg-white">
+                                      {group.label}
+                                    </div>
+                                    {group.items.map(item => (
+                                      <button
+                                        key={`${item.section}:${item.accountType}:${item.detailType}`}
+                                        type="button"
+                                        onClick={() => handleClassicSelect(item)}
+                                        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-slate-100 transition-colors"
+                                      >
+                                        <div
+                                          className="flex h-6 w-6 items-center justify-center rounded-md flex-shrink-0"
+                                          style={{ backgroundColor: item.color || '#52A5CE' }}
+                                        >
+                                          {(() => {
+                                            const IconComp = getIconComponent(item.icon);
+                                            return <IconComp className="h-3 w-3 text-white" />;
+                                          })()}
+                                        </div>
+                                        <span className="flex-1 truncate text-slate-700">{item.label}</span>
+                                        <span className="text-xs text-slate-400 capitalize flex-shrink-0">{item.sectionLabel}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ))}
+                                {classicSearch.trim() && !hasExactTemplateMatch && selectedSection && selectedAccountType && selectedDetailType && (
+                                  <button
+                                    type="button"
+                                    onClick={handleClassicCustomName}
+                                    className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t mt-1"
+                                  >
+                                    <Plus className="h-4 w-4 flex-shrink-0" />
+                                    <span className="flex-1">Use "{classicSearch.trim()}" as a custom name</span>
+                                  </button>
+                                )}
+                              </div>
+                            </ScrollArea>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                     </div>
 
-                    {/* Account type dropdown */}
-                    {selectedSection && (
-                      <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">Account Type</Label>
-                        <Select
-                          value={selectedAccountTypeOption}
-                          onValueChange={handleAccountTypeChange}
-                        >
-                          <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
-                          <SelectContent>
-                            {availableAccountTypes.map(at => (
-                              <SelectItem key={at.value} value={`${selectedSection}:${at.value}`}>
-                                {at.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
+                    {/* Account Type dropdown - always visible, grouped by class */}
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Account Type</Label>
+                      <Select
+                        value={selectedAccountTypeOption}
+                        onValueChange={handleAccountTypeChange}
+                      >
+                        <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
+                        <SelectContent>
+                          {cascade.sections.map(section => (
+                            <SelectGroup key={section.value}>
+                              <SelectLabel className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                                {section.label}
+                              </SelectLabel>
+                              {section.accountTypes.map(at => (
+                                <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
+                                  {at.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                    {/* Detail type dropdown */}
+                    {/* Detail type dropdown - visible when account type is selected */}
                     {selectedSection && selectedAccountType && (
                       <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">Detail Type</Label>
+                        <Label className="text-sm font-medium">Account Detail</Label>
                         <Select
                           value={selectedDetailType || ''}
                           onValueChange={handleClassicDetailTypeChange}
