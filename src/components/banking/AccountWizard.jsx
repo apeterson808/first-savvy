@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { getIconComponent } from '@/components/utils/iconMapper';
+import { Input } from '@/components/ui/input';
+import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
 import {
   SECTIONS,
   getSectionChoices,
@@ -9,7 +11,7 @@ import {
   LOAN_TEMPLATES,
   ASSET_TEMPLATES,
 } from '@/utils/accountWizardConfig';
-import { ChevronLeft, HelpCircle, Briefcase } from 'lucide-react';
+import { ChevronLeft, HelpCircle, Briefcase, Check } from 'lucide-react';
 
 const SECTION_BG = {
   asset: 'bg-soft-green/15 hover:bg-soft-green/25 border-soft-green/30',
@@ -131,65 +133,69 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     applyChoice(choice);
   };
 
-  const applyChoice = (choice) => {
-    const section = choice.section || selectedSection;
-    onSelect({
-      section,
-      accountNumber: choice.accountNumber,
-      subOrder: choice.subOrder,
-      templateId: choice.templateId,
-      subType: choice.subType,
-      accountType: getRootAccountType(library, section, choice.accountNumber),
+  const getLibraryRoot = (choice) => (
+    (library || []).find(root => (
+      root.account_number === choice.accountNumber &&
+      root.section === (choice.section || selectedSection)
+    )) || null
+  );
+
+  const getLibraryTemplates = (choice) => {
+    const root = getLibraryRoot(choice);
+    if (!root) return [];
+    if (root.templates?.length) return root.templates;
+    return [{
+      id: null,
+      sub_order: choice.subOrder || 1,
+      default_display_name: root.default_display_name,
+      default_icon: root.default_icon,
+      default_color: root.default_color,
+    }];
+  };
+
+  const openTemplatePicker = (choice) => {
+    const templates = getLibraryTemplates(choice);
+    const selectedTemplate = templates.find(template => template.id === choice.templateId) || templates[0];
+    setPendingChoice({
+      ...choice,
+      section: choice.section || selectedSection,
+      templates,
+      selectedTemplate,
+      customDisplayName: selectedTemplate?.default_display_name || choice.label || '',
+      customIcon: selectedTemplate?.default_icon || getLibraryRoot(choice)?.default_icon || choice.icon,
+      customColor: selectedTemplate?.default_color || getLibraryRoot(choice)?.default_color || null,
     });
+    setView('template_picker');
+  };
+
+  const applyChoice = (choice) => {
+    openTemplatePicker(choice);
   };
 
   const applyRefinement = (refinement) => {
-    const section = selectedSection;
-    onSelect({
-      section,
-      accountNumber: refinement.accountNumber,
-      subOrder: refinement.subOrder,
-      templateId: refinement.templateId,
-      subType: refinement.subType,
-      accountType: getRootAccountType(library, section, refinement.accountNumber),
-    });
+    openTemplatePicker(refinement);
   };
 
   const applyCatchAll = () => {
     const section = selectedSection;
     const catchAll = CATCH_ALL_TEMPLATES[section];
     if (!catchAll) return;
-    onSelect({
-      section,
-      accountNumber: catchAll.accountNumber,
-      subOrder: catchAll.subOrder,
-      templateId: catchAll.templateId,
-      subType: catchAll.subType,
-      accountType: getRootAccountType(library, section, catchAll.accountNumber),
-    });
+    openTemplatePicker(catchAll);
   };
 
   const applyExpenseTemplate = (group, template) => {
-    onSelect({
-      section: 'expense',
+    openTemplatePicker({
       accountNumber: group.accountNumber,
       subOrder: template.subOrder,
       templateId: template.templateId,
       subType: group.label,
-      accountType: 'Personal Expense',
+      section: 'expense',
     });
   };
 
   const applyBusinessExpense = (isReimbursable) => {
     const config = isReimbursable ? BUSINESS_EXPENSE_CONFIG.reimbursable : BUSINESS_EXPENSE_CONFIG.nonReimbursable;
-    onSelect({
-      section: config.section,
-      accountNumber: config.accountNumber,
-      subOrder: config.subOrder,
-      templateId: config.templateId,
-      subType: config.subType,
-      accountType: getRootAccountType(library, config.section, config.accountNumber),
-    });
+    openTemplatePicker(config);
   };
 
   const handleRentalAnswer = (isRental) => {
@@ -205,13 +211,9 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   const handleLoanAddAsset = (addAsset) => {
     if (addAsset && pendingChoice?.askAddAsset) {
       const assetTemplate = ASSET_TEMPLATES[pendingChoice.askAddAsset];
-      onSelect({
+      openTemplatePicker({
+        ...pendingChoice,
         section: 'liability',
-        accountNumber: pendingChoice.accountNumber,
-        subOrder: pendingChoice.subOrder,
-        templateId: pendingChoice.templateId,
-        subType: pendingChoice.subType,
-        accountType: getRootAccountType(library, 'liability', pendingChoice.accountNumber),
         linkedAsset: {
           section: 'asset',
           accountNumber: assetTemplate.accountNumber,
@@ -227,6 +229,11 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   };
 
   const handleBack = () => {
+    if (view === 'template_picker') {
+      setView('list');
+      setPendingChoice(null);
+      return;
+    }
     if (view === 'list' || view === 'refinement' || view === 'rental_question' || view === 'loan_question' || view === 'business_question' || view === 'rental_note') {
       setView('buttons');
       setSelectedSection(null);
@@ -479,6 +486,123 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
+      </div>
+    );
+  }
+
+  // Render: Template picker (final step before confirming)
+  if (view === 'template_picker' && pendingChoice) {
+    const section = pendingChoice.section || selectedSection;
+    const sectionConfig = getSectionConfig(section);
+    const SectionIcon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
+    const templates = pendingChoice.templates || [];
+    const activeTemplate = pendingChoice.selectedTemplate || templates[0];
+
+    const handleTemplateSelect = (template) => {
+      setPendingChoice(prev => ({
+        ...prev,
+        selectedTemplate: template,
+        customDisplayName: template?.default_display_name || prev.customDisplayName,
+        customIcon: template?.default_icon || prev.customIcon,
+        customColor: template?.default_color || prev.customColor,
+      }));
+    };
+
+    const handleConfirm = () => {
+      onSelect({
+        section,
+        accountNumber: pendingChoice.accountNumber,
+        subOrder: activeTemplate?.sub_order || pendingChoice.subOrder,
+        templateId: activeTemplate?.id || pendingChoice.templateId,
+        subType: pendingChoice.subType,
+        accountType: getRootAccountType(library, section, pendingChoice.accountNumber),
+        customDisplayName: pendingChoice.customDisplayName,
+        customIcon: pendingChoice.customIcon,
+        customColor: pendingChoice.customColor,
+        linkedAsset: pendingChoice.linkedAsset,
+      });
+    };
+
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 pb-2 border-b">
+          <button type="button" onClick={handleBack} className="text-slate-400 hover:text-slate-600">
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <div className="flex items-center gap-2">
+            {SectionIcon && (
+              <div className={`flex h-6 w-6 items-center justify-center rounded ${SECTION_ICON_BG[section] || 'bg-slate-400'}`}>
+                <SectionIcon className="h-3.5 w-3.5 text-white" />
+              </div>
+            )}
+            <span className={`text-sm font-semibold ${SECTION_TEXT[section] || 'text-slate-700'}`}>
+              {pendingChoice.label || pendingChoice.subType}
+            </span>
+          </div>
+        </div>
+
+        {/* Template options from COA library */}
+        {templates.length > 1 && (
+          <div className="space-y-1.5">
+            <div className="text-xs font-medium text-slate-500 mb-1">Choose a type</div>
+            {templates.map(template => {
+              const TemplateIcon = getIconComponent(template.default_icon || pendingChoice.customIcon);
+              const isActive = activeTemplate?.id === template.id;
+              return (
+                <button
+                  key={template.id || template.sub_order}
+                  type="button"
+                  onClick={() => handleTemplateSelect(template)}
+                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${
+                    isActive
+                      ? 'border-sky-blue/40 bg-light-blue/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div
+                    className="flex h-8 w-8 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: template.default_color || pendingChoice.customColor || '#52A5CE' }}
+                  >
+                    <TemplateIcon className="h-4 w-4 text-white" />
+                  </div>
+                  <span className="text-sm font-medium text-slate-700 flex-1">
+                    {template.default_display_name}
+                  </span>
+                  {isActive && <Check className="h-4 w-4 text-sky-blue" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Name + appearance */}
+        <div className="space-y-2 pt-1">
+          <div className="text-xs font-medium text-slate-500">Account name</div>
+          <div className="flex items-center gap-2">
+            <InlineAppearancePicker
+              color={pendingChoice.customColor}
+              icon={pendingChoice.customIcon}
+              onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
+              onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
+              buttonClassName="w-10 h-10"
+              iconClassName="w-5 h-5"
+            />
+            <Input
+              value={pendingChoice.customDisplayName || ''}
+              onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
+              placeholder="Enter account name..."
+              className="flex-1"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleConfirm}
+          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90"
+        >
+          Confirm
+        </button>
       </div>
     );
   }

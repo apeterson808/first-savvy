@@ -249,11 +249,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setLinkedAsset(selection.linkedAsset || null);
     if (selection.linkedAsset) setShowLoanFields(true);
     setCategoryFilterActive(true);
-    // Set icon/color from library root if available
-    const root = library.find(r => r.account_number === selection.accountNumber && r.section === selection.section);
-    if (root) {
-      setIcon(root.default_icon || null);
-      setColor(root.default_color || null);
+    if (selection.customDisplayName) setDisplayName(selection.customDisplayName);
+    if (selection.customIcon) setIcon(selection.customIcon);
+    else if (selection.customColor) setColor(selection.customColor);
+    if (selection.customColor) setColor(selection.customColor);
+    if (!selection.customIcon && !selection.customColor) {
+      const root = library.find(r => r.account_number === selection.accountNumber && r.section === selection.section);
+      if (root) {
+        setIcon(root.default_icon || null);
+        setColor(root.default_color || null);
+      }
     }
   };
 
