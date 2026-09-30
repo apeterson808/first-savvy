@@ -74,6 +74,7 @@ export default function AddContactSheet({
   const [tagInput, setTagInput] = useState('');
   const [detectedUser, setDetectedUser] = useState(null);
   const [isCreatingNewGroup, setIsCreatingNewGroup] = useState(false);
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
   const isMobile = useIsMobile();
@@ -117,6 +118,7 @@ export default function AddContactSheet({
     setForm(BLANK_FORM);
     setTagInput('');
     setIsCreatingNewGroup(false);
+    setShowAdvancedOptions(false);
     setDetectedUser(null);
   };
 
@@ -368,6 +370,17 @@ export default function AddContactSheet({
             />
           </div>
 
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-auto px-0 py-0 text-sm font-medium text-blue-600 hover:bg-transparent hover:text-blue-700"
+            onClick={() => setShowAdvancedOptions(prev => !prev)}
+          >
+            {showAdvancedOptions ? 'Simple options' : 'Advanced options'}
+          </Button>
+
+          {showAdvancedOptions && (
+            <>
           {/* Address */}
           <div className="space-y-1.5">
             <Label htmlFor="street">Street Address</Label>
@@ -470,6 +483,8 @@ export default function AddContactSheet({
               )}
             </div>
           </div>
+            </>
+          )}
         </form>
 
         {/* Sticky footer */}
