@@ -216,10 +216,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     selectedDetail?.rootData?.sub_type !== 'Line of Credit';
   const showLoanDetailFields = isLoanLiability && !showLoanToggle;
 
-  const selectedAccountTypeOption = selectedSection && selectedAccountType
-    ? `${selectedSection}:${selectedAccountType}`
-    : '';
-
   useEffect(() => {
     if (selectedDetail) {
       setIcon(selectedDetail.rootData?.default_icon || null);
@@ -315,46 +311,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
       if (prefillData.openingBalance != null) setOpeningBalance(String(prefillData.openingBalance));
     }
   }, [open, prefillData, cascade]);
-
-  const handleAccountTypeChange = (val) => {
-    const [section, accountType] = (val || '').split(':');
-    setSelectedSection(section || null);
-    setSelectedAccountType(accountType || null);
-    setSelectedDetailType(null);
-    setIsSubaccount(false);
-    setParentAccountId('');
-    setSelectedTemplateId(null);
-    setLinkedAsset(null);
-    setShowLoanFields(false);
-    setIsCustodial(false);
-    setOwnerTag('household');
-    setCategoryFilterActive(true);
-    if (displayName) {
-      const stillValid = allLibraryItems.some(i =>
-        i.section === section && i.accountType === accountType && i.label === displayName
-      );
-      if (!stillValid) setDisplayName('');
-    }
-  };
-
-  const handleDetailTypeChange = (val) => {
-    setSelectedDetailType(val);
-    setIsSubaccount(false);
-    setParentAccountId('');
-    setSelectedTemplateId(null);
-    setLinkedAsset(null);
-    setShowLoanFields(false);
-    setCategoryFilterActive(true);
-    if (displayName) {
-      const stillValid = allLibraryItems.some(i =>
-        i.section === selectedSection &&
-        i.accountType === selectedAccountType &&
-        i.detailType === val &&
-        i.label === displayName
-      );
-      if (!stillValid) setDisplayName('');
-    }
-  };
 
   const handleOwnerToggle = (personName) => {
     if (ownerTag === personName) {
@@ -587,8 +543,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const ownerSelected = ownerTag === 'household' || ownerTag === (owner?.name || 'owner');
   const memberSelected = ownerTag === 'household' || ownerTag === (member?.name || 'member');
 
-  const availableAccountTypes = cascade.sections.find(s => s.value === selectedSection)?.accountTypes || [];
-  const availableDetailTypes = availableAccountTypes.find(at => at.value === selectedAccountType)?.detailTypes || [];
   const parentAccountSection = selectedDetail?.rootData?.section || null;
   const budgetGroupsForSection = (budgetGroupsData || []).filter(g => g.class === selectedSection);
 
@@ -681,12 +635,6 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setDisplayName(trimmed);
     setClassicPopoverOpen(false);
     setClassicSearch('');
-  };
-
-  const handleClassicDetailTypeChange = (val) => {
-    handleDetailTypeChange(val);
-    const detail = availableDetailTypes.find(dt => dt.value === val);
-    if (detail) setDisplayName(detail.label);
   };
 
   return (
@@ -849,62 +797,55 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       </div>
                     </div>
 
-                    {/* Account Type + Account Detail on the same row */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">Account Type</Label>
-                        <Select
-                          value={selectedAccountTypeOption}
-                          onValueChange={handleAccountTypeChange}
-                        >
-                          <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
-                          <SelectContent>
-                            {cascade.sections.map(section => (
-                              <SelectGroup key={section.value}>
+                    {/* Account Detail selector grouped by account type */}
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Account Detail</Label>
+                      <Select
+                        value={selectedSection && selectedAccountType && selectedDetailType
+                          ? `${selectedSection}:${selectedAccountType}:${selectedDetailType}`
+                          : ''}
+                        onValueChange={(value) => {
+                          const item = allLibraryItems.find(option =>
+                            `${option.section}:${option.accountType}:${option.detailType}` === value
+                          );
+                          if (item) handleClassicSelect(item);
+                        }}
+                      >
+                        <SelectTrigger className="h-10">
+                          <SelectValue placeholder="Select an account detail..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cascade.sections.map(section => (
+                            section.accountTypes.map(accountType => (
+                              <SelectGroup key={`${section.value}:${accountType.value}`}>
                                 <SelectLabel className="flex items-center gap-2 px-2 py-1.5">
                                   <span
                                     className="w-1 h-4 rounded-full flex-shrink-0"
                                     style={{ backgroundColor: SECTION_BAR_COLORS[section.value] || '#94a3b8' }}
                                   />
-                                  <span className="text-xs font-bold uppercase tracking-widest"
-                                    style={{ color: SECTION_BAR_COLORS[section.value] || '#64748b' }}>
-                                    {section.label}
+                                  <span className="text-xs font-semibold text-slate-600">
+                                    {accountType.label}
                                   </span>
                                 </SelectLabel>
-                                {section.accountTypes.map(at => (
+                                {accountType.detailTypes.map(detailType => (
                                   <SelectItem
-                                    key={`${section.value}:${at.value}`}
-                                    value={`${section.value}:${at.value}`}
-                                    className="pl-6"
+                                    key={`${section.value}:${accountType.value}:${detailType.value}`}
+                                    value={`${section.value}:${accountType.value}:${detailType.value}`}
+                                    className="pl-7"
                                   >
-                                    {at.label}
+                                    <span className="flex w-full items-center gap-2">
+                                      <span className="truncate">{detailType.label}</span>
+                                      <span className="ml-auto text-xs text-slate-400 capitalize">
+                                        {section.label}
+                                      </span>
+                                    </span>
                                   </SelectItem>
                                 ))}
                               </SelectGroup>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">Account Detail</Label>
-                        <Select
-                          value={selectedDetailType || ''}
-                          onValueChange={handleClassicDetailTypeChange}
-                          disabled={!selectedSection || !selectedAccountType}
-                        >
-                          <SelectTrigger className="h-10">
-                            <SelectValue placeholder={selectedSection && selectedAccountType ? 'Select detail...' : 'Select type first'} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableDetailTypes.map(dt => (
-                              <SelectItem key={dt.value} value={dt.value}>
-                                {dt.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                            ))
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 )}
