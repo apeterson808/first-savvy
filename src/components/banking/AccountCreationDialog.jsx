@@ -160,6 +160,24 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [showLoanFields, setShowLoanFields] = useState(false);
   const wizardRef = useRef(null);
   const [wizardView, setWizardView] = useState('buttons');
+  const [creationMode, setCreationMode] = useState(() => {
+    try { return sessionStorage.getItem('account-creation-mode') || 'wizard'; }
+    catch { return 'wizard'; }
+  });
+
+  const toggleCreationMode = () => {
+    const next = creationMode === 'wizard' ? 'classic' : 'wizard';
+    setCreationMode(next);
+    try { sessionStorage.setItem('account-creation-mode', next); } catch {}
+    setSelectedSection(null);
+    setSelectedAccountType(null);
+    setSelectedDetailType(null);
+    setLinkedAsset(null);
+    setShowLoanFields(false);
+    setSelectedTemplateId(null);
+    setCategoryFilterActive(false);
+    setWizardView('buttons');
+  };
 
   const selectedDetail = useMemo(
     () => {
@@ -553,9 +571,20 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader className="px-5 pt-5 pb-3">
-          <DialogTitle className="text-lg">
-            Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="text-lg">
+              Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
+            </DialogTitle>
+            {step === 1 && !simpleMode && (
+              <button
+                type="button"
+                onClick={toggleCreationMode}
+                className="text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2 transition-colors"
+              >
+                {creationMode === 'wizard' ? 'Use classic form' : 'Use new wizard (beta)'}
+              </button>
+            )}
+          </div>
           {selectedDetail && step === 1 && (
             <div className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 mt-1">
               <div
@@ -589,13 +618,95 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <div className="px-5 pb-5 space-y-4">
             {step === 1 ? (
               <>
-                {/* Four-button guided wizard */}
-                <AccountWizard
-                  ref={wizardRef}
-                  library={library}
-                  onSelect={handleWizardSelect}
-                  onViewChange={setWizardView}
-                />
+                {creationMode === 'wizard' ? (
+                  <AccountWizard
+                    ref={wizardRef}
+                    library={library}
+                    onSelect={handleWizardSelect}
+                    onViewChange={setWizardView}
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {/* Account name */}
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Account Name</Label>
+                      <Input
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="Enter account name..."
+                        className="h-10"
+                      />
+                    </div>
+
+                    {/* Section dropdown */}
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium">Account Class</Label>
+                      <Select
+                        value={selectedSection || ''}
+                        onValueChange={(val) => {
+                          setSelectedSection(val);
+                          setSelectedAccountType(null);
+                          setSelectedDetailType(null);
+                          setSelectedTemplateId(null);
+                          setLinkedAsset(null);
+                          setShowLoanFields(false);
+                          setIsCustodial(false);
+                          setOwnerTag('household');
+                          setCategoryFilterActive(true);
+                        }}
+                      >
+                        <SelectTrigger className="h-10"><SelectValue placeholder="Select class..." /></SelectTrigger>
+                        <SelectContent>
+                          {cascade.sections.map(s => (
+                            <SelectItem key={s.value} value={s.value}>
+                              <span className="capitalize">{s.label}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Account type dropdown */}
+                    {selectedSection && (
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Account Type</Label>
+                        <Select
+                          value={selectedAccountTypeOption}
+                          onValueChange={handleAccountTypeChange}
+                        >
+                          <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
+                          <SelectContent>
+                            {availableAccountTypes.map(at => (
+                              <SelectItem key={at.value} value={`${selectedSection}:${at.value}`}>
+                                {at.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    {/* Detail type dropdown */}
+                    {selectedSection && selectedAccountType && (
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Detail Type</Label>
+                        <Select
+                          value={selectedDetailType || ''}
+                          onValueChange={handleDetailTypeChange}
+                        >
+                          <SelectTrigger className="h-10"><SelectValue placeholder="Select detail..." /></SelectTrigger>
+                          <SelectContent>
+                            {availableDetailTypes.map(dt => (
+                              <SelectItem key={dt.value} value={dt.value}>
+                                {dt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Make this a subaccount */}
                 {selectedDetail && !simpleMode && (
@@ -1124,7 +1235,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         <div className="flex justify-between gap-3 px-5 py-4 border-t">
           {step === 1 ? (
             <>
-              {wizardView !== 'buttons' ? (
+              {(creationMode === 'wizard' && wizardView !== 'buttons') ? (
                 <Button variant="outline" onClick={() => wizardRef.current?.back()} disabled={isSubmitting}>
                   <ChevronLeft className="w-4 h-4 mr-1" />
                   Back
