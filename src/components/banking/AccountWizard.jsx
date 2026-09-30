@@ -12,24 +12,24 @@ import {
 import { ChevronLeft, HelpCircle, Briefcase } from 'lucide-react';
 
 const SECTION_BG = {
-  asset: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200',
-  liability: 'bg-rose-50 hover:bg-rose-100 border-rose-200',
-  income: 'bg-blue-50 hover:bg-blue-100 border-blue-200',
-  expense: 'bg-amber-50 hover:bg-amber-100 border-amber-200',
+  asset: 'bg-soft-green/15 hover:bg-soft-green/25 border-soft-green/30',
+  liability: 'bg-dusty-rose/15 hover:bg-dusty-rose/25 border-dusty-rose/30',
+  income: 'bg-light-blue/30 hover:bg-light-blue/50 border-light-blue/40',
+  expense: 'bg-peach/20 hover:bg-peach/35 border-peach/40',
 };
 
 const SECTION_ICON_BG = {
-  asset: 'bg-emerald-500',
-  liability: 'bg-rose-500',
-  income: 'bg-blue-500',
-  expense: 'bg-amber-500',
+  asset: 'bg-forest-green',
+  liability: 'bg-burgundy',
+  income: 'bg-sky-blue',
+  expense: 'bg-terracotta',
 };
 
 const SECTION_TEXT = {
-  asset: 'text-emerald-700',
-  liability: 'text-rose-700',
-  income: 'text-blue-700',
-  expense: 'text-amber-700',
+  asset: 'text-forest-green',
+  liability: 'text-burgundy',
+  income: 'text-sky-blue',
+  expense: 'text-terracotta',
 };
 
 /**
@@ -388,7 +388,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           <button
             type="button"
             onClick={() => handleRentalAnswer(false)}
-            className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700 transition-all hover:bg-emerald-100"
+            className="flex-1 rounded-lg border border-soft-green/30 bg-soft-green/15 px-4 py-2.5 text-sm font-medium text-forest-green transition-all hover:bg-soft-green/25"
           >
             No
           </button>
@@ -436,7 +436,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           <button
             type="button"
             onClick={() => handleLoanAddAsset(true)}
-            className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700 transition-all hover:bg-emerald-100"
+            className="flex-1 rounded-lg border border-soft-green/30 bg-soft-green/15 px-4 py-2.5 text-sm font-medium text-forest-green transition-all hover:bg-soft-green/25"
           >
             Yes
           </button>
@@ -460,14 +460,14 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           <button type="button" onClick={handleBackToList} className="text-slate-400 hover:text-slate-600">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm font-semibold text-amber-700">For my business</span>
+          <span className="text-sm font-semibold text-muted-gold">For my business</span>
         </div>
         <p className="text-sm text-slate-600">Will your business pay you back?</p>
         <div className="flex gap-3">
           <button
             type="button"
             onClick={() => applyBusinessExpense(true)}
-            className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700 transition-all hover:bg-emerald-100"
+            className="flex-1 rounded-lg border border-soft-green/30 bg-soft-green/15 px-4 py-2.5 text-sm font-medium text-forest-green transition-all hover:bg-soft-green/25"
           >
             Yes
           </button>
@@ -493,13 +493,13 @@ function ExpenseList({ expenseGroups, expandedGroup, setExpandedGroup, onSelect,
       <button
         type="button"
         onClick={onBusinessSelect}
-        className="flex w-full items-center gap-3 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2.5 text-left transition-all hover:border-violet-300 hover:bg-violet-100"
+        className="flex w-full items-center gap-3 rounded-lg border border-muted-gold/30 bg-muted-gold/10 px-3 py-2.5 text-left transition-all hover:border-muted-gold/50 hover:bg-muted-gold/20"
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100">
-          <Briefcase className="h-4 w-4 text-violet-600" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted-gold/20">
+          <Briefcase className="h-4 w-4 text-muted-gold" />
         </div>
-        <span className="text-sm font-medium text-violet-700 flex-1">For my business</span>
-        <ChevronLeft className="h-4 w-4 text-violet-300 rotate-180" />
+        <span className="text-sm font-medium text-muted-gold flex-1">For my business</span>
+        <ChevronLeft className="h-4 w-4 text-muted-gold/50 rotate-180" />
       </button>
 
       {/* Dynamic groups from library */}

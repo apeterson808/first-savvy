@@ -34,11 +34,11 @@ const CADENCE_OPTIONS = [
 ];
 
 const SECTION_COLORS = {
-  asset: 'bg-emerald-500',
-  liability: 'bg-rose-500',
-  income: 'bg-blue-500',
-  expense: 'bg-amber-500',
-  equity: 'bg-violet-500',
+  asset: 'bg-forest-green',
+  liability: 'bg-burgundy',
+  income: 'bg-sky-blue',
+  expense: 'bg-terracotta',
+  equity: 'bg-muted-gold',
 };
 
 function getInitials(firstName, lastName) {
