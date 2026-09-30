@@ -541,6 +541,27 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           </div>
         </div>
 
+        {/* Name + appearance */}
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-slate-500">Account name</div>
+          <div className="flex items-center gap-2">
+            <InlineAppearancePicker
+              color={pendingChoice.customColor}
+              icon={pendingChoice.customIcon}
+              onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
+              onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
+              buttonClassName="w-10 h-10"
+              iconClassName="w-5 h-5"
+            />
+            <Input
+              value={pendingChoice.customDisplayName || ''}
+              onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
+              placeholder="Enter account name..."
+              className="flex-1"
+            />
+          </div>
+        </div>
+
         {/* Template options from COA library */}
         {templates.length > 1 && (
           <div className="space-y-1.5">
@@ -574,27 +595,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             })}
           </div>
         )}
-
-        {/* Name + appearance */}
-        <div className="space-y-2 pt-1">
-          <div className="text-xs font-medium text-slate-500">Account name</div>
-          <div className="flex items-center gap-2">
-            <InlineAppearancePicker
-              color={pendingChoice.customColor}
-              icon={pendingChoice.customIcon}
-              onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
-              onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
-              buttonClassName="w-10 h-10"
-              iconClassName="w-5 h-5"
-            />
-            <Input
-              value={pendingChoice.customDisplayName || ''}
-              onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
-              placeholder="Enter account name..."
-              className="flex-1"
-            />
-          </div>
-        </div>
 
         <button
           type="button"
