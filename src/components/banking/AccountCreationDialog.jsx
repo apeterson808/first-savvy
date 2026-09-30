@@ -770,7 +770,11 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         <div
                           className="fixed z-[200] rounded-md border bg-white shadow-lg"
                           style={{ top: nameMenuPos.top, left: nameMenuPos.left, width: nameMenuPos.width, maxHeight: 300, overflowY: 'auto' }}
-                          onWheel={(e) => e.stopPropagation()}
+                          onWheel={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            e.currentTarget.scrollTop += e.deltaY;
+                          }}
                         >
                           <div className="p-1">
                             {groupedFilteredItems.length === 0 ? (
