@@ -712,18 +712,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                             </SelectContent>
                           </Select>
                         </div>
-                        {categoryFilterActive && (
-                          <div className="space-y-1.5">
-                            <Label className="text-sm font-medium">Name</Label>
-                            <Input
-                              ref={nameInputRef}
-                              value={displayName}
-                              onChange={(e) => setDisplayName(e.target.value)}
-                              placeholder="Account name..."
-                              className="h-10"
-                            />
-                          </div>
-                        )}
+                        <div className="space-y-1.5">
+                          <Label className="text-sm font-medium">Name</Label>
+                          <Input
+                            ref={nameInputRef}
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            placeholder="Account name..."
+                            className="h-10"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
