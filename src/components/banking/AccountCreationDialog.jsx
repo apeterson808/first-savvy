@@ -738,8 +738,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                           icon={icon}
                           onColorChange={(c) => setColor(c)}
                           onIconChange={(ic) => setIcon(ic)}
-                          buttonClassName="w-14 h-14"
-                          iconClassName="w-7 h-7"
+                          buttonClassName="w-20 h-20"
+                          iconClassName="w-10 h-10"
                         />
                       </div>
                       <div className="flex-1 space-y-1.5">
