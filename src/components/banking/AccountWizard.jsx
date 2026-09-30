@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import { Input } from '@/components/ui/input';
 import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
@@ -10,7 +10,7 @@ import {
   BUSINESS_EXPENSE_CONFIG,
   ASSET_TEMPLATES,
 } from '@/utils/accountWizardConfig';
-import { ChevronLeft, HelpCircle, Briefcase, Check } from 'lucide-react';
+import { ChevronLeft, HelpCircle, Briefcase } from 'lucide-react';
 
 const SECTION_BG = {
   asset: 'bg-soft-green/15 hover:bg-soft-green/25 border-soft-green/30',
@@ -53,31 +53,40 @@ function buildExpenseChoices(library) {
   return choices;
 }
 
-export default function AccountWizard({ library, onSelect, onSkip }) {
+const AccountWizard = forwardRef(function AccountWizard({ library, onSelect, onViewChange }, _ref) {
   const [view, setView] = useState('buttons');
   const [selectedSection, setSelectedSection] = useState(null);
   const [pendingChoice, setPendingChoice] = useState(null);
   const expenseChoices = useMemo(() => buildExpenseChoices(library), [library]);
 
+  useImperativeHandle(_ref, () => ({
+    back: () => handleBack(),
+  }));
+
+  const setViewAndNotify = (v) => {
+    setView(v);
+    onViewChange?.(v);
+  };
+
   const handleSectionSelect = (section) => {
     setSelectedSection(section);
-    setView('list');
+    setViewAndNotify('list');
   };
 
   const handleChoiceSelect = (choice) => {
     if (choice.refinement) {
       setPendingChoice(choice);
-      setView('refinement');
+      setViewAndNotify('refinement');
       return;
     }
     if (choice.key === 'property') {
       setPendingChoice(choice);
-      setView('rental_question');
+      setViewAndNotify('rental_question');
       return;
     }
     if (choice.askAddAsset) {
       setPendingChoice(choice);
-      setView('loan_question');
+      setViewAndNotify('loan_question');
       return;
     }
     applyChoice(choice);
@@ -114,7 +123,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
       customIcon: null,
       customColor: null,
     });
-    setView('template_picker');
+    setViewAndNotify('template_picker');
   };
 
   const applyChoice = (choice) => openTemplatePicker(choice);
@@ -134,7 +143,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
   const handleRentalAnswer = (isRental) => {
     if (isRental) {
-      setView('rental_note');
+      setViewAndNotify('rental_note');
       return;
     }
     applyChoice(pendingChoice);
@@ -162,34 +171,21 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
   const handleBack = () => {
     if (view === 'template_picker') {
-      setView('list');
       setPendingChoice(null);
+      setViewAndNotify('list');
       return;
     }
     if (view === 'list' || view === 'refinement' || view === 'rental_question' || view === 'loan_question' || view === 'business_question' || view === 'rental_note') {
-      setView('buttons');
       setSelectedSection(null);
       setPendingChoice(null);
+      setViewAndNotify('buttons');
     }
   };
 
   const handleBackToList = () => {
-    setView('list');
     setPendingChoice(null);
+    setViewAndNotify('list');
   };
-
-  const BackFooter = ({ onClick, label = 'Back' }) => (
-    <div className="pt-2">
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 font-medium"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        {label}
-      </button>
-    </div>
-  );
 
   // Render: Four buttons
   if (view === 'buttons') {
@@ -231,7 +227,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           {selectedSection === 'expense' && (
             <button
               type="button"
-              onClick={() => setView('business_question')}
+              onClick={() => setViewAndNotify('business_question')}
               className="flex w-full items-center gap-3 rounded-lg border border-muted-gold/30 bg-muted-gold/10 px-3 py-2.5 text-left transition-all hover:border-muted-gold/50 hover:bg-muted-gold/20"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted-gold/20">
@@ -263,8 +259,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
         <button type="button" onClick={applyCatchAll} className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1">
           Not sure
         </button>
-
-        <BackFooter onClick={handleBack} />
       </div>
     );
   }
@@ -276,16 +270,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     const iconBg = SECTION_ICON_BG[selectedSection] || 'bg-slate-400';
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <div className="flex items-center gap-2">
-            {Icon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
-                <Icon className="h-3.5 w-3.5 text-white" />
-              </div>
-            )}
-            <span className={`text-sm font-semibold ${SECTION_TEXT[selectedSection]}`}>{pendingChoice.label}</span>
-          </div>
-        </div>
         <div className="space-y-1.5">
           {pendingChoice.refinement.map(ref => (
             <button
@@ -302,7 +286,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
         <button type="button" onClick={applyCatchAll} className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1">
           Not sure
         </button>
-        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -311,9 +294,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   if (view === 'rental_question') {
     return (
       <div className="space-y-3">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <span className="text-sm font-semibold text-slate-700">A home or property I own</span>
-        </div>
         <p className="text-sm text-slate-600">Do you rent it out?</p>
         <div className="flex gap-3">
           <button
@@ -331,7 +311,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
-        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -364,9 +343,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     const assetLabel = pendingChoice.askAddAsset === 'vehicle' ? 'vehicle' : 'home';
     return (
       <div className="space-y-3">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <span className="text-sm font-semibold text-slate-700">{pendingChoice.label}</span>
-        </div>
         <p className="text-sm text-slate-600">Want to add the {assetLabel} too?</p>
         <div className="flex gap-3">
           <button
@@ -384,7 +360,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
-        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -393,9 +368,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   if (view === 'business_question') {
     return (
       <div className="space-y-3">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <span className="text-sm font-semibold text-muted-gold">For my business</span>
-        </div>
         <p className="text-sm text-slate-600">Will your business pay you back?</p>
         <div className="flex gap-3">
           <button
@@ -413,7 +385,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             No
           </button>
         </div>
-        <BackFooter onClick={handleBackToList} />
       </div>
     );
   }
@@ -443,19 +414,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <div className="flex items-center gap-2">
-            {SectionIcon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
-                <SectionIcon className="h-3.5 w-3.5 text-white" />
-              </div>
-            )}
-            <span className={`text-sm font-semibold ${SECTION_TEXT[section] || 'text-slate-700'}`}>
-              {pendingChoice.label || pendingChoice.subType}
-            </span>
-          </div>
-        </div>
-
         {/* Name + appearance */}
         <div className="flex items-center gap-2">
           <InlineAppearancePicker
@@ -511,14 +469,14 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
             Create
           </button>
         )}
-
-        <BackFooter onClick={handleBack} />
       </div>
     );
   }
 
   return null;
-}
+});
+
+export default AccountWizard;
 
 function getRootAccountType(library, section, accountNumber) {
   const root = (library || []).find(r => r.account_number === accountNumber && r.section === section);

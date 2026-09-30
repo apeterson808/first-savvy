@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
 import { getAccountTemplatesLibrary, activateTemplateAccount, resolveLibraryCategoryId } from '@/api/chartOfAccounts';
@@ -157,6 +157,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetGroupId, setBudgetGroupId] = useState(null);
   const [linkedAsset, setLinkedAsset] = useState(null);
   const [showLoanFields, setShowLoanFields] = useState(false);
+  const wizardRef = useRef(null);
+  const [wizardView, setWizardView] = useState('buttons');
 
   const selectedDetail = useMemo(
     () => {
@@ -561,8 +563,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
               <>
                 {/* Four-button guided wizard */}
                 <AccountWizard
+                  ref={wizardRef}
                   library={library}
                   onSelect={handleWizardSelect}
+                  onViewChange={setWizardView}
                 />
 
                 {/* Make this a subaccount */}
@@ -1089,9 +1093,18 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         </ScrollArea>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 px-5 py-4 border-t">
+        <div className="flex justify-between gap-3 px-5 py-4 border-t">
           {step === 1 ? (
             <>
+              {wizardView !== 'buttons' ? (
+                <Button variant="outline" onClick={() => wizardRef.current?.back()} disabled={isSubmitting}>
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Back
+                </Button>
+              ) : (
+                <div />
+              )}
+              <div className="flex gap-3">
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
                 Cancel
               </Button>
@@ -1123,6 +1136,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   )}
                 </Button>
               )}
+              </div>
             </>
           ) : (
             <>
