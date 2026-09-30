@@ -44,6 +44,14 @@ const SECTION_COLORS = {
   equity: 'bg-muted-gold',
 };
 
+const SECTION_BAR_COLORS = {
+  asset: '#25533F',
+  liability: '#6D1F42',
+  income: '#52A5CE',
+  expense: '#D67F5E',
+  equity: '#876029',
+};
+
 function getInitials(firstName, lastName) {
   return `${(firstName || '').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase() || '?';
 }
@@ -841,40 +849,53 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                       </div>
                     </div>
 
-                    {/* Account Type dropdown - always visible, grouped by class */}
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium">Account Type</Label>
-                      <Select
-                        value={selectedAccountTypeOption}
-                        onValueChange={handleAccountTypeChange}
-                      >
-                        <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
-                        <SelectContent>
-                          {cascade.sections.map(section => (
-                            <SelectGroup key={section.value}>
-                              <SelectLabel className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
-                                {section.label}
-                              </SelectLabel>
-                              {section.accountTypes.map(at => (
-                                <SelectItem key={`${section.value}:${at.value}`} value={`${section.value}:${at.value}`}>
-                                  {at.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {/* Account Type + Account Detail on the same row */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-sm font-medium">Account Type</Label>
+                        <Select
+                          value={selectedAccountTypeOption}
+                          onValueChange={handleAccountTypeChange}
+                        >
+                          <SelectTrigger className="h-10"><SelectValue placeholder="Select type..." /></SelectTrigger>
+                          <SelectContent>
+                            {cascade.sections.map(section => (
+                              <SelectGroup key={section.value}>
+                                <SelectLabel className="flex items-center gap-2 px-2 py-1.5">
+                                  <span
+                                    className="w-1 h-4 rounded-full flex-shrink-0"
+                                    style={{ backgroundColor: SECTION_BAR_COLORS[section.value] || '#94a3b8' }}
+                                  />
+                                  <span className="text-xs font-bold uppercase tracking-widest"
+                                    style={{ color: SECTION_BAR_COLORS[section.value] || '#64748b' }}>
+                                    {section.label}
+                                  </span>
+                                </SelectLabel>
+                                {section.accountTypes.map(at => (
+                                  <SelectItem
+                                    key={`${section.value}:${at.value}`}
+                                    value={`${section.value}:${at.value}`}
+                                    className="pl-6"
+                                  >
+                                    {at.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
-                    {/* Detail type dropdown - visible when account type is selected */}
-                    {selectedSection && selectedAccountType && (
                       <div className="space-y-1.5">
                         <Label className="text-sm font-medium">Account Detail</Label>
                         <Select
                           value={selectedDetailType || ''}
                           onValueChange={handleClassicDetailTypeChange}
+                          disabled={!selectedSection || !selectedAccountType}
                         >
-                          <SelectTrigger className="h-10"><SelectValue placeholder="Select detail..." /></SelectTrigger>
+                          <SelectTrigger className="h-10">
+                            <SelectValue placeholder={selectedSection && selectedAccountType ? 'Select detail...' : 'Select type first'} />
+                          </SelectTrigger>
                           <SelectContent>
                             {availableDetailTypes.map(dt => (
                               <SelectItem key={dt.value} value={dt.value}>
@@ -884,7 +905,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                           </SelectContent>
                         </Select>
                       </div>
-                    )}
+                    </div>
                   </div>
                 )}
 
