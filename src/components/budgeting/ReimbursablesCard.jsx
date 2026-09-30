@@ -179,6 +179,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
           </div>
         )}
 
+        {youOwe.length > 0 && (
         <div className="flex items-center justify-between border-t pt-2.5">
           <span className="text-[10px] text-slate-500">Net</span>
           <span
@@ -190,6 +191,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
             {formatCurrency(Math.abs(totalOwedToYou - totalYouOwe))}
           </span>
         </div>
+        )}
       </CardContent>
     </Card>
   );
