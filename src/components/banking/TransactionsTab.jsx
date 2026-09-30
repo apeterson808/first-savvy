@@ -908,7 +908,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
         .from('user_chart_of_accounts')
         .select('id')
         .eq('profile_id', activeProfile.id)
-        .eq('account_type', 'Accounts Receivable')
+        .eq('account_type', 'Money Owed to Me')
         .eq('is_active', true);
       if (error) throw error;
       return data || [];
@@ -1342,7 +1342,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
       transaction = { ...transaction, category_account_id: realId, pending_category_id: null };
     }
 
-    // Require a contact (who owes you / who paid you) for Accounts Receivable transactions
+    // Require a contact (who owes you / who paid you) for Money Owed to Me transactions
     if (!isTransfer && !isCCPayment && !isSplit && !transaction.is_transfer_pair && isAccountsReceivableCategory(transaction) && !transaction.contact_id) {
       toast.error(transaction.type === 'expense' ? 'Please select who owes you before posting' : 'Please select who paid you before posting');
       return false;

@@ -92,8 +92,8 @@ export const ASSET_CHOICES = [
     icon: 'HandCoins',
     accountNumber: 1850,
     refinement: [
-      { label: 'Expense I\'ll be paid back for', accountNumber: 1850, subOrder: 2, templateId: '0c50318d-e782-49ab-8247-e99c1f18f987', subType: 'Accounts Receivable' },
-      { label: 'Money I lent to family or friends', accountNumber: 1850, subOrder: 3, templateId: '03fdc88d-0e3c-4255-90b2-f7ff54bd453a', subType: 'Accounts Receivable' },
+      { label: 'Expense I\'ll be paid back for', accountNumber: 1850, subOrder: 2, templateId: '0c50318d-e782-49ab-8247-e99c1f18f987', subType: 'Money Owed to Me' },
+      { label: 'Money I lent to family or friends', accountNumber: 1850, subOrder: 3, templateId: '03fdc88d-0e3c-4255-90b2-f7ff54bd453a', subType: 'Money Owed to Me' },
     ],
   },
   {
@@ -234,7 +234,7 @@ export const BUSINESS_EXPENSE_CONFIG = {
     accountNumber: 1850,
     subOrder: 2,
     templateId: '0c50318d-e782-49ab-8247-e99c1f18f987',
-    subType: 'Accounts Receivable',
+    subType: 'Money Owed to Me',
     section: 'asset',
   },
   nonReimbursable: {
