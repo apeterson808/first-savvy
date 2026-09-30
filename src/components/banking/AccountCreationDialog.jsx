@@ -770,6 +770,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         <div
                           className="fixed z-[200] rounded-md border bg-white shadow-lg"
                           style={{ top: nameMenuPos.top, left: nameMenuPos.left, width: nameMenuPos.width, maxHeight: 300, overflowY: 'auto' }}
+                          onWheel={(e) => e.stopPropagation()}
                         >
                           <div className="p-1">
                             {groupedFilteredItems.length === 0 ? (
@@ -838,7 +839,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         <SelectTrigger className="h-10">
                           <SelectValue placeholder="Select an account detail..." />
                         </SelectTrigger>
-                        <SelectContent position="popper">
+                        <SelectContent position="popper" className="max-h-[300px] overflow-y-auto">
                           {cascade.sections.map(section => (
                             section.accountTypes.map(accountType => (
                               <SelectGroup key={`${section.value}:${accountType.value}`}>
