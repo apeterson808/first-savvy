@@ -222,24 +222,11 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
 
   // Render: Sub-choice list
   if (view === 'list') {
-    const sectionConfig = getSectionConfig(selectedSection);
     const choices = getSectionChoices(selectedSection);
-    const Icon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
     const iconBg = SECTION_ICON_BG[selectedSection] || 'bg-slate-400';
 
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2 pb-2 border-b">
-          <div className="flex items-center gap-2">
-            {Icon && (
-              <div className={`flex h-6 w-6 items-center justify-center rounded ${iconBg}`}>
-                <Icon className="h-3.5 w-3.5 text-white" />
-              </div>
-            )}
-            <span className={`text-sm font-semibold ${SECTION_TEXT[selectedSection]}`}>{sectionConfig?.label}</span>
-          </div>
-        </div>
-
         <div className="space-y-1.5">
           {selectedSection === 'expense' && (
             <button
