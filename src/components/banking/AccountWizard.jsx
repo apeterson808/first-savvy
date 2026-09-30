@@ -10,7 +10,8 @@ import {
   BUSINESS_EXPENSE_CONFIG,
   ASSET_TEMPLATES,
 } from '@/utils/accountWizardConfig';
-import { ChevronLeft, HelpCircle, Briefcase } from 'lucide-react';
+import { ChevronLeft, HelpCircle, Briefcase, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const SECTION_BG = {
   asset: 'bg-soft-green/15 hover:bg-soft-green/25 border-soft-green/30',
@@ -396,6 +397,8 @@ const AccountWizard = forwardRef(function AccountWizard({ library, onSelect, onV
     const SectionIcon = sectionConfig ? getIconComponent(sectionConfig.icon) : null;
     const templates = pendingChoice.templates || [];
     const iconBg = SECTION_ICON_BG[section] || 'bg-slate-400';
+    const typedName = (pendingChoice.customDisplayName || '').trim();
+    const hasTypedName = typedName.length > 0;
 
     const fireOnSelect = (template) => {
       onSelect({
@@ -415,34 +418,45 @@ const AccountWizard = forwardRef(function AccountWizard({ library, onSelect, onV
     return (
       <div className="space-y-3">
         {/* Name + appearance */}
-        <div className="flex items-center gap-2">
-          <InlineAppearancePicker
-            color={pendingChoice.customColor}
-            icon={pendingChoice.customIcon}
-            onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
-            onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
-            buttonClassName="w-10 h-10"
-            iconClassName="w-5 h-5"
-          />
-          <Input
-            value={pendingChoice.customDisplayName || ''}
-            onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
-            placeholder="Enter account name..."
-            className="flex-1"
-          />
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-slate-500">Account name</label>
+          <div className="flex items-center gap-2">
+            <InlineAppearancePicker
+              color={pendingChoice.customColor}
+              icon={pendingChoice.customIcon}
+              onColorChange={(c) => setPendingChoice(prev => ({ ...prev, customColor: c }))}
+              onIconChange={(ic) => setPendingChoice(prev => ({ ...prev, customIcon: ic }))}
+              buttonClassName="w-10 h-10"
+              iconClassName="w-5 h-5"
+            />
+            <Input
+              value={pendingChoice.customDisplayName || ''}
+              onChange={(e) => setPendingChoice(prev => ({ ...prev, customDisplayName: e.target.value }))}
+              placeholder="Enter account name..."
+              className="flex-1"
+            />
+          </div>
         </div>
 
         {/* Template options from COA library */}
         {templates.length > 1 && (
           <div className="space-y-1.5">
+            <label className="text-xs font-medium text-slate-500">Choose a template</label>
             {templates.map(template => {
               const TemplateIcon = getIconComponent(template.default_icon || pendingChoice.customIcon);
+              const isMatch = hasTypedName &&
+                (template.default_display_name || '').toLowerCase() === typedName.toLowerCase();
               return (
                 <button
                   key={template.id || template.sub_order}
                   type="button"
                   onClick={() => fireOnSelect(template)}
-                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all',
+                    isMatch
+                      ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  )}
                 >
                   <div
                     className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -453,14 +467,27 @@ const AccountWizard = forwardRef(function AccountWizard({ library, onSelect, onV
                   <span className="text-sm font-medium text-slate-700 flex-1">
                     {template.default_display_name}
                   </span>
+                  {isMatch && <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />}
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* Single template: show Create button */}
-        {templates.length <= 1 && (
+        {/* Custom name confirmation button */}
+        {hasTypedName && (
+          <button
+            type="button"
+            onClick={() => fireOnSelect(templates[0] || null)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-blue-500 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition-all hover:bg-blue-100"
+          >
+            <Check className="h-4 w-4" />
+            Use "{typedName}" as my account name
+          </button>
+        )}
+
+        {/* Single template with no typed name: show Create button */}
+        {templates.length <= 1 && !hasTypedName && (
           <button
             type="button"
             onClick={() => fireOnSelect(templates[0])}

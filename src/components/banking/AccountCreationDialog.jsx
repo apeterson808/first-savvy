@@ -21,6 +21,7 @@ import { Loader2, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
 import AccountWizard from '@/components/banking/AccountWizard';
+import { getIconComponent } from '@/components/utils/iconMapper';
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
@@ -555,6 +556,33 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
           <DialogTitle className="text-lg">
             Add New{needsDetailsStep && step === 2 ? ' - Details' : ''}
           </DialogTitle>
+          {selectedDetail && step === 1 && (
+            <div className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 mt-1">
+              <div
+                className="flex h-7 w-7 items-center justify-center rounded-md"
+                style={{ backgroundColor: color || '#52A5CE' }}
+              >
+                {(() => {
+                  const IconComp = getIconComponent(icon);
+                  return <IconComp className="h-3.5 w-3.5 text-white" />;
+                })()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium text-slate-800 truncate">
+                  {displayName || selectedDetail.rootData?.default_display_name || selectedDetail.rootData?.sub_type || 'New account'}
+                </div>
+                <div className="text-xs text-slate-500 capitalize">
+                  {selectedDetail.rootData?.section} · {selectedDetail.rootData?.sub_type}
+                </div>
+              </div>
+              {isSubaccount && parentAccountId && (
+                <span className="text-xs text-slate-500">sub-account</span>
+              )}
+              {addToBudget && isIncomeOrExpense && (
+                <span className="text-xs text-blue-600 font-medium">+ budget</span>
+              )}
+            </div>
+          )}
         </DialogHeader>
 
         <ScrollArea className="max-h-[70vh]">
@@ -1131,7 +1159,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-1" />
-                      Add
+                      {isIncomeOrExpense && addToBudget ? 'Add Account & Budget' : 'Add Account'}
                     </>
                   )}
                 </Button>
@@ -1157,7 +1185,7 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                 ) : (
                   <>
                     <Check className="w-4 h-4 mr-1" />
-                    Add
+                    {isIncomeOrExpense && addToBudget ? 'Add Account & Budget' : 'Add Account'}
                   </>
                 )}
               </Button>
