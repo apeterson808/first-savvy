@@ -730,20 +730,19 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                   />
                 ) : (
                   <div className="space-y-4">
-                    {/* Large icon/color picker - centered above the name field */}
-                    <div className="flex justify-center pt-1">
-                      <InlineAppearancePicker
-                        color={color}
-                        icon={icon}
-                        onColorChange={(c) => setColor(c)}
-                        onIconChange={(ic) => setIcon(ic)}
-                        buttonClassName="w-16 h-16"
-                        iconClassName="w-8 h-8"
-                      />
-                    </div>
-
-                    {/* Name — direct input with portal dropdown */}
-                    <div className="space-y-1.5" data-name-wrapper>
+                    {/* Avatar icon + Name label/input in one row */}
+                    <div className="flex items-start gap-3" data-name-wrapper>
+                      <div className="pt-5 flex-shrink-0">
+                        <InlineAppearancePicker
+                          color={color}
+                          icon={icon}
+                          onColorChange={(c) => setColor(c)}
+                          onIconChange={(ic) => setIcon(ic)}
+                          buttonClassName="w-14 h-14"
+                          iconClassName="w-7 h-7"
+                        />
+                      </div>
+                      <div className="flex-1 space-y-1.5">
                       <Label className="text-sm font-medium">Name</Label>
                       <Input
                         ref={nameInputRef}
@@ -819,7 +818,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                         </div>,
                         document.body
                       )}
-                    </div>
+                      </div>{/* end flex-1 name column */}
+                    </div>{/* end avatar + name row */}
 
                     {/* Account Detail selector grouped by account type */}
                     <div className="space-y-1.5">
