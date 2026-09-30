@@ -416,12 +416,8 @@ export function ClickThroughSelect({
           <ChevronDown
             className={cn("h-3 w-3 opacity-50 ml-1 flex-shrink-0 transition-transform cursor-pointer", isOpen && "rotate-180")}
             onClick={() => {
-              if (isOpen) {
-                handleOpenChange(false);
-                triggerInputRef.current?.blur();
-              } else {
-                handleOpenChange(true);
-              }
+              if (disabled) return;
+              triggerInputRef.current?.focus();
             }}
           />
         </div>
