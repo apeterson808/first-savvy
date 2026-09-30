@@ -32,7 +32,7 @@ export default function ReimbursablesCard({ transactions = [], accounts = [] }) 
   const { personBalances, totalOwedToYou, totalYouOwe } = useMemo(() => {
     const reimbursablesAccountIds = new Set(
       accounts
-        .filter((a) => a.account_type === 'Money Owed to Me')
+        .filter((a) => a.account_type === 'Accounts Receivable')
         .map((a) => a.id)
     );
 
