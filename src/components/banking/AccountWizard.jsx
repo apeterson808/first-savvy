@@ -53,34 +53,24 @@ const SECTION_TEXT = {
  * @param {Array} library - the full library from getAccountTemplatesLibrary
  * @returns {Array} array of groups: { label, accountNumber, templates: [{subOrder, templateId, displayName}] }
  */
-function buildExpenseGroups(library) {
+function buildExpenseChoices(library) {
   const expenseRoots = (library || []).filter(r => r.section === 'expense');
-  const groups = [];
+  const choices = [];
   for (const root of expenseRoots) {
     const templates = root.templates || [];
-    if (templates.length === 0) {
-      groups.push({
-        label: root.sub_type || root.default_display_name,
-        accountNumber: root.account_number,
-        templates: [{
-          subOrder: 1,
-          templateId: null,
-          displayName: root.default_display_name,
-        }],
-      });
-    } else {
-      groups.push({
-        label: root.sub_type || root.default_display_name,
-        accountNumber: root.account_number,
-        templates: templates.map(t => ({
-          subOrder: t.sub_order,
-          templateId: t.id,
-          displayName: t.default_display_name,
-        })),
-      });
-    }
+    const firstTemplate = templates[0];
+    choices.push({
+      key: `expense_${root.account_number}`,
+      label: root.sub_type || root.default_display_name,
+      icon: (firstTemplate?.default_icon) || root.default_icon || 'Receipt',
+      accountNumber: root.account_number,
+      subOrder: firstTemplate?.sub_order || 1,
+      templateId: firstTemplate?.id || null,
+      subType: root.sub_type || root.default_display_name,
+      section: 'expense',
+    });
   }
-  return groups;
+  return choices;
 }
 
 /**
@@ -93,9 +83,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   const [view, setView] = useState('buttons'); // 'buttons' | 'list' | 'refinement' | 'rental_question' | 'loan_question' | 'business_question'
   const [selectedSection, setSelectedSection] = useState(null);
   const [pendingChoice, setPendingChoice] = useState(null);
-  const [expandedGroup, setExpandedGroup] = useState(null);
-
-  const expenseGroups = useMemo(() => buildExpenseGroups(library), [library]);
+  const expenseChoices = useMemo(() => buildExpenseChoices(library), [library]);
 
   const handleSectionSelect = (section) => {
     if (section === 'expense') {
@@ -183,15 +171,7 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
     openTemplatePicker(catchAll);
   };
 
-  const applyExpenseTemplate = (group, template) => {
-    openTemplatePicker({
-      accountNumber: group.accountNumber,
-      subOrder: template.subOrder,
-      templateId: template.templateId,
-      subType: group.label,
-      section: 'expense',
-    });
-  };
+
 
   const applyBusinessExpense = (isReimbursable) => {
     const config = isReimbursable ? BUSINESS_EXPENSE_CONFIG.reimbursable : BUSINESS_EXPENSE_CONFIG.nonReimbursable;
@@ -297,35 +277,38 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
           </div>
         </div>
 
-        {selectedSection === 'expense' ? (
-          <ExpenseList
-            expenseGroups={expenseGroups}
-            expandedGroup={expandedGroup}
-            setExpandedGroup={setExpandedGroup}
-            onSelect={applyExpenseTemplate}
-            onBusinessSelect={() => setView('business_question')}
-          />
-        ) : (
-          <div className="space-y-1.5">
-            {choices?.map(choice => {
-              const ChoiceIcon = getIconComponent(choice.icon);
-              return (
-                <button
-                  key={choice.key}
-                  type="button"
-                  onClick={() => handleChoiceSelect(choice)}
-                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                    <ChoiceIcon className="h-4 w-4 text-slate-600" />
-                  </div>
-                  <span className="text-sm font-medium text-slate-700 flex-1">{choice.label}</span>
-                  <ChevronLeft className="h-4 w-4 text-slate-300 rotate-180" />
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="space-y-1.5">
+          {selectedSection === 'expense' && (
+            <button
+              type="button"
+              onClick={() => setView('business_question')}
+              className="flex w-full items-center gap-3 rounded-lg border border-muted-gold/30 bg-muted-gold/10 px-3 py-2.5 text-left transition-all hover:border-muted-gold/50 hover:bg-muted-gold/20"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted-gold/20">
+                <Briefcase className="h-4 w-4 text-muted-gold" />
+              </div>
+              <span className="text-sm font-medium text-muted-gold flex-1">For my business</span>
+              <ChevronLeft className="h-4 w-4 text-muted-gold/50 rotate-180" />
+            </button>
+          )}
+          {(selectedSection === 'expense' ? expenseChoices : choices)?.map(choice => {
+            const ChoiceIcon = getIconComponent(choice.icon);
+            return (
+              <button
+                key={choice.key}
+                type="button"
+                onClick={() => handleChoiceSelect(choice)}
+                className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
+                  <ChoiceIcon className="h-4 w-4 text-slate-600" />
+                </div>
+                <span className="text-sm font-medium text-slate-700 flex-1">{choice.label}</span>
+                <ChevronLeft className="h-4 w-4 text-slate-300 rotate-180" />
+              </button>
+            );
+          })}
+        </div>
 
         <button type="button" onClick={applyCatchAll} className="text-xs text-blue-600 hover:text-blue-700 font-medium pt-1">
           Not sure
@@ -608,74 +591,6 @@ export default function AccountWizard({ library, onSelect, onSkip }) {
   }
 
   return null;
-}
-
-function ExpenseList({ expenseGroups, expandedGroup, setExpandedGroup, onSelect, onBusinessSelect }) {
-  return (
-    <div className="space-y-1.5">
-      {/* Special: For my business */}
-      <button
-        type="button"
-        onClick={onBusinessSelect}
-        className="flex w-full items-center gap-3 rounded-lg border border-muted-gold/30 bg-muted-gold/10 px-3 py-2.5 text-left transition-all hover:border-muted-gold/50 hover:bg-muted-gold/20"
-      >
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted-gold/20">
-          <Briefcase className="h-4 w-4 text-muted-gold" />
-        </div>
-        <span className="text-sm font-medium text-muted-gold flex-1">For my business</span>
-        <ChevronLeft className="h-4 w-4 text-muted-gold/50 rotate-180" />
-      </button>
-
-      {/* Dynamic groups from library */}
-      {expenseGroups.map(group => {
-        const isExpanded = expandedGroup === group.label;
-        const hasMultiple = group.templates.length > 1;
-        return (
-          <div key={group.label}>
-            {hasMultiple ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setExpandedGroup(isExpanded ? null : group.label)}
-                  className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
-                >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                    <ChevronLeft className={`h-4 w-4 text-slate-400 transition-transform ${isExpanded ? '' : 'rotate-[-90deg]'}`} />
-                  </div>
-                  <span className="text-sm font-medium text-slate-700 flex-1">{group.label}</span>
-                </button>
-                {isExpanded && (
-                  <div className="ml-4 mt-1 space-y-1">
-                    {group.templates.map(t => (
-                      <button
-                        key={`${group.accountNumber}-${t.subOrder}`}
-                        type="button"
-                        onClick={() => onSelect(group, t)}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-600 transition-all hover:bg-slate-50"
-                      >
-                        <span className="flex-1">{t.displayName}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onSelect(group, group.templates[0])}
-                className="flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left transition-all hover:border-slate-300 hover:bg-slate-50"
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                  <ChevronLeft className="h-4 w-4 text-slate-300 rotate-180" />
-                </div>
-                <span className="text-sm font-medium text-slate-700 flex-1">{group.templates[0].displayName}</span>
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function getRootAccountType(library, section, accountNumber) {
