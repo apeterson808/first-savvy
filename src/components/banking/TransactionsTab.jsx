@@ -1868,8 +1868,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                               <div onClick={(e) => e.stopPropagation()}>
                                 <ContactDropdown
                                   value={transaction.contact_id}
-                                  aiSuggestionId={contactSuggestions[transaction.id]?.contactId}
-                                  aiSuggestionIds={contactSuggestions[transaction.id]?.allSuggestions}
+                                  aiSuggestionId={isArCategory ? undefined : contactSuggestions[transaction.id]?.contactId}
+                                  aiSuggestionIds={isArCategory ? [] : contactSuggestions[transaction.id]?.allSuggestions}
                                   onValueChange={(value) => {
                                     if (!activeAccountIds.includes(transaction.bank_account_id)) return;
                                     updateMutation.mutate({
@@ -2022,6 +2022,11 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                                         updateData = { pending_category_id: categoryValue, category_account_id: null };
                                       } else {
                                         updateData = { category_account_id: categoryValue, pending_category_id: null };
+                                      }
+
+                                      if (categoryValue && accountsReceivableAccountIds.has(categoryValue)) {
+                                        updateData.contact_id = null;
+                                        updateData.contact_manually_set = false;
                                       }
 
                                       if (transaction.type === 'transfer' || transaction.type === 'credit_card_payment') {
