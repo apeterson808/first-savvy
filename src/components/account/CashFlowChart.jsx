@@ -10,8 +10,15 @@ const CP_COLORS = [
   'hsl(var(--chart-13))', 'hsl(var(--chart-5))', 'hsl(var(--chart-12))', 'hsl(var(--chart-6))',
 ];
 
+const MAX_VISIBLE = 3;
+
 function CounterpartyLegend({ counterparties }) {
+  const [expanded, setExpanded] = React.useState(false);
   if (!counterparties?.length) return null;
+
+  const visibleCount = expanded ? counterparties.length : Math.min(MAX_VISIBLE, counterparties.length);
+  const visible = counterparties.slice(0, visibleCount);
+  const hiddenCount = counterparties.length - MAX_VISIBLE;
 
   return (
     <div className="pt-3 border-t">
@@ -19,9 +26,9 @@ function CounterpartyLegend({ counterparties }) {
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Top Counterparties</p>
         <Badge variant="outline" className="text-[10px]">{counterparties.length}</Badge>
       </div>
-      <div className="space-y-1">
-        {counterparties.map((cp, i) => (
-          <div key={cp.id} className="flex items-center justify-between -mx-2 px-2 py-1 rounded-md hover:bg-accent/50 transition-colors">
+      <div className={`space-y-0.5 ${expanded ? 'max-h-40 overflow-y-auto' : ''}`}>
+        {visible.map((cp, i) => (
+          <div key={cp.id} className="flex items-center justify-between -mx-2 px-2 py-0.5 rounded-md hover:bg-accent/50 transition-colors">
             <div className="flex items-center gap-2 min-w-0">
               <div
                 className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
@@ -36,6 +43,14 @@ function CounterpartyLegend({ counterparties }) {
           </div>
         ))}
       </div>
+      {hiddenCount > 0 && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="mt-1 w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors py-0.5"
+        >
+          {expanded ? 'Show less' : `+${hiddenCount} more`}
+        </button>
+      )}
     </div>
   );
 }
