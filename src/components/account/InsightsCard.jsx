@@ -1,13 +1,61 @@
-import React, { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { BarChart3, ChevronLeft, ChevronRight, Target, TrendingUp, Wallet } from 'lucide-react';
-import { format, subMonths, addMonths, isSameMonth } from 'date-fns';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { BarChart3, Landmark, TrendingUp, Wallet } from 'lucide-react';
+import { formatCurrency } from '@/components/utils/formatters';
 import { SpendingAndVendorCard } from '@/components/budgeting/SpendingAndVendorCard';
 import { BudgetPerformanceCard } from '@/components/budgeting/BudgetPerformanceCard';
 import { BalanceTrendChart } from '@/components/account/BalanceTrendChart';
 import { CashFlowChart } from '@/components/account/CashFlowChart';
+
+function InsightPanel({ title, icon: Icon, children, className = '' }) {
+  return (
+    <Card className={`overflow-hidden ${className}`}>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0 px-4 py-3 border-b border-slate-100">
+        <Icon className="h-4 w-4 text-slate-500" />
+        <CardTitle className="text-sm font-semibold text-slate-700">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">{children}</CardContent>
+    </Card>
+  );
+}
+
+function SpendingSummaryCard({ historicalData, currentMonthSpending }) {
+  const months = historicalData?.monthlyData || [];
+  const summary = historicalData?.summary;
+  const total = months.reduce((sum, month) => sum + (month.totalSpent || 0), 0);
+
+  return (
+    <InsightPanel title="Spending Summary" icon={BarChart3}>
+      <div className="p-4 space-y-4">
+        <div className="rounded-lg bg-slate-50 border border-slate-100 p-4">
+          <p className="text-xs text-slate-500 mb-1">Spent This Month</p>
+          <p className="text-2xl font-bold text-rose-600 tabular-nums">{formatCurrency(currentMonthSpending || 0)}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs text-slate-500">Average Monthly</p>
+            <p className="text-base font-semibold tabular-nums">{formatCurrency(summary?.average || 0)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">12-Month Total</p>
+            <p className="text-base font-semibold tabular-nums">{formatCurrency(total)}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <p className="text-xs text-slate-500">Lowest Month</p>
+            <p className="text-sm font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.min || 0)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Highest Month</p>
+            <p className="text-sm font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.max || 0)}</p>
+          </div>
+        </div>
+        {!months.length && <p className="text-sm text-slate-500">Spending insights will appear after transactions are recorded.</p>}
+      </div>
+    </InsightPanel>
+  );
+}
 
 export function InsightsCard({
   account,
@@ -31,132 +79,66 @@ export function InsightsCard({
   const accountClass = account?.account_class || account?.class || 'asset';
   const isBudgetable = accountClass === 'expense' || accountClass === 'income';
   const isAssetOrLiability = accountClass === 'asset' || accountClass === 'liability';
-  const isEquity = accountClass === 'equity';
+  const hasBalanceData = Boolean(balanceData?.monthlyData?.length);
+  const hasCashFlowData = Boolean(cashFlowData?.monthlyData?.length);
+  const hasSpendingData = Boolean(historicalData?.monthlyData?.length);
 
-  const hasBudgetData = isBudgetable && !spendingOnlyMode && budget;
-  const showBudgetTab = hasBudgetData;
-  const showTrendTab = isBudgetable
-    ? historicalData?.monthlyData
-    : balanceData?.monthlyData?.length > 0;
-  const showCashFlowTab = isAssetOrLiability && cashFlowData?.monthlyData?.length > 0;
+  if (isBudgetable && !hasSpendingData && !budget) return null;
+  if (!isBudgetable && !hasBalanceData && !hasCashFlowData) return null;
 
-  if (!showTrendTab && !showBudgetTab && !showCashFlowTab) return null;
-
-  const tabs = [];
-  if (showTrendTab) tabs.push('trend');
-  if (showCashFlowTab) tabs.push('cashflow');
-  if (showBudgetTab) tabs.push('budget');
-
-  const [activeTab, setActiveTab] = useState(tabs[0] || 'trend');
-  const hasMultipleTabs = tabs.length > 1;
-
-  const activeMonth = selectedMonth || new Date();
-  const now = new Date();
-  const canGoForward = !isSameMonth(activeMonth, now);
-  const monthLabel = format(activeMonth, 'MMMM yyyy');
-  const handlePreviousMonth = () => onMonthChange?.(subMonths(activeMonth, 1));
-  const handleNextMonth = () => { if (canGoForward) onMonthChange?.(addMonths(activeMonth, 1)); };
-  const showMonthPicker = activeTab === 'budget' && showBudgetTab;
+  if (isBudgetable) {
+    return (
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+        <InsightPanel title={spendingOnlyMode ? 'Spending Trend' : 'Budget Performance'} icon={spendingOnlyMode ? TrendingUp : BarChart3}>
+          {spendingOnlyMode ? (
+            <SpendingAndVendorCard historicalData={historicalData} budget={null} vendorData={vendorData} embedded />
+          ) : (
+            <BudgetPerformanceCard
+              budget={budget}
+              currentSpending={currentMonthSpending}
+              performanceHistory={performanceHistory}
+              comparativeData={comparativeData}
+              historicalData={historicalData}
+              childAccounts={childAccounts}
+              childBudgets={childBudgets}
+              childSpending={childSpending}
+              childAnalytics={childAnalytics}
+              parentName={account?.name || account?.display_name}
+              account={account}
+              selectedMonth={selectedMonth}
+              onMonthChange={onMonthChange}
+              embedded
+            />
+          )}
+        </InsightPanel>
+        {spendingOnlyMode ? (
+          <SpendingSummaryCard historicalData={historicalData} currentMonthSpending={currentMonthSpending} />
+        ) : (
+          <InsightPanel title="Spending Trend" icon={TrendingUp}>
+            <SpendingAndVendorCard historicalData={historicalData} budget={budget} vendorData={vendorData} embedded />
+          </InsightPanel>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-            {hasMultipleTabs ? (
-            <div className="inline-flex h-9 items-center rounded-lg bg-muted p-1 gap-0.5 border border-slate-200">
-              <TabsList className="h-auto p-0 bg-transparent gap-0.5">
-              {showTrendTab && (
-                <TabsTrigger value="trend" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm text-muted-foreground hover:text-foreground transition-all">
-                  {isBudgetable ? <BarChart3 className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
-                  {isBudgetable ? 'Trend' : 'Balance'}
-                </TabsTrigger>
-              )}
-              {showCashFlowTab && (
-                <TabsTrigger value="cashflow" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm text-muted-foreground hover:text-foreground transition-all">
-                  <Wallet className="w-3.5 h-3.5" />
-                  {accountClass === 'liability' ? 'Payments' : 'Cash Flow'}
-                </TabsTrigger>
-              )}
-              {showBudgetTab && (
-                <TabsTrigger value="budget" className="flex items-center gap-1.5 h-8 px-3 text-xs rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm text-muted-foreground hover:text-foreground transition-all">
-                  <Target className="w-3.5 h-3.5" />
-                  Budget
-                </TabsTrigger>
-              )}
-              </TabsList>
-            </div>
-            ) : (
-              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                {isBudgetable ? <BarChart3 className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
-                {isBudgetable ? 'Trend' : 'Balance'}
-              </div>
-            )}
-            {showMonthPicker && (
-              <div className="flex h-9 items-center border border-border rounded-lg bg-background px-1">
-                <Button variant="ghost" size="sm" onClick={handlePreviousMonth} className="h-7 w-7 p-0">
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <span className="text-xs font-medium text-slate-700 min-w-[120px] text-center">{monthLabel}</span>
-                <Button variant="ghost" size="sm" onClick={handleNextMonth} disabled={!canGoForward} className="h-7 w-7 p-0 disabled:opacity-30">
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {showTrendTab && (
-            <TabsContent value="trend" className="mt-0">
-              {isBudgetable ? (
-                <SpendingAndVendorCard
-                  historicalData={historicalData}
-                  budget={spendingOnlyMode ? null : budget}
-                  vendorData={vendorData}
-                  embedded
-                />
-              ) : (
-                <BalanceTrendChart
-                  balanceData={balanceData}
-                  accountClass={accountClass}
-                  embedded
-                />
-              )}
-            </TabsContent>
-          )}
-
-          {showCashFlowTab && (
-            <TabsContent value="cashflow" className="mt-0">
-              <CashFlowChart
-                cashFlowData={cashFlowData}
-                counterparties={counterparties}
-                accountClass={accountClass}
-                embedded
-              />
-            </TabsContent>
-          )}
-
-          {showBudgetTab && (
-            <TabsContent value="budget" className="mt-0">
-              <BudgetPerformanceCard
-                budget={budget}
-                currentSpending={currentMonthSpending}
-                performanceHistory={performanceHistory}
-                comparativeData={comparativeData}
-                historicalData={historicalData}
-                childAccounts={childAccounts}
-                childBudgets={childBudgets}
-                childSpending={childSpending}
-                childAnalytics={childAnalytics}
-                parentName={account?.name || account?.display_name}
-                account={account}
-                selectedMonth={selectedMonth}
-                onMonthChange={onMonthChange}
-                embedded
-              />
-            </TabsContent>
-          )}
-        </Tabs>
-      </CardContent>
-    </Card>
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+      {hasBalanceData && (
+        <InsightPanel title="Balance Trend" icon={TrendingUp}>
+          <BalanceTrendChart balanceData={balanceData} accountClass={accountClass} embedded />
+        </InsightPanel>
+      )}
+      {isAssetOrLiability && hasCashFlowData && (
+        <InsightPanel title={accountClass === 'liability' ? 'Payments' : 'Cash Flow'} icon={Wallet}>
+          <CashFlowChart cashFlowData={cashFlowData} counterparties={counterparties} accountClass={accountClass} embedded />
+        </InsightPanel>
+      )}
+      {!hasBalanceData && hasCashFlowData && !isAssetOrLiability && (
+        <InsightPanel title={accountClass === 'liability' ? 'Payments' : 'Cash Flow'} icon={Landmark}>
+          <CashFlowChart cashFlowData={cashFlowData} counterparties={counterparties} accountClass={accountClass} embedded />
+        </InsightPanel>
+      )}
+    </div>
   );
 }

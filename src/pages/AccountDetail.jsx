@@ -1345,6 +1345,8 @@ export default function AccountDetail() {
           isBudgetEditMode={isBudgetEditMode}
           onBudgetEditChange={setIsBudgetEditMode}
           spendingOnlyMode={spendingOnlyMode}
+          currentMonthSpending={currentMonthSpending}
+          historicalData={historicalData}
           linkedAccounts={linkedAccounts}
           onNavigateToLinked={(linkedId) => navigate(`/Banking/account/${linkedId}`)}
         />

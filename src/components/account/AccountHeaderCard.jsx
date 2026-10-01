@@ -231,6 +231,8 @@ export function AccountHeaderCard({
   isBudgetEditMode = false,
   onBudgetEditChange,
   spendingOnlyMode = false,
+  currentMonthSpending = 0,
+  historicalData,
   linkedAccounts = [],
   onNavigateToLinked,
 }) {
@@ -251,6 +253,8 @@ export function AccountHeaderCard({
         isEditing={isBudgetEditMode}
         onEditChange={onBudgetEditChange}
         spendingOnlyMode={spendingOnlyMode}
+        currentMonthSpending={currentMonthSpending}
+        historicalData={historicalData}
         classLabel={classLabel}
         onEdit={onEdit}
         onExport={onExport}
@@ -290,6 +294,8 @@ function BudgetHeaderSection({
   isEditing,
   onEditChange,
   spendingOnlyMode,
+  currentMonthSpending,
+  historicalData,
   classLabel,
   onEdit,
   onExport,
@@ -359,6 +365,8 @@ function BudgetHeaderSection({
 
   const displayAmount = budget?.allocated_amount || 0;
   const displayCadence = budget?.cadence || 'monthly';
+  const spendingSummary = historicalData?.summary;
+  const spendingTotal = historicalData?.monthlyData?.reduce((sum, month) => sum + (month.totalSpent || 0), 0) || 0;
 
   const amounts = {
     daily: convertAmount(displayAmount, displayCadence, 'daily'),
@@ -393,6 +401,62 @@ function BudgetHeaderSection({
   const gridColumns = isIncomeCategory
     ? '1fr max-content max-content max-content max-content max-content'
     : '1fr max-content max-content max-content max-content';
+
+  if (spendingOnlyMode) {
+    return (
+      <Card className="overflow-hidden">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex-shrink-0 w-5">
+                  <IconComponent className="h-5 w-5" style={{ color: iconColor }} />
+                </div>
+                <h1 className="text-base font-semibold leading-tight truncate">
+                  {account?.display_name || account?.name || 'Unnamed Category'}
+                </h1>
+                <Badge variant="outline" className="text-xs h-5 capitalize">{classLabel}</Badge>
+              </div>
+              <div className="flex items-center gap-3 flex-wrap mt-1.5">
+                <MetaItem icon={Hash} label="Account">{account?.account_number ? `#${account.account_number}` : null}</MetaItem>
+                <MetaItem icon={CalendarClock} label="View">Spending overview</MetaItem>
+              </div>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={onEdit} className="gap-2"><Edit2 className="w-3.5 h-3.5" />Edit account</DropdownMenuItem>
+                <DropdownMenuItem onClick={onExport} className="gap-2"><Download className="w-3.5 h-3.5" />Export</DropdownMenuItem>
+                <DropdownMenuItem onClick={onPrint} className="gap-2"><Printer className="w-3.5 h-3.5" />Print</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onDelete} className="gap-2 text-destructive focus:text-destructive"><Trash2 className="w-3.5 h-3.5" />Delete</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <div className="flex items-end justify-between gap-4 flex-wrap">
+            <div>
+              <p className="text-xs text-slate-500 mb-0.5">Spent This Month</p>
+              <p className="text-2xl font-bold text-rose-600 leading-none">{formatCurrency(currentMonthSpending || 0)}</p>
+            </div>
+            <div className="flex items-end gap-4 sm:gap-6">
+              <div className="text-right">
+                <p className="text-xs text-slate-500 mb-0.5">Average</p>
+                <p className="text-sm font-semibold text-slate-700 leading-none">{formatCurrency(spendingSummary?.average || 0)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-slate-500 mb-0.5">12-Month Total</p>
+                <p className="text-sm font-semibold text-slate-700 leading-none">{formatCurrency(spendingTotal)}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="overflow-hidden">
