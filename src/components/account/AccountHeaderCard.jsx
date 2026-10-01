@@ -20,8 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Landmark, Hash, CalendarClock, History, Edit2, Download,
-  Printer, Trash2, MoreHorizontal, RefreshCw, CheckCircle2, AlertCircle,
-  Clock, TrendingUp, TrendingDown, Minus, Link2, Car,
+  Printer, Trash2, MoreHorizontal, RefreshCw, Clock, Link2, Car,
   CreditCard as CreditCardIcon, Circle, Save, X,
 } from 'lucide-react';
 import * as Icons from 'lucide-react';
@@ -33,37 +32,6 @@ import { toast } from 'sonner';
 import CalculatorAmountInput from '@/components/common/CalculatorAmountInput';
 import AppearancePicker from '@/components/common/AppearancePicker';
 import { updateAccountIconColor } from '@/api/chartOfAccounts';
-
-function StatusBadge({ bankBalance, savvyBalance, pendingCount }) {
-  const hasBankBalance = bankBalance !== null && bankBalance !== undefined;
-  const difference = hasBankBalance ? bankBalance - savvyBalance : 0;
-  const isReconciled = hasBankBalance && Math.abs(difference) < 0.01;
-
-  if (!hasBankBalance) {
-    return (
-      <Badge variant="outline" className="gap-1 text-xs h-6 bg-slate-50 border-slate-200 text-slate-500">
-        <Clock className="w-3 h-3" />
-        Not synced
-      </Badge>
-    );
-  }
-
-  if (isReconciled) {
-    return (
-      <Badge variant="outline" className="gap-1 text-xs h-6 bg-emerald-50 border-emerald-200 text-emerald-700">
-        <CheckCircle2 className="w-3 h-3" />
-        Reconciled
-      </Badge>
-    );
-  }
-
-  return (
-    <Badge variant="outline" className="gap-1 text-xs h-6 bg-amber-50 border-amber-200 text-amber-700">
-      <AlertCircle className="w-3 h-3" />
-      Needs review
-    </Badge>
-  );
-}
 
 function MetaItem({ icon: Icon, label, children }) {
   if (!children) return null;
@@ -647,26 +615,12 @@ function LedgerHeaderSection({
   const isEquity = accountClass === 'equity';
   const isOpeningBalanceEquity = account.account_detail === 'opening_balance_equity';
 
-  const hasBankBalance = account.bank_balance !== null && account.bank_balance !== undefined;
-  const bankBalance = hasBankBalance ? parseFloat(account.bank_balance) : null;
   const savvyBalance = parseFloat(endingBalance || 0);
-  const difference = hasBankBalance ? bankBalance - savvyBalance : null;
-  const isReconciled = hasBankBalance && Math.abs(difference) < 0.01;
-
   const balanceColor = isAssetOrLiability
     ? (accountClass === 'asset' ? 'text-emerald-600' : 'text-rose-600')
     : isEquity
       ? 'text-blue-600'
       : 'text-slate-900';
-
-  const diffColor = difference !== null
-    ? (difference >= 0 ? 'text-emerald-600' : 'text-rose-600')
-    : 'text-slate-400';
-
-  const netChange = beginningBalance !== null ? (endingBalance - beginningBalance) : null;
-  const netChangeColor = netChange !== null
-    ? (netChange >= 0 ? 'text-emerald-600' : 'text-rose-600')
-    : '';
 
   const displayName = account.display_name || account.name || 'Account';
 
@@ -687,11 +641,6 @@ function LedgerHeaderSection({
               <Badge variant="outline" className="text-xs h-5 capitalize">
                 {classLabel}
               </Badge>
-              <StatusBadge
-                bankBalance={bankBalance}
-                savvyBalance={savvyBalance}
-                pendingCount={pendingCount}
-              />
               {pendingCount > 0 && (
                 <Badge variant="secondary" className="gap-1 text-xs h-6">
                   <Clock className="w-3 h-3" />
@@ -779,38 +728,6 @@ function LedgerHeaderSection({
             </div>
           </div>
 
-          {isAssetOrLiability && (
-            <div className="flex items-end gap-4 sm:gap-6">
-              {hasBankBalance && (
-                <div className="text-right">
-                  <p className="text-xs text-slate-500 mb-0.5">Bank Balance</p>
-                  <p className="text-sm font-semibold text-slate-700 leading-none">
-                    {formatCurrency(bankBalance)}
-                  </p>
-                </div>
-              )}
-              {hasBankBalance && (
-                <div className="text-right">
-                  <p className="text-xs text-slate-500 mb-0.5">Difference</p>
-                  <p className={`text-sm font-semibold ${diffColor} leading-none flex items-center justify-end gap-0.5`}>
-                    {difference > 0 && <TrendingUp className="w-3 h-3" />}
-                    {difference < 0 && <TrendingDown className="w-3 h-3" />}
-                    {difference === 0 && <Minus className="w-3 h-3" />}
-                    {formatCurrency(Math.abs(difference))}
-                  </p>
-                </div>
-              )}
-              {netChange !== null && (
-                <div className="text-right">
-                  <p className="text-xs text-slate-500 mb-0.5">Net Change</p>
-                  <p className={`text-sm font-semibold ${netChangeColor} leading-none`}>
-                    {netChange >= 0 ? '+' : ''}{formatCurrency(netChange)}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
           {isEquity && !isOpeningBalanceEquity && beginningBalance !== null && (
             <div className="flex items-end gap-4 sm:gap-6">
               <div className="text-right">
@@ -828,17 +745,6 @@ function LedgerHeaderSection({
             </div>
           )}
         </div>
-
-        {isAssetOrLiability && hasBankBalance && !isReconciled && (
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50/60 rounded-md px-2 py-1">
-            <AlertCircle className="w-3 h-3 flex-shrink-0" />
-            <span>
-              {pendingCount > 0
-                ? `${pendingCount} pending transaction${pendingCount > 1 ? 's' : ''} may explain the difference.`
-                : 'Bank balance differs from your register. Review recent transactions.'}
-            </span>
-          </div>
-        )}
 
         {linkedAccounts.length > 0 && (
           <div className="mt-3 pt-3 border-t border-slate-100">
