@@ -716,34 +716,15 @@ function LedgerHeaderSection({
           </div>
         </div>
 
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <div className="flex items-baseline gap-2">
-            <div>
-              <p className="text-xs text-slate-500 mb-0.5">
-                {isEquity ? (isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance') : 'Savvy Balance'}
-              </p>
-              <p className={`text-2xl font-bold ${balanceColor} leading-none`}>
-                {formatCurrency(savvyBalance)}
-              </p>
-            </div>
+        <div className="flex justify-end">
+          <div className="text-right">
+            <p className="text-xs text-slate-500 mb-0.5">
+              {isEquity ? (isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance') : 'Savvy Balance'}
+            </p>
+            <p className={`text-2xl font-bold ${balanceColor} leading-none`}>
+              {formatCurrency(savvyBalance)}
+            </p>
           </div>
-
-          {isEquity && !isOpeningBalanceEquity && beginningBalance !== null && (
-            <div className="flex items-end gap-4 sm:gap-6">
-              <div className="text-right">
-                <p className="text-xs text-slate-500 mb-0.5">Beginning</p>
-                <p className="text-sm font-semibold text-slate-700 leading-none">
-                  {formatCurrency(beginningBalance)}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-slate-500 mb-0.5">Net Change</p>
-                <p className={`text-sm font-semibold ${netChangeColor} leading-none`}>
-                  {netChange >= 0 ? '+' : ''}{formatCurrency(netChange)}
-                </p>
-              </div>
-            </div>
-          )}
         </div>
 
         {linkedAccounts.length > 0 && (
