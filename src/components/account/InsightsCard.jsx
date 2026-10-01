@@ -10,9 +10,9 @@ import { CashFlowChart } from '@/components/account/CashFlowChart';
 function InsightPanel({ title, icon: Icon, children, className = '' }) {
   return (
     <Card className={`overflow-hidden ${className}`}>
-      <CardHeader className="flex flex-row items-center gap-2 space-y-0 px-4 py-3 border-b border-slate-100">
-        <Icon className="h-4 w-4 text-slate-500" />
-        <CardTitle className="text-sm font-semibold text-slate-700">{title}</CardTitle>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0 px-3 py-2 border-b border-slate-100">
+        <Icon className="h-3.5 w-3.5 text-slate-500" />
+        <CardTitle className="text-xs font-semibold text-slate-700">{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">{children}</CardContent>
     </Card>
@@ -26,22 +26,22 @@ function SpendingSummaryCard({ historicalData, currentMonthSpending }) {
 
   return (
     <InsightPanel title="Spending Summary" icon={BarChart3}>
-      <div className="p-4 space-y-4">
-        <div className="rounded-lg bg-slate-50 border border-slate-100 p-4">
-          <p className="text-xs text-slate-500 mb-1">Spent This Month</p>
-          <p className="text-2xl font-bold text-rose-600 tabular-nums">{formatCurrency(currentMonthSpending || 0)}</p>
+      <div className="p-3 space-y-3">
+        <div className="rounded-lg bg-slate-50 border border-slate-100 p-3">
+          <p className="text-xs text-slate-500 mb-0.5">Spent This Month</p>
+          <p className="text-xl font-bold text-rose-600 tabular-nums">{formatCurrency(currentMonthSpending || 0)}</p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <p className="text-xs text-slate-500">Average Monthly</p>
-            <p className="text-base font-semibold tabular-nums">{formatCurrency(summary?.average || 0)}</p>
+            <p className="text-sm font-semibold tabular-nums">{formatCurrency(summary?.average || 0)}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">12-Month Total</p>
-            <p className="text-base font-semibold tabular-nums">{formatCurrency(total)}</p>
+            <p className="text-sm font-semibold tabular-nums">{formatCurrency(total)}</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
           <div>
             <p className="text-xs text-slate-500">Lowest Month</p>
             <p className="text-sm font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.min || 0)}</p>
@@ -51,7 +51,7 @@ function SpendingSummaryCard({ historicalData, currentMonthSpending }) {
             <p className="text-sm font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.max || 0)}</p>
           </div>
         </div>
-        {!months.length && <p className="text-sm text-slate-500">Spending insights will appear after transactions are recorded.</p>}
+        {!months.length && <p className="text-xs text-slate-500">Spending insights will appear after transactions are recorded.</p>}
       </div>
     </InsightPanel>
   );
@@ -108,6 +108,7 @@ export function InsightsCard({
               selectedMonth={selectedMonth}
               onMonthChange={onMonthChange}
               embedded
+              compact
             />
           )}
         </InsightPanel>

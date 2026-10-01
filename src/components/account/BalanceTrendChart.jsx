@@ -47,9 +47,9 @@ export function BalanceTrendChart({ balanceData, accountClass = 'asset', embedde
 
   const content = (
     <>
-      <div className="h-56">
+      <div className="h-44">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={monthlyData} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
+          <AreaChart data={monthlyData} margin={{ top: 4, right: 5, left: -10, bottom: 0 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={chartColor} stopOpacity={0.3} />
@@ -119,15 +119,15 @@ export function BalanceTrendChart({ balanceData, accountClass = 'asset', embedde
       <div className="grid grid-cols-3 gap-3 pt-1">
         <div className="text-center">
           <p className="text-xs text-muted-foreground">Lowest</p>
-          <p className="text-base font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.min || 0)}</p>
+          <p className="text-sm font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.min || 0)}</p>
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground">Average</p>
-          <p className="text-base font-semibold tabular-nums">{formatCurrency(summary?.average || 0)}</p>
+          <p className="text-sm font-semibold tabular-nums">{formatCurrency(summary?.average || 0)}</p>
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground">Highest</p>
-          <p className="text-base font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.max || 0)}</p>
+          <p className="text-sm font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.max || 0)}</p>
         </div>
       </div>
 
@@ -147,7 +147,7 @@ export function BalanceTrendChart({ balanceData, accountClass = 'asset', embedde
   );
 
   if (embedded) {
-    return <div className="p-4 space-y-4">{content}</div>;
+    return <div className="p-3 space-y-3">{content}</div>;
   }
 
   return (

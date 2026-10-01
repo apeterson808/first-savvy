@@ -69,9 +69,9 @@ export function CashFlowChart({ cashFlowData, counterparties, accountClass = 'as
 
   const content = (
     <>
-      <div className="h-56">
+      <div className="h-44">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={monthlyData} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
+          <ComposedChart data={monthlyData} margin={{ top: 4, right: 5, left: -10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted/40" vertical={false} />
             <XAxis
               dataKey="month"
@@ -149,21 +149,21 @@ export function CashFlowChart({ cashFlowData, counterparties, accountClass = 'as
       <div className="grid grid-cols-3 gap-3 pt-1">
         <div className="text-center">
           <p className="text-xs text-muted-foreground">{isLiability ? 'Avg Payments' : 'Avg Inflow'}</p>
-          <p className="text-base font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.avgInflow || 0)}</p>
+          <p className="text-sm font-semibold text-forest-green tabular-nums">{formatCurrency(summary?.avgInflow || 0)}</p>
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground">{isLiability ? 'Avg Charges' : 'Avg Outflow'}</p>
-          <p className="text-base font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.avgOutflow || 0)}</p>
+          <p className="text-sm font-semibold text-burgundy tabular-nums">{formatCurrency(summary?.avgOutflow || 0)}</p>
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground">Net Flow</p>
-          <p className={`text-base font-semibold tabular-nums ${netFlow >= 0 ? 'text-forest-green' : 'text-burgundy'}`}>
+          <p className={`text-sm font-semibold tabular-nums ${netFlow >= 0 ? 'text-forest-green' : 'text-burgundy'}`}>
             {netFlow >= 0 ? '+' : ''}{formatCurrency(netFlow)}
           </p>
         </div>
       </div>
 
-      <div className={`flex items-center gap-2 p-3 rounded-lg ${
+      <div className={`flex items-center gap-2 p-2 rounded-lg ${
         netFlow >= 0
           ? 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800'
           : 'bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800'
@@ -192,7 +192,7 @@ export function CashFlowChart({ cashFlowData, counterparties, accountClass = 'as
   );
 
   if (embedded) {
-    return <div className="p-4 space-y-4">{content}</div>;
+    return <div className="p-3 space-y-3">{content}</div>;
   }
 
   return (
