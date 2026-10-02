@@ -61,8 +61,8 @@ function getSyncAge(lastSyncedAt) {
 function getCardColor(account) {
   if (account.color) return account.color;
   const type = (account.account_type || '').toLowerCase();
-  if (type === 'credit card') return '#6D1F42';
-  return '#2B4466';
+  if (type === 'credit card') return '#5D3A5D';
+  return '#5B9EA6';
 }
 
 function cardShadow(depth, isOpen = false) {
@@ -135,7 +135,7 @@ export default function AccountWallet({
     items.push({
       type: 'all',
       name: 'All Accounts',
-      color: '#2B4466',
+      color: '#7B8A8E',
       pendingCount: totalPending,
       isActive: displayActiveId === ALL_ID,
     });
@@ -314,9 +314,9 @@ export default function AccountWallet({
           height: CARD_HEIGHT,
           zIndex: ACTIVE_Z,
           backgroundColor: activeCard.color,
-          backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.14) 100%)',
+          backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.10) 100%)',
           boxShadow: cardShadow(0, isOpen),
-          border: '1px solid rgba(255,255,255,0.12)',
+          border: '1px solid rgba(255,255,255,0.10)',
         }}
         animate={shouldReduceMotion ? {} : { y: isOpen ? openShift : 0, scale: isOpen ? 1.01 : 1 }}
         whileHover={shouldReduceMotion ? undefined : { boxShadow: cardShadow(0, true) }}
@@ -443,9 +443,9 @@ function StackCard({
       style={{
         height: CARD_HEIGHT,
         backgroundColor: color,
-        backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.14) 100%)',
+        backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.10) 100%)',
         boxShadow: shadow,
-        border: '1px solid rgba(255,255,255,0.12)',
+        border: '1px solid rgba(255,255,255,0.10)',
       }}
     >
       {/* Top highlight */}
