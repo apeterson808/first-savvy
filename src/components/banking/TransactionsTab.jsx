@@ -1494,7 +1494,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
           accountOrder={accountOrder}
           onReorder={setAccountOrder}
           isEditMode={accountEditMode}
-          onToggleEditMode={() => setAccountEditMode((current) => !current)}
+          onToggleEditMode={(nextValue) => setAccountEditMode((current) => typeof nextValue === 'boolean' ? nextValue : !current)}
         />
 
         <Card className="shadow-sm border-slate-200">
