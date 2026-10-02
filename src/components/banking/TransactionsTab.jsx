@@ -1482,8 +1482,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-4">
-            {/* Top row: wallet */}
-            <div className="flex items-center justify-between gap-3 pb-3">
+            {/* Account card and transaction controls share one row on desktop */}
+            <div className="flex items-end justify-between gap-4 pb-3">
               <AccountWallet
                 accounts={accounts}
                 pendingTransactions={fullPendingTransactions}
@@ -1492,19 +1492,16 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 onChange={setSelectedAccount}
                 onSyncAll={onSyncAll}
               />
-            </div>
 
-            {/* Bottom row: pending tabs (left, tight) + search and tools (right) */}
-            <div className="hidden sm:flex items-end justify-between gap-2 pb-3">
-              <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
-                <TabsList>
-                  <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-                  <TabsTrigger value="posted">Posted</TabsTrigger>
-                  <TabsTrigger value="excluded">Excluded</TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <div className="hidden sm:flex items-end gap-2 min-w-0">
+                <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
+                  <TabsList>
+                    <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
+                    <TabsTrigger value="posted">Posted</TabsTrigger>
+                    <TabsTrigger value="excluded">Excluded</TabsTrigger>
+                  </TabsList>
+                </Tabs>
 
-              <div className="flex items-center gap-2 min-w-0">
                 <div className="relative min-w-0 w-48">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
