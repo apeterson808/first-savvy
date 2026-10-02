@@ -1495,7 +1495,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
             </div>
 
             {/* Bottom row: pending tabs (left, tight) + search and tools (right) */}
-            <div className="hidden sm:flex items-center justify-between gap-2 pb-3">
+            <div className="hidden sm:flex items-end justify-between gap-2 pb-3">
               <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
                 <TabsList>
                   <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
