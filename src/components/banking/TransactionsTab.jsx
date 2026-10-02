@@ -33,6 +33,7 @@ import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Lo
 import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval, parseISO, format, differenceInDays } from 'date-fns';
 import TransactionFilterPanel from './TransactionFilterPanel';
 import PlaidLinkModal from './PlaidLinkModal';
+import TransactionAccountCards from './TransactionAccountCards';
 import { validateAmount, sanitizeForLLM, validateDate } from '../utils/validation';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatTransactionDescription } from '../utils/formatters';
@@ -1541,6 +1542,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
             </div>
 
             {/* Row 2: status tabs only — desktop */}
+            <TransactionAccountCards
+              accounts={accounts}
+              pendingTransactions={fullPendingTransactions}
+              transactions={transactions}
+              selectedAccount={selectedAccount}
+              onSelect={setSelectedAccount}
+            />
+
             <div className="hidden sm:flex items-center pb-3">
               <Tabs value={statusFilter} onValueChange={setStatusFilter}>
                 <TabsList>
