@@ -65,11 +65,19 @@ function getCardColor(account) {
   return '#2B4466';
 }
 
-function cardShadow(depth) {
-  const blur = 8 + depth * 4;
-  const spread = depth;
-  const alpha = 0.18 + depth * 0.03;
-  return `0 ${2 + depth * 2}px ${blur}px ${spread}px rgba(0,0,0,${alpha})`;
+function cardShadow(depth, isOpen = false) {
+  if (!isOpen && depth === 0) {
+    // Active card at rest — very subtle
+    return '0 2px 8px rgba(0,0,0,0.12)';
+  }
+  if (!isOpen) {
+    // Stack cards hidden — no shadow needed
+    return 'none';
+  }
+  // Open state — graduated depth
+  const blur = 10 + depth * 5;
+  const alpha = 0.18 + depth * 0.04;
+  return `0 ${4 + depth * 2}px ${blur}px rgba(0,0,0,${alpha})`;
 }
 
 function PendingBadge({ count }) {
@@ -164,8 +172,7 @@ export default function AccountWallet({
   // Active card slides down by this much, revealing the stack above it
   const openShift = n * PEEK_GAP;
 
-  // Total wrapper height needed when open so nothing clips
-  const wrapperHeight = isOpen ? CARD_HEIGHT + openShift : CARD_HEIGHT;
+  // Wrapper always occupies only CARD_HEIGHT in flow; expanded fan overlays content
 
   useEffect(() => {
     if (!isOpen) return;
@@ -231,7 +238,7 @@ export default function AccountWallet({
     <div
       ref={wrapperRef}
       className="relative shrink-0"
-      style={{ width: CARD_WIDTH, height: wrapperHeight, transition: 'height 0.3s' }}
+      style={{ width: CARD_WIDTH, height: CARD_HEIGHT, overflow: 'visible' }}
     >
       {/*
         Stack cards sit BELOW the active card in the container (lower y positions).
@@ -282,7 +289,7 @@ export default function AccountWallet({
                 setRenamingId(card.id);
                 setEditName(getAccountDisplayName(card.account));
               } : undefined}
-              shadow={cardShadow(n - i)}
+              shadow={cardShadow(n - i, isOpen)}
               isOpen={isOpen}
             />
           </motion.div>
@@ -306,7 +313,7 @@ export default function AccountWallet({
           zIndex: ACTIVE_Z,
           backgroundColor: activeCard.color,
           backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.14) 100%)',
-          boxShadow: cardShadow(0),
+          boxShadow: cardShadow(0, isOpen),
           border: '1px solid rgba(255,255,255,0.12)',
         }}
         animate={shouldReduceMotion ? {} : { y: isOpen ? openShift : 0, scale: isOpen ? 1.01 : 1 }}
