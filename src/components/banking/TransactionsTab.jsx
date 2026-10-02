@@ -91,6 +91,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
     [],
     activeProfile?.id
   );
+  const [accountEditMode, setAccountEditMode] = useState(false);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [addAccountSheetOpen, setAddAccountSheetOpen] = useState(false);
   const [categorySearchTerm, setCategorySearchTerm] = useState('');
@@ -1492,6 +1493,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
           onSyncAll={onSyncAll}
           accountOrder={accountOrder}
           onReorder={setAccountOrder}
+          isEditMode={accountEditMode}
+          onToggleEditMode={() => setAccountEditMode((current) => !current)}
         />
 
         <Card className="shadow-sm border-slate-200">

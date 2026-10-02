@@ -1,8 +1,6 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { firstsavvy } from '@/api/firstsavvyClient';
-import { RefreshCw, Check, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '../utils/formatters';
@@ -50,55 +48,11 @@ function isBankAccount(account) {
   );
 }
 
-function AccountCard({ account, isSelected, pendingCount, transactions, onSelect, onSyncAll, onRenameSaved, draggedAccountId, onDragStart, onDragEnd, onDragOver, onDrop }) {
+function AccountCard({ account, isSelected, pendingCount, transactions, onSelect, onSyncAll, isEditMode, onToggleEditMode, draggedAccountId, onDragStart, onDragEnd, onDragOver }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState('');
-  const inputRef = useRef(null);
 
   const displayName = getAccountDisplayName(account);
   const lastFour = account.account_number_last4 || account.last4;
-
-  const renameMutation = useMutation({
-    mutationFn: async (name) => {
-      const trimmed = name.trim();
-      if (!trimmed) throw new Error('Name is required');
-      return firstsavvy.entities.ChartAccount.update(account.id, { display_name: trimmed });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['activeAccounts'] });
-      queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['account', account.id] });
-      toast.success('Account renamed');
-      setIsEditing(false);
-      onRenameSaved?.();
-    },
-    onError: (err) => {
-      toast.error(err.message || 'Failed to rename account');
-    },
-  });
-
-  const startEdit = (event) => {
-    event.stopPropagation();
-    setEditName(displayName);
-    setIsEditing(true);
-    setTimeout(() => inputRef.current?.focus(), 0);
-  };
-
-  const commitEdit = () => {
-    if (editName.trim() && editName.trim() !== displayName) {
-      renameMutation.mutate(editName);
-    } else {
-      setIsEditing(false);
-    }
-  };
-
-  const cancelEdit = (event) => {
-    event?.stopPropagation();
-    setIsEditing(false);
-  };
 
   const handleOpenDetails = (event) => {
     event.stopPropagation();
@@ -107,14 +61,13 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
 
   return (
     <Card
-      draggable
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
-      onClick={() => !isEditing && onSelect(account.id)}
+      draggable={isEditMode}
+      onDragStart={isEditMode ? onDragStart : undefined}
+      onDragEnd={isEditMode ? onDragEnd : undefined}
+      onDragOver={isEditMode ? onDragOver : undefined}
+      onClick={() => onSelect(account.id)}
       className={`relative w-[230px] shrink-0 select-none transition-all mt-1 ml-1 ${
-        isEditing ? 'cursor-default' : 'cursor-pointer'
+        isEditMode ? 'cursor-move' : 'cursor-pointer'
       } ${
         isSelected
           ? 'border-emerald-600 ring-1 ring-emerald-600 shadow-sm'
@@ -122,68 +75,49 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
       } ${draggedAccountId === account.id ? 'opacity-60' : ''}`}
       aria-pressed={isSelected}
     >
-      {/* Pending count badge — top right */}
+      {/* Pending count badge — inside top right */}
       {pendingCount > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-slate-500 text-[10px] font-semibold text-white shadow-sm">
+        <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-slate-500 text-[10px] font-semibold text-white shadow-sm">
           {pendingCount > 99 ? '99+' : pendingCount}
         </span>
       )}
 
       <div className="flex h-full flex-col gap-2 p-3">
-        {/* Top row: edit pencil (left) + name (flex) */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          {isSelected && !isEditing && (
-            <button
-              type="button"
-              aria-label="Rename account"
-              title="Rename account"
-              onClick={startEdit}
-              className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-            >
-              {/* pencil svg inline to avoid lucide import weight */}
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-              </svg>
-            </button>
-          )}
+        <p className="truncate pr-7 text-sm font-medium text-slate-700">
+          {displayName}{lastFour ? ` (…${lastFour})` : ''}
+        </p>
 
-          {isEditing ? (
-            <div className="flex flex-1 items-center gap-1 min-w-0" onClick={(e) => e.stopPropagation()}>
-              <Input
-                ref={inputRef}
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitEdit();
-                  if (e.key === 'Escape') cancelEdit();
+        {isSelected && (
+          <div className="absolute right-2 top-1/2 -translate-y-1/2">
+            {isEditMode ? (
+              <button
+                type="button"
+                onClick={handleOpenDetails}
+                className="text-[10px] font-medium text-slate-400 transition-colors hover:text-blue-600 underline-offset-2 hover:underline"
+              >
+                View full details
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Edit account card layout"
+                title="Edit account card layout"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleEditMode();
                 }}
-                className="h-6 flex-1 min-w-0 border-slate-300 px-1.5 text-xs"
-              />
-              <button
-                type="button"
-                onClick={commitEdit}
-                disabled={renameMutation.isPending}
-                className="shrink-0 rounded p-0.5 text-emerald-600 transition-colors hover:bg-emerald-50"
+                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
-                <Check className="h-3 w-3" />
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
               </button>
-              <button
-                type="button"
-                onClick={cancelEdit}
-                className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-100"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ) : (
-            <p className="flex-1 truncate text-sm font-medium text-slate-700 min-w-0">
-              {displayName}{lastFour ? ` (…${lastFour})` : ''}
-            </p>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        {/* Bottom row: balance left, sync + details right */}
+        {/* Bottom row: balance left, sync right */}
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] text-slate-500">Savvy Balance</p>
@@ -207,13 +141,6 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
                 <RefreshCw className="h-3 w-3" />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenDetails}
-              className="text-[10px] font-medium text-slate-400 transition-colors hover:text-blue-600 underline-offset-2 hover:underline"
-            >
-              Details
-            </button>
           </div>
         </div>
       </div>
@@ -230,9 +157,10 @@ export default function TransactionAccountCards({
   onSyncAll,
   accountOrder,
   onReorder,
+  isEditMode,
+  onToggleEditMode,
 }) {
   const [draggedAccountId, setDraggedAccountId] = useState(null);
-  const queryClient = useQueryClient();
 
   const pendingCounts = useMemo(() => {
     return pendingTransactions.reduce((counts, transaction) => {
@@ -254,7 +182,7 @@ export default function TransactionAccountCards({
     });
   }, [accounts, accountOrder]);
 
-  const handleDrop = (targetAccountId) => {
+  const handleDragOver = (targetAccountId) => {
     if (!draggedAccountId || draggedAccountId === targetAccountId) return;
     const currentOrder = visibleAccounts.map(a => a.id);
     const fromIndex = currentOrder.indexOf(draggedAccountId);
@@ -263,7 +191,6 @@ export default function TransactionAccountCards({
     currentOrder.splice(fromIndex, 1);
     currentOrder.splice(toIndex, 0, draggedAccountId);
     onReorder(currentOrder);
-    setDraggedAccountId(null);
   };
 
   if (visibleAccounts.length === 0) return null;
@@ -280,14 +207,15 @@ export default function TransactionAccountCards({
             transactions={transactions}
             onSelect={onSelect}
             onSyncAll={onSyncAll}
-            onRenameSaved={() => {
-              queryClient.invalidateQueries({ queryKey: ['activeAccounts'] });
-            }}
+            isEditMode={isEditMode}
+            onToggleEditMode={onToggleEditMode}
             draggedAccountId={draggedAccountId}
             onDragStart={() => setDraggedAccountId(account.id)}
             onDragEnd={() => setDraggedAccountId(null)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => handleDrop(account.id)}
+            onDragOver={(e) => {
+              e.preventDefault();
+              handleDragOver(account.id);
+            }}
           />
         ))}
       </div>
