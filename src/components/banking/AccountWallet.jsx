@@ -9,8 +9,9 @@ import { toast } from 'sonner';
 
 const ALL_ID = 'all';
 
-const PEEK_OFFSET = 30;
-const CARD_HEIGHT = 76;
+const PEEK_HEIGHT = 44;
+const PEEK_OFFSET = 32;
+const CARD_HEIGHT = 152;
 const CARD_WIDTH = 280;
 const CARD_GAP = 8;
 
@@ -149,7 +150,10 @@ export default function AccountWallet({
     return items;
   }, [walletAccounts, totalPending, pendingCounts, transactions, displayActiveId]);
 
-  const activeIndex = cardList.findIndex(c => c.isActive);
+  const stackCards = useMemo(
+    () => cardList.filter(card => !card.isActive),
+    [cardList]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -226,14 +230,21 @@ export default function AccountWallet({
   return (
     <div className="relative shrink-0">
       {/* Trigger - full Apple Wallet-style card */}
-      <button
+      <div
         ref={triggerRef}
-        type="button"
+        role="button"
+        tabIndex={0}
         aria-expanded={isOpen}
         aria-controls="account-wallet-overlay"
         aria-label={`${activeName}, ${activePending} pending. ${isOpen ? 'Close' : 'Open'} wallet`}
         onClick={handleToggle}
-        className="group flex w-[280px] cursor-pointer flex-col justify-between rounded-2xl p-3.5 text-left shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleToggle();
+          }
+        }}
+        className="group flex w-[280px] cursor-pointer flex-col justify-between rounded-2xl p-4 text-left shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
         style={{
           backgroundColor: activeColor,
           height: `${CARD_HEIGHT}px`,
@@ -261,31 +272,73 @@ export default function AccountWallet({
           </div>
         </div>
 
-        {/* Bottom row: balance or subtitle + sync age / actions */}
+        {/* Balance and actions */}
         <div className="flex items-end justify-between gap-2">
           {activeIsEligible ? (
-            <>
-              <div className="min-w-0">
-                <p className="text-[10px] leading-tight text-white/50">Balance</p>
-                <p className="text-base font-bold leading-5 text-white">
-                  {formatCurrency(activeBalance)}
-                </p>
-              </div>
+            <div className="min-w-0">
+              <p className="text-[10px] leading-tight text-white/50">Balance</p>
+              <p className="text-2xl font-bold leading-8 text-white">
+                {formatCurrency(activeBalance)}
+              </p>
               {activeSyncAge && (
-                <span className="shrink-0 text-[10px] text-white/50">{activeSyncAge}</span>
+                <span className="text-[10px] text-white/50">Updated {activeSyncAge}</span>
               )}
-            </>
+            </div>
           ) : (
-            <>
-              <p className="text-[11px] text-white/60">{totalPending} pending transactions</p>
-              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <RefreshCw className="h-3 w-3 text-white/60" />
-                <span className="text-[10px] text-white/60">Sync</span>
-              </div>
-            </>
+            <p className="text-sm text-white/60">{totalPending} pending transactions</p>
+          )}
+
+          {activeIsEligible ? (
+            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => {
+                  setRenamingId(activeAccount.id);
+                  setEditName(getAccountDisplayName(activeAccount));
+                }}
+                className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+              >
+                <Pencil className="h-3 w-3" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenDetails(activeAccount)}
+                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+              >
+                Details
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onSyncAll?.(); }}
+              className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Sync
+            </button>
           )}
         </div>
-      </button>
+
+        {renamingId === activeAccount?.id && (
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <input
+              autoFocus
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); saveRename(activeAccount.id); }
+                if (e.key === 'Escape') { e.preventDefault(); setRenamingId(null); }
+              }}
+              className="h-8 min-w-0 flex-1 rounded-lg border border-white/30 bg-white px-2 text-xs font-medium text-slate-700"
+              aria-label="Account name"
+            />
+            <button type="button" onClick={() => saveRename(activeAccount.id)} className="rounded-lg bg-white/20 px-2.5 py-1.5 text-[10px] font-semibold text-white">Save</button>
+            <button type="button" onClick={() => setRenamingId(null)} className="text-[10px] text-white/70">Cancel</button>
+          </div>
+        )}
+      </div>
 
       {/* Overlay - Apple Wallet cascading card stack */}
       {isOpen && (
@@ -299,18 +352,13 @@ export default function AccountWallet({
             className="relative"
             style={{
               width: `${CARD_WIDTH}px`,
-              height: cardList.length * PEEK_OFFSET + CARD_HEIGHT + 56,
+              height: stackCards.length * PEEK_OFFSET + CARD_HEIGHT + 56,
             }}
           >
-            {cardList.map((card, index) => {
+            {stackCards.map((card, index) => {
               const isExpanded = expandedIndex === index;
-              const isTopActive = index === activeIndex;
-
-              const topOffset = isExpanded
-                ? index * (PEEK_OFFSET + 2)
-                : index * (PEEK_OFFSET + 2);
-
-              const height = isExpanded ? 'auto' : `${CARD_HEIGHT}px`;
+              const topOffset = index * PEEK_OFFSET;
+              const height = isExpanded ? 'auto' : `${PEEK_HEIGHT}px`;
               const zIndex = isExpanded ? 60 : 50 - index;
               const shadowStrength = isExpanded ? '0 8px 24px rgba(0,0,0,0.25)' : `0 ${2 + index}px ${8 + index}px rgba(0,0,0,${0.12 + index * 0.03})`;
 
@@ -326,7 +374,6 @@ export default function AccountWallet({
                   <WalletCard
                     card={card}
                     isExpanded={isExpanded}
-                    isTopActive={isTopActive}
                     isRenaming={renamingId === card.id}
                     editName={editName}
                     onEditNameChange={setEditName}
@@ -356,7 +403,7 @@ export default function AccountWallet({
             <div
               className="absolute left-0 right-0 transition-all duration-300 ease-out"
               style={{
-                top: `${cardList.length * (PEEK_OFFSET + 2)}px`,
+                top: `${stackCards.length * PEEK_OFFSET}px`,
                 zIndex: 1,
               }}
             >
@@ -424,14 +471,14 @@ function WalletCard({
       style={{
         backgroundColor: color,
         height,
-        minHeight: `${CARD_HEIGHT}px`,
+        minHeight: isExpanded ? `${CARD_HEIGHT}px` : `${PEEK_HEIGHT}px`,
         boxShadow: shadow,
         backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.12) 100%)',
       }}
     >
-      {/* Collapsed peek - full card showing top portion */}
+      {/* Collapsed peek - only the top edge of the card remains visible */}
       {!isExpanded && (
-        <div className="flex h-full flex-col justify-between p-3.5">
+        <div className="flex h-full items-center p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               {isActive && (
@@ -447,23 +494,6 @@ function WalletCard({
               )}
             </div>
             <PendingBadge count={pendingCount} variant="white" />
-          </div>
-          <div className="flex items-end justify-between gap-2">
-            {!isAll ? (
-              <>
-                <div className="min-w-0">
-                  <p className="text-[10px] leading-tight text-white/50">Balance</p>
-                  <p className="text-base font-bold leading-5 text-white">
-                    {formatCurrency(balance)}
-                  </p>
-                </div>
-                {syncAge && (
-                  <span className="shrink-0 text-[10px] text-white/50">{syncAge}</span>
-                )}
-              </>
-            ) : (
-              <p className="text-[11px] text-white/60">{card.subtitle}</p>
-            )}
           </div>
         </div>
       )}
