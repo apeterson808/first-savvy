@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { RefreshCw, Check, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '../utils/formatters';
@@ -124,7 +124,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
 
       <div className="flex h-full flex-col gap-2 p-3">
         {isEditingName ? (
-          <div className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+          <div className="pr-7" onClick={(event) => event.stopPropagation()}>
             <Input
               autoFocus
               value={editName}
@@ -137,31 +137,9 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
                 }
               }}
               onPointerDown={(event) => event.stopPropagation()}
-              className="h-6 min-w-0 flex-1 border-emerald-500 bg-emerald-50 px-1.5 text-xs font-medium ring-1 ring-emerald-500"
+              className="h-6 w-full border-emerald-500 bg-emerald-50 px-1.5 text-xs font-medium ring-1 ring-emerald-500"
               aria-label="Account name"
             />
-            <button
-              type="button"
-              onClick={saveName}
-              disabled={renameMutation.isPending}
-              className="rounded p-1 text-emerald-600 transition-colors hover:bg-emerald-100"
-              aria-label="Save account name"
-              title="Save"
-            >
-              <Check className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditName(displayName);
-                onSetEditingAccount(null);
-              }}
-              className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100"
-              aria-label="Cancel"
-              title="Cancel"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
           </div>
         ) : (
           <p className="truncate pr-7 text-sm font-medium text-slate-700">
@@ -169,7 +147,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
           </p>
         )}
 
-        {isSelected && !isEditingName && (
+        {isSelected && (
           <div className="absolute right-2 top-1/2 -translate-y-1/2">
             {isEditMode ? (
               <button
@@ -215,12 +193,12 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  onSetEditingAccount(null);
-                  onToggleEditMode(false);
+                  saveName();
                 }}
-                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                disabled={renameMutation.isPending}
+                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
               >
-                Done
+                {renameMutation.isPending ? 'Saving…' : 'Done'}
               </button>
             )}
             <div className="flex items-center gap-1">
