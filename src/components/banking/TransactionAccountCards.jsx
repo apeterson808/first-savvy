@@ -50,17 +50,18 @@ function isBankAccount(account) {
   );
 }
 
-function AccountCard({ account, isSelected, pendingCount, transactions, onSelect, onSyncAll, isEditMode, onToggleEditMode, draggedAccountId, onDragStart, onDragEnd, onDragOver }) {
+function AccountCard({ account, isSelected, pendingCount, transactions, onSelect, onSyncAll, isEditMode, onToggleEditMode, draggedAccountId, onDragStart, onDragEnd, onDragOver, editingAccountId, onSetEditingAccount }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editName, setEditName] = useState('');
 
   const displayName = getAccountDisplayName(account);
   const lastFour = account.account_number_last4 || account.last4;
+  const isEditingName = isEditMode && editingAccountId === account.id;
 
   useEffect(() => {
-    if (isEditMode) setEditName(displayName);
-  }, [displayName, isEditMode]);
+    if (isEditingName) setEditName(displayName);
+  }, [displayName, isEditingName]);
 
   const renameMutation = useMutation({
     mutationFn: async (name) => {
@@ -73,6 +74,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
       queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
       setEditName(savedName);
+      onSetEditingAccount(null);
       toast.success('Account name updated');
     },
     onError: (error) => {
@@ -82,7 +84,10 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
 
   const saveName = () => {
     const trimmedName = editName.trim();
-    if (!trimmedName || trimmedName === displayName || renameMutation.isPending) return;
+    if (!trimmedName || trimmedName === displayName || renameMutation.isPending) {
+      onSetEditingAccount(null);
+      return;
+    }
     renameMutation.mutate(trimmedName);
   };
 
@@ -97,7 +102,10 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
       onDragStart={isEditMode ? onDragStart : undefined}
       onDragEnd={isEditMode ? onDragEnd : undefined}
       onDragOver={isEditMode ? onDragOver : undefined}
-      onClick={() => onSelect(account.id)}
+      onClick={() => {
+        if (isEditMode) onSetEditingAccount(account.id);
+        onSelect(account.id);
+      }}
       className={`relative w-[230px] shrink-0 select-none transition-all mt-1 ml-1 ${
         isEditMode ? 'cursor-move' : 'cursor-pointer'
       } ${
@@ -115,9 +123,10 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
       )}
 
       <div className="flex h-full flex-col gap-2 p-3">
-        {isEditMode ? (
+        {isEditingName ? (
           <div className="pr-7" onClick={(event) => event.stopPropagation()}>
             <Input
+              autoFocus
               value={editName}
               onChange={(event) => setEditName(event.target.value)}
               onBlur={saveName}
@@ -125,6 +134,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
                 if (event.key === 'Enter') event.currentTarget.blur();
                 if (event.key === 'Escape') {
                   setEditName(displayName);
+                  onSetEditingAccount(null);
                   event.currentTarget.blur();
                 }
               }}
@@ -213,13 +223,17 @@ export default function TransactionAccountCards({
   onToggleEditMode,
 }) {
   const [draggedAccountId, setDraggedAccountId] = useState(null);
+  const [editingAccountId, setEditingAccountId] = useState(null);
   const cardsRef = useRef(null);
 
   useEffect(() => {
     if (!isEditMode) return undefined;
 
     const handleOutsidePointerDown = (event) => {
-      if (!cardsRef.current?.contains(event.target)) onToggleEditMode(false);
+      if (!cardsRef.current?.contains(event.target)) {
+        setEditingAccountId(null);
+        onToggleEditMode(false);
+      }
     };
 
     document.addEventListener('pointerdown', handleOutsidePointerDown);
@@ -282,6 +296,8 @@ export default function TransactionAccountCards({
             onSyncAll={onSyncAll}
             isEditMode={isEditMode}
             onToggleEditMode={onToggleEditMode}
+            editingAccountId={editingAccountId}
+            onSetEditingAccount={setEditingAccountId}
             draggedAccountId={draggedAccountId}
             onDragStart={() => setDraggedAccountId(account.id)}
             onDragEnd={() => setDraggedAccountId(null)}
