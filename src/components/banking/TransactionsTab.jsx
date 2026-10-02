@@ -1493,8 +1493,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 onSyncAll={onSyncAll}
               />
 
-              <div className="hidden sm:flex flex-1 items-end gap-2 min-w-0">
-                <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
+              <div className="hidden sm:flex flex-1 flex-col items-stretch gap-2 min-w-0">
+                <Tabs value={statusFilter} onValueChange={setStatusFilter} className="self-start shrink-0">
                   <TabsList>
                     <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
                     <TabsTrigger value="posted">Posted</TabsTrigger>
@@ -1502,17 +1502,18 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   </TabsList>
                 </Tabs>
 
-                <div className="relative min-w-[12rem] flex-1">
+                <div className="flex items-center gap-2 min-w-0 w-full">
+                  <div className="relative min-w-[12rem] flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
                     placeholder="Search"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9 h-9 w-full"
-                  />
-                </div>
+                      className="pl-9 h-8 w-full"
+                    />
+                  </div>
 
-                <Button
+                  <Button
                   variant="outline"
                   size="icon"
                   className="h-8 w-8 relative shrink-0"
@@ -1545,6 +1546,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                       </ClickThroughDropdownMenuItem>
                     </ClickThroughDropdownMenuContent>
                   </ClickThroughDropdownMenu>
+                  </div>
                 </div>
               </div>
             </div>
