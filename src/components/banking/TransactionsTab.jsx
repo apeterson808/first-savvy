@@ -1482,8 +1482,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-4">
-            {/* Toolbar: Wallet left, status tabs right */}
-            <div className="flex items-center justify-between gap-2 pb-3">
+            {/* Unified toolbar: Wallet left, tabs+search right */}
+            <div className="flex items-center gap-3 pb-3">
               <AccountWallet
                 accounts={accounts}
                 pendingTransactions={fullPendingTransactions}
@@ -1501,53 +1501,52 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   <TabsTrigger value="excluded">Excluded</TabsTrigger>
                 </TabsList>
               </Tabs>
-            </div>
 
-            {/* Search row */}
-            <div className="hidden sm:flex items-center gap-2 pb-3">
-              <div className="relative flex-1 min-w-0">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input
-                  placeholder="Search"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 w-full"
-                />
-              </div>
+              <div className="hidden sm:flex flex-1 items-center gap-2 min-w-0">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    placeholder="Search"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9 h-9 w-full"
+                  />
+                </div>
 
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 relative shrink-0"
-                onClick={() => setFilterPanelOpen(true)}
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                {getActiveFilterCount() > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
-                    {getActiveFilterCount()}
-                  </span>
-                )}
-              </Button>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Printer className="w-4 h-4" />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 relative shrink-0"
+                  onClick={() => setFilterPanelOpen(true)}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  {getActiveFilterCount() > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-semibold">
+                      {getActiveFilterCount()}
+                    </span>
+                  )}
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Download className="w-4 h-4" />
-                </Button>
-                <ClickThroughDropdownMenu>
-                  <ClickThroughDropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Settings className="w-4 h-4" />
-                    </Button>
-                  </ClickThroughDropdownMenuTrigger>
-                  <ClickThroughDropdownMenuContent align="end">
-                    <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
-                      Reset View Settings
-                    </ClickThroughDropdownMenuItem>
-                  </ClickThroughDropdownMenuContent>
-                </ClickThroughDropdownMenu>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Printer className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Download className="w-4 h-4" />
+                  </Button>
+                  <ClickThroughDropdownMenu>
+                    <ClickThroughDropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Settings className="w-4 h-4" />
+                      </Button>
+                    </ClickThroughDropdownMenuTrigger>
+                    <ClickThroughDropdownMenuContent align="end">
+                      <ClickThroughDropdownMenuItem onClick={handleResetViewSettings}>
+                        Reset View Settings
+                      </ClickThroughDropdownMenuItem>
+                    </ClickThroughDropdownMenuContent>
+                  </ClickThroughDropdownMenu>
+                </div>
               </div>
             </div>
 

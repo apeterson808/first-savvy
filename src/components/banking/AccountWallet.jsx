@@ -9,8 +9,10 @@ import { toast } from 'sonner';
 
 const ALL_ID = 'all';
 
-const WALLET_PEEK_HEIGHT = 38;
-const WALLET_CARD_HEIGHT = 88;
+const PEEK_OFFSET = 30;
+const CARD_HEIGHT = 76;
+const CARD_WIDTH = 280;
+const CARD_GAP = 8;
 
 function isWalletEligible(account) {
   const type = (account.account_type || '').toLowerCase();
@@ -113,6 +115,9 @@ export default function AccountWallet({
   const activeName = activeIsEligible ? getAccountDisplayName(activeAccount) : 'All Accounts';
   const activePending = activeIsEligible ? (pendingCounts[activeAccount.id] || 0) : totalPending;
   const activeColor = activeIsEligible ? getCardColor(activeAccount) : '#2B4466';
+  const activeBalance = activeIsEligible ? getAccountBalance(activeAccount, transactions) : null;
+  const activeLastFour = activeIsEligible ? (activeAccount.account_number_last4 || activeAccount.last4) : null;
+  const activeSyncAge = activeIsEligible ? getSyncAge(activeAccount.last_synced_at || activeAccount.updated_at || activeAccount.created_at) : null;
 
   const cardList = useMemo(() => {
     const items = [];
@@ -220,7 +225,7 @@ export default function AccountWallet({
 
   return (
     <div className="relative shrink-0">
-      {/* Trigger - single card visible when closed */}
+      {/* Trigger - full Apple Wallet-style card */}
       <button
         ref={triggerRef}
         type="button"
@@ -228,36 +233,73 @@ export default function AccountWallet({
         aria-controls="account-wallet-overlay"
         aria-label={`${activeName}, ${activePending} pending. ${isOpen ? 'Close' : 'Open'} wallet`}
         onClick={handleToggle}
-        className="group flex h-[60px] w-[260px] items-center justify-between rounded-2xl px-4 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
-        style={{ backgroundColor: activeColor }}
+        className="group flex w-[280px] cursor-pointer flex-col justify-between rounded-2xl p-3.5 text-left shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        style={{
+          backgroundColor: activeColor,
+          height: `${CARD_HEIGHT}px`,
+          backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.12) 100%)',
+        }}
       >
-        <div className="flex min-w-0 flex-col gap-0.5 text-left">
-          <span className="truncate text-sm font-semibold text-white">
-            {activeName}
-          </span>
-          <span className="text-[10px] text-white/60">
-            {activeIsEligible && activeAccount
-              ? `${activePending} pending`
-              : `${activePending} pending`}
-          </span>
+        {/* Top row: name + badge + chevron */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {activeIsEligible && (
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400">
+                <Check className="h-2.5 w-2.5 text-white" />
+              </span>
+            )}
+            <span className="truncate text-sm font-bold text-white">
+              {activeName}
+            </span>
+            {activeLastFour && (
+              <span className="shrink-0 text-[10px] text-white/50">…{activeLastFour}</span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PendingBadge count={activePending} variant="white" />
+            <ChevronDown className={`h-4 w-4 text-white/70 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          </div>
         </div>
-        <div className="flex items-center gap-2 pl-2">
-          <PendingBadge count={activePending} variant="white" />
-          <ChevronDown className={`h-4 w-4 text-white/70 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+
+        {/* Bottom row: balance or subtitle + sync age / actions */}
+        <div className="flex items-end justify-between gap-2">
+          {activeIsEligible ? (
+            <>
+              <div className="min-w-0">
+                <p className="text-[10px] leading-tight text-white/50">Balance</p>
+                <p className="text-base font-bold leading-5 text-white">
+                  {formatCurrency(activeBalance)}
+                </p>
+              </div>
+              {activeSyncAge && (
+                <span className="shrink-0 text-[10px] text-white/50">{activeSyncAge}</span>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-[11px] text-white/60">{totalPending} pending transactions</p>
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <RefreshCw className="h-3 w-3 text-white/60" />
+                <span className="text-[10px] text-white/60">Sync</span>
+              </div>
+            </>
+          )}
         </div>
       </button>
 
-      {/* Overlay - cascading card stack */}
+      {/* Overlay - Apple Wallet cascading card stack */}
       {isOpen && (
         <div
           ref={overlayRef}
           id="account-wallet-overlay"
-          className="absolute left-0 top-[68px] z-50 w-[260px]"
+          className="absolute left-0 z-50"
+          style={{ top: `${CARD_HEIGHT + CARD_GAP}px` }}
         >
           <div
             className="relative"
             style={{
-              height: cardList.length * WALLET_PEEK_HEIGHT + WALLET_CARD_HEIGHT + 56,
+              width: `${CARD_WIDTH}px`,
+              height: cardList.length * PEEK_OFFSET + CARD_HEIGHT + 56,
             }}
           >
             {cardList.map((card, index) => {
@@ -265,11 +307,12 @@ export default function AccountWallet({
               const isTopActive = index === activeIndex;
 
               const topOffset = isExpanded
-                ? index * (WALLET_PEEK_HEIGHT + 4)
-                : index * (WALLET_PEEK_HEIGHT + 4);
+                ? index * (PEEK_OFFSET + 2)
+                : index * (PEEK_OFFSET + 2);
 
-              const height = isExpanded ? 'auto' : `${WALLET_PEEK_HEIGHT}px`;
-              const zIndex = isExpanded ? 50 : 40 - index;
+              const height = isExpanded ? 'auto' : `${CARD_HEIGHT}px`;
+              const zIndex = isExpanded ? 60 : 50 - index;
+              const shadowStrength = isExpanded ? '0 8px 24px rgba(0,0,0,0.25)' : `0 ${2 + index}px ${8 + index}px rgba(0,0,0,${0.12 + index * 0.03})`;
 
               return (
                 <div
@@ -303,6 +346,7 @@ export default function AccountWallet({
                       if (expandedIndex === index) setExpandedIndex(null);
                     }}
                     height={height}
+                    shadow={shadowStrength}
                   />
                 </div>
               );
@@ -312,7 +356,7 @@ export default function AccountWallet({
             <div
               className="absolute left-0 right-0 transition-all duration-300 ease-out"
               style={{
-                top: `${cardList.length * (WALLET_PEEK_HEIGHT + 4)}px`,
+                top: `${cardList.length * (PEEK_OFFSET + 2)}px`,
                 zIndex: 1,
               }}
             >
@@ -352,6 +396,7 @@ function WalletCard({
   onHover,
   onLeave,
   height,
+  shadow,
 }) {
   const { color, name, pendingCount, isActive } = card;
   const lastFour = card.lastFour;
@@ -375,36 +420,57 @@ function WalletCard({
           onSelect();
         }
       }}
-      className="block w-full cursor-pointer overflow-hidden rounded-2xl shadow-md transition-all duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className="block w-full cursor-pointer overflow-hidden rounded-2xl transition-all duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       style={{
         backgroundColor: color,
         height,
-        minHeight: isExpanded ? 'auto' : `${WALLET_PEEK_HEIGHT}px`,
+        minHeight: `${CARD_HEIGHT}px`,
+        boxShadow: shadow,
+        backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.12) 100%)',
       }}
     >
-      {/* Collapsed peek strip */}
+      {/* Collapsed peek - full card showing top portion */}
       {!isExpanded && (
-        <div className="flex h-[38px] items-center justify-between px-4">
-          <div className="flex min-w-0 items-center gap-2">
-            {isActive && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400">
-                <Check className="h-2.5 w-2.5 text-white" />
+        <div className="flex h-full flex-col justify-between p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              {isActive && (
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400">
+                  <Check className="h-2.5 w-2.5 text-white" />
+                </span>
+              )}
+              <span className="truncate text-sm font-bold text-white">
+                {name}
               </span>
-            )}
-            <span className="truncate text-xs font-semibold text-white">
-              {name}
-            </span>
-            {lastFour && (
-              <span className="text-[10px] text-white/50">…{lastFour}</span>
+              {lastFour && (
+                <span className="shrink-0 text-[10px] text-white/50">…{lastFour}</span>
+              )}
+            </div>
+            <PendingBadge count={pendingCount} variant="white" />
+          </div>
+          <div className="flex items-end justify-between gap-2">
+            {!isAll ? (
+              <>
+                <div className="min-w-0">
+                  <p className="text-[10px] leading-tight text-white/50">Balance</p>
+                  <p className="text-base font-bold leading-5 text-white">
+                    {formatCurrency(balance)}
+                  </p>
+                </div>
+                {syncAge && (
+                  <span className="shrink-0 text-[10px] text-white/50">{syncAge}</span>
+                )}
+              </>
+            ) : (
+              <p className="text-[11px] text-white/60">{card.subtitle}</p>
             )}
           </div>
-          <PendingBadge count={pendingCount} variant="white" />
         </div>
       )}
 
       {/* Expanded full card */}
       {isExpanded && (
-        <div className="flex flex-col gap-2 px-4 py-3">
+        <div className="flex flex-col gap-2 p-3.5">
           {/* Top row: name + check + badge */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
