@@ -1494,14 +1494,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
               />
 
               <div className="hidden sm:flex flex-1 flex-col items-stretch gap-2 min-w-0">
-                <Tabs value={statusFilter} onValueChange={setStatusFilter} className="self-start shrink-0">
-                  <TabsList>
-                    <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-                    <TabsTrigger value="posted">Posted</TabsTrigger>
-                    <TabsTrigger value="excluded">Excluded</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-
                 <div className="flex items-center gap-2 min-w-0 w-full">
                   <div className="relative min-w-[12rem] flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -1548,6 +1540,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   </ClickThroughDropdownMenu>
                   </div>
                 </div>
+
+                <Tabs value={statusFilter} onValueChange={setStatusFilter} className="self-start shrink-0">
+                  <TabsList>
+                    <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
+                    <TabsTrigger value="posted">Posted</TabsTrigger>
+                    <TabsTrigger value="excluded">Excluded</TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </div>
             </div>
 

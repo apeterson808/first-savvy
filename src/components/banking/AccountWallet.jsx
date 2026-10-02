@@ -12,7 +12,7 @@ const ALL_ID = 'all';
 
 // How many px of each stacked card peek out above the one in front of it
 const PEEK_GAP = 48;
-const CARD_HEIGHT = 120;
+const CARD_HEIGHT = 96;
 const CARD_WIDTH = 280;
 // Active card z-index — must be highest so it always sits on top when closed
 const ACTIVE_Z = 60;
@@ -308,7 +308,7 @@ export default function AccountWallet({
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(p => !p); }
         }}
-        className="absolute left-0 top-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        className="absolute left-0 top-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
         style={{
           width: CARD_WIDTH,
           height: CARD_HEIGHT,
@@ -352,7 +352,7 @@ export default function AccountWallet({
           {!activeIsAll ? (
             <div className="min-w-0">
               <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
-              <p className="text-2xl font-bold leading-8 text-white">{formatCurrency(activeCard.balance)}</p>
+              <p className="text-xl font-bold leading-6 text-white">{formatCurrency(activeCard.balance)}</p>
 
             </div>
           ) : (
@@ -439,7 +439,7 @@ function StackCard({
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); }
       }}
-      className="relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className="relative flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       style={{
         height: CARD_HEIGHT,
         backgroundColor: color,
@@ -485,7 +485,7 @@ function StackCard({
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
-            <p className="text-2xl font-bold leading-7 text-white">{formatCurrency(card.balance)}</p>
+            <p className="text-xl font-bold leading-6 text-white">{formatCurrency(card.balance)}</p>
 
           </div>
           {!isRenaming ? (
