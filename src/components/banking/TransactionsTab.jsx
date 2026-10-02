@@ -33,7 +33,7 @@ import { Search, ChevronDown, SlidersHorizontal, Printer, Download, Settings, Lo
 import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, isWithinInterval, parseISO, format, differenceInDays } from 'date-fns';
 import TransactionFilterPanel from './TransactionFilterPanel';
 import PlaidLinkModal from './PlaidLinkModal';
-import TransactionAccountCards from './TransactionAccountCards';
+import AccountWallet from './AccountWallet';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatTransactionDescription } from '../utils/formatters';
 import ChartAccountDropdown from '../common/ChartAccountDropdown';
@@ -86,12 +86,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
     activeProfile?.id,
     initialFilters?.account
   );
-  const [accountOrder, setAccountOrder] = usePersistedViewState(
-    'transactions_account_order',
-    [],
-    activeProfile?.id
-  );
-  const [accountEditMode, setAccountEditMode] = useState(false);
+
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [addAccountSheetOpen, setAddAccountSheetOpen] = useState(false);
   const [categorySearchTerm, setCategorySearchTerm] = useState('');
@@ -1484,35 +1479,21 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
 
   return (
       <>
-        <TransactionAccountCards
-          accounts={accounts}
-          pendingTransactions={fullPendingTransactions}
-          transactions={transactions}
-          selectedAccount={selectedAccount}
-          onSelect={setSelectedAccount}
-          onSyncAll={onSyncAll}
-          accountOrder={accountOrder}
-          onReorder={setAccountOrder}
-          isEditMode={accountEditMode}
-          onToggleEditMode={(nextValue) => setAccountEditMode((current) => typeof nextValue === 'boolean' ? nextValue : !current)}
-        />
-
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-4">
-            <div className="hidden sm:flex items-center pb-3">
-              <AccountDropdown
-                value={selectedAccount}
-                onValueChange={setSelectedAccount}
-                showPendingCounts={true}
-                transactions={fullPendingTransactions}
+            {/* Toolbar: Wallet left, status tabs right */}
+            <div className="flex items-center justify-between gap-2 pb-3">
+              <AccountWallet
                 accounts={accounts}
-                className="w-48 shrink-0"
-                triggerClassName="w-full h-9 hover:bg-slate-50"
+                pendingTransactions={fullPendingTransactions}
+                transactions={transactions}
+                activeId={selectedAccount}
+                onChange={setSelectedAccount}
+                onSyncAll={onSyncAll}
+                onLinkAccount={() => setAddAccountSheetOpen(true)}
               />
-            </div>
 
-            <div className="hidden sm:flex items-center gap-2 pb-3">
               <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
                 <TabsList>
                   <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
@@ -1520,7 +1501,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   <TabsTrigger value="excluded">Excluded</TabsTrigger>
                 </TabsList>
               </Tabs>
+            </div>
 
+            {/* Search row */}
+            <div className="hidden sm:flex items-center gap-2 pb-3">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
@@ -1567,15 +1551,16 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
               </div>
             </div>
 
+            {/* Mobile: wallet + filter + menu */}
             <div className="flex sm:hidden items-center gap-2 mb-3 min-w-0">
-              <AccountDropdown
-                value={selectedAccount}
-                onValueChange={setSelectedAccount}
-                showPendingCounts={true}
-                transactions={fullPendingTransactions}
+              <AccountWallet
                 accounts={accounts}
-                className="flex-1 min-w-0"
-                triggerClassName="w-full h-9 hover:bg-slate-50"
+                pendingTransactions={fullPendingTransactions}
+                transactions={transactions}
+                activeId={selectedAccount}
+                onChange={setSelectedAccount}
+                onSyncAll={onSyncAll}
+                onLinkAccount={() => setAddAccountSheetOpen(true)}
               />
               <Button
                 variant="outline"
