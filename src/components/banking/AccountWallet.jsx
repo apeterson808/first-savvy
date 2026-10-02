@@ -274,6 +274,7 @@ export default function AccountWallet({
                 : { y: yTarget }
             }
             initial={false}
+            whileHover={isOpen && !shouldReduceMotion ? { boxShadow: cardShadow(n - i, true), scale: 1.005 } : undefined}
             transition={shouldReduceMotion ? { duration: 0.15 } : springFor(n - 1 - i)}
           >
             <StackCard
@@ -318,6 +319,7 @@ export default function AccountWallet({
           border: '1px solid rgba(255,255,255,0.12)',
         }}
         animate={shouldReduceMotion ? {} : { y: isOpen ? openShift : 0, scale: isOpen ? 1.01 : 1 }}
+        whileHover={shouldReduceMotion ? undefined : { boxShadow: cardShadow(0, true) }}
         transition={SPRING}
       >
         {/* Top highlight */}
