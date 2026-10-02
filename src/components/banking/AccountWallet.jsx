@@ -249,8 +249,9 @@ export default function AccountWallet({
   const activeIsAccountCard = activeCard?.type === 'account';
 
   // Calculate overlay height based on stack
+  const openOffset = stackCards.length * PEEK_GAP;
   const overlayHeight = isOpen
-    ? CARD_HEIGHT + stackCards.length * PEEK_GAP + 24
+    ? CARD_HEIGHT + openOffset + 24
     : 0;
 
   return (
@@ -270,7 +271,7 @@ export default function AccountWallet({
             handleToggle();
           }
         }}
-        className="group relative flex w-[280px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        className="group relative z-[60] flex w-[280px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
         style={{
           backgroundColor: activeColor,
           height: `${CARD_HEIGHT}px`,
@@ -282,7 +283,7 @@ export default function AccountWallet({
           shouldReduceMotion
             ? {}
             : isOpen
-              ? { y: 4, scale: 1.01 }
+              ? { y: openOffset, scale: 1.01 }
               : { y: 0, scale: 1 }
         }
         transition={SPRING}
@@ -396,7 +397,7 @@ export default function AccountWallet({
             ref={overlayRef}
             id="account-wallet-overlay"
             className="absolute left-0 z-50"
-            style={{ top: `${CARD_HEIGHT + 4}px`, width: `${CARD_WIDTH}px` }}
+            style={{ top: 0, width: `${CARD_WIDTH}px` }}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
