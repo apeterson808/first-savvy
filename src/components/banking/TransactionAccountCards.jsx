@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Check, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '../utils/formatters';
@@ -103,7 +103,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
       onDragEnd={isEditMode ? onDragEnd : undefined}
       onDragOver={isEditMode ? onDragOver : undefined}
       onClick={() => {
-        if (isEditMode) onSetEditingAccount(account.id);
+        if (isEditMode && !isEditingName) onSetEditingAccount(account.id);
         onSelect(account.id);
       }}
       className={`relative w-[230px] shrink-0 select-none transition-all mt-1 ml-1 ${
@@ -124,24 +124,44 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
 
       <div className="flex h-full flex-col gap-2 p-3">
         {isEditingName ? (
-          <div className="pr-7" onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
             <Input
               autoFocus
               value={editName}
               onChange={(event) => setEditName(event.target.value)}
-              onBlur={saveName}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Enter') saveName();
                 if (event.key === 'Escape') {
                   setEditName(displayName);
                   onSetEditingAccount(null);
-                  event.currentTarget.blur();
                 }
               }}
               onPointerDown={(event) => event.stopPropagation()}
-              className="h-6 w-full border-slate-300 px-1.5 text-xs"
+              className="h-6 min-w-0 flex-1 border-emerald-500 bg-emerald-50 px-1.5 text-xs font-medium ring-1 ring-emerald-500"
               aria-label="Account name"
             />
+            <button
+              type="button"
+              onClick={saveName}
+              disabled={renameMutation.isPending}
+              className="rounded p-1 text-emerald-600 transition-colors hover:bg-emerald-100"
+              aria-label="Save account name"
+              title="Save"
+            >
+              <Check className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditName(displayName);
+                onSetEditingAccount(null);
+              }}
+              className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100"
+              aria-label="Cancel"
+              title="Cancel"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         ) : (
           <p className="truncate pr-7 text-sm font-medium text-slate-700">
@@ -149,7 +169,7 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
           </p>
         )}
 
-        {isSelected && (
+        {isSelected && !isEditingName && (
           <div className="absolute right-2 top-1/2 -translate-y-1/2">
             {isEditMode ? (
               <button
@@ -162,11 +182,12 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
             ) : (
               <button
                 type="button"
-                aria-label="Edit account card layout"
-                title="Edit account card layout"
+                aria-label="Edit account name and layout"
+                title="Edit account name and layout"
                 onClick={(event) => {
                   event.stopPropagation();
                   onToggleEditMode();
+                  onSetEditingAccount(account.id);
                 }}
                 className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
@@ -188,7 +209,20 @@ function AccountCard({ account, isSelected, pendingCount, transactions, onSelect
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-col items-end gap-0.5">
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {isEditMode && isSelected && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSetEditingAccount(null);
+                  onToggleEditMode(false);
+                }}
+                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
+              >
+                Done
+              </button>
+            )}
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-slate-400">
                 {getSyncAge(account.last_synced_at || account.updated_at || account.created_at)}
@@ -276,15 +310,6 @@ export default function TransactionAccountCards({
   return (
     <div ref={cardsRef} className="overflow-x-auto pb-4 pl-1 pt-1">
       <div className="flex items-start gap-4 min-w-max">
-        {isEditMode && (
-          <button
-            type="button"
-            onClick={() => onToggleEditMode(false)}
-            className="order-last mt-2 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-800"
-          >
-            Done
-          </button>
-        )}
         {visibleAccounts.map((account) => (
           <AccountCard
             key={account.id}
