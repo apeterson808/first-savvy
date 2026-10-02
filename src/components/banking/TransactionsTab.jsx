@@ -1481,9 +1481,9 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
       <>
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
-          <div className="border-b border-slate-200 px-4 pt-4">
+          <div className="border-b border-slate-200 px-4 pt-3">
             {/* Account card and transaction controls share one row on desktop */}
-            <div className="flex items-end justify-between gap-4 pb-3">
+            <div className="flex items-end justify-between gap-4 pb-2">
               <AccountWallet
                 accounts={accounts}
                 pendingTransactions={fullPendingTransactions}
@@ -1493,7 +1493,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 onSyncAll={onSyncAll}
               />
 
-              <div className="hidden sm:flex items-end gap-2 min-w-0">
+              <div className="hidden sm:flex flex-1 items-end gap-2 min-w-0">
                 <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
                   <TabsList>
                     <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
@@ -1502,7 +1502,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   </TabsList>
                 </Tabs>
 
-                <div className="relative min-w-0 w-48">
+                <div className="relative min-w-[12rem] flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
                     placeholder="Search"
@@ -1515,7 +1515,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9 relative shrink-0"
+                  className="h-8 w-8 relative shrink-0"
                   onClick={() => setFilterPanelOpen(true)}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
