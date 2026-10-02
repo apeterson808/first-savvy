@@ -1491,7 +1491,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 activeId={selectedAccount}
                 onChange={setSelectedAccount}
                 onSyncAll={onSyncAll}
-                onLinkAccount={() => setAddAccountSheetOpen(true)}
               />
 
               <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
@@ -1560,7 +1559,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 activeId={selectedAccount}
                 onChange={setSelectedAccount}
                 onSyncAll={onSyncAll}
-                onLinkAccount={() => setAddAccountSheetOpen(true)}
               />
               <Button
                 variant="outline"
