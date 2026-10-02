@@ -858,10 +858,21 @@ export function AccountLedgerCard({
 
   return (
     <Card>
-      <CardHeader className="pb-2 pt-3 px-3">
-        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{title}</p>
+      <CardHeader className="flex flex-row items-center justify-between gap-3 px-3 pb-2 pt-3">
+        <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{title}</p>
+        {!isOpeningBalanceEquity && (
+          <div className="min-w-0 flex-1 sm:max-w-md">
+            <SearchAndFilterBar
+              searchQuery={searchQuery}
+              onSearchChange={onSearchChange}
+              showFilters={showFilters}
+              onToggleFilters={onToggleFilters}
+              activeFilterCount={activeFilterCount}
+            />
+          </div>
+        )}
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent className="pt-1">
         {isOpeningBalanceEquity ? (
           <OpeningBalanceTable
             allActivity={allActivity}
@@ -877,7 +888,7 @@ export function AccountLedgerCard({
           />
         ) : (
           <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-            <div className="flex items-center gap-2 mb-3">
+            <div className="mb-2 flex items-center gap-2">
               <TabsList className="shrink-0">
                 <TabsTrigger value="register" className="flex items-center justify-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" />
@@ -888,13 +899,6 @@ export function AccountLedgerCard({
                   <span className="hidden sm:inline">Audit History</span>
                 </TabsTrigger>
               </TabsList>
-              <SearchAndFilterBar
-                searchQuery={searchQuery}
-                onSearchChange={onSearchChange}
-                showFilters={showFilters}
-                onToggleFilters={onToggleFilters}
-                activeFilterCount={activeFilterCount}
-              />
             </div>
 
             <FiltersBar

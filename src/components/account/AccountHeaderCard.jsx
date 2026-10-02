@@ -709,14 +709,14 @@ function LedgerHeaderSection({
               <Badge variant="outline" className="text-xs h-5 capitalize">
                 {classLabel}
               </Badge>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
               {pendingCount > 0 && (
-                <Badge variant="secondary" className="gap-1 text-xs h-6">
+                <Badge variant="secondary" className="-ml-1 gap-1 text-xs h-6">
                   <Clock className="w-3 h-3" />
                   {pendingCount} pending
                 </Badge>
               )}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <MetaItem icon={Landmark} label="Institution">
                 {account.institution_name || account.bank_name || account.institution}
               </MetaItem>
