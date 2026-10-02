@@ -285,7 +285,7 @@ export default function AccountWallet({
               onSaveRename={() => saveRename(card.id)}
               onCancelRename={() => setRenamingId(null)}
               onSelect={() => handleSelect(card.type === 'all' ? ALL_ID : card.id)}
-              onSyncAll={onSyncAll}
+              onSyncAll={card.type === 'all' ? onSyncAll : undefined}
               onOpenDetails={card.type === 'account' ? () => handleOpenDetails(card.account) : undefined}
               onStartRename={card.type === 'account' ? () => {
                 setRenamingId(card.id);
@@ -353,12 +353,7 @@ export default function AccountWallet({
             <div className="min-w-0">
               <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
               <p className="text-2xl font-bold leading-8 text-white">{formatCurrency(activeCard.balance)}</p>
-              {activeCard.syncAge && (
-                <span className="flex items-center gap-1 text-[10px] text-white/50">
-                  <RefreshCw className="h-2.5 w-2.5" />
-                  Updated {activeCard.syncAge}
-                </span>
-              )}
+
             </div>
           ) : (
             <p className="text-sm text-white/60">{totalPending} pending transactions</p>
@@ -366,6 +361,12 @@ export default function AccountWallet({
 
           {!activeIsAll ? (
             <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+              {activeCard.syncAge && (
+                <span className="flex items-center gap-1 text-[10px] text-white/55" aria-label={`Last synced ${activeCard.syncAge}`}>
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  {activeCard.syncAge}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -373,17 +374,9 @@ export default function AccountWallet({
                   setEditName(getAccountDisplayName(activeCard.account));
                 }}
                 aria-label="Edit account"
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+                className="p-1 text-white/75 hover:text-white transition-colors"
               >
                 <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onSyncAll?.(); }}
-                aria-label="Sync accounts"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
               </button>
               {activeEditMode && (
                 <button
@@ -395,16 +388,7 @@ export default function AccountWallet({
                 </button>
               )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onSyncAll?.(); }}
-              className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Sync
-            </button>
-          )}
+          ) : null}
         </div>
 
         {/* Rename inline field */}
@@ -502,30 +486,21 @@ function StackCard({
           <div className="min-w-0">
             <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
             <p className="text-2xl font-bold leading-7 text-white">{formatCurrency(card.balance)}</p>
-            {card.syncAge && (
-              <span className="flex items-center gap-1 text-[10px] text-white/50">
-                <RefreshCw className="h-2.5 w-2.5" />
-                Updated {card.syncAge}
-              </span>
-            )}
+
           </div>
           {!isRenaming ? (
             <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              {onSyncAll && (
-                <button
-                  type="button"
-                  onClick={onSyncAll}
-                  aria-label="Sync accounts"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                </button>
+              {card.syncAge && (
+                <span className="flex items-center gap-1 text-[10px] text-white/55" aria-label={`Last synced ${card.syncAge}`}>
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  {card.syncAge}
+                </span>
               )}
               <button
                 type="button"
                 onClick={onStartRename}
                 aria-label="Edit account"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+                className="p-1 text-white/75 hover:text-white transition-colors"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -540,16 +515,7 @@ function StackCard({
       ) : (
         <div className="flex items-end justify-between gap-2">
           <p className="text-sm font-medium text-white/80">All transactions</p>
-          {onSyncAll && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onSyncAll(); }}
-              aria-label="Sync accounts"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-          )}
+
         </div>
       )}
     </div>
