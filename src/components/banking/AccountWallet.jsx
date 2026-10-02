@@ -9,6 +9,17 @@ import { toast } from 'sonner';
 
 const ALL_ID = 'all';
 
+const WALLET_PEEK_HEIGHT = 38;
+const WALLET_CARD_HEIGHT = 88;
+
+function isWalletEligible(account) {
+  const type = (account.account_type || '').toLowerCase();
+  const subType = (account.sub_type || account.account_detail || '').toLowerCase();
+  if (type === 'bank account' && (subType === 'checking' || subType === 'savings')) return true;
+  if (type === 'credit card') return true;
+  return false;
+}
+
 function getAccountBalance(account, transactions) {
   const stored = account.bank_balance ?? account.balance ?? account.current_balance ?? account.savvy_balance;
   if (stored !== null && stored !== undefined && Number.isFinite(Number(stored))) {
@@ -33,6 +44,13 @@ function getSyncAge(lastSyncedAt) {
   return `${Math.max(1, Math.floor(days / 30))}mo ago`;
 }
 
+function getCardColor(account) {
+  if (account.color) return account.color;
+  const type = (account.account_type || '').toLowerCase();
+  if (type === 'credit card') return '#6D1F42';
+  return '#2B4466';
+}
+
 function PendingBadge({ count, variant = 'slate' }) {
   if (count === 0) {
     return (
@@ -44,7 +62,7 @@ function PendingBadge({ count, variant = 'slate' }) {
   const colorClasses = {
     slate: 'bg-slate-500 text-white',
     red: 'bg-red-500 text-white',
-    white: 'bg-white text-slate-700',
+    white: 'bg-white/20 text-white',
   };
   return (
     <span className={`flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-semibold shadow-sm ${colorClasses[variant]}`}>
@@ -65,10 +83,16 @@ export default function AccountWallet({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [expandedIndex, setExpandedIndex] = useState(null);
   const [renamingId, setRenamingId] = useState(null);
   const [editName, setEditName] = useState('');
   const triggerRef = useRef(null);
   const overlayRef = useRef(null);
+
+  const walletAccounts = useMemo(
+    () => (accounts || []).filter(isWalletEligible),
+    [accounts]
+  );
 
   const pendingCounts = useMemo(() => {
     const counts = {};
@@ -79,25 +103,55 @@ export default function AccountWallet({
   }, [pendingTransactions]);
 
   const totalPending = useMemo(
-    () => accounts.reduce((sum, a) => sum + (pendingCounts[a.id] || 0), 0),
-    [accounts, pendingCounts]
-  );
-
-  const netBalance = useMemo(
-    () => accounts.reduce((sum, a) => sum + getAccountBalance(a, transactions), 0),
-    [accounts, transactions]
+    () => pendingTransactions.length,
+    [pendingTransactions]
   );
 
   const activeAccount = activeId === ALL_ID ? null : accounts.find(a => a.id === activeId);
-  const activeName = activeAccount ? getAccountDisplayName(activeAccount) : 'All Accounts';
-  const activePending = activeAccount ? (pendingCounts[activeAccount.id] || 0) : totalPending;
+  const activeIsEligible = activeAccount ? isWalletEligible(activeAccount) : false;
+  const displayActiveId = (!activeAccount || !activeIsEligible) ? ALL_ID : activeId;
+  const activeName = activeIsEligible ? getAccountDisplayName(activeAccount) : 'All Accounts';
+  const activePending = activeIsEligible ? (pendingCounts[activeAccount.id] || 0) : totalPending;
+  const activeColor = activeIsEligible ? getCardColor(activeAccount) : '#2B4466';
 
-  // Close on Escape
+  const cardList = useMemo(() => {
+    const items = [];
+
+    items.push({
+      type: 'all',
+      name: 'All Accounts',
+      subtitle: 'All transactions',
+      color: '#2B4466',
+      pendingCount: totalPending,
+      isActive: displayActiveId === ALL_ID,
+    });
+
+    walletAccounts.forEach((account) => {
+      items.push({
+        type: 'account',
+        id: account.id,
+        account,
+        name: getAccountDisplayName(account),
+        lastFour: account.account_number_last4 || account.last4,
+        color: getCardColor(account),
+        balance: getAccountBalance(account, transactions),
+        pendingCount: pendingCounts[account.id] || 0,
+        syncAge: getSyncAge(account.last_synced_at || account.updated_at || account.created_at),
+        isActive: displayActiveId === account.id,
+      });
+    });
+
+    return items;
+  }, [walletAccounts, totalPending, pendingCounts, transactions, displayActiveId]);
+
+  const activeIndex = cardList.findIndex(c => c.isActive);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setIsOpen(false);
+        setExpandedIndex(null);
         triggerRef.current?.focus();
       }
     };
@@ -105,13 +159,13 @@ export default function AccountWallet({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Close on click-away
   useEffect(() => {
     if (!isOpen) return;
     const handlePointerDown = (e) => {
       if (overlayRef.current && !overlayRef.current.contains(e.target) &&
           triggerRef.current && !triggerRef.current.contains(e.target)) {
         setIsOpen(false);
+        setExpandedIndex(null);
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
@@ -149,105 +203,133 @@ export default function AccountWallet({
   const handleSelect = (id) => {
     onChange(id);
     setIsOpen(false);
+    setExpandedIndex(null);
     triggerRef.current?.focus();
   };
 
   const handleOpenDetails = (account) => {
     setIsOpen(false);
+    setExpandedIndex(null);
     navigate(`/Banking/account/${account.id}?from=${encodeURIComponent('?tab=transactions')}`);
   };
 
-  const isAllActive = activeId === ALL_ID;
+  const handleToggle = () => {
+    setIsOpen(prev => !prev);
+    setExpandedIndex(null);
+  };
 
   return (
     <div className="relative shrink-0">
-      {/* Trigger */}
+      {/* Trigger - single card visible when closed */}
       <button
         ref={triggerRef}
         type="button"
         aria-expanded={isOpen}
         aria-controls="account-wallet-overlay"
         aria-label={`${activeName}, ${activePending} pending. ${isOpen ? 'Close' : 'Open'} wallet`}
-        onClick={() => setIsOpen(prev => !prev)}
-        className={`flex h-9 w-[244px] items-center justify-between rounded-lg border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 ${
-          isAllActive
-            ? 'border-transparent bg-[#2B4466] text-white hover:bg-[#2B4466]/90'
-            : 'border-emerald-600 bg-white text-slate-700 hover:bg-slate-50'
-        }`}
+        onClick={handleToggle}
+        className="group flex h-[60px] w-[260px] items-center justify-between rounded-2xl px-4 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        style={{ backgroundColor: activeColor }}
       >
-        <span className="truncate">{activeName}</span>
-        <div className="flex items-center gap-1.5 pl-2">
-          {isAllActive ? (
-            <PendingBadge count={activePending} variant="white" />
-          ) : (
-            <PendingBadge count={activePending} variant={activePending > 0 ? 'red' : 'slate'} />
-          )}
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <div className="flex min-w-0 flex-col gap-0.5 text-left">
+          <span className="truncate text-sm font-semibold text-white">
+            {activeName}
+          </span>
+          <span className="text-[10px] text-white/60">
+            {activeIsEligible && activeAccount
+              ? `${activePending} pending`
+              : `${activePending} pending`}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 pl-2">
+          <PendingBadge count={activePending} variant="white" />
+          <ChevronDown className={`h-4 w-4 text-white/70 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
         </div>
       </button>
 
-      {/* Overlay */}
+      {/* Overlay - cascading card stack */}
       {isOpen && (
         <div
           ref={overlayRef}
           id="account-wallet-overlay"
-          className="absolute left-0 top-11 z-50 w-[244px] rounded-lg border border-slate-200 bg-white shadow-lg"
+          className="absolute left-0 top-[68px] z-50 w-[260px]"
         >
-          {/* All Accounts card */}
-          <WalletCard
-            id={ALL_ID}
-            name="All Accounts"
-            balanceLabel="Net balance"
-            balance={netBalance}
-            pendingCount={totalPending}
-            isActive={isAllActive}
-            isNavy
-            onSelect={handleSelect}
-          />
-
-          {/* Individual accounts */}
-          {accounts.map((account) => {
-            const isActive = activeId === account.id;
-            const isRenaming = renamingId === account.id;
-            return (
-              <WalletCard
-                key={account.id}
-                id={account.id}
-                name={getAccountDisplayName(account)}
-                lastFour={account.account_number_last4 || account.last4}
-                balanceLabel="Savvy Balance"
-                balance={getAccountBalance(account, transactions)}
-                pendingCount={pendingCounts[account.id] || 0}
-                syncAge={getSyncAge(account.last_synced_at || account.updated_at || account.created_at)}
-                isActive={isActive}
-                isRenaming={isRenaming}
-                editName={editName}
-                onEditNameChange={setEditName}
-                onSaveRename={() => saveRename(account.id)}
-                onCancelRename={() => setRenamingId(null)}
-                onSelect={handleSelect}
-                onSyncAll={onSyncAll}
-                onOpenDetails={() => handleOpenDetails(account)}
-                onStartRename={() => {
-                  setRenamingId(account.id);
-                  setEditName(getAccountDisplayName(account));
-                }}
-              />
-            );
-          })}
-
-          {/* Link account ghost card */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsOpen(false);
-              onLinkAccount?.();
+          <div
+            className="relative"
+            style={{
+              height: cardList.length * WALLET_PEEK_HEIGHT + WALLET_CARD_HEIGHT + 56,
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-3 py-2.5 text-xs font-medium text-slate-500 transition-colors hover:border-emerald-400 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Link account
-          </button>
+            {cardList.map((card, index) => {
+              const isExpanded = expandedIndex === index;
+              const isTopActive = index === activeIndex;
+
+              const topOffset = isExpanded
+                ? index * (WALLET_PEEK_HEIGHT + 4)
+                : index * (WALLET_PEEK_HEIGHT + 4);
+
+              const height = isExpanded ? 'auto' : `${WALLET_PEEK_HEIGHT}px`;
+              const zIndex = isExpanded ? 50 : 40 - index;
+
+              return (
+                <div
+                  key={card.type === 'all' ? 'all' : card.id}
+                  className="absolute left-0 right-0 transition-all duration-300 ease-out"
+                  style={{
+                    top: `${topOffset}px`,
+                    zIndex,
+                  }}
+                >
+                  <WalletCard
+                    card={card}
+                    isExpanded={isExpanded}
+                    isTopActive={isTopActive}
+                    isRenaming={renamingId === card.id}
+                    editName={editName}
+                    onEditNameChange={setEditName}
+                    onSaveRename={() => saveRename(card.id)}
+                    onCancelRename={() => setRenamingId(null)}
+                    onSelect={() => handleSelect(card.type === 'all' ? ALL_ID : card.id)}
+                    onSyncAll={card.type === 'all' ? onSyncAll : undefined}
+                    onOpenDetails={card.type === 'account' ? () => handleOpenDetails(card.account) : undefined}
+                    onStartRename={card.type === 'account' ? () => {
+                      setRenamingId(card.id);
+                      setEditName(getAccountDisplayName(card.account));
+                    } : undefined}
+                    onHover={() => {
+                      if (!isExpanded) setExpandedIndex(index);
+                    }}
+                    onLeave={() => {
+                      if (expandedIndex === index) setExpandedIndex(null);
+                    }}
+                    height={height}
+                  />
+                </div>
+              );
+            })}
+
+            {/* Link account ghost card */}
+            <div
+              className="absolute left-0 right-0 transition-all duration-300 ease-out"
+              style={{
+                top: `${cardList.length * (WALLET_PEEK_HEIGHT + 4)}px`,
+                zIndex: 1,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  setExpandedIndex(null);
+                  onLinkAccount?.();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 px-3 py-3 text-xs font-medium text-slate-500 transition-colors hover:border-emerald-400 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Link account
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -255,15 +337,9 @@ export default function AccountWallet({
 }
 
 function WalletCard({
-  id,
-  name,
-  lastFour,
-  balanceLabel,
-  balance,
-  pendingCount,
-  syncAge,
-  isActive,
-  isNavy,
+  card,
+  isExpanded,
+  isTopActive,
   isRenaming,
   editName,
   onEditNameChange,
@@ -273,123 +349,174 @@ function WalletCard({
   onSyncAll,
   onOpenDetails,
   onStartRename,
+  onHover,
+  onLeave,
+  height,
 }) {
+  const { color, name, pendingCount, isActive } = card;
+  const lastFour = card.lastFour;
+  const balance = card.balance;
+  const syncAge = card.syncAge;
+  const isAll = card.type === 'all';
+
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(id)}
-      aria-current={isActive}
-      className={`flex w-full flex-col gap-1.5 border-b border-slate-100 px-3 py-2.5 text-left transition-colors last:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset ${
-        isNavy
-          ? 'bg-[#2B4466] text-white'
-          : isActive
-            ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-600'
-            : 'bg-white hover:bg-slate-50'
-      }`}
+    <div
+      onMouseEnter={onHover}
+      onMouseLeave={onLeave}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className="block w-full cursor-pointer overflow-hidden rounded-2xl shadow-md transition-all duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      style={{
+        backgroundColor: color,
+        height,
+        minHeight: isExpanded ? 'auto' : `${WALLET_PEEK_HEIGHT}px`,
+      }}
     >
-      {/* Top row: name + badge */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {isActive && !isNavy && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-          {isRenaming ? (
-            <input
-              autoFocus
-              value={editName}
-              onChange={(e) => onEditNameChange(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') { e.preventDefault(); onSaveRename(); }
-                if (e.key === 'Escape') { e.preventDefault(); onCancelRename(); }
-              }}
-              className="h-6 min-w-0 flex-1 rounded border border-emerald-500 bg-white px-1.5 text-xs font-medium text-slate-700 ring-1 ring-emerald-500"
-              aria-label="Account name"
-            />
-          ) : (
-            <span className={`truncate text-sm font-medium ${isNavy ? 'text-white' : 'text-slate-700'}`}>
-              {name}{lastFour ? ` (…${lastFour})` : ''}
+      {/* Collapsed peek strip */}
+      {!isExpanded && (
+        <div className="flex h-[38px] items-center justify-between px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {isActive && (
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400">
+                <Check className="h-2.5 w-2.5 text-white" />
+              </span>
+            )}
+            <span className="truncate text-xs font-semibold text-white">
+              {name}
             </span>
-          )}
-        </div>
-        {isNavy ? (
-          <PendingBadge count={pendingCount} variant="white" />
-        ) : (
-          <PendingBadge count={pendingCount} variant={pendingCount > 0 ? 'red' : 'slate'} />
-        )}
-      </div>
-
-      {/* Balance row */}
-      <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className={`text-[10px] ${isNavy ? 'text-white/70' : 'text-slate-500'}`}>{balanceLabel}</p>
-          <p className={`text-base font-semibold leading-5 ${isNavy ? 'text-white' : 'text-slate-900'}`}>
-            {formatCurrency(balance)}
-          </p>
-        </div>
-
-        {/* Actions for active card only */}
-        {isActive && !isNavy && (
-          <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            {isRenaming ? (
-              <>
-                <button
-                  type="button"
-                  onClick={onSaveRename}
-                  className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-700"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={onCancelRename}
-                  className="text-[10px] font-medium text-slate-400 transition-colors hover:text-slate-600"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onStartRename}
-                  aria-label="Rename account"
-                  title="Rename"
-                  className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenDetails}
-                  className="text-[10px] font-medium text-slate-400 transition-colors hover:text-blue-600 underline-offset-2 hover:underline"
-                >
-                  Details
-                </button>
-              </>
+            {lastFour && (
+              <span className="text-[10px] text-white/50">…{lastFour}</span>
             )}
           </div>
-        )}
+          <PendingBadge count={pendingCount} variant="white" />
+        </div>
+      )}
 
-        {/* Sync for All Accounts */}
-        {isNavy && onSyncAll && (
-          <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-            <span className="text-[10px] text-white/70">Sync all</span>
-            <button
-              type="button"
-              onClick={onSyncAll}
-              aria-label="Sync all accounts"
-              title="Sync all accounts"
-              className="rounded p-0.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <RefreshCw className="h-3 w-3" />
-            </button>
+      {/* Expanded full card */}
+      {isExpanded && (
+        <div className="flex flex-col gap-2 px-4 py-3">
+          {/* Top row: name + check + badge */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {isActive && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400">
+                  <Check className="h-3 w-3 text-white" />
+                </span>
+              )}
+              {isRenaming ? (
+                <input
+                  autoFocus
+                  value={editName}
+                  onChange={(e) => onEditNameChange(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); onSaveRename(); }
+                    if (e.key === 'Escape') { e.preventDefault(); onCancelRename(); }
+                  }}
+                  className="h-7 min-w-0 flex-1 rounded border border-white/30 bg-white px-2 text-xs font-medium text-slate-700"
+                  aria-label="Account name"
+                />
+              ) : (
+                <span className="truncate text-sm font-bold text-white">
+                  {name}{lastFour ? ` (…${lastFour})` : ''}
+                </span>
+              )}
+            </div>
+            <PendingBadge count={pendingCount} variant="white" />
           </div>
-        )}
 
-        {/* Sync age for individual accounts */}
-        {!isNavy && syncAge && !isActive && (
-          <span className="shrink-0 text-[10px] text-slate-400">{syncAge}</span>
-        )}
-      </div>
-    </button>
+          {/* All Accounts subtitle */}
+          {isAll && (
+            <p className="text-[11px] text-white/60">{card.subtitle}</p>
+          )}
+
+          {/* Balance row for individual accounts */}
+          {!isAll && (
+            <div className="flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] text-white/50">Balance</p>
+                <p className="text-lg font-bold leading-6 text-white">
+                  {formatCurrency(balance)}
+                </p>
+              </div>
+              {syncAge && (
+                <span className="shrink-0 text-[10px] text-white/50">{syncAge}</span>
+              )}
+            </div>
+          )}
+
+          {/* Actions for active individual account */}
+          {isActive && !isAll && (
+            <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+              {isRenaming ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onSaveRename}
+                    className="rounded-md bg-white/20 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-white/30"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCancelRename}
+                    className="text-[10px] font-medium text-white/60 transition-colors hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onStartRename}
+                    aria-label="Rename account"
+                    title="Rename"
+                    className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenDetails}
+                    className="rounded-md bg-white/10 px-2 py-1 text-[10px] font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                  >
+                    Details
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Sync all for All Accounts */}
+          {isAll && onSyncAll && (
+            <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+              <span className="text-[10px] text-white/60">Sync all accounts</span>
+              <button
+                type="button"
+                onClick={onSyncAll}
+                aria-label="Sync all accounts"
+                title="Sync all accounts"
+                className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[10px] font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Sync
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
