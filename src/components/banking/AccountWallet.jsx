@@ -9,11 +9,10 @@ import { toast } from 'sonner';
 
 const ALL_ID = 'all';
 
-const PEEK_HEIGHT = 44;
-const PEEK_OFFSET = 32;
+const PEEK_HEIGHT = 56;
+const PEEK_OFFSET = PEEK_HEIGHT;
 const CARD_HEIGHT = 152;
 const CARD_WIDTH = 280;
-const CARD_GAP = 8;
 
 function isWalletEligible(account) {
   const type = (account.account_type || '').toLowerCase();
@@ -346,7 +345,7 @@ export default function AccountWallet({
           ref={overlayRef}
           id="account-wallet-overlay"
           className="absolute left-0 z-50"
-          style={{ top: `${CARD_HEIGHT + CARD_GAP}px` }}
+          style={{ top: `${CARD_HEIGHT}px` }}
         >
           <div
             className="relative"
@@ -356,10 +355,10 @@ export default function AccountWallet({
             }}
           >
             {stackCards.map((card, index) => {
-              const isExpanded = expandedIndex === index;
+              const isExpanded = false;
               const topOffset = index * PEEK_OFFSET;
-              const height = isExpanded ? 'auto' : `${PEEK_HEIGHT}px`;
-              const zIndex = isExpanded ? 60 : 50 - index;
+              const height = `${PEEK_HEIGHT}px`;
+              const zIndex = 50 - index;
               const shadowStrength = isExpanded ? '0 8px 24px rgba(0,0,0,0.25)' : `0 ${2 + index}px ${8 + index}px rgba(0,0,0,${0.12 + index * 0.03})`;
 
               return (
@@ -386,12 +385,6 @@ export default function AccountWallet({
                       setRenamingId(card.id);
                       setEditName(getAccountDisplayName(card.account));
                     } : undefined}
-                    onHover={() => {
-                      if (!isExpanded) setExpandedIndex(index);
-                    }}
-                    onLeave={() => {
-                      if (expandedIndex === index) setExpandedIndex(null);
-                    }}
                     height={height}
                     shadow={shadowStrength}
                   />
@@ -471,7 +464,7 @@ function WalletCard({
       style={{
         backgroundColor: color,
         height,
-        minHeight: isExpanded ? `${CARD_HEIGHT}px` : `${PEEK_HEIGHT}px`,
+        minHeight: `${PEEK_HEIGHT}px`,
         boxShadow: shadow,
         backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.12) 100%)',
       }}
