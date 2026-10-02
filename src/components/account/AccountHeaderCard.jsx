@@ -608,31 +608,99 @@ function LedgerHeaderSection({
   linkedAccounts = [],
   onNavigateToLinked,
 }) {
-  if (!account) return null;
+  const queryClient = useQueryClient();
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState('');
 
-  const accountClass = account.account_class || account.class || 'asset';
+  const accountClass = account?.account_class || account?.class || 'asset';
   const isAssetOrLiability = accountClass === 'asset' || accountClass === 'liability';
   const isEquity = accountClass === 'equity';
   const isOpeningBalanceEquity = account.account_detail === 'opening_balance_equity';
 
   const savvyBalance = parseFloat(endingBalance || 0);
+  const hasBankBalance = account.bank_balance !== null && account.bank_balance !== undefined;
+  const bankBalance = hasBankBalance ? parseFloat(account.bank_balance) : null;
+  const difference = hasBankBalance ? bankBalance - savvyBalance : null;
+  const isReconciled = hasBankBalance && Math.abs(difference) < 0.01;
+  const diffColor = difference !== null ? (difference >= 0 ? 'text-emerald-600' : 'text-rose-600') : 'text-slate-400';
+  const netChange = beginningBalance !== null ? savvyBalance - parseFloat(beginningBalance || 0) : null;
+  const netChangeColor = netChange !== null ? (netChange >= 0 ? 'text-emerald-600' : 'text-rose-600') : 'text-slate-400';
   const balanceColor = isAssetOrLiability
     ? (accountClass === 'asset' ? 'text-emerald-600' : 'text-rose-600')
     : isEquity
       ? 'text-blue-600'
       : 'text-slate-900';
 
-  const displayName = account.display_name || account.name || 'Account';
+  const displayName = account?.display_name || account?.name || 'Account';
+  const nameMutation = useMutation({
+    mutationFn: async (name) => {
+      const trimmedName = name.trim();
+      if (!trimmedName) throw new Error('Name is required');
+      return firstsavvy.entities.ChartAccount.update(account?.id, { display_name: trimmedName });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['account'] });
+      queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      setIsEditingName(false);
+      toast.success('Account name updated');
+    },
+    onError: (error) => toast.error(error.message || 'Failed to update account name'),
+  });
+
+  const startNameEditing = () => {
+    setEditedName(displayName);
+    setIsEditingName(true);
+  };
+
+  const cancelNameEditing = () => {
+    setEditedName(displayName);
+    setIsEditingName(false);
+  };
+
+  const saveName = () => {
+    if (!nameMutation.isPending) nameMutation.mutate(editedName);
+  };
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-3 sm:p-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
+    <Card className="overflow-hidden border-slate-200/80 shadow-sm">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base font-semibold leading-tight truncate">
-                {displayName}
-              </h1>
+            <div className="flex min-w-0 items-center gap-2">
+              {isEditingName ? (
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <Input
+                    value={editedName}
+                    onChange={(event) => setEditedName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') saveName();
+                      if (event.key === 'Escape') cancelNameEditing();
+                    }}
+                    autoFocus
+                    aria-label="Account name"
+                    className="h-10 min-w-0 max-w-xl text-lg font-semibold"
+                    disabled={nameMutation.isPending}
+                  />
+                  <Button type="button" size="sm" onClick={saveName} disabled={nameMutation.isPending || !editedName.trim()} className="h-9 gap-1.5">
+                    <Save className="h-3.5 w-3.5" />
+                    Save
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={cancelNameEditing} disabled={nameMutation.isPending} className="h-9 gap-1.5 text-slate-500">
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <h1 className="min-w-0 truncate text-lg font-semibold leading-tight text-slate-900 sm:text-xl">
+                    {displayName}
+                  </h1>
+                  <Button type="button" variant="ghost" size="sm" onClick={startNameEditing} className="h-8 w-8 flex-shrink-0 p-0 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Edit account name">
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
               {account.account_number && (
                 <span className="text-xs text-slate-400 font-mono">
                   #{account.account_number}
@@ -648,7 +716,7 @@ function LedgerHeaderSection({
                 </Badge>
               )}
             </div>
-            <div className="flex items-center gap-3 flex-wrap mt-1.5">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <MetaItem icon={Landmark} label="Institution">
                 {account.institution_name || account.bank_name || account.institution}
               </MetaItem>
@@ -668,7 +736,7 @@ function LedgerHeaderSection({
             </div>
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex flex-shrink-0 items-center gap-1 self-end sm:self-start">
             {isBankAccount && (
               <TooltipProvider>
                 <Tooltip>
@@ -694,9 +762,13 @@ function LedgerHeaderSection({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={startNameEditing} className="gap-2">
+                  <Edit2 className="w-3.5 h-3.5" />
+                  Edit name
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEdit} className="gap-2">
                   <Edit2 className="w-3.5 h-3.5" />
-                  Edit account
+                  Edit account details
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onExport} className="gap-2">
                   <Download className="w-3.5 h-3.5" />
@@ -716,19 +788,52 @@ function LedgerHeaderSection({
           </div>
         </div>
 
-        <div className="flex justify-end">
-          <div className="text-right">
-            <p className="text-xs text-slate-500 mb-0.5">
+        <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[minmax(180px,1.2fr)_repeat(3,minmax(110px,1fr))]">
+          <div className="rounded-xl bg-slate-50 px-4 py-3">
+            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">
               {isEquity ? (isOpeningBalanceEquity ? 'Total Opening Balances' : 'Current Balance') : 'Savvy Balance'}
             </p>
             <p className={`text-2xl font-bold ${balanceColor} leading-none`}>
               {formatCurrency(savvyBalance)}
             </p>
           </div>
+          {isAssetOrLiability && (
+            <>
+              {hasBankBalance && <div className="rounded-xl border border-slate-100 px-4 py-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Bank Balance</p>
+                <p className="text-sm font-semibold text-slate-700">{formatCurrency(bankBalance)}</p>
+              </div>}
+              {hasBankBalance && <div className="rounded-xl border border-slate-100 px-4 py-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Difference</p>
+                <p className={`flex items-center gap-0.5 text-sm font-semibold ${diffColor}`}>
+                  {difference > 0 && <TrendingUp className="h-3 w-3" />}
+                  {difference < 0 && <TrendingDown className="h-3 w-3" />}
+                  {difference === 0 && <Minus className="h-3 w-3" />}
+                  {formatCurrency(Math.abs(difference))}
+                </p>
+              </div>}
+              {netChange !== null && <div className="rounded-xl border border-slate-100 px-4 py-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Net Change</p>
+                <p className={`text-sm font-semibold ${netChangeColor}`}>{netChange >= 0 ? '+' : ''}{formatCurrency(netChange)}</p>
+              </div>}
+            </>
+          )}
+          {isEquity && account.account_detail !== 'opening_balance_equity' && beginningBalance !== null && (
+            <>
+              <div className="rounded-xl border border-slate-100 px-4 py-3"><p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Beginning</p><p className="text-sm font-semibold text-slate-700">{formatCurrency(beginningBalance)}</p></div>
+              <div className="rounded-xl border border-slate-100 px-4 py-3"><p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Net Change</p><p className={`text-sm font-semibold ${netChangeColor}`}>{netChange >= 0 ? '+' : ''}{formatCurrency(netChange)}</p></div>
+            </>
+          )}
         </div>
 
+        {isAssetOrLiability && hasBankBalance && !isReconciled && (
+          <div className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            <span className="mt-0.5">{pendingCount > 0 ? `${pendingCount} pending transaction${pendingCount > 1 ? 's' : ''} may explain the difference.` : 'Bank balance differs from your register. Review recent transactions.'}</span>
+          </div>
+        )}
+
         {linkedAccounts.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-slate-100">
+          <div className="mt-4 border-t border-slate-100 pt-4">
             <div className="flex items-center gap-1.5 mb-2">
               <Link2 className="w-3.5 h-3.5 text-slate-500" />
               <span className="text-xs font-medium text-slate-500">
