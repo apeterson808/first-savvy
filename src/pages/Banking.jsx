@@ -15,7 +15,6 @@ import useAllAccounts from '../components/hooks/useAllAccounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
-import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -173,19 +172,17 @@ export default function Banking() {
         tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']}
         defaultTab="spending"
         actions={
-          <div className="flex items-center gap-1.5">
-            <Button
+          <div className="flex items-center gap-2">
+            <button
               type="button"
-              variant="outline"
-              size="icon"
               onClick={handleSyncAll}
               disabled={isSyncing}
-              className="h-8 w-8 shrink-0"
               aria-label="Sync all accounts"
               title="Sync all accounts"
+              className="text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-40"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            </Button>
+              <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+            </button>
             <button
               onClick={() => setPlaidOpen(true)}
               className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 hover:bg-primary/90 transition-colors shrink-0"

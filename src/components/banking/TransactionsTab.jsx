@@ -34,8 +34,6 @@ import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuar
 import TransactionFilterPanel from './TransactionFilterPanel';
 import PlaidLinkModal from './PlaidLinkModal';
 import TransactionAccountCards from './TransactionAccountCards';
-import QuickAccountEditSheet from './QuickAccountEditSheet';
-import { validateAmount, sanitizeForLLM, validateDate } from '../utils/validation';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatTransactionDescription } from '../utils/formatters';
 import ChartAccountDropdown from '../common/ChartAccountDropdown';
@@ -93,7 +91,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
     [],
     activeProfile?.id
   );
-  const [editingAccount, setEditingAccount] = useState(null);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [addAccountSheetOpen, setAddAccountSheetOpen] = useState(false);
   const [categorySearchTerm, setCategorySearchTerm] = useState('');
@@ -1492,7 +1489,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
           transactions={transactions}
           selectedAccount={selectedAccount}
           onSelect={setSelectedAccount}
-          onEdit={setEditingAccount}
           onSyncAll={onSyncAll}
           accountOrder={accountOrder}
           onReorder={setAccountOrder}
@@ -3595,14 +3591,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                             }}
                           />
 
-                          <QuickAccountEditSheet
-                            account={editingAccount}
-                            open={!!editingAccount}
-                            onOpenChange={(open) => {
-                              if (!open) setEditingAccount(null);
-                            }}
-                            onSaved={() => setEditingAccount(null)}
-                          />
     </>
   );
 }
