@@ -1483,7 +1483,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-3">
             {/* Account card and transaction controls share one row on desktop */}
-            <div className="flex items-end justify-between gap-4 pb-2">
+            <div className="flex items-start justify-between gap-4 pb-2">
               <AccountWallet
                 accounts={accounts}
                 pendingTransactions={fullPendingTransactions}
