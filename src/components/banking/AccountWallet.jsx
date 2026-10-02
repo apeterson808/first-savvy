@@ -12,7 +12,7 @@ const ALL_ID = 'all';
 
 // How many px of each stacked card peek out above the one in front of it
 const PEEK_GAP = 48;
-const CARD_HEIGHT = 152;
+const CARD_HEIGHT = 136;
 const CARD_WIDTH = 280;
 // Active card z-index — must be highest so it always sits on top when closed
 const ACTIVE_Z = 60;
@@ -233,6 +233,7 @@ export default function AccountWallet({
   if (!activeCard) return null;
 
   const activeIsAll = activeCard.type === 'all';
+  const activeEditMode = renamingId === activeCard.id;
 
   return (
     <div
@@ -328,24 +329,19 @@ export default function AccountWallet({
         {/* Header row */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            {!activeIsAll && (
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-400">
-                <Check className="h-2.5 w-2.5 text-white" />
-              </span>
-            )}
             <span className="truncate text-sm font-bold text-white">{activeCard.name}</span>
-            {activeCard.lastFour && (
-              <span className="shrink-0 text-[10px] text-white/50">…{activeCard.lastFour}</span>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <PendingBadge count={activeCard.pendingCount} />
             <motion.div
               animate={{ rotate: isOpen ? 180 : 0 }}
               transition={shouldReduceMotion ? { duration: 0 } : SPRING}
             >
               <ChevronDown className="h-4 w-4 text-white/70" />
             </motion.div>
+            {activeCard.lastFour && (
+              <span className="shrink-0 text-[10px] text-white/50">…{activeCard.lastFour}</span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PendingBadge count={activeCard.pendingCount} />
           </div>
         </div>
 
@@ -353,10 +349,13 @@ export default function AccountWallet({
         <div className="flex items-end justify-between gap-2">
           {!activeIsAll ? (
             <div className="min-w-0">
-              <p className="text-[10px] leading-tight text-white/50">Balance</p>
+              <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
               <p className="text-2xl font-bold leading-8 text-white">{formatCurrency(activeCard.balance)}</p>
               {activeCard.syncAge && (
-                <span className="text-[10px] text-white/50">Updated {activeCard.syncAge}</span>
+                <span className="flex items-center gap-1 text-[10px] text-white/50">
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  Updated {activeCard.syncAge}
+                </span>
               )}
             </div>
           ) : (
@@ -371,18 +370,20 @@ export default function AccountWallet({
                   setRenamingId(activeCard.id);
                   setEditName(getAccountDisplayName(activeCard.account));
                 }}
-                className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+                aria-label="Edit account"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
               >
-                <Pencil className="h-3 w-3" />
-                Edit
+                <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => handleOpenDetails(activeCard.account)}
-                className="rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                Details
-              </button>
+              {activeEditMode && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenDetails(activeCard.account)}
+                  className="rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+                >
+                  View full details
+                </button>
+              )}
             </div>
           ) : (
             <button
@@ -462,11 +463,6 @@ function StackCard({
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          {!isAll && (
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20">
-              <Check className="h-2.5 w-2.5 text-white/60" />
-            </span>
-          )}
           {isRenaming ? (
             <input
               autoFocus
@@ -494,25 +490,24 @@ function StackCard({
       {!isAll ? (
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] leading-tight text-white/50">Balance</p>
+            <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
             <p className="text-2xl font-bold leading-7 text-white">{formatCurrency(card.balance)}</p>
-            {card.syncAge && <span className="text-[10px] text-white/50">{card.syncAge}</span>}
+            {card.syncAge && (
+              <span className="flex items-center gap-1 text-[10px] text-white/50">
+                <RefreshCw className="h-2.5 w-2.5" />
+                Updated {card.syncAge}
+              </span>
+            )}
           </div>
           {!isRenaming ? (
             <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 onClick={onStartRename}
-                className="flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+                aria-label="Edit account"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
               >
-                <Pencil className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                onClick={onOpenDetails}
-                className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-medium text-white/80 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                Details
+                <Pencil className="h-3.5 w-3.5" />
               </button>
             </div>
           ) : (
