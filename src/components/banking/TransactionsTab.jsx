@@ -1482,8 +1482,8 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-4">
-            {/* Top row: wallet and pending status */}
-            <div className="flex items-start justify-between gap-3 pb-3">
+            {/* Top row: wallet and transaction status */}
+            <div className="flex items-center justify-between gap-3 pb-3">
               <AccountWallet
                 accounts={accounts}
                 pendingTransactions={fullPendingTransactions}
@@ -1493,7 +1493,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 onSyncAll={onSyncAll}
               />
 
-              <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0 pt-1">
+              <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
                 <TabsList>
                   <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
                   <TabsTrigger value="posted">Posted</TabsTrigger>
@@ -1503,7 +1503,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
             </div>
 
             {/* Bottom row: search and transaction tools */}
-            <div className="hidden sm:flex w-full items-center gap-2 pb-3">
+            <div className="hidden sm:flex items-center gap-2 pb-3">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input

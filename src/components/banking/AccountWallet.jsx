@@ -11,9 +11,8 @@ import { toast } from 'sonner';
 const ALL_ID = 'all';
 
 // How many px of each stacked card peek out above the one in front of it
-const PEEK_GAP = 18;
-const OPEN_GAP = 48;
-const CARD_HEIGHT = 168;
+const PEEK_GAP = 48;
+const CARD_HEIGHT = 136;
 const CARD_WIDTH = 280;
 // Active card z-index — must be highest so it always sits on top when closed
 const ACTIVE_Z = 60;
@@ -49,14 +48,14 @@ function getSyncAge(lastSyncedAt) {
   if (!lastSyncedAt) return 'Not synced';
   const elapsedMs = Math.max(0, Date.now() - new Date(lastSyncedAt).getTime());
   const minutes = Math.floor(elapsedMs / 60000);
-  if (minutes < 60) return `${Math.max(1, minutes)}m`;
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return `${days}d ago`;
   const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w`;
-  return `${Math.max(1, Math.floor(days / 30))}mo`;
+  if (weeks < 5) return `${weeks}w ago`;
+  return `${Math.max(1, Math.floor(days / 30))}mo ago`;
 }
 
 function getCardColor(account) {
@@ -171,7 +170,7 @@ export default function AccountWallet({
   const n = stackCards.length;
 
   // Active card slides down by this much, revealing the stack above it
-  const openShift = n * OPEN_GAP;
+  const openShift = n * PEEK_GAP;
 
   // Wrapper always occupies only CARD_HEIGHT in flow; expanded fan overlays content
 
@@ -258,8 +257,9 @@ export default function AccountWallet({
       {/* Stack cards — rendered behind the active card */}
       {stackCards.map((card, i) => {
         const cardId = card.type === 'all' ? 'all' : card.id;
-        // Closed cards peek above the active card; open cards fan downward.
-        const yTarget = isOpen ? i * OPEN_GAP : -(n - i) * PEEK_GAP;
+        // When open: card i sits at y = i * PEEK_GAP (fanning upward)
+        // When closed: all stack cards sit at y = 0 (hidden behind active card)
+        const yTarget = isOpen ? i * PEEK_GAP : 0;
         // Higher index = higher z, so peek strips are always visible
         const zIndex = ACTIVE_Z - n + i;
 
@@ -270,7 +270,7 @@ export default function AccountWallet({
             style={{ top: 0, zIndex, width: CARD_WIDTH }}
             animate={
               shouldReduceMotion
-                ? { y: yTarget, opacity: 1 }
+                ? { y: yTarget, opacity: isOpen ? 1 : 0 }
                 : { y: yTarget }
             }
             initial={false}
@@ -318,7 +318,7 @@ export default function AccountWallet({
           boxShadow: cardShadow(0, isOpen),
           border: '1px solid rgba(255,255,255,0.12)',
         }}
-        animate={shouldReduceMotion ? { y: isOpen ? openShift : 0 } : { y: isOpen ? openShift : 0, scale: isOpen ? 1.01 : 1 }}
+        animate={shouldReduceMotion ? {} : { y: isOpen ? openShift : 0, scale: isOpen ? 1.01 : 1 }}
         whileHover={shouldReduceMotion ? undefined : { boxShadow: cardShadow(0, true) }}
         transition={SPRING}
       >
