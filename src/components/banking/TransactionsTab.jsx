@@ -34,6 +34,7 @@ import { subDays, subMonths, startOfMonth, endOfMonth, startOfQuarter, endOfQuar
 import TransactionFilterPanel from './TransactionFilterPanel';
 import PlaidLinkModal from './PlaidLinkModal';
 import TransactionAccountCards from './TransactionAccountCards';
+import QuickAccountEditSheet from './QuickAccountEditSheet';
 import { validateAmount, sanitizeForLLM, validateDate } from '../utils/validation';
 import { withRetry, showErrorToast, logError } from '../utils/errorHandler';
 import { formatTransactionDescription } from '../utils/formatters';
@@ -64,7 +65,7 @@ import { EditJournalEntryDialog } from '../accounting/EditJournalEntryDialog';
 import { getUserChartOfAccounts, getCategoryAccounts, resolveLibraryCategoryId, activateTemplateAccount } from '@/api/chartOfAccounts';
 
 
-export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
+export default function TransactionsTab({ initialFilters, onFiltersApplied, onSyncAll }) {
   const { activeProfile } = useProfile();
   const { user } = useAuth();
 
@@ -87,6 +88,12 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
     activeProfile?.id,
     initialFilters?.account
   );
+  const [accountOrder, setAccountOrder] = usePersistedViewState(
+    'transactions_account_order',
+    [],
+    activeProfile?.id
+  );
+  const [editingAccount, setEditingAccount] = useState(null);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const [addAccountSheetOpen, setAddAccountSheetOpen] = useState(false);
   const [categorySearchTerm, setCategorySearchTerm] = useState('');
@@ -1479,13 +1486,22 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
 
   return (
       <>
+        <TransactionAccountCards
+          accounts={accounts}
+          pendingTransactions={fullPendingTransactions}
+          transactions={transactions}
+          selectedAccount={selectedAccount}
+          onSelect={setSelectedAccount}
+          onEdit={setEditingAccount}
+          onSyncAll={onSyncAll}
+          accountOrder={accountOrder}
+          onReorder={setAccountOrder}
+        />
+
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
-          {/* Tabs & Top Actions */}
           <div className="border-b border-slate-200 px-4 pt-4">
-
-            {/* Row 1: all controls — desktop */}
-            <div className="hidden sm:flex items-center gap-2 mb-3">
+            <div className="hidden sm:flex items-center pb-3">
               <AccountDropdown
                 value={selectedAccount}
                 onValueChange={setSelectedAccount}
@@ -1495,6 +1511,17 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 className="w-48 shrink-0"
                 triggerClassName="w-full h-9 hover:bg-slate-50"
               />
+            </div>
+
+            <div className="hidden sm:flex items-center gap-2 pb-3">
+              <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
+                <TabsList>
+                  <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
+                  <TabsTrigger value="posted">Posted</TabsTrigger>
+                  <TabsTrigger value="excluded">Excluded</TabsTrigger>
+                </TabsList>
+              </Tabs>
+
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
@@ -1519,7 +1546,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                 )}
               </Button>
 
-              <div className="flex items-center gap-1 ml-auto shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <Button variant="ghost" size="icon" className="h-8 w-8">
                   <Printer className="w-4 h-4" />
                 </Button>
@@ -1541,26 +1568,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
               </div>
             </div>
 
-            {/* Row 2: status tabs only — desktop */}
-            <TransactionAccountCards
-              accounts={accounts}
-              pendingTransactions={fullPendingTransactions}
-              transactions={transactions}
-              selectedAccount={selectedAccount}
-              onSelect={setSelectedAccount}
-            />
-
-            <div className="hidden sm:flex items-center pb-3">
-              <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-                <TabsList>
-                  <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-                  <TabsTrigger value="posted">Posted</TabsTrigger>
-                  <TabsTrigger value="excluded">Excluded</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
-            {/* Row 1: account + actions — mobile */}
             <div className="flex sm:hidden items-center gap-2 mb-3 min-w-0">
               <AccountDropdown
                 value={selectedAccount}
@@ -1607,7 +1614,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
               </ClickThroughDropdownMenu>
             </div>
 
-            {/* Search & Filters — mobile */}
             <div className="flex sm:hidden items-center gap-2 pb-3">
               {mobileSearchOpen ? (
                 <>
@@ -1639,7 +1645,6 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                       <TabsTrigger value="excluded" className="flex-1 text-xs px-2">Excl.</TabsTrigger>
                     </TabsList>
                   </Tabs>
-
                   <Button
                     variant="ghost"
                     size="icon"
@@ -3590,7 +3595,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied }) {
                             }}
                           />
 
-
+                          <QuickAccountEditSheet
+                            account={editingAccount}
+                            open={!!editingAccount}
+                            onOpenChange={(open) => {
+                              if (!open) setEditingAccount(null);
+                            }}
+                            onSaved={() => setEditingAccount(null)}
+                          />
     </>
   );
 }

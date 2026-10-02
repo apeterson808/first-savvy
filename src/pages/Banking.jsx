@@ -16,7 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
-import { Link2 } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function Banking() {
   const { activeProfile } = useProfile();
@@ -30,6 +31,29 @@ export default function Banking() {
   const [plaidOpen, setPlaidOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrefill, setWizardPrefill] = useState(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSyncAll = async () => {
+    if (isSyncing) return;
+    setIsSyncing(true);
+
+    try {
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['activeAccounts', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['user-chart-of-accounts', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['chart-accounts', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['transactions', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['fullPendingTransactions', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['fullPostedTransactions', profileIdToUse] }),
+        queryClient.refetchQueries({ queryKey: ['fullExcludedTransactions', profileIdToUse] }),
+      ]);
+      toast.success('All accounts are up to date');
+    } catch (error) {
+      toast.error('Could not sync all accounts');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   // State for filtered transactions table on spending tab
   const [spendingTableFilters, setSpendingTableFilters] = useState(null);
@@ -149,13 +173,27 @@ export default function Banking() {
         tabs={['spending', 'transactions', 'rules', 'recurring', 'accounts']}
         defaultTab="spending"
         actions={
-          <button
-            onClick={() => setPlaidOpen(true)}
-            className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 gap-1.5 hover:bg-primary/90 transition-colors shrink-0"
-          >
-            <Link2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Link Account</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={handleSyncAll}
+              disabled={isSyncing}
+              className="h-8 w-8 shrink-0"
+              aria-label="Sync all accounts"
+              title="Sync all accounts"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            </Button>
+            <button
+              onClick={() => setPlaidOpen(true)}
+              className="inline-flex items-center justify-center h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 hover:bg-primary/90 transition-colors shrink-0"
+            >
+              <span className="hidden sm:inline">Link Account</span>
+              <span className="sm:hidden">Link</span>
+            </button>
+          </div>
         }
       />
       <Tabs value={activeTab} className="w-full">
@@ -208,6 +246,7 @@ export default function Banking() {
         <TabsContent value="transactions" className="space-y-4">
           <TransactionsTab
             key={`txn-${filterKey}`}
+            onSyncAll={handleSyncAll}
             initialFilters={transactionFilters}
             onFiltersApplied={() => {
               // Clear URL params after filters are applied
