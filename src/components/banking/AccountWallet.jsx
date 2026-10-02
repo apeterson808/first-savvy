@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 const ALL_ID = 'all';
 
 // How many px of each stacked card peek out above the one in front of it
-const PEEK_GAP = 28;
+const PEEK_GAP = 48;
 const CARD_HEIGHT = 152;
 const CARD_WIDTH = 280;
 // Active card z-index — must be highest so it always sits on top when closed
