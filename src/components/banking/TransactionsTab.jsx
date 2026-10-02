@@ -1493,7 +1493,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 onSyncAll={onSyncAll}
               />
 
-              <div className="hidden sm:flex flex-1 flex-col items-stretch gap-2 min-w-0">
+              <div className="hidden sm:flex flex-1 flex-col justify-between items-stretch min-w-0 h-[96px]">
                 <div className="flex items-center gap-2 min-w-0 w-full">
                   <div className="relative min-w-[12rem] flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -1501,14 +1501,14 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                     placeholder="Search"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-9 h-8 w-full"
+                      className="pl-9 h-9 w-full"
                     />
                   </div>
 
                   <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 relative shrink-0"
+                  className="h-9 w-9 relative shrink-0"
                   onClick={() => setFilterPanelOpen(true)}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
@@ -1520,15 +1520,15 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 </Button>
 
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <Button variant="ghost" size="icon" className="h-9 w-9">
                     <Printer className="w-4 h-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <Button variant="ghost" size="icon" className="h-9 w-9">
                     <Download className="w-4 h-4" />
                   </Button>
                   <ClickThroughDropdownMenu>
                     <ClickThroughDropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button variant="ghost" size="icon" className="h-9 w-9">
                         <Settings className="w-4 h-4" />
                       </Button>
                     </ClickThroughDropdownMenuTrigger>
