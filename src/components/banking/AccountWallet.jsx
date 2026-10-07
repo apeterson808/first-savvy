@@ -7,6 +7,7 @@ import { RefreshCw, Check, ChevronDown, Pencil } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { getAccountDisplayName } from '../utils/constants';
 import { toast } from 'sonner';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const ALL_ID = 'all';
 
@@ -14,6 +15,7 @@ const ALL_ID = 'all';
 const PEEK_GAP = 48;
 const CARD_HEIGHT = 96;
 const CARD_WIDTH = 280;
+const ROW_CARD_WIDTH = 200;
 // Active card z-index — must be highest so it always sits on top when closed
 const ACTIVE_Z = 60;
 
@@ -106,6 +108,7 @@ export default function AccountWallet({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const shouldReduceMotion = useReducedMotion();
+  const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const [renamingId, setRenamingId] = useState(null);
   const [editName, setEditName] = useState('');
@@ -235,6 +238,83 @@ export default function AccountWallet({
   const activeIsAll = activeCard.type === 'all';
   const activeEditMode = renamingId === activeCard.id;
 
+  // Desktop: render all cards in a horizontal row, no stacking
+  if (!isMobile) {
+    return (
+      <div className="flex items-center gap-3 overflow-x-auto scrollbar-none pb-1">
+        {cardList.map((card) => {
+          const isAll = card.type === 'all';
+          const cardId = card.type === 'all' ? 'all' : card.id;
+          const isActive = card.isActive;
+          return (
+            <div
+              key={cardId}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleSelect(card.type === 'all' ? ALL_ID : card.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSelect(card.type === 'all' ? ALL_ID : card.id);
+                }
+              }}
+              className="relative flex shrink-0 cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              style={{
+                width: ROW_CARD_WIDTH,
+                height: CARD_HEIGHT,
+                backgroundColor: card.color,
+                backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.10) 100%)',
+                boxShadow: isActive ? '0 4px 14px rgba(0,0,0,0.16)' : '0 2px 6px rgba(0,0,0,0.10)',
+                border: isActive ? '2px solid rgba(255,255,255,0.45)' : '1px solid rgba(255,255,255,0.10)',
+                opacity: isActive ? 1 : 0.72,
+              }}
+            >
+              {/* Top highlight */}
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent)' }}
+              />
+
+              {/* Header row */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  <span className="truncate text-sm font-bold text-white">{card.name}</span>
+                  {card.lastFour && (
+                    <span className="shrink-0 text-[10px] text-white/50">…{card.lastFour}</span>
+                  )}
+                </div>
+                <PendingBadge count={card.pendingCount} />
+              </div>
+
+              {/* Bottom row */}
+              <div className="flex items-end justify-between gap-2">
+                {!isAll ? (
+                  <div className="min-w-0">
+                    <p className="text-[10px] leading-tight text-white/50">Posted balance</p>
+                    <p className="text-xl font-bold leading-6 text-white">{formatCurrency(card.balance)}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/60">{totalPending} pending</p>
+                )}
+                {!isAll && card.syncAge && (
+                  <span
+                    className="flex items-center gap-1 text-[10px] text-white/55"
+                    aria-label={`Last synced ${card.syncAge}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <RefreshCw className="h-2.5 w-2.5" />
+                    {card.syncAge}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Mobile: stacked wallet with fan-out animation
   return (
     <div
       ref={wrapperRef}
