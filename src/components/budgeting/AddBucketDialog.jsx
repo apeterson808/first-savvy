@@ -7,7 +7,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, ChevronRight, ChevronLeft, Search, Check } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, differenceInMonths } from 'date-fns';
+import { Switch } from '@/components/ui/switch';
 import { useBeyondMonthly } from '@/hooks/useBeyondMonthly';
 import { useProfile } from '@/contexts/ProfileContext';
 import { supabase } from '@/api/supabaseClient';
@@ -45,6 +46,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
   const [nextDueDate, setNextDueDate] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [targetDate, setTargetDate] = useState('');
+  const [stopAtTarget, setStopAtTarget] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -59,6 +61,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setNextDueDate(editBucket.next_due_date || '');
       setTargetAmount(editBucket.target_amount ? String(editBucket.target_amount) : '');
       setTargetDate(editBucket.target_date || '');
+      setStopAtTarget(editBucket.stop_at_target || false);
     } else if (open && !editBucket) {
       setStep(1);
       setSearchQuery('');
@@ -71,6 +74,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setNextDueDate('');
       setTargetAmount('');
       setTargetDate('');
+      setStopAtTarget(false);
     }
   }, [open, editBucket]);
 
@@ -94,6 +98,17 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
     const cadence = parseInt(cadenceMonths) || 1;
     return total / cadence;
   }, [bucketType, monthlyAmount, fullAmount, cadenceMonths]);
+
+  const suggestedMonthly = useMemo(() => {
+    if (bucketType !== 'ongoing' || !targetAmount || !targetDate) return 0;
+    const target = parseFloat(targetAmount) || 0;
+    const balance = parseFloat(editBucket?.cached_balance || 0);
+    const remaining = target - balance;
+    if (remaining <= 0) return 0;
+    const months = differenceInMonths(new Date(targetDate), new Date());
+    if (months <= 0) return remaining;
+    return remaining / months;
+  }, [bucketType, targetAmount, targetDate, editBucket]);
 
   const previewText = useMemo(() => {
     if (bucketType === 'recurring') {
@@ -154,6 +169,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
         is_paused: false,
         target_amount: bucketType === 'ongoing' && targetAmount ? parseFloat(targetAmount) : null,
         target_date: bucketType === 'ongoing' && targetDate ? targetDate : null,
+        stop_at_target: bucketType === 'ongoing' && stopAtTarget,
       };
 
       if (editBucket) {
@@ -334,6 +350,30 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
                               className="h-8 text-sm flex-1"
                             />
                           </div>
+                        )}
+                        {targetAmount && targetDate && (
+                          <div className="rounded-md bg-blue-50 border border-blue-100 px-2.5 py-1.5">
+                            <p className="text-[10px] text-blue-700">
+                              Suggested: {fmt(suggestedMonthly)}/month to reach {fmt(parseFloat(targetAmount))} by {format(new Date(targetDate), 'MMM yyyy')}.
+                              <button
+                                type="button"
+                                className="ml-1 underline text-blue-600 hover:text-blue-800"
+                                onClick={() => setMonthlyAmount(String(Math.round(suggestedMonthly)))}
+                              >
+                                Use this
+                              </button>
+                            </p>
+                          </div>
+                        )}
+                        {targetAmount && (
+                          <label className="flex items-center gap-2 pt-1">
+                            <Switch
+                              checked={stopAtTarget}
+                              onCheckedChange={setStopAtTarget}
+                              className="scale-90"
+                            />
+                            <span className="text-xs text-slate-600">Stop contributions when target reached</span>
+                          </label>
                         )}
                       </div>
                     )}

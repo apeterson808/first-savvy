@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { PiggyBank, Plus, Pencil, AlertCircle, X, MoreVertical, ChevronRight } from 'lucide-react';
+import { PiggyBank, Plus, Pencil, AlertCircle, X, MoreVertical, ChevronRight, Eye, ArrowRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import AddBucketDialog from '@/components/budgeting/AddBucketDialog';
 import DeleteBucketDialog from '@/components/budgeting/DeleteBucketDialog';
 import BucketDetailDrawer from '@/components/budgeting/BucketDetailDrawer';
+import MoveMoneyDialog from '@/components/budgeting/MoveMoneyDialog';
 
 function fmt(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -43,6 +44,8 @@ export default function PlanningSaving() {
   const [showEditTarget, setShowEditTarget] = useState(false);
   const [editTargetValue, setEditTargetValue] = useState('');
   const [surplusNudgeDismissed, setSurplusNudgeDismissed] = useState(false);
+  const [showMoveMoney, setShowMoveMoney] = useState(false);
+  const [moveSourceBucket, setMoveSourceBucket] = useState(null);
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', activeProfile?.id],
@@ -165,7 +168,28 @@ export default function PlanningSaving() {
 
   const handleMoveMoney = (bucket) => {
     setDetailBucket(null);
-    toast.info('Move money is coming soon');
+    setMoveSourceBucket(bucket);
+    setShowMoveMoney(true);
+  };
+
+  const handleMoveFromEmergency = () => {
+    setMoveSourceBucket(null);
+    setShowMoveMoney(true);
+    setSurplusNudgeDismissed(true);
+  };
+
+  const handleMoveConfirm = async ({ fromBucketId, toBucketId, amount }) => {
+    try {
+      const result = await beyond.move({ fromBucketId, toBucketId, amount });
+      toast.success(`Moved ${fmt(amount)} from ${result?.from_name || 'source'} to ${result?.to_name || 'destination'}`);
+    } catch (err) {
+      if (err.message?.includes('INSUFFICIENT_BALANCE')) {
+        toast.error('Not enough available balance in the source');
+      } else {
+        toast.error('Failed to move money');
+      }
+      throw err;
+    }
   };
 
   if (beyond.isLoading) {
@@ -375,8 +399,8 @@ export default function PlanningSaving() {
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setEditBucket(null); setShowAddBucket(true); setSurplusNudgeDismissed(true); }}>
-              Add bucket
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={handleMoveFromEmergency}>
+              Move money
             </Button>
             <button onClick={() => setSurplusNudgeDismissed(true)} className="text-blue-400 hover:text-blue-600">
               <X className="h-4 w-4" />
@@ -475,6 +499,8 @@ export default function PlanningSaving() {
                 onClick={() => setDetailBucket(bucket)}
                 onEdit={(b) => { setEditBucket(b); setShowAddBucket(true); }}
                 onDelete={(b) => setDeleteBucket(b)}
+                onMoveMoney={(b) => { setMoveSourceBucket(b); setShowMoveMoney(true); }}
+                onViewHistory={(b) => setDetailBucket(b)}
               />
             ))}
           </div>
@@ -492,6 +518,8 @@ export default function PlanningSaving() {
                 onClick={() => setDetailBucket(bucket)}
                 onEdit={(b) => { setEditBucket(b); setShowAddBucket(true); }}
                 onDelete={(b) => setDeleteBucket(b)}
+                onMoveMoney={(b) => { setMoveSourceBucket(b); setShowMoveMoney(true); }}
+                onViewHistory={(b) => setDetailBucket(b)}
               />
             ))}
           </div>
@@ -535,6 +563,15 @@ export default function PlanningSaving() {
         onMoveMoney={handleMoveMoney}
       />
 
+      <MoveMoneyDialog
+        open={showMoveMoney}
+        onOpenChange={setShowMoveMoney}
+        sourceBucket={moveSourceBucket}
+        buckets={beyond.buckets}
+        emergencySurplus={emergencySurplus}
+        onConfirm={handleMoveConfirm}
+      />
+
       <Dialog open={showEditTarget} onOpenChange={setShowEditTarget}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -561,7 +598,7 @@ export default function PlanningSaving() {
   );
 }
 
-function BucketCard({ bucket, onClick, onEdit, onDelete }) {
+function BucketCard({ bucket, onClick, onEdit, onDelete, onMoveMoney, onViewHistory }) {
   const balance = parseFloat(bucket.cached_balance || 0);
   const amountLent = parseFloat(bucket.cached_amount_lent || 0);
   const monthlyAmount = parseFloat(bucket.monthly_amount || 0);
@@ -571,6 +608,8 @@ function BucketCard({ bucket, onClick, onEdit, onDelete }) {
   const isFull = !isOngoing && fullAmount > 0 && balance >= fullAmount;
   const targetAmount = parseFloat(bucket.target_amount || 0);
   const targetDate = bucket.target_date;
+  const yearSetAside = parseFloat(bucket.year_set_aside || 0);
+  const yearSpent = parseFloat(bucket.year_spent || 0);
 
   const progressPct = isOngoing
     ? targetAmount > 0
@@ -627,6 +666,14 @@ function BucketCard({ bucket, onClick, onEdit, onDelete }) {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onViewHistory(bucket); }}>
+                  <Eye className="h-3.5 w-3.5 mr-2" />
+                  View history
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onMoveMoney(bucket); }}>
+                  <ArrowRight className="h-3.5 w-3.5 mr-2" />
+                  Move money
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onEdit(bucket); }}>
                   <Pencil className="h-3.5 w-3.5 mr-2" />
                   Edit
@@ -669,6 +716,13 @@ function BucketCard({ bucket, onClick, onEdit, onDelete }) {
           <p className="text-[10px] text-slate-400">
             Goal: {fmt(targetAmount)} by {format(new Date(targetDate), 'MMM yyyy')}
           </p>
+        )}
+
+        {(yearSetAside > 0 || yearSpent > 0) && (
+          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-50">
+            <span className="tabular-nums">This year: +{fmt(yearSetAside)} in</span>
+            <span className="tabular-nums">-{fmt(yearSpent)} out</span>
+          </div>
         )}
       </CardContent>
     </Card>

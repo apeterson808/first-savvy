@@ -137,4 +137,15 @@ export const beyondMonthlyAPI = {
     const { error } = await supabase.rpc('savings_reverse_transaction', { p_transaction_id: transactionId });
     if (error) throw error;
   },
+
+  async move(profileId, fromBucketId, toBucketId, amount) {
+    const { data, error } = await supabase.rpc('savings_move', {
+      p_profile_id: profileId,
+      p_from_bucket_id: fromBucketId,
+      p_to_bucket_id: toBucketId,
+      p_amount: amount,
+    });
+    if (error) throw error;
+    return data;
+  },
 };
