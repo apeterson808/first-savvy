@@ -21,7 +21,7 @@ import {
 import {
   Landmark, Hash, CalendarClock, History, Edit2, Download,
   Printer, Trash2, MoreHorizontal, RefreshCw, Clock, Link2, Car,
-  CreditCard as CreditCardIcon, Circle, Save, X,
+  CreditCard as CreditCardIcon, Circle, Save, X, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { format, parseISO } from 'date-fns';
