@@ -1479,20 +1479,23 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
 
   return (
       <>
+        {/* Account cards sit above the table card */}
+        <div className="px-4 pt-3">
+          <AccountWallet
+            accounts={accounts}
+            pendingTransactions={fullPendingTransactions}
+            transactions={transactions}
+            activeId={selectedAccount}
+            onChange={setSelectedAccount}
+            onSyncAll={onSyncAll}
+          />
+        </div>
+
         <Card className="shadow-sm border-slate-200">
         <CardContent className="p-0">
           <div className="border-b border-slate-200 px-4 pt-3">
-            {/* Desktop: account cards on their own row, controls below */}
-            <div className="hidden sm:flex flex-col gap-2 pb-3">
-              <AccountWallet
-                accounts={accounts}
-                pendingTransactions={fullPendingTransactions}
-                transactions={transactions}
-                activeId={selectedAccount}
-                onChange={setSelectedAccount}
-                onSyncAll={onSyncAll}
-              />
-              <div className="flex items-center justify-between gap-2">
+            {/* Desktop: controls row */}
+            <div className="hidden sm:flex items-center justify-between gap-2 pb-3">
                 <Tabs value={statusFilter} onValueChange={setStatusFilter} className="shrink-0">
                   <TabsList>
                     <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
@@ -1501,7 +1504,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                   </TabsList>
                 </Tabs>
                 <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
-                  <div className="relative min-w-[12rem] flex-1 max-w-[20rem]">
+                  <div className="relative min-w-[12rem] flex-1 max-w-[36rem]">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <Input
                       placeholder="Search"
@@ -1544,19 +1547,10 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                     </ClickThroughDropdownMenu>
                   </div>
                 </div>
-              </div>
             </div>
 
-            {/* Mobile: wallet + filter + menu */}
+            {/* Mobile: filter + menu */}
             <div className="flex sm:hidden items-center gap-2 mb-3 min-w-0">
-              <AccountWallet
-                accounts={accounts}
-                pendingTransactions={fullPendingTransactions}
-                transactions={transactions}
-                activeId={selectedAccount}
-                onChange={setSelectedAccount}
-                onSyncAll={onSyncAll}
-              />
               <Button
                 variant="outline"
                 size="icon"
