@@ -33,6 +33,10 @@ import AddGroupSheet from './AddGroupSheet';
 import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import BeyondMonthlySection from './BeyondMonthlySection';
+import SavingsDetailPanel from './SavingsDetailPanel';
+import BucketDetailDrawer from './BucketDetailDrawer';
+import MoveMoneyDialog from './MoveMoneyDialog';
+import { useBeyondMonthly } from '@/hooks/useBeyondMonthly';
 import { convertCadence } from '@/utils/cadenceUtils';
 
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
@@ -59,6 +63,7 @@ export default function BudgetTrackerContainer({
 }) {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
+  const beyond = useBeyondMonthly();
   const linkedAccountSet = new Set(savingsLinkedAccountIds);
 
 
@@ -70,6 +75,9 @@ export default function BudgetTrackerContainer({
   const [selectedBudgetId, setSelectedBudgetId] = useState(null);
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [showAddGroup, setShowAddGroup] = useState(false);
+  const [selectedSavingsBucketId, setSelectedSavingsBucketId] = useState(null);
+  const [drawerBucket, setDrawerBucket] = useState(null);
+  const [moveMoneyBucket, setMoveMoneyBucket] = useState(null);
   const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
@@ -77,6 +85,7 @@ export default function BudgetTrackerContainer({
 
   useEffect(() => {
     setSelectedBudgetId(null);
+    setSelectedSavingsBucketId(null);
   }, [activeProfile?.id]);
 
   // Auto-create default groups and assign ungrouped budgets
@@ -174,6 +183,7 @@ export default function BudgetTrackerContainer({
     pendingUpdate: null,
   });
   const handleSelectBudget = useCallback((chartAccountId) => {
+    setSelectedSavingsBucketId(null);
     setSelectedBudgetId((prev) => (prev === chartAccountId ? null : chartAccountId));
   }, []);
 
@@ -1116,6 +1126,13 @@ export default function BudgetTrackerContainer({
           <BeyondMonthlySection
             accounts={accounts}
             categories={categories}
+            transactions={transactions}
+            selectedBucketId={selectedSavingsBucketId}
+            onSelectBucket={(id) => {
+              setSelectedSavingsBucketId(id);
+              setSelectedBudgetId(null);
+            }}
+            onViewFullDetails={(bucket) => setDrawerBucket(bucket)}
           />
 
           {incomeBudgets.length === 0 && expenseBudgets.length === 0 && (
@@ -1140,8 +1157,19 @@ export default function BudgetTrackerContainer({
               categories={categories}
               transactions={transactions}
               onAmountChange={handleDetailAmountChange}
-              onBack={handleBackToDonut}
+              onBack={() => { setSelectedBudgetId(null); }}
               isLoading={updatingBudgetId === selectedBudget.id}
+            />
+          ) : selectedSavingsBucketId ? (
+            <SavingsBucketSidebar
+              bucketId={selectedSavingsBucketId}
+              categories={categories}
+              transactions={transactions}
+              onBack={() => setSelectedSavingsBucketId(null)}
+              onViewFullDetails={(bucket) => setDrawerBucket(bucket)}
+              onMoveMoney={(bucket) => { setMoveMoneyBucket(bucket); setDrawerBucket(bucket); }}
+              onEditBucket={(bucket) => setDrawerBucket(null)}
+              onDeleteBucket={(bucket) => setDrawerBucket(null)}
             />
           ) : (
             <>
@@ -1222,6 +1250,68 @@ export default function BudgetTrackerContainer({
           invalidateBudgetQueries();
         }}
       />
+
+      <BucketDetailDrawer
+        bucket={drawerBucket}
+        categories={categories}
+        onEdit={() => setDrawerBucket(null)}
+        onDelete={() => setDrawerBucket(null)}
+        onMoveMoney={() => setMoveMoneyBucket(drawerBucket)}
+      />
+
+      <MoveMoneyDialog
+        open={!!moveMoneyBucket}
+        onOpenChange={(open) => { if (!open) setMoveMoneyBucket(null); }}
+        sourceBucket={moveMoneyBucket}
+        buckets={beyond.buckets}
+        emergencySurplus={parseFloat(beyond.emergency?.surplus || 0)}
+        onConfirm={async ({ fromBucketId, toBucketId, amount }) => {
+          await beyond.move({ fromBucketId, toBucketId, amount });
+          beyond.invalidate();
+        }}
+      />
     </>
+  );
+}
+
+function SavingsBucketSidebar({ bucketId, categories, transactions, onBack, onViewFullDetails }) {
+  const beyond = useBeyondMonthly();
+
+  const bucket = useMemo(() => {
+    if (bucketId === '__emergency__') return null;
+    return beyond.buckets.find((b) => b.id === bucketId) || null;
+  }, [bucketId, beyond.buckets]);
+
+  if (bucketId === '__emergency__') {
+    return (
+      <SavingsDetailPanel
+        bucket={{
+          name: 'Emergency Fund',
+          cached_balance: parseFloat(beyond.emergency?.core || 0),
+          monthly_amount: beyond.emergencyTarget > parseFloat(beyond.emergency?.core || 0)
+            ? beyond.emergencyTarget - parseFloat(beyond.emergency?.core || 0)
+            : 0,
+          bucket_type: 'ongoing',
+          cadence_months: null,
+          target_amount: beyond.emergencyTarget,
+        }}
+        categories={categories}
+        transactions={transactions}
+        onBack={onBack}
+        onViewFullDetails={onViewFullDetails}
+      />
+    );
+  }
+
+  if (!bucket) return null;
+
+  return (
+    <SavingsDetailPanel
+      bucket={bucket}
+      categories={categories}
+      transactions={transactions}
+      onBack={onBack}
+      onViewFullDetails={onViewFullDetails}
+    />
   );
 }

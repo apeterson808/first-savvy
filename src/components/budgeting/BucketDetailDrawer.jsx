@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
+import { supabase } from '@/api/supabaseClient';
 
 function fmt(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -27,13 +28,31 @@ const ENTRY_TYPE_LABELS = {
 
 export default function BucketDetailDrawer({
   bucket,
-  entries = [],
-  isLoadingEntries,
   onEdit,
   onDelete,
   onMoveMoney,
 }) {
   const open = !!bucket;
+  const [entries, setEntries] = useState([]);
+  const [isLoadingEntries, setIsLoadingEntries] = useState(false);
+
+  useEffect(() => {
+    if (!bucket?.id) return;
+    let cancelled = false;
+    setIsLoadingEntries(true);
+    supabase
+      .from('savings_bucket_entries')
+      .select('*')
+        .eq('bucket_id', bucket.id)
+        .order('created_at', { ascending: true })
+        .then(({ data, error }) => {
+          if (!cancelled) {
+            setEntries(error ? [] : (data || []));
+            setIsLoadingEntries(false);
+          }
+        });
+    return () => { cancelled = true; };
+  }, [bucket?.id]);
 
   const runningBalance = useMemo(() => {
     let balance = 0;

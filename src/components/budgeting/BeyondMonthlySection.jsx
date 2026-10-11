@@ -1,18 +1,17 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Plus, ChevronDown, ChevronRight, MoreVertical, Pencil, Trash2, PiggyBank, AlertCircle } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, MoreVertical, Pencil, Trash2, PiggyBank, AlertCircle, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { motion } from 'framer-motion';
-import { format } from 'date-fns';
+import * as Icons from 'lucide-react';
+import { format, startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { useBeyondMonthly } from '@/hooks/useBeyondMonthly';
 import { useProfile } from '@/contexts/ProfileContext';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/api/supabaseClient';
 import { toast } from 'sonner';
 import AddBucketDialog from './AddBucketDialog';
 import DeleteBucketDialog from './DeleteBucketDialog';
@@ -26,14 +25,149 @@ function fmt(amount) {
   }).format(Math.abs(amount));
 }
 
-function fmtSigned(amount) {
-  const isNeg = amount < 0;
-  return `${isNeg ? '-' : ''}${fmt(amount)}`;
+function adjustColorOpacity(hex, opacity = 0.5) {
+  const num = parseInt((hex || '#10b981').replace('#', ''), 16);
+  const r = num >> 16;
+  const g = (num >> 8) & 0x00ff;
+  const b = num & 0x0000ff;
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
 const SAVINGS_DETAIL_TYPES = ['Savings', 'savings_account', 'money_market', 'certificate_of_deposit', 'High Yield Savings'];
 
-export default function BeyondMonthlySection({ accounts = [], categories = [] }) {
+function SavingsPill({ bucket, category, isSelected, onSelect }) {
+  const balance = parseFloat(bucket.cached_balance || 0);
+  const monthlyAmount = parseFloat(bucket.monthly_amount || 0);
+  const fullAmount = parseFloat(bucket.full_amount || 0);
+  const isOngoing = bucket.bucket_type === 'ongoing' || bucket.cadence_months === null;
+  const isNegative = balance < 0;
+
+  const IconComponent = category?.icon && Icons[category.icon] ? Icons[category.icon] : Icons.PiggyBank;
+  const iconColor = category?.color || '#10b981';
+
+  const progressPct = isOngoing
+    ? monthlyAmount > 0 ? 100 : 0
+    : fullAmount > 0 ? Math.min((balance / fullAmount) * 100, 100) : 0;
+
+  const now = new Date();
+  const monthStartDate = startOfMonth(now);
+  const monthEndDate = endOfMonth(now);
+  const totalDaysInMonth = differenceInDays(monthEndDate, monthStartDate) + 1;
+  const daysPassed = differenceInDays(now, monthStartDate) + 1;
+  const monthProgressPercentage = (daysPassed / totalDaysInMonth) * 100;
+
+  let progressColor;
+  if (isNegative) {
+    progressColor = 'rgba(254, 202, 202, 0.85)';
+  } else if (progressPct >= 100) {
+    progressColor = 'rgba(220, 252, 231, 0.85)';
+  } else if (progressPct >= 75) {
+    progressColor = 'rgba(254, 243, 199, 0.85)';
+  } else {
+    progressColor = adjustColorOpacity(iconColor, 0.25);
+  }
+
+  const pillBorderClass = isSelected
+    ? 'border-2 border-blue-400 ring-1 ring-blue-200'
+    : 'border-slate-200';
+
+  return (
+    <div
+      className={`relative h-7 rounded-lg overflow-hidden shadow-sm border ${pillBorderClass} cursor-pointer hover:shadow-md transition-all duration-200`}
+      style={{ backgroundColor: '#f8fafc' }}
+      onClick={() => onSelect(bucket)}
+    >
+      <div
+        className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
+        style={{ width: `${progressPct}%`, backgroundColor: progressColor }}
+      />
+      <div
+        className="absolute top-0 h-full w-0.5 bg-slate-400 z-20 opacity-60"
+        style={{ left: `${monthProgressPercentage}%` }}
+        title={`${daysPassed} of ${totalDaysInMonth} days through the month`}
+      />
+      <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <IconComponent className="w-3.5 h-3.5 flex-shrink-0" style={{ color: iconColor }} />
+          <span className={`font-semibold text-sm truncate ${isNegative ? 'text-red-600' : 'text-slate-900'}`}>
+            {bucket.name}
+          </span>
+          <span className="text-xs text-slate-400 font-normal flex-shrink-0">
+            {progressPct.toFixed(0)}%
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs font-medium flex-shrink-0 ml-3">
+          <span className="text-slate-900 tabular-nums">{fmt(balance)}</span>
+          <span className="text-slate-400">/</span>
+          <span className="text-slate-600 tabular-nums">{fmt(monthlyAmount)}/mo</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmergencyPill({ emergency, target, isSelected, onSelect }) {
+  const core = parseFloat(emergency?.core || 0);
+  const progressPct = target > 0 ? Math.min((core / target) * 100, 100) : 0;
+
+  const now = new Date();
+  const monthStartDate = startOfMonth(now);
+  const monthEndDate = endOfMonth(now);
+  const totalDaysInMonth = differenceInDays(monthEndDate, monthStartDate) + 1;
+  const daysPassed = differenceInDays(now, monthStartDate) + 1;
+  const monthProgressPercentage = (daysPassed / totalDaysInMonth) * 100;
+
+  let progressColor;
+  if (progressPct >= 100) {
+    progressColor = 'rgba(220, 252, 231, 0.85)';
+  } else if (progressPct >= 75) {
+    progressColor = 'rgba(254, 243, 199, 0.85)';
+  } else {
+    progressColor = 'rgba(220, 252, 231, 0.6)';
+  }
+
+  const pillBorderClass = isSelected
+    ? 'border-2 border-blue-400 ring-1 ring-blue-200'
+    : 'border-emerald-200';
+
+  return (
+    <div
+      className={`relative h-7 rounded-lg overflow-hidden shadow-sm border ${pillBorderClass} cursor-pointer hover:shadow-md transition-all duration-200`}
+      style={{ backgroundColor: '#f0fdf4' }}
+      onClick={onSelect}
+    >
+      <div
+        className="absolute left-0 top-0 h-full transition-all duration-700 ease-out"
+        style={{ width: `${progressPct}%`, backgroundColor: progressColor }}
+      />
+      <div
+        className="absolute top-0 h-full w-0.5 bg-slate-400 z-20 opacity-60"
+        style={{ left: `${monthProgressPercentage}%` }}
+      />
+      <div className="absolute inset-0 flex items-center justify-between px-3 z-10">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <PiggyBank className="w-3.5 h-3.5 flex-shrink-0 text-emerald-600" />
+          <span className="font-semibold text-sm truncate text-slate-900">Emergency Fund</span>
+          <span className="text-xs text-slate-400 font-normal flex-shrink-0">{progressPct.toFixed(0)}%</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs font-medium flex-shrink-0 ml-3">
+          <span className="text-slate-900 tabular-nums">{fmt(core)}</span>
+          <span className="text-slate-400">/</span>
+          <span className="text-slate-600 tabular-nums">{fmt(target)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function BeyondMonthlySection({
+  accounts = [],
+  categories = [],
+  transactions = [],
+  selectedBucketId = null,
+  onSelectBucket = null,
+  onViewFullDetails = null,
+}) {
   const navigate = useNavigate();
   const { activeProfile } = useProfile();
   const beyond = useBeyondMonthly();
@@ -98,11 +232,21 @@ export default function BeyondMonthlySection({ accounts = [], categories = [] })
     }
   };
 
-  const handleBucketClick = (bucket) => {
-    if (bucket.bucket_type === 'emergency' || bucket.name === 'Emergency Fund') {
+  const handleSelectBucket = (bucket) => {
+    if (onSelectBucket) {
+      onSelectBucket(bucket.id === selectedBucketId ? null : bucket.id);
+    } else if (bucket.bucket_type === 'emergency' || bucket.name === 'Emergency Fund') {
       navigate('/Goals');
     } else if (bucket.linked_expense_account_id) {
       navigate(`/Budgeting/category/${bucket.linked_expense_account_id}`);
+    }
+  };
+
+  const handleSelectEmergency = () => {
+    if (onSelectBucket) {
+      onSelectBucket(selectedBucketId === '__emergency__' ? null : '__emergency__');
+    } else {
+      navigate('/Goals');
     }
   };
 
@@ -137,7 +281,6 @@ export default function BeyondMonthlySection({ accounts = [], categories = [] })
     return null;
   }
 
-  // Not configured -- show empty state
   if (!beyond.isConfigured) {
     if (savingsAccounts.length === 0) return null;
     return (
@@ -217,7 +360,6 @@ export default function BeyondMonthlySection({ accounts = [], categories = [] })
     );
   }
 
-  // Configured -- show the full section
   const emergencyDetail = beyond.emergency || {};
   const emergencyCore = parseFloat(emergencyDetail.core || 0);
   const emergencySurplus = parseFloat(emergencyDetail.surplus || 0);
@@ -275,8 +417,7 @@ export default function BeyondMonthlySection({ accounts = [], categories = [] })
         </CardHeader>
 
         {!isCollapsed && (
-          <CardContent className="px-4 pb-4 space-y-3">
-            {/* Header info lines */}
+          <CardContent className="px-4 pb-4 space-y-2">
             <div className="space-y-1 border-b border-slate-100 pb-2 mb-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500">Set aside this month</span>
@@ -300,137 +441,65 @@ export default function BeyondMonthlySection({ accounts = [], categories = [] })
                   <span className="font-semibold text-amber-600 tabular-nums">{fmt(beyond.toReimburse)}</span>
                 </div>
               )}
-              <p className="text-[10px] text-slate-400 hidden sm:block">Money spent from your buckets that's still in savings.</p>
             </div>
 
-            {/* Emergency Fund row */}
-            <div
-              className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5 cursor-pointer hover:bg-emerald-50 transition-colors"
-              onClick={() => navigate('/Goals')}
-            >
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-semibold text-slate-700">Emergency Fund</span>
-                <span className="text-[10px] text-slate-500 tabular-nums">
-                  {fmt(emergencyCore)} of {fmt(beyond.emergencyTarget)}
-                </span>
-              </div>
-              <div className="h-2 bg-white rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-emerald-500 rounded-full"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${emergencyProgress}%` }}
-                  transition={{ duration: 0.5 }}
-                />
-              </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[10px] text-slate-500">
-                <span>Core: <span className="font-medium text-slate-700 tabular-nums">{fmt(emergencyCore)}</span></span>
-                <span>Surplus: <span className="font-medium text-slate-700 tabular-nums">{fmt(emergencySurplus)}</span></span>
-                {emergencyLent > 0 && (
-                  <span>Lent: <span className="font-medium text-orange-600 tabular-nums">{fmt(emergencyLent)}</span></span>
-                )}
-                <span>Available: <span className="font-medium text-emerald-700 tabular-nums">{fmt(emergencyAvailable)}</span></span>
-              </div>
-            </div>
+            {/* Emergency Fund pill */}
+            <EmergencyPill
+              emergency={emergencyDetail}
+              target={beyond.emergencyTarget}
+              isSelected={selectedBucketId === '__emergency__'}
+              onSelect={handleSelectEmergency}
+            />
 
-            {/* Bucket rows */}
+            {/* Savings bucket pills */}
             {sortedBuckets.map((bucket) => {
-              const balance = parseFloat(bucket.cached_balance || 0);
-              const amountLent = parseFloat(bucket.cached_amount_lent || 0);
-              const monthlyAmount = parseFloat(bucket.monthly_amount || 0);
-              const fullAmount = parseFloat(bucket.full_amount || 0);
-              const isOngoing = bucket.bucket_type === 'ongoing' || bucket.cadence_months === null;
-              const isNegative = balance < 0;
-              const isFull = !isOngoing && fullAmount > 0 && balance >= fullAmount;
-              const cadenceLabel = isOngoing
-                ? 'No limit'
-                : bucket.cadence_months === 1
-                ? 'Monthly'
-                : bucket.cadence_months === 3
-                ? 'Every 3 months'
-                : bucket.cadence_months === 6
-                ? 'Every 6 months'
-                : bucket.cadence_months === 12
-                ? 'Yearly'
-                : bucket.cadence_months
-                ? `Every ${bucket.cadence_months} months`
-                : 'No limit';
-
-              const isDue = bucket.next_due_date && new Date(bucket.next_due_date) <= new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
-              const dueLabel = bucket.next_due_date ? `Due ${format(new Date(bucket.next_due_date), 'MMM d')}` : '';
-
-              const progressPct = isOngoing
-                ? monthlyAmount > 0 ? 100 : 0
-                : fullAmount > 0 ? Math.min((balance / fullAmount) * 100, 100) : 0;
-
+              const category = categories.find((c) => c.id === bucket.linked_expense_account_id);
               return (
-                <div
-                  key={bucket.id}
-                  className="group relative rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300 hover:shadow-sm transition-all"
-                  onClick={() => handleBucketClick(bucket)}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className={`text-xs font-semibold ${isNegative ? 'text-red-600' : 'text-slate-700'}`}>
-                      {bucket.name}
-                    </span>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-slate-100 text-slate-500`}>
-                        {cadenceLabel}
+                <div key={bucket.id} className="group relative">
+                  <SavingsPill
+                    bucket={bucket}
+                    category={category}
+                    isSelected={selectedBucketId === bucket.id}
+                    onSelect={handleSelectBucket}
+                  />
+                  {/* Hover badges + edit menu */}
+                  <div className="absolute right-0 top-0 h-7 flex items-center gap-1 pr-1 group-hover:pr-0">
+                    {bucket.bucket_type === 'recurring' && bucket.next_due_date && (
+                      (() => {
+                        const isDue = new Date(bucket.next_due_date) <= new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
+                        if (!isDue) return null;
+                        return (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700 opacity-0 group-hover:opacity-100 transition-opacity">
+                            Due {format(new Date(bucket.next_due_date), 'MMM d')}
+                          </span>
+                        );
+                      })()
+                    )}
+                    {parseFloat(bucket.cached_amount_lent || 0) > 0 && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-orange-100 text-orange-700 opacity-0 group-hover:opacity-100 transition-opacity">
+                        Borrowed {fmt(parseFloat(bucket.cached_amount_lent))}
                       </span>
-                      {!isOngoing && (
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                          isFull ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
-                        }`}>
-                          {isFull ? 'Full' : `Saved ${fmt(balance)} of ${fmt(fullAmount)}`}
-                        </span>
-                      )}
-                      {isDue && !isFull && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
-                          {dueLabel}
-                        </span>
-                      )}
-                      {amountLent > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-orange-100 text-orange-700">
-                          Borrowed {fmt(amountLent)}
-                        </span>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            className="h-5 w-5 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400 opacity-0 group-hover:opacity-100"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <MoreVertical className="h-3 w-3" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                          <DropdownMenuItem onClick={() => handleEditBucket(bucket)}>
-                            <Pencil className="h-3 w-3 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDeleteBucket(bucket)}>
-                            <Trash2 className="h-3 w-3 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                  {/* Progress bar -- shows this month's set-aside progress */}
-                  <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <motion.div
-                      className={`h-full rounded-full ${isNegative ? 'bg-red-400' : 'bg-emerald-400'}`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${progressPct}%` }}
-                      transition={{ duration: 0.5 }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="text-[10px] text-slate-400 tabular-nums">
-                      {fmt(monthlyAmount)}/mo
-                    </span>
-                    <span className={`text-[10px] font-medium tabular-nums ${isNegative ? 'text-red-600' : 'text-slate-600'}`}>
-                      {isNegative ? '-' : ''}{fmt(balance)}
-                    </span>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className="h-5 w-5 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400 opacity-0 group-hover:opacity-100"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <MoreVertical className="h-3 w-3" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenuItem onClick={() => handleEditBucket(bucket)}>
+                          <Pencil className="h-3 w-3 mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDeleteBucket(bucket)}>
+                          <Trash2 className="h-3 w-3 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               );
