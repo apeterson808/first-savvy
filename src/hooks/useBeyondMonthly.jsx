@@ -40,6 +40,11 @@ export function useBeyondMonthly() {
     onSuccess: () => invalidate(),
   });
 
+  const updateEmergencyTargetMutation = useMutation({
+    mutationFn: ({ target }) => beyondMonthlyAPI.updateEmergencyTarget(profileId, target),
+    onSuccess: () => invalidate(),
+  });
+
   const updateBucketMutation = useMutation({
     mutationFn: ({ id, updates }) => beyondMonthlyAPI.updateBucket(id, updates),
     onSuccess: () => invalidate(),
@@ -59,6 +64,7 @@ export function useBeyondMonthly() {
   const totalSaved = isConfigured ? (summary.total_saved || 0) : 0;
   const emergencyTarget = isConfigured ? (summary.emergency_target || 0) : 0;
   const savingsAccountId = isConfigured ? summary.savings_account_id : null;
+  const surplusThresholdPct = isConfigured ? (summary.surplus_threshold_pct || 20) : 20;
 
   const linkedExpenseAccountIds = buckets
     .map((b) => b.linked_expense_account_id)
@@ -75,9 +81,12 @@ export function useBeyondMonthly() {
     totalSaved,
     emergencyTarget,
     savingsAccountId,
+    surplusThresholdPct,
     linkedExpenseAccountIds,
     isLoading: summaryLoading,
     error: summaryError,
+    updateEmergencyTarget: updateEmergencyTargetMutation.mutateAsync,
+    isUpdatingTarget: updateEmergencyTargetMutation.isPending,
     setup: setupMutation.mutateAsync,
     isSettingUp: setupMutation.isPending,
     createBucket: createBucketMutation.mutateAsync,

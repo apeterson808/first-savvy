@@ -85,7 +85,7 @@ export default function Layout({ children, currentPageName }) {
         { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard', availableForChildProfile: true },
         { name: 'Banking', icon: CircleDollarSign, page: 'Banking', availableForChildProfile: false },
         { name: 'Budgeting', icon: ClipboardList, page: 'Budgeting', availableForChildProfile: false },
-        { name: 'Goals & Savings', icon: PiggyBank, page: 'Goals', availableForChildProfile: false },
+        { name: 'Planning & Saving', icon: PiggyBank, page: 'Goals', availableForChildProfile: false },
         { name: 'Calendar', icon: Calendar, page: 'Calendar', availableForChildProfile: false },
         { name: 'Credit Score', icon: CreditCard, page: 'CreditScore', availableForChildProfile: false },
         { name: 'Net Worth', icon: Banknote, page: 'NetWorth', availableForChildProfile: false },

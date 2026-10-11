@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, ChevronRight, ChevronLeft, Search, Check } from 'lucide-react';
+import { format } from 'date-fns';
 import { useBeyondMonthly } from '@/hooks/useBeyondMonthly';
 import { useProfile } from '@/contexts/ProfileContext';
 import { supabase } from '@/api/supabaseClient';
@@ -42,6 +43,8 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
   const [cadenceMonths, setCadenceMonths] = useState(3);
   const [monthlyAmount, setMonthlyAmount] = useState('');
   const [nextDueDate, setNextDueDate] = useState('');
+  const [targetAmount, setTargetAmount] = useState('');
+  const [targetDate, setTargetDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -54,6 +57,8 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setCadenceMonths(editBucket.cadence_months || 3);
       setMonthlyAmount(editBucket.monthly_amount ? String(editBucket.monthly_amount) : '');
       setNextDueDate(editBucket.next_due_date || '');
+      setTargetAmount(editBucket.target_amount ? String(editBucket.target_amount) : '');
+      setTargetDate(editBucket.target_date || '');
     } else if (open && !editBucket) {
       setStep(1);
       setSearchQuery('');
@@ -64,6 +69,8 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setCadenceMonths(3);
       setMonthlyAmount('');
       setNextDueDate('');
+      setTargetAmount('');
+      setTargetDate('');
     }
   }, [open, editBucket]);
 
@@ -97,8 +104,13 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       return `${fmt(total)} ${cadenceLabel.toLowerCase()} = ${fmt(monthly)} a month. Full at ${fmt(total)}.`;
     }
     const monthly = parseFloat(monthlyAmount) || 0;
+    const target = parseFloat(targetAmount) || 0;
+    if (target > 0) {
+      const targetLabel = targetDate ? ` by ${format(new Date(targetDate), 'MMM yyyy')}` : '';
+      return `${fmt(monthly)} a month toward ${fmt(target)}${targetLabel}.`;
+    }
     return `${fmt(monthly)} a month, no limit.`;
-  }, [bucketType, fullAmount, monthlyAmount, cadenceMonths]);
+  }, [bucketType, fullAmount, monthlyAmount, cadenceMonths, targetAmount, targetDate]);
 
   const handleSelectCategory = (cat) => {
     setSelectedAccountId(cat.id);
@@ -140,6 +152,8 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
         cadence_months: bucketType === 'recurring' ? parseInt(cadenceMonths) : null,
         next_due_date: bucketType === 'recurring' && nextDueDate ? nextDueDate : null,
         is_paused: false,
+        target_amount: bucketType === 'ongoing' && targetAmount ? parseFloat(targetAmount) : null,
+        target_date: bucketType === 'ongoing' && targetDate ? targetDate : null,
       };
 
       if (editBucket) {
@@ -282,18 +296,45 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
                     <span className="text-sm font-medium text-slate-700">Ongoing savings</span>
                     <p className="text-xs text-slate-500">Set aside a monthly amount with no end date.</p>
                     {bucketType === 'ongoing' && (
-                      <div className="flex items-center gap-2 pt-1.5">
-                        <span className="text-xs text-slate-500 w-14 shrink-0">Monthly</span>
-                        <div className="flex items-center gap-1 flex-1">
-                          <span className="text-xs text-slate-400">$</span>
-                          <Input
-                            type="text"
-                            value={monthlyAmount}
-                            onChange={(e) => setMonthlyAmount(e.target.value.replace(/[^\d]/g, ''))}
-                            className="h-8 text-sm tabular-nums"
-                            placeholder="400"
-                          />
+                      <div className="space-y-2 pt-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-slate-500 w-14 shrink-0">Monthly</span>
+                          <div className="flex items-center gap-1 flex-1">
+                            <span className="text-xs text-slate-400">$</span>
+                            <Input
+                              type="text"
+                              value={monthlyAmount}
+                              onChange={(e) => setMonthlyAmount(e.target.value.replace(/[^\d]/g, ''))}
+                              className="h-8 text-sm tabular-nums"
+                              placeholder="400"
+                            />
+                          </div>
                         </div>
+                        <p className="text-[10px] text-slate-400">Optional: set a one-time goal target</p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-slate-500 w-14 shrink-0">Target</span>
+                          <div className="flex items-center gap-1 flex-1">
+                            <span className="text-xs text-slate-400">$</span>
+                            <Input
+                              type="text"
+                              value={targetAmount}
+                              onChange={(e) => setTargetAmount(e.target.value.replace(/[^\d]/g, ''))}
+                              className="h-8 text-sm tabular-nums"
+                              placeholder="5000"
+                            />
+                          </div>
+                        </div>
+                        {targetAmount && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-500 w-14 shrink-0">By</span>
+                            <Input
+                              type="date"
+                              value={targetDate}
+                              onChange={(e) => setTargetDate(e.target.value)}
+                              className="h-8 text-sm flex-1"
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

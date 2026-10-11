@@ -90,6 +90,44 @@ export const beyondMonthlyAPI = {
     return data;
   },
 
+  async updateEmergencyTarget(profileId, target) {
+    const { error } = await supabase
+      .from('savings_config')
+      .update({ emergency_target: target })
+      .eq('profile_id', profileId);
+    if (error) throw error;
+  },
+
+  async updateSurplusThreshold(profileId, pct) {
+    const { error } = await supabase
+      .from('savings_config')
+      .update({ surplus_threshold_pct: pct })
+      .eq('profile_id', profileId);
+    if (error) throw error;
+  },
+
+  async listEntriesForBucket(profileId, bucketId) {
+    const { data, error } = await supabase
+      .from('savings_bucket_entries')
+      .select('*')
+      .eq('profile_id', profileId)
+      .eq('bucket_id', bucketId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getSavingsAccountBalance(profileId, accountId) {
+    const { data, error } = await supabase
+      .from('user_chart_of_accounts')
+      .select('current_balance')
+      .eq('profile_id', profileId)
+      .eq('id', accountId)
+      .maybeSingle();
+    if (error) throw error;
+    return parseFloat(data?.current_balance || 0);
+  },
+
   async processTransaction(transactionId) {
     const { error } = await supabase.rpc('savings_process_transaction', { p_transaction_id: transactionId });
     if (error) throw error;
