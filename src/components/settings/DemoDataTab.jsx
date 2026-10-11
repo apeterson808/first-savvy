@@ -56,7 +56,9 @@ export default function DemoDataTab() {
       queryClient.invalidateQueries();
       const acctCount = data?.accounts_created ?? 3;
       const txnCount = data?.transactions_created ?? 31;
-      toast.success(`Created ${acctCount} accounts with ${txnCount} transactions. Ready to categorize!`);
+      const bucketCount = data?.savings_buckets_created ?? 0;
+      const bucketMsg = bucketCount > 0 ? ` Plus ${bucketCount} Beyond Monthly savings buckets.` : '';
+      toast.success(`Created ${acctCount} accounts with ${txnCount} transactions.${bucketMsg} Ready to categorize!`);
     },
     onError: (err) => {
       toast.error(err.message || 'Failed to load sample data');
@@ -213,7 +215,8 @@ export default function DemoDataTab() {
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Create three sample bank accounts with 31 practice transactions,
-                  including transfers and a credit card payment.
+                  including transfers, a credit card payment, and Beyond Monthly
+                  savings buckets so you can see how periodic expenses work.
                 </p>
               </div>
             </div>
@@ -251,7 +254,8 @@ export default function DemoDataTab() {
 
             <div className="text-xs text-slate-500 ml-11">
               Includes bank transfers between checking and savings, plus a credit card payment
-              so you can practice matching. All balances reconcile perfectly.
+              so you can practice matching. Beyond Monthly savings is pre-configured with an
+              Emergency Fund and 3 savings buckets. All balances reconcile perfectly.
             </div>
 
             <div className="ml-11">
