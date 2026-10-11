@@ -17,12 +17,12 @@ export const beyondMonthlyAPI = {
     return data;
   },
 
-  async setup(profileId, savingsAccountId, emergencyTarget, existingBalance) {
+  async setup(profileId, savingsAccountId, emergencyTarget) {
     const { data, error } = await supabase.rpc('savings_setup', {
       p_profile_id: profileId,
       p_savings_account_id: savingsAccountId,
       p_emergency_target: emergencyTarget,
-      p_existing_balance: existingBalance,
+      p_existing_balance: 0,
     });
     if (error) throw error;
     return data;
@@ -59,10 +59,15 @@ export const beyondMonthlyAPI = {
     return data;
   },
 
-  async deleteBucket(id) {
-    const { error } = await supabase.from('savings_buckets').delete().eq('id', id);
+  async deleteBucket(profileId, bucketId, moveTo = 'emergency', targetBucketId = null) {
+    const { data, error } = await supabase.rpc('savings_delete_bucket', {
+      p_profile_id: profileId,
+      p_bucket_id: bucketId,
+      p_move_to: moveTo,
+      p_target_bucket_id: targetBucketId,
+    });
     if (error) throw error;
-    return { success: true };
+    return data;
   },
 
   async listEntries(profileId, bucketId = null) {
@@ -77,6 +82,12 @@ export const beyondMonthlyAPI = {
     const { data, error } = await query;
     if (error) throw error;
     return data || [];
+  },
+
+  async getTransferStatus(profileId) {
+    const { data, error } = await supabase.rpc('savings_get_transfer_status', { p_profile_id: profileId });
+    if (error) throw error;
+    return data;
   },
 
   async processTransaction(transactionId) {

@@ -85,7 +85,10 @@ export default function Budgeting() {
     monthEnd,
     allIncomeCategories,
     allExpenseCategories,
-    accounts
+    accounts,
+    savingsLinkedAccountIds,
+    savingsMonthlySetaside,
+    savingsSummary
   } = useBudgetData(selectedMonth);
 
   const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income');
@@ -105,7 +108,7 @@ export default function Budgeting() {
     const rolloverEnabled = b.rollover_enabled || false;
     const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
     return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
-  }, 0);
+  }, 0) + savingsMonthlySetaside;
 
   const totalIncomeActual = incomeBudgets.reduce((sum, b) => sum + (incomeByCategory[b.chart_account_id] || 0), 0);
   const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
@@ -176,6 +179,8 @@ export default function Budgeting() {
             setHoveredCategory={setHoveredCategory}
             BudgetLinearBarComponent={BudgetLinearBar}
             hasSetupStarted={hasSetupStarted}
+            savingsMonthlySetaside={savingsMonthlySetaside}
+            savingsLinkedAccountIds={savingsLinkedAccountIds}
           />
         </div>
 
@@ -279,6 +284,8 @@ export default function Budgeting() {
                     accounts={accounts}
                     hideSuggested={overviewHideSuggested}
                     selectedMonth={selectedMonth}
+                    savingsLinkedAccountIds={savingsLinkedAccountIds}
+                    savingsMonthlySetaside={savingsMonthlySetaside}
                   />
                 )}
               </>

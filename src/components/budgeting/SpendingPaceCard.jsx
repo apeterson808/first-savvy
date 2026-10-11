@@ -44,6 +44,7 @@ export default function SpendingPaceCard({
   selectedMonth,
   totalExpenseBudgeted,
   totalExpenseActual,
+  savingsLinkedAccountIds = [],
 }) {
   const { paceStatus, expectedSpending, actualSpending, projectedTotal, daysElapsed, daysInMonth, overPaceCategories } = useMemo(() => {
     const referenceDate = selectedMonth || new Date();
@@ -57,8 +58,9 @@ export default function SpendingPaceCard({
       ? differenceInCalendarDays(now, monthStart) + 1
       : daysInMonth;
 
+    const linkedSet = new Set(savingsLinkedAccountIds);
     const expenseBudgets = budgets.filter(
-      (b) => b.chartAccount?.class === 'expense' && b.is_active !== false && b.chartAccount?.is_active !== false
+      (b) => b.chartAccount?.class === 'expense' && b.is_active !== false && b.chartAccount?.is_active !== false && !linkedSet.has(b.chart_account_id)
     );
 
     const totalBudgetedMonthly = expenseBudgets.reduce((sum, b) => {
@@ -124,7 +126,7 @@ export default function SpendingPaceCard({
       daysInMonth,
       overPaceCategories,
     };
-  }, [budgets, spendingByCategory, selectedMonth]);
+  }, [budgets, spendingByCategory, selectedMonth, savingsLinkedAccountIds]);
 
   if (totalExpenseBudgeted === 0) {
     return (

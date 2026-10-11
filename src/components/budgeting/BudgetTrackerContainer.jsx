@@ -32,6 +32,7 @@ import GroupBudgetBar from './GroupBudgetBar';
 import AddGroupSheet from './AddGroupSheet';
 import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import ParentBudgetDialog from './ParentBudgetDialog';
+import BeyondMonthlySection from './BeyondMonthlySection';
 import { convertCadence } from '@/utils/cadenceUtils';
 
 import { validateChildBudgetAgainstParent } from '@/utils/budgetValidation';
@@ -53,9 +54,12 @@ export default function BudgetTrackerContainer({
   onHoverChange,
   hideSuggested = false,
   selectedMonth = new Date(),
+  savingsLinkedAccountIds = [],
+  savingsMonthlySetaside = 0,
 }) {
   const queryClient = useQueryClient();
   const { activeProfile } = useProfile();
+  const linkedAccountSet = new Set(savingsLinkedAccountIds);
 
 
   const [expandedParents, setExpandedParents] = useState({});
@@ -238,7 +242,7 @@ export default function BudgetTrackerContainer({
   });
 
   const incomeBudgets = budgets.filter((b) => b.chartAccount?.class === 'income' && b.is_active !== false);
-  const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense' && b.is_active !== false);
+  const expenseBudgets = budgets.filter((b) => b.chartAccount?.class === 'expense' && b.is_active !== false && !linkedAccountSet.has(b.chart_account_id));
 
   const calculateSpendingWithChildren = (categoryId) => {
     const directSpending = spendingByCategory[categoryId] || 0;
@@ -660,7 +664,7 @@ export default function BudgetTrackerContainer({
     const rolloverEnabled = b.rollover_enabled || false;
     const effectiveAmount = rolloverEnabled ? baseAmount + rolloverAmount : baseAmount;
     return sum + convertCadence(effectiveAmount, b.cadence || 'monthly', 'monthly');
-  }, 0);
+  }, 0) + savingsMonthlySetaside;
 
   const totalExpenseActual = expenseBudgets.reduce((sum, b) => sum + (spendingByCategory[b.chart_account_id] || 0), 0);
 
@@ -1109,6 +1113,11 @@ export default function BudgetTrackerContainer({
             allExpenseCategories
           )}
 
+          <BeyondMonthlySection
+            accounts={accounts}
+            categories={categories}
+          />
+
           {incomeBudgets.length === 0 && expenseBudgets.length === 0 && (
             <Card className="shadow-sm border-slate-200 bg-white">
               <CardContent className="pt-12 pb-12 text-center">
@@ -1142,6 +1151,7 @@ export default function BudgetTrackerContainer({
                 selectedMonth={selectedMonth}
                 totalExpenseBudgeted={totalExpenseBudgeted}
                 totalExpenseActual={totalExpenseActual}
+                savingsLinkedAccountIds={savingsLinkedAccountIds}
               />
               <ReimbursablesCard
                 transactions={transactions}

@@ -34,6 +34,8 @@ export default function BudgetOverviewHeader({
   setHoveredCategory,
   BudgetLinearBarComponent,
   hasSetupStarted,
+  savingsMonthlySetaside = 0,
+  savingsLinkedAccountIds = [],
 }) {
   const leftToSpend = totalExpenseBudgeted - totalExpenseActual;
   const isOverBudget = leftToSpend < 0;
@@ -46,8 +48,9 @@ export default function BudgetOverviewHeader({
     const isCurrentMonth = today.getFullYear() === ref.getFullYear() && today.getMonth() === ref.getMonth();
     const elapsed = isCurrentMonth ? differenceInCalendarDays(now, new Date(ref.getFullYear(), ref.getMonth(), 1)) + 1 : dim;
 
+    const linkedSet = new Set(savingsLinkedAccountIds);
     const expenseBudgets = budgets.filter(
-      (b) => b.chartAccount?.class === 'expense' && b.is_active !== false && b.chartAccount?.is_active !== false
+      (b) => b.chartAccount?.class === 'expense' && b.is_active !== false && b.chartAccount?.is_active !== false && !linkedSet.has(b.chart_account_id)
     );
     const totalBudgetedMonthly = expenseBudgets.reduce(
       (sum, b) => sum + convertCadence(parseFloat(b.allocated_amount || 0), b.cadence || 'monthly', 'monthly'),
@@ -63,7 +66,7 @@ export default function BudgetOverviewHeader({
     else status = 'on-track';
 
     return { paceStatus: status, expectedSpending: expected, actualSpending: actual, daysElapsed: elapsed, daysInMonth: dim };
-  }, [budgets, spendingByCategory, selectedMonth]);
+  }, [budgets, spendingByCategory, selectedMonth, savingsLinkedAccountIds]);
 
   const paceConfig = {
     'over': { icon: TrendingUp, color: 'text-red-600', label: 'Spending too fast' },
@@ -186,6 +189,11 @@ export default function BudgetOverviewHeader({
               <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
                 of {fmt(totalIncomeBudgeted)} budgeted
               </p>
+              {savingsMonthlySetaside > 0 && (
+                <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                  Set aside: {fmt(savingsMonthlySetaside)}
+                </p>
+              )}
             </motion.div>
 
             {/* Spent */}

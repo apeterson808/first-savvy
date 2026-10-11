@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firstsavvy } from '@/api/firstsavvyClient';
+import { supabase } from '@/api/supabaseClient';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { useProfile } from '@/contexts/ProfileContext';
+import { beyondMonthlyAPI } from '@/api/beyondMonthly';
 
 export function useBudgetData(selectedMonth = null) {
   const { activeProfile } = useProfile();
@@ -91,6 +93,25 @@ export function useBudgetData(selectedMonth = null) {
     refetchOnMount: true
   });
 
+  const { data: savingsSummary } = useQuery({
+    queryKey: ['beyond-monthly-summary', activeProfile?.id],
+    queryFn: () => beyondMonthlyAPI.getSummary(activeProfile.id),
+    enabled: !!activeProfile?.id,
+    refetchOnMount: true,
+  });
+
+  const savingsLinkedAccountIds = useMemo(() => {
+    if (!savingsSummary?.configured) return [];
+    return (savingsSummary.buckets || [])
+      .map((b) => b.linked_expense_account_id)
+      .filter(Boolean);
+  }, [savingsSummary]);
+
+  const savingsMonthlySetaside = useMemo(() => {
+    if (!savingsSummary?.configured) return 0;
+    return parseFloat(savingsSummary.monthly_setaside || 0);
+  }, [savingsSummary]);
+
   const budgetsWithParentInfo = useMemo(() => {
     if (!budgets.length || !categories.length) return budgets;
 
@@ -131,8 +152,9 @@ export function useBudgetData(selectedMonth = null) {
     });
 
     const incomeExpenseAccountIds = new Set(categories.map(c => c.id));
+    const linkedAccountSet = new Set(savingsLinkedAccountIds);
 
-    const expenseTransactions = currentMonthTransactions.filter(t => t.type === 'expense' && incomeExpenseAccountIds.has(t.category_account_id));
+    const expenseTransactions = currentMonthTransactions.filter(t => t.type === 'expense' && incomeExpenseAccountIds.has(t.category_account_id) && !linkedAccountSet.has(t.category_account_id));
     const incomeTransactions = currentMonthTransactions.filter(t => t.type === 'income' && incomeExpenseAccountIds.has(t.category_account_id));
 
     const refundTransactions = incomeTransactions.filter(t => t.original_type === 'expense');
@@ -173,7 +195,7 @@ export function useBudgetData(selectedMonth = null) {
 
     const totalBudgeted = budgets
       .filter(b => b.chartAccount?.class === 'expense' && b.is_active === true && b.chartAccount?.is_active !== false)
-      .reduce((sum, b) => sum + (b.allocated_amount || 0), 0);
+      .reduce((sum, b) => sum + (b.allocated_amount || 0), 0) + savingsMonthlySetaside;
 
     const categoryUsage = transactions.reduce((acc, t) => {
       if (t.category_account_id) {
@@ -232,7 +254,7 @@ export function useBudgetData(selectedMonth = null) {
       });
 
     const allExpenseCategories = categories
-      .filter(c => c.class === 'expense')
+      .filter(c => c.class === 'expense' && !linkedAccountSet.has(c.id))
       .map(category => {
         const budget = budgetMap[category.id];
         const categoryIsActive = category.is_active !== false;
@@ -297,9 +319,12 @@ export function useBudgetData(selectedMonth = null) {
       allIncomeCategories,
       allExpenseCategories,
       allIncomeByType,
-      allExpenseByType
+      allExpenseByType,
+      savingsLinkedAccountIds,
+      savingsMonthlySetaside,
+      savingsSummary
     };
-  }, [transactions, accounts, budgets, categories, selectedMonth]);
+  }, [transactions, accounts, budgets, categories, selectedMonth, savingsLinkedAccountIds, savingsMonthlySetaside]);
 
   return {
     budgets: budgetsWithParentInfo,
@@ -316,6 +341,9 @@ export function useBudgetData(selectedMonth = null) {
     allExpenseCategories: calculatedData.allExpenseCategories,
     allIncomeByType: calculatedData.allIncomeByType,
     allExpenseByType: calculatedData.allExpenseByType,
+    savingsLinkedAccountIds: calculatedData.savingsLinkedAccountIds,
+    savingsMonthlySetaside: calculatedData.savingsMonthlySetaside,
+    savingsSummary: calculatedData.savingsSummary,
     ...calculatedData
   };
 }
