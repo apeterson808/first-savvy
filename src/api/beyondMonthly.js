@@ -1,0 +1,91 @@
+import { supabase } from './supabaseClient.js';
+
+export const beyondMonthlyAPI = {
+  async getSummary(profileId) {
+    const { data, error } = await supabase.rpc('savings_get_summary', { p_profile_id: profileId });
+    if (error) throw error;
+    return data;
+  },
+
+  async getConfig(profileId) {
+    const { data, error } = await supabase
+      .from('savings_config')
+      .select('*')
+      .eq('profile_id', profileId)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  async setup(profileId, savingsAccountId, emergencyTarget, existingBalance) {
+    const { data, error } = await supabase.rpc('savings_setup', {
+      p_profile_id: profileId,
+      p_savings_account_id: savingsAccountId,
+      p_emergency_target: emergencyTarget,
+      p_existing_balance: existingBalance,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async listBuckets(profileId) {
+    const { data, error } = await supabase
+      .from('savings_buckets')
+      .select('*')
+      .eq('profile_id', profileId)
+      .order('sort_order');
+    if (error) throw error;
+    return data || [];
+  },
+
+  async createBucket(profileId, bucket) {
+    const { data, error } = await supabase
+      .from('savings_buckets')
+      .insert({ ...bucket, profile_id: profileId })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async updateBucket(id, updates) {
+    const { data, error } = await supabase
+      .from('savings_buckets')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteBucket(id) {
+    const { error } = await supabase.from('savings_buckets').delete().eq('id', id);
+    if (error) throw error;
+    return { success: true };
+  },
+
+  async listEntries(profileId, bucketId = null) {
+    let query = supabase
+      .from('savings_bucket_entries')
+      .select('*')
+      .eq('profile_id', profileId)
+      .order('created_at', { ascending: false });
+    if (bucketId) {
+      query = query.eq('bucket_id', bucketId);
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  },
+
+  async processTransaction(transactionId) {
+    const { error } = await supabase.rpc('savings_process_transaction', { p_transaction_id: transactionId });
+    if (error) throw error;
+  },
+
+  async reverseTransaction(transactionId) {
+    const { error } = await supabase.rpc('savings_reverse_transaction', { p_transaction_id: transactionId });
+    if (error) throw error;
+  },
+};

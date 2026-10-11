@@ -49,7 +49,10 @@ const TABLES_WITH_PROFILE_ID = [
   'credit_card_payment_patterns',
   'transaction_categorization_memory',
   'audit_logs',
-  'budget_groups'
+  'budget_groups',
+  'savings_config',
+  'savings_buckets',
+  'savings_bucket_entries'
 ];
 
 const createEntityAPI = (tableName) => {
@@ -304,7 +307,10 @@ export const createSupabaseClient = () => {
       UserRelationship: createEntityAPI('user_relationships'),
       Invitation: createEntityAPI('invitations'),
       TransactionRule: createEntityAPI('transaction_rules'),
-      BudgetGroup: createEntityAPI('budget_groups')
+      BudgetGroup: createEntityAPI('budget_groups'),
+      SavingsConfig: createEntityAPI('savings_config'),
+      SavingsBucket: createEntityAPI('savings_buckets'),
+      SavingsBucketEntry: createEntityAPI('savings_bucket_entries')
     },
     auth: {
       async signUp(email, password, { firstName, lastName, phone, dateOfBirth, displayName } = {}) {
