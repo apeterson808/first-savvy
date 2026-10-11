@@ -1549,8 +1549,17 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
                 </div>
             </div>
 
-            {/* Mobile: filter + menu */}
+            {/* Mobile: filter + search + menu */}
             <div className="flex sm:hidden items-center gap-2 mb-3 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  placeholder="Search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 h-9 w-full"
+                />
+              </div>
               <Button
                 variant="outline"
                 size="icon"
@@ -1566,7 +1575,7 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
               </Button>
               <ClickThroughDropdownMenu>
                 <ClickThroughDropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="h-9 w-9">
+                  <Button variant="outline" size="icon" className="h-9 w-9 shrink-0">
                     <MoreHorizontal className="w-4 h-4" />
                   </Button>
                 </ClickThroughDropdownMenuTrigger>
@@ -1588,46 +1597,13 @@ export default function TransactionsTab({ initialFilters, onFiltersApplied, onSy
             </div>
 
             <div className="flex sm:hidden items-center gap-2 pb-3">
-              {mobileSearchOpen ? (
-                <>
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <Input
-                      autoFocus
-                      placeholder="Search transactions"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-9 h-9 w-full"
-                    />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 shrink-0"
-                    onClick={() => { setMobileSearchOpen(false); setSearchTerm(''); }}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Tabs value={statusFilter} onValueChange={setStatusFilter} className="flex-1 min-w-0 block">
-                    <TabsList className="w-full flex">
-                      <TabsTrigger value="pending" className="flex-1 text-xs px-2">Pending ({pendingCount})</TabsTrigger>
-                      <TabsTrigger value="posted" className="flex-1 text-xs px-2">Posted</TabsTrigger>
-                      <TabsTrigger value="excluded" className="flex-1 text-xs px-2">Excl.</TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 shrink-0"
-                    onClick={() => setMobileSearchOpen(true)}
-                  >
-                    <Search className="w-4 h-4" />
-                  </Button>
-                </>
-              )}
+              <Tabs value={statusFilter} onValueChange={setStatusFilter} className="flex-1 min-w-0 block">
+                <TabsList className="w-full flex">
+                  <TabsTrigger value="pending" className="flex-1 text-xs px-2">Pending ({pendingCount})</TabsTrigger>
+                  <TabsTrigger value="posted" className="flex-1 text-xs px-2">Posted</TabsTrigger>
+                  <TabsTrigger value="excluded" className="flex-1 text-xs px-2">Excl.</TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </div>
 

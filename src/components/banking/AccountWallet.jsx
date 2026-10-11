@@ -318,8 +318,8 @@ export default function AccountWallet({
   return (
     <div
       ref={wrapperRef}
-      className="relative shrink-0"
-      style={{ width: CARD_WIDTH, height: CARD_HEIGHT, overflow: 'visible' }}
+      className="relative w-full"
+      style={{ height: CARD_HEIGHT, overflow: 'visible' }}
     >
       {/*
         Stack cards sit BELOW the active card in the container (lower y positions).
@@ -346,8 +346,8 @@ export default function AccountWallet({
         return (
           <motion.div
             key={cardId}
-            className="absolute left-0"
-            style={{ top: 0, zIndex, width: CARD_WIDTH }}
+            className="absolute left-0 right-0"
+            style={{ top: 0, zIndex, width: '100%' }}
             animate={
               shouldReduceMotion
                 ? { y: yTarget, opacity: isOpen ? 1 : 0 }
@@ -388,9 +388,9 @@ export default function AccountWallet({
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsOpen(p => !p); }
         }}
-        className="absolute left-0 top-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
+        className="absolute left-0 top-0 flex w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1"
         style={{
-          width: CARD_WIDTH,
+          width: '100%',
           height: CARD_HEIGHT,
           zIndex: ACTIVE_Z,
           backgroundColor: activeCard.color,
