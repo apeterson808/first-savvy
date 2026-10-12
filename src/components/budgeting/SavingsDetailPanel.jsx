@@ -6,6 +6,7 @@ import {
 import * as Icons from 'lucide-react';
 import { X, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus, ArrowRight } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, differenceInMonths } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/api/supabaseClient';
 import { useProfile } from '@/contexts/ProfileContext';
 import { motion } from 'framer-motion';
@@ -24,9 +25,9 @@ export default function SavingsDetailPanel({
   categories = [],
   transactions = [],
   onBack,
-  onViewFullDetails,
 }) {
   const { activeProfile } = useProfile();
+  const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [entriesLoading, setEntriesLoading] = useState(true);
   const [viewMonth, setViewMonth] = useState(new Date());
@@ -185,11 +186,11 @@ export default function SavingsDetailPanel({
             <p className="text-sm font-semibold text-slate-900 truncate">
               {bucket.name}
             </p>
-            {onViewFullDetails && (
+            {bucket?.linked_expense_account_id && (
               <button
-                onClick={() => onViewFullDetails(bucket)}
+                onClick={() => navigate(`/Budgeting/category/${bucket.linked_expense_account_id}`)}
                 className="flex-shrink-0 flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600 transition-colors px-1"
-                title="View full savings details"
+                title="View full account details"
               >
                 View Full Details
                 <ExternalLink className="h-3 w-3" />

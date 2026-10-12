@@ -34,8 +34,6 @@ import AccountCreationDialog from '@/components/banking/AccountCreationDialog';
 import ParentBudgetDialog from './ParentBudgetDialog';
 import BeyondMonthlySection from './BeyondMonthlySection';
 import SavingsDetailPanel from './SavingsDetailPanel';
-import BucketDetailDrawer from './BucketDetailDrawer';
-import MoveMoneyDialog from './MoveMoneyDialog';
 import { useBeyondMonthly } from '@/hooks/useBeyondMonthly';
 import { convertCadence } from '@/utils/cadenceUtils';
 
@@ -76,8 +74,6 @@ export default function BudgetTrackerContainer({
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [showAddGroup, setShowAddGroup] = useState(false);
   const [selectedSavingsBucketId, setSelectedSavingsBucketId] = useState(null);
-  const [drawerBucket, setDrawerBucket] = useState(null);
-  const [moveMoneyBucket, setMoveMoneyBucket] = useState(null);
   const [defaultGroupsCreated, setDefaultGroupsCreated] = useState(false);
   const [addGroupClass, setAddGroupClass] = useState(null);
   const [editGroup, setEditGroup] = useState(null);
@@ -1132,7 +1128,6 @@ export default function BudgetTrackerContainer({
               setSelectedSavingsBucketId(id);
               setSelectedBudgetId(null);
             }}
-            onViewFullDetails={(bucket) => setDrawerBucket(bucket)}
           />
 
           {incomeBudgets.length === 0 && expenseBudgets.length === 0 && (
@@ -1166,10 +1161,6 @@ export default function BudgetTrackerContainer({
               categories={categories}
               transactions={transactions}
               onBack={() => setSelectedSavingsBucketId(null)}
-              onViewFullDetails={(bucket) => setDrawerBucket(bucket)}
-              onMoveMoney={(bucket) => { setMoveMoneyBucket(bucket); setDrawerBucket(bucket); }}
-              onEditBucket={(bucket) => setDrawerBucket(null)}
-              onDeleteBucket={(bucket) => setDrawerBucket(null)}
             />
           ) : (
             <>
@@ -1251,30 +1242,11 @@ export default function BudgetTrackerContainer({
         }}
       />
 
-      <BucketDetailDrawer
-        bucket={drawerBucket}
-        categories={categories}
-        onEdit={() => setDrawerBucket(null)}
-        onDelete={() => setDrawerBucket(null)}
-        onMoveMoney={() => setMoveMoneyBucket(drawerBucket)}
-      />
-
-      <MoveMoneyDialog
-        open={!!moveMoneyBucket}
-        onOpenChange={(open) => { if (!open) setMoveMoneyBucket(null); }}
-        sourceBucket={moveMoneyBucket}
-        buckets={beyond.buckets}
-        emergencySurplus={parseFloat(beyond.emergency?.surplus || 0)}
-        onConfirm={async ({ fromBucketId, toBucketId, amount }) => {
-          await beyond.move({ fromBucketId, toBucketId, amount });
-          beyond.invalidate();
-        }}
-      />
     </>
   );
 }
 
-function SavingsBucketSidebar({ bucketId, categories, transactions, onBack, onViewFullDetails }) {
+function SavingsBucketSidebar({ bucketId, categories, transactions, onBack }) {
   const beyond = useBeyondMonthly();
 
   const bucket = useMemo(() => {
@@ -1298,7 +1270,6 @@ function SavingsBucketSidebar({ bucketId, categories, transactions, onBack, onVi
         categories={categories}
         transactions={transactions}
         onBack={onBack}
-        onViewFullDetails={onViewFullDetails}
       />
     );
   }
@@ -1311,7 +1282,6 @@ function SavingsBucketSidebar({ bucketId, categories, transactions, onBack, onVi
       categories={categories}
       transactions={transactions}
       onBack={onBack}
-      onViewFullDetails={onViewFullDetails}
     />
   );
 }
