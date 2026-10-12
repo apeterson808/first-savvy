@@ -21,9 +21,31 @@ import { toast } from 'sonner';
 import { Loader2, Check, ChevronRight, ChevronLeft, Plus } from 'lucide-react';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import AccountWizard from '@/components/banking/AccountWizard';
 import { getIconComponent } from '@/components/utils/iconMapper';
 import InlineAppearancePicker from '@/components/common/InlineAppearancePicker';
+import { beyondMonthlyAPI } from '@/api/beyondMonthly';
+import { differenceInMonths, format } from 'date-fns';
+
+const SAVINGS_CADENCE_OPTIONS = [
+  { value: 1, label: 'Monthly' },
+  { value: 3, label: 'Every 3 months' },
+  { value: 6, label: 'Every 6 months' },
+  { value: 12, label: 'Yearly' },
+  { value: 24, label: 'Every 2 years' },
+  { value: 36, label: 'Every 3 years' },
+];
+
+const SAVINGS_DETAIL_TYPES = ['Savings', 'savings_account', 'money_market', 'certificate_of_deposit', 'High Yield Savings'];
+
+function fmtSavings(amount) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.abs(amount));
+}
+function formatSavingsDate(dateStr) {
+  if (!dateStr) return '';
+  try { return format(new Date(dateStr), 'MMM yyyy'); } catch { return ''; }
+}
 
 const VEHICLE_TYPES = ['Car', 'Truck', 'SUV', 'Motorcycle', 'RV', 'Boat', 'Other'];
 const PROPERTY_TYPES = ['Single Family', 'Condo', 'Townhouse', 'Multi-Family', 'Commercial', 'Land', 'Other'];
@@ -118,6 +140,46 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     staleTime: 30 * 1000,
   });
 
+  const { data: savingsConfigData } = useQuery({
+    queryKey: ['savings-config', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return null;
+      const { data, error } = await supabase
+        .from('savings_config')
+        .select('id, savings_account_id')
+        .eq('profile_id', activeProfile.id)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    },
+    enabled: !!open && !!activeProfile?.id,
+    staleTime: 30 * 1000,
+  });
+
+  const { data: savingsAccounts = [] } = useQuery({
+    queryKey: ['savings-accounts-list', activeProfile?.id],
+    queryFn: async () => {
+      if (!activeProfile?.id) return [];
+      const { data, error } = await supabase
+        .from('user_chart_of_accounts')
+        .select('id, display_name, account_detail')
+        .eq('profile_id', activeProfile.id)
+        .eq('is_active', true)
+        .eq('class', 'asset')
+        .order('display_name');
+      if (error) return [];
+      return (data || []).filter((a) => {
+        const detail = (a.account_detail || '').toLowerCase();
+        return SAVINGS_DETAIL_TYPES.some((s) => s.toLowerCase() === detail) ||
+          detail.includes('savings') || detail.includes('high yield') || detail.includes('money market');
+      });
+    },
+    enabled: !!open && !!activeProfile?.id,
+    staleTime: 30 * 1000,
+  });
+
+  const defaultSavingsAccountId = savingsConfigData?.savings_account_id || null;
+
   const cascade = useMemo(() => {
     const built = buildCascade(library);
     return { sections: built.sections.filter(s => s.value !== 'equity') };
@@ -166,6 +228,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
   const [budgetAmount, setBudgetAmount] = useState(0);
   const [budgetCadence, setBudgetCadence] = useState('monthly');
   const [budgetGroupId, setBudgetGroupId] = useState(null);
+  const [addToBeyondMonthly, setAddToBeyondMonthly] = useState(false);
+  const [savingsBucketType, setSavingsBucketType] = useState('recurring');
+  const [savingsFullAmount, setSavingsFullAmount] = useState('');
+  const [savingsCadenceMonths, setSavingsCadenceMonths] = useState(12);
+  const [savingsMonthlyAmount, setSavingsMonthlyAmount] = useState('');
+  const [savingsDueDate, setSavingsDueDate] = useState('');
+  const [savingsTargetAmount, setSavingsTargetAmount] = useState('');
+  const [savingsTargetDate, setSavingsTargetDate] = useState('');
+  const [savingsStopAtTarget, setSavingsStopAtTarget] = useState(false);
+  const [savingsAccountId, setSavingsAccountId] = useState(null);
   const [linkedAsset, setLinkedAsset] = useState(null);
   const [showLoanFields, setShowLoanFields] = useState(false);
   const wizardRef = useRef(null);
@@ -244,6 +316,30 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     selectedDetail?.rootData?.sub_type !== 'Line of Credit';
   const showLoanDetailFields = isLoanLiability && !showLoanToggle;
 
+  const computedSavingsMonthly = useMemo(() => {
+    if (savingsBucketType === 'ongoing') return parseFloat(savingsMonthlyAmount) || 0;
+    const total = parseFloat(savingsFullAmount) || 0;
+    const cadence = parseInt(savingsCadenceMonths) || 1;
+    return total / cadence;
+  }, [savingsBucketType, savingsMonthlyAmount, savingsFullAmount, savingsCadenceMonths]);
+
+  const savingsPreviewText = useMemo(() => {
+    if (savingsBucketType === 'recurring') {
+      const total = parseFloat(savingsFullAmount) || 0;
+      const cadence = parseInt(savingsCadenceMonths) || 1;
+      const monthly = total / cadence;
+      const cadenceLabel = SAVINGS_CADENCE_OPTIONS.find((o) => o.value === cadence)?.label || `${cadence} months`;
+      return `${fmtSavings(total)} ${cadenceLabel.toLowerCase()} = ${fmtSavings(monthly)}/mo`;
+    }
+    const monthly = parseFloat(savingsMonthlyAmount) || 0;
+    const target = parseFloat(savingsTargetAmount) || 0;
+    if (target > 0) {
+      const targetLabel = savingsTargetDate ? ` by ${formatSavingsDate(savingsTargetDate)}` : '';
+      return `${fmtSavings(monthly)}/mo toward ${fmtSavings(target)}${targetLabel}`;
+    }
+    return `${fmtSavings(monthly)}/mo, no limit`;
+  }, [savingsBucketType, savingsFullAmount, savingsMonthlyAmount, savingsCadenceMonths, savingsTargetAmount, savingsTargetDate]);
+
   useEffect(() => {
     if (selectedDetail) {
       setIcon(selectedDetail.rootData?.default_icon || null);
@@ -295,6 +391,16 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     setBudgetAmount(0);
     setBudgetCadence('monthly');
     setBudgetGroupId(null);
+    setAddToBeyondMonthly(false);
+    setSavingsBucketType('recurring');
+    setSavingsFullAmount('');
+    setSavingsCadenceMonths(12);
+    setSavingsMonthlyAmount('');
+    setSavingsDueDate('');
+    setSavingsTargetAmount('');
+    setSavingsTargetDate('');
+    setSavingsStopAtTarget(false);
+    setSavingsAccountId(null);
     setCategoryFilterActive(false);
   };
 
@@ -329,6 +435,8 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         setAddToBudget(true);
         const section = cascade.sections.find(s => s.value === prefillData.section);
         if (section) setSelectedSection(section.value);
+        if (prefillData.groupId) setBudgetGroupId(prefillData.groupId);
+        if (prefillData.beyondMonthly) setAddToBeyondMonthly(true);
         setCategoryFilterActive(false);
         return;
       }
@@ -369,6 +477,10 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
     if (showLoanDetailFields && !loanInstitution.trim()) return false;
     if (showLoanDetailFields && loanBalance == null) return false;
     if (isIncomeOrExpense && addToBudget && parseFloat(budgetAmount) <= 0) return false;
+    if (addToBeyondMonthly && isIncomeOrExpense) {
+      if (savingsBucketType === 'recurring' && (parseFloat(savingsFullAmount) || 0) <= 0) return false;
+      if (savingsBucketType === 'ongoing' && (parseFloat(savingsMonthlyAmount) || 0) <= 0) return false;
+    }
     return true;
   };
 
@@ -552,11 +664,57 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
         queryClient.invalidateQueries({ queryKey: ['budget-groups'] });
       }
 
+      if (addToBeyondMonthly && isIncomeOrExpense && accountId) {
+        const { data: existingConfig } = await supabase
+          .from('savings_config')
+          .select('id')
+          .eq('profile_id', profileId)
+          .maybeSingle();
+
+        if (!existingConfig) {
+          await supabase.from('savings_config').insert({
+            profile_id: profileId,
+            savings_account_id: savingsAccountId || defaultSavingsAccountId || null,
+          });
+        }
+
+        const monthlyAmt = savingsBucketType === 'ongoing'
+          ? (parseFloat(savingsMonthlyAmount) || 0)
+          : (parseFloat(savingsFullAmount) || 0) / (parseInt(savingsCadenceMonths) || 1);
+
+        await supabase.from('savings_buckets').insert({
+          profile_id: profileId,
+          linked_expense_account_id: accountId,
+          name: effectiveDisplayName,
+          bucket_type: savingsBucketType,
+          full_amount: savingsBucketType === 'recurring' ? (parseFloat(savingsFullAmount) || 0) : null,
+          monthly_amount: monthlyAmt,
+          cadence_months: savingsBucketType === 'recurring' ? parseInt(savingsCadenceMonths) : null,
+          next_due_date: savingsBucketType === 'recurring' && savingsDueDate ? savingsDueDate : null,
+          is_paused: false,
+          target_amount: savingsBucketType === 'ongoing' && savingsTargetAmount ? parseFloat(savingsTargetAmount) : null,
+          target_date: savingsBucketType === 'ongoing' && savingsTargetDate ? savingsTargetDate : null,
+          stop_at_target: savingsBucketType === 'ongoing' && savingsStopAtTarget,
+          savings_account_id: savingsAccountId || null,
+          sort_order: 0,
+        });
+
+        queryClient.invalidateQueries({ queryKey: ['savings-summary'] });
+        queryClient.invalidateQueries({ queryKey: ['beyond-monthly'] });
+      }
+
       queryClient.invalidateQueries({ queryKey: ['chart-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['user-chart-of-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
 
-      toast.success(isIncomeOrExpense && addToBudget ? 'Account created and added to budget' : 'Account created successfully');
+      const successMsg = isIncomeOrExpense && addToBudget && addToBeyondMonthly
+        ? 'Category created, added to budget, and set up in Beyond Monthly'
+        : isIncomeOrExpense && addToBudget
+        ? 'Account created and added to budget'
+        : isIncomeOrExpense && addToBeyondMonthly
+        ? 'Category created and set up in Beyond Monthly'
+        : 'Account created successfully';
+      toast.success(successMsg);
       onAccountCreated?.({ id: accountId });
       onOpenChange(false);
     } catch (err) {
@@ -1171,6 +1329,165 @@ export default function AccountCreationDialog({ open, onOpenChange, onAccountCre
                             </Select>
                           </div>
                         )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Beyond Monthly (Expense only) */}
+                {isIncomeOrExpense && !simpleMode && selectedSection === 'expense' && (
+                  <div className="space-y-3 border rounded-lg p-3 bg-emerald-50/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-sm font-medium">Not a monthly expense?</Label>
+                        <p className="text-xs text-slate-500">Set aside money for it in Beyond Monthly</p>
+                      </div>
+                      <Switch
+                        checked={addToBeyondMonthly}
+                        onCheckedChange={setAddToBeyondMonthly}
+                      />
+                    </div>
+                    {addToBeyondMonthly && (
+                      <div className="space-y-3 pt-1">
+                        <RadioGroup value={savingsBucketType} onValueChange={setSavingsBucketType} className="space-y-2">
+                          <label className={`flex items-start gap-2.5 rounded-lg border p-2.5 cursor-pointer transition-colors ${
+                            savingsBucketType === 'recurring' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 hover:bg-slate-50'
+                          }`}>
+                            <RadioGroupItem value="recurring" className="mt-0.5" />
+                            <div className="space-y-1.5 flex-1 min-w-0">
+                              <span className="text-sm font-medium text-slate-700">Recurring cost</span>
+                              <p className="text-xs text-slate-500">Comes every few months or yearly.</p>
+                              {savingsBucketType === 'recurring' && (
+                                <div className="space-y-2 pt-1.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-500 w-14 shrink-0">Amount</span>
+                                    <div className="flex items-center gap-1 flex-1">
+                                      <span className="text-xs text-slate-400">$</span>
+                                      <Input
+                                        type="text"
+                                        value={savingsFullAmount}
+                                        onChange={(e) => setSavingsFullAmount(e.target.value.replace(/[^\d]/g, ''))}
+                                        className="h-8 text-sm tabular-nums"
+                                        placeholder="300"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-500 w-14 shrink-0">How often</span>
+                                    <Select value={String(savingsCadenceMonths)} onValueChange={(v) => setSavingsCadenceMonths(parseInt(v))}>
+                                      <SelectTrigger className="h-8 text-sm flex-1"><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                        {SAVINGS_CADENCE_OPTIONS.map((opt) => (
+                                          <SelectItem key={opt.value} value={String(opt.value)}>{opt.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-500 w-14 shrink-0">Due date</span>
+                                    <Input
+                                      type="date"
+                                      value={savingsDueDate}
+                                      onChange={(e) => setSavingsDueDate(e.target.value)}
+                                      className="h-8 text-sm flex-1"
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </label>
+                          <label className={`flex items-start gap-2.5 rounded-lg border p-2.5 cursor-pointer transition-colors ${
+                            savingsBucketType === 'ongoing' ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 hover:bg-slate-50'
+                          }`}>
+                            <RadioGroupItem value="ongoing" className="mt-0.5" />
+                            <div className="space-y-1.5 flex-1 min-w-0">
+                              <span className="text-sm font-medium text-slate-700">Ongoing savings</span>
+                              <p className="text-xs text-slate-500">Set aside a monthly amount with no end date.</p>
+                              {savingsBucketType === 'ongoing' && (
+                                <div className="space-y-2 pt-1.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-500 w-14 shrink-0">Monthly</span>
+                                    <div className="flex items-center gap-1 flex-1">
+                                      <span className="text-xs text-slate-400">$</span>
+                                      <Input
+                                        type="text"
+                                        value={savingsMonthlyAmount}
+                                        onChange={(e) => setSavingsMonthlyAmount(e.target.value.replace(/[^\d]/g, ''))}
+                                        className="h-8 text-sm tabular-nums"
+                                        placeholder="400"
+                                      />
+                                    </div>
+                                  </div>
+                                  <p className="text-[10px] text-slate-400">Optional: set a one-time goal target</p>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-500 w-14 shrink-0">Target</span>
+                                    <div className="flex items-center gap-1 flex-1">
+                                      <span className="text-xs text-slate-400">$</span>
+                                      <Input
+                                        type="text"
+                                        value={savingsTargetAmount}
+                                        onChange={(e) => setSavingsTargetAmount(e.target.value.replace(/[^\d]/g, ''))}
+                                        className="h-8 text-sm tabular-nums"
+                                        placeholder="5000"
+                                      />
+                                    </div>
+                                  </div>
+                                  {savingsTargetAmount && (
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs text-slate-500 w-14 shrink-0">By</span>
+                                      <Input
+                                        type="date"
+                                        value={savingsTargetDate}
+                                        onChange={(e) => setSavingsTargetDate(e.target.value)}
+                                        className="h-8 text-sm flex-1"
+                                      />
+                                    </div>
+                                  )}
+                                  {savingsTargetAmount && (
+                                    <label className="flex items-center gap-2 pt-1">
+                                      <Switch
+                                        checked={savingsStopAtTarget}
+                                        onCheckedChange={setSavingsStopAtTarget}
+                                        className="scale-90"
+                                      />
+                                      <span className="text-xs text-slate-600">Stop contributions when target reached</span>
+                                    </label>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </label>
+                        </RadioGroup>
+
+                        {savingsAccounts.length > 0 && (
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">Savings Account (optional)</Label>
+                            <Select
+                              value={savingsAccountId || '__default__'}
+                              onValueChange={(v) => setSavingsAccountId(v === '__default__' ? null : v)}
+                            >
+                              <SelectTrigger className="h-9">
+                                <SelectValue placeholder="Use default savings account" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__default__">Use default savings account</SelectItem>
+                                {savingsAccounts.map((acc) => (
+                                  <SelectItem key={acc.id} value={acc.id}>{acc.display_name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <p className="text-[10px] text-slate-400">
+                              {defaultSavingsAccountId
+                                ? 'A different account lets this bucket pull from its own dedicated savings.'
+                                : 'No default savings account is configured yet — pick one below to assign it here.'}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+                          <p className="text-xs text-slate-600"><span className="font-medium">{savingsPreviewText}</span></p>
+                          <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">Set aside: {fmtSavings(computedSavingsMonthly)}/month</p>
+                        </div>
                       </div>
                     )}
                   </div>

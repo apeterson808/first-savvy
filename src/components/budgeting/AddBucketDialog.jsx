@@ -32,7 +32,7 @@ function fmt(amount) {
   }).format(Math.abs(amount));
 }
 
-export default function AddBucketDialog({ open, onOpenChange, editBucket = null, categories = [], onSaved }) {
+export default function AddBucketDialog({ open, onOpenChange, editBucket = null, categories = [], savingsAccounts = [], onSaved, onCreateCategory }) {
   const { activeProfile } = useProfile();
   const beyond = useBeyondMonthly();
   const [step, setStep] = useState(1);
@@ -47,6 +47,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
   const [targetAmount, setTargetAmount] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [stopAtTarget, setStopAtTarget] = useState(false);
+  const [savingsAccountId, setSavingsAccountId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setTargetAmount(editBucket.target_amount ? String(editBucket.target_amount) : '');
       setTargetDate(editBucket.target_date || '');
       setStopAtTarget(editBucket.stop_at_target || false);
+      setSavingsAccountId(editBucket.savings_account_id || null);
     } else if (open && !editBucket) {
       setStep(1);
       setSearchQuery('');
@@ -75,6 +77,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
       setTargetAmount('');
       setTargetDate('');
       setStopAtTarget(false);
+      setSavingsAccountId(null);
     }
   }, [open, editBucket]);
 
@@ -170,6 +173,7 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
         target_amount: bucketType === 'ongoing' && targetAmount ? parseFloat(targetAmount) : null,
         target_date: bucketType === 'ongoing' && targetDate ? targetDate : null,
         stop_at_target: bucketType === 'ongoing' && stopAtTarget,
+        savings_account_id: savingsAccountId || null,
       };
 
       if (editBucket) {
@@ -218,8 +222,24 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
             <ScrollArea className="h-48 rounded-lg border border-slate-200">
               <div className="p-1.5 space-y-0.5">
                 {filteredCategories.length === 0 ? (
-                  <div className="p-3 text-center text-xs text-slate-400">
-                    No categories found. Try a different search.
+                  <div className="p-3 text-center space-y-2">
+                    <p className="text-xs text-slate-400">
+                      No categories found for "{searchQuery}".
+                    </p>
+                    {onCreateCategory && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        onClick={() => {
+                          onCreateCategory(searchQuery);
+                          onOpenChange(false);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 mr-1.5" />
+                        Create "{searchQuery}"
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   filteredCategories.map((cat) => (
@@ -391,6 +411,30 @@ export default function AddBucketDialog({ open, onOpenChange, editBucket = null,
                 Set aside: {fmt(computedMonthlyAmount)}/month
               </p>
             </div>
+
+            {/* Savings account selector */}
+            {savingsAccounts.length > 0 && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Savings Account (optional)</Label>
+                <Select
+                  value={savingsAccountId || '__default__'}
+                  onValueChange={(v) => setSavingsAccountId(v === '__default__' ? null : v)}
+                >
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Use default savings account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__default__">Use default savings account</SelectItem>
+                    {savingsAccounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>{acc.display_name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-slate-400">
+                  Assign a dedicated savings account for this bucket.
+                </p>
+              </div>
+            )}
           </div>
         )}
 

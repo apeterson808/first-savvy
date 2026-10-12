@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, Pencil, MoreVertical } from 'lucide-react';
 
 function formatCurrencyShort(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -1010,37 +1010,41 @@ export default function BudgetTrackerContainer({
                   {group.name}
                 </span>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setAccountDialogPrefill({ fromBudgeting: true, section: classType });
-                      setShowAccountDialog(true);
-                    }}
-                  >
-                    <Plus className="h-3.5 w-3.5 mr-2" />
-                    Add Category
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
-                    <Plus className="h-3.5 w-3.5 mr-2" />
-                    Add Group
-                  </DropdownMenuItem>
-                  {group.id && (
-                    <DropdownMenuItem onClick={() => handleEditGroup(group)}>
-                      <Pencil className="h-3.5 w-3.5 mr-2" />
-                      Edit Group
+              <div className="flex items-center gap-0.5">
+                <button
+                  className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAccountDialogPrefill({ fromBudgeting: true, section: classType, groupId: group.id || null });
+                    setShowAccountDialog(true);
+                  }}
+                  title="Add category to this group"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreVertical className="h-3.5 w-3.5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
+                      <Plus className="h-3.5 w-3.5 mr-2" />
+                      Add Group
                     </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    {group.id && (
+                      <DropdownMenuItem onClick={() => handleEditGroup(group)}>
+                        <Pencil className="h-3.5 w-3.5 mr-2" />
+                        Edit Group
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </CardHeader>
           {isCollapsed && totalBudgeted > 0 ? (
@@ -1159,6 +1163,7 @@ export default function BudgetTrackerContainer({
             <SavingsBucketSidebar
               bucketId={selectedSavingsBucketId}
               categories={categories}
+              accounts={accounts}
               transactions={transactions}
               onBack={() => setSelectedSavingsBucketId(null)}
             />
@@ -1246,7 +1251,7 @@ export default function BudgetTrackerContainer({
   );
 }
 
-function SavingsBucketSidebar({ bucketId, categories, transactions, onBack }) {
+function SavingsBucketSidebar({ bucketId, categories, accounts = [], transactions, onBack }) {
   const beyond = useBeyondMonthly();
 
   const bucket = useMemo(() => {
@@ -1267,7 +1272,7 @@ function SavingsBucketSidebar({ bucketId, categories, transactions, onBack }) {
           cadence_months: null,
           target_amount: beyond.emergencyTarget,
         }}
-        categories={categories}
+        categories={[...categories, ...accounts]}
         transactions={transactions}
         onBack={onBack}
       />
@@ -1279,7 +1284,7 @@ function SavingsBucketSidebar({ bucketId, categories, transactions, onBack }) {
   return (
     <SavingsDetailPanel
       bucket={bucket}
-      categories={categories}
+      categories={[...categories, ...accounts]}
       transactions={transactions}
       onBack={onBack}
     />

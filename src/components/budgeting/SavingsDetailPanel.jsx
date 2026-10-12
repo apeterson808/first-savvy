@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 import * as Icons from 'lucide-react';
-import { X, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus, ArrowRight } from 'lucide-react';
+import { X, ExternalLink, Loader2, TrendingUp, TrendingDown, Minus, ArrowRight, Wallet } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, differenceInMonths } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/api/supabaseClient';
@@ -38,6 +38,11 @@ export default function SavingsDetailPanel({
   const linkedAccount = useMemo(
     () => categories.find((c) => c.id === bucket?.linked_expense_account_id) || null,
     [categories, bucket?.linked_expense_account_id]
+  );
+
+  const savingsAccount = useMemo(
+    () => categories.find((c) => c.id === bucket?.savings_account_id) || null,
+    [categories, bucket?.savings_account_id]
   );
 
   const IconComponent = linkedAccount?.icon && Icons[linkedAccount.icon]
@@ -243,6 +248,12 @@ export default function SavingsDetailPanel({
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[10px] text-slate-500">
             <span>Monthly: <span className="font-medium text-slate-700 tabular-nums">{formatCurrency(monthlyAmount)}</span></span>
+            {savingsAccount && (
+              <span className="flex items-center gap-0.5">
+                <Wallet className="h-2.5 w-2.5" />
+                Account: <span className="font-medium text-slate-700">{savingsAccount.display_name}</span>
+              </span>
+            )}
             {amountLent > 0 && (
               <span className="text-orange-600">Borrowed: <span className="font-medium tabular-nums">{formatCurrency(amountLent)}</span></span>
             )}

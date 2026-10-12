@@ -148,4 +148,14 @@ export const beyondMonthlyAPI = {
     if (error) throw error;
     return data;
   },
+
+  async setBucketAccount(profileId, bucketId, savingsAccountId) {
+    const { data, error } = await supabase.rpc('savings_set_bucket_account', {
+      p_profile_id: profileId,
+      p_bucket_id: bucketId,
+      p_savings_account_id: savingsAccountId,
+    });
+    if (error) throw error;
+    return data;
+  },
 };

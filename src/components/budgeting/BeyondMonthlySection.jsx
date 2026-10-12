@@ -351,6 +351,10 @@ export default function BeyondMonthlySection({
           onOpenChange={setShowAddBucket}
           editBucket={editBucket}
           categories={categories}
+          savingsAccounts={savingsAccounts}
+          onCreateCategory={(name) => {
+            navigate('/Budgeting', { state: { createCategory: name } });
+          }}
           onSaved={() => {
             beyond.invalidate();
             setEditBucket(null);
@@ -523,6 +527,10 @@ export default function BeyondMonthlySection({
         onOpenChange={(open) => { setShowAddBucket(open); if (!open) setEditBucket(null); }}
         editBucket={editBucket}
         categories={categories}
+        savingsAccounts={savingsAccounts}
+        onCreateCategory={(name) => {
+          navigate('/Budgeting', { state: { createCategory: name } });
+        }}
         onSaved={() => {
           beyond.invalidate();
           setEditBucket(null);

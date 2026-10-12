@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, MoreVertical, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight, MoreVertical, Pencil, Plus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +24,7 @@ export default function GroupHeader({
   isIncome,
   onEdit,
   onAddCategoryToGroup,
+  onAddGroup,
 }) {
   const remaining = totalBudgeted - totalActual;
   const isOver = remaining < 0;
@@ -65,16 +66,22 @@ export default function GroupHeader({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {onAddCategoryToGroup && (
+              <DropdownMenuItem onClick={onAddCategoryToGroup}>
+                <Plus className="h-3.5 w-3.5 mr-2" />
+                Add Category to Group
+              </DropdownMenuItem>
+            )}
+            {onAddGroup && (
+              <DropdownMenuItem onClick={onAddGroup}>
+                <Plus className="h-3.5 w-3.5 mr-2" />
+                Add Group
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={onEdit}>
               <Pencil className="h-3.5 w-3.5 mr-2" />
               Edit Group
             </DropdownMenuItem>
-            {onAddCategoryToGroup && (
-              <DropdownMenuItem onClick={onAddCategoryToGroup}>
-                <span className="mr-2">+</span>
-                Add Category to Group
-              </DropdownMenuItem>
-            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

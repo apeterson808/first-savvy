@@ -62,6 +62,12 @@ export function useBeyondMonthly() {
     onSuccess: () => invalidate(),
   });
 
+  const setBucketAccountMutation = useMutation({
+    mutationFn: ({ bucketId, savingsAccountId }) =>
+      beyondMonthlyAPI.setBucketAccount(profileId, bucketId, savingsAccountId),
+    onSuccess: () => invalidate(),
+  });
+
   const isConfigured = summary?.configured === true;
   const buckets = isConfigured ? (summary.buckets || []) : [];
   const emergency = isConfigured ? summary.emergency : null;
@@ -103,6 +109,8 @@ export function useBeyondMonthly() {
     isDeletingBucket: deleteBucketMutation.isPending,
     move: moveMutation.mutateAsync,
     isMoving: moveMutation.isPending,
+    setBucketAccount: setBucketAccountMutation.mutateAsync,
+    isSettingBucketAccount: setBucketAccountMutation.isPending,
     invalidate,
   };
 }
