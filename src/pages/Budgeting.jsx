@@ -181,6 +181,8 @@ export default function Budgeting() {
             hasSetupStarted={hasSetupStarted}
             savingsMonthlySetaside={savingsMonthlySetaside}
             savingsLinkedAccountIds={savingsLinkedAccountIds}
+            allIncomeCategories={allIncomeCategories}
+            allExpenseCategories={allExpenseCategories}
           />
         </div>
 

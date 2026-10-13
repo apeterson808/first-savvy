@@ -36,6 +36,8 @@ export default function BudgetOverviewHeader({
   hasSetupStarted,
   savingsMonthlySetaside = 0,
   savingsLinkedAccountIds = [],
+  allIncomeCategories = [],
+  allExpenseCategories = [],
 }) {
   const leftToSpend = totalExpenseBudgeted - totalExpenseActual;
   const isOverBudget = leftToSpend < 0;
@@ -230,6 +232,59 @@ export default function BudgetOverviewHeader({
         </div>
       )}
 
+      {/* === Spending-only metric strip === */}
+      {spendingOnlyMode && (
+        <div className="px-4 pb-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {/* Remaining - dominant card */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className={`rounded-xl p-3 ${totalIncomeActual - totalExpenseActual < 0 ? 'bg-red-50 border border-red-200' : 'bg-slate-50 border border-slate-200'}`}
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                {totalIncomeActual - totalExpenseActual < 0 ? 'Over income' : 'Remaining'}
+              </p>
+              <p className={`text-2xl md:text-3xl font-bold tabular-nums ${totalIncomeActual - totalExpenseActual < 0 ? 'text-red-600' : 'text-slate-900'}`}>
+                {totalIncomeActual - totalExpenseActual < 0 ? '-' : ''}{fmt(Math.abs(totalIncomeActual - totalExpenseActual))}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                of {fmt(totalIncomeActual)} income
+              </p>
+            </motion.div>
+
+            {/* Income received */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.05 }}
+              className="rounded-xl p-3 bg-slate-50 border border-slate-200"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Income</p>
+              <p className="text-xl font-bold tabular-nums text-slate-900">{fmt(totalIncomeActual)}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                received this month
+              </p>
+            </motion.div>
+
+            {/* Spent */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.1 }}
+              className="rounded-xl p-3 bg-slate-50 border border-slate-200"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Spent</p>
+              <p className="text-xl font-bold tabular-nums text-slate-900">{fmt(totalExpenseActual)}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                {totalIncomeActual > 0 ? `${Math.round((totalExpenseActual / totalIncomeActual) * 100)}% of income` : 'this month'}
+              </p>
+            </motion.div>
+          </div>
+        </div>
+      )}
+
       {/* === Budget bar embedded inside the card === */}
       {hasSetupStarted && !spendingOnlyMode && BudgetLinearBarComponent && (
         <div className="px-4 pb-4">
@@ -245,6 +300,28 @@ export default function BudgetOverviewHeader({
             totalExpenseActual={totalExpenseActual}
             totalExpenseBudgeted={totalExpenseBudgeted}
             embedded
+          />
+        </div>
+      )}
+
+      {/* === Spending-only bar === */}
+      {spendingOnlyMode && BudgetLinearBarComponent && (
+        <div className="px-4 pb-4">
+          <BudgetLinearBarComponent
+            budgets={budgets}
+            spendingByCategory={spendingByCategory}
+            incomeByCategory={incomeByCategory}
+            activeView="expenses"
+            onHoverChange={setHoveredCategory}
+            hoveredCategory={hoveredCategory}
+            totalIncomeActual={totalIncomeActual}
+            totalIncomeBudgeted={totalIncomeBudgeted}
+            totalExpenseActual={totalExpenseActual}
+            totalExpenseBudgeted={totalExpenseBudgeted}
+            embedded
+            spendingOnlyMode
+            allIncomeCategories={allIncomeCategories}
+            allExpenseCategories={allExpenseCategories}
           />
         </div>
       )}

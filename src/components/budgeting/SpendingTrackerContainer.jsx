@@ -527,26 +527,6 @@ export default function SpendingTrackerContainer({
     );
   };
 
-  const totalExpenseSpending = useMemo(
-    () => allExpenseCategories.reduce((sum, cat) => sum + (spendingByCategory[cat.id] || 0), 0),
-    [allExpenseCategories, spendingByCategory]
-  );
-
-  const totalIncomeReceived = useMemo(
-    () => allIncomeCategories.reduce((sum, cat) => sum + (incomeByCategory[cat.id] || 0), 0),
-    [allIncomeCategories, incomeByCategory]
-  );
-
-  const totalExpenseAverage = useMemo(() => {
-    const parentCats = allExpenseCategories.filter((c) => !c.parent_account_id);
-    return parentCats.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0);
-  }, [allExpenseCategories, historicalAverages]);
-
-  const totalIncomeAverage = useMemo(() => {
-    const parentCats = allIncomeCategories.filter((c) => !c.parent_account_id);
-    return parentCats.reduce((sum, cat) => sum + (historicalAverages[cat.id] || 0), 0);
-  }, [allIncomeCategories, historicalAverages]);
-
   const hasAnyData = incomeItems.length > 0 || expenseItems.length > 0;
 
   if (!hasAnyData) {
@@ -585,49 +565,7 @@ export default function SpendingTrackerContainer({
             isLoading={false}
             spendingOnlyMode={true}
           />
-        ) : (
-          <Card className="shadow-sm border-slate-200 bg-white">
-            <CardHeader className="pb-2 pt-4 px-4">
-              <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">This Month</p>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-600">Total Spent</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold tabular-nums text-slate-900">
-                    {formatCurrencyShort(totalExpenseSpending)}
-                  </span>
-                  {totalExpenseAverage > 0 && (
-                    <span className="text-xs text-slate-400">
-                      avg {formatCurrencyShort(totalExpenseAverage)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-600">Income Received</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold tabular-nums text-green-600">
-                    {formatCurrencyShort(totalIncomeReceived)}
-                  </span>
-                  {totalIncomeAverage > 0 && (
-                    <span className="text-xs text-slate-400">
-                      avg {formatCurrencyShort(totalIncomeAverage)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
-                <span className="text-sm text-slate-600">Net</span>
-                <span className={`text-lg font-bold tabular-nums ${
-                  totalIncomeReceived - totalExpenseSpending >= 0 ? 'text-green-600' : 'text-red-600'
-                }`}>
-                  {formatCurrencyShort(totalIncomeReceived - totalExpenseSpending)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        ) : null}
         <ReimbursablesCard
           transactions={transactions}
           accounts={accounts}
