@@ -36,7 +36,7 @@ export default function Budgeting() {
 
   const [budgetingPrefs, setBudgetingPrefs] = usePersistedViewState(
     'budgeting',
-    { spendingOnlyMode: false },
+    React.useMemo(() => ({ spendingOnlyMode: false }), []),
     activeProfile?.id
   );
   const spendingOnlyMode = budgetingPrefs?.spendingOnlyMode === true;

@@ -27,6 +27,7 @@ export function usePersistedViewState(viewName, defaultValue, profileId, overrid
   const mountedRef = useRef(true);
   const lastSavedValueRef = useRef(null);
   const overrideActiveRef = useRef(override !== null);
+  const defaultValueRef = useRef(defaultValue);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -58,20 +59,20 @@ export function usePersistedViewState(viewName, defaultValue, profileId, overrid
         setValue(data);
         lastSavedValueRef.current = data;
       } else if (mountedRef.current) {
-        setValue(defaultValue);
-        lastSavedValueRef.current = defaultValue;
+        setValue(defaultValueRef.current);
+        lastSavedValueRef.current = defaultValueRef.current;
       }
     } catch (err) {
       if (mountedRef.current) {
-        setValue(defaultValue);
-        lastSavedValueRef.current = defaultValue;
+        setValue(defaultValueRef.current);
+        lastSavedValueRef.current = defaultValueRef.current;
       }
     } finally {
       if (mountedRef.current) {
         setIsLoading(false);
       }
     }
-  }, [profileId, viewName, defaultValue]);
+  }, [profileId, viewName]);
 
   useEffect(() => {
     if (profileIdRef.current !== profileId) {
