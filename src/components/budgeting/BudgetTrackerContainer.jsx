@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Plus, ChevronDown, ChevronRight, Pencil, MoreVertical } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
 
 function formatCurrencyShort(amount) {
   return new Intl.NumberFormat('en-US', {
@@ -1011,27 +1011,26 @@ export default function BudgetTrackerContainer({
                 </span>
               </div>
               <div className="flex items-center gap-0.5">
-                <button
-                  className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAccountDialogPrefill({ fromBudgeting: true, section: classType, groupId: group.id || null });
-                    setShowAccountDialog(true);
-                  }}
-                  title="Add category to this group"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
                       onClick={(e) => e.stopPropagation()}
+                      title="Manage group"
                     >
-                      <MoreVertical className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setAccountDialogPrefill({ fromBudgeting: true, section: classType, groupId: group.id || null });
+                        setShowAccountDialog(true);
+                      }}
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-2" />
+                      Add Category
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleAddGroupClick(classType)}>
                       <Plus className="h-3.5 w-3.5 mr-2" />
                       Add Group
