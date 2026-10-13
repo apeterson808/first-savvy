@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Wallet, BarChart3, TrendingUp, TrendingDown, Minus, Gauge } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { format, subMonths, startOfMonth, getDaysInMonth, differenceInCalendarDays } from 'date-fns';
 import { convertCadence } from '@/utils/cadenceUtils';
 
@@ -158,8 +158,16 @@ export default function BudgetOverviewHeader({
       </div>
 
       {/* === Metric strip === */}
+      <AnimatePresence mode="wait">
       {hasSetupStarted && !spendingOnlyMode && (
-        <div className="px-4 pb-3">
+        <motion.div
+          key="budget-metrics"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="px-4 pb-3"
+        >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* Left to spend - dominant card */}
             <motion.div
@@ -229,12 +237,19 @@ export default function BudgetOverviewHeader({
               </p>
             </motion.div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* === Spending-only metric strip === */}
       {spendingOnlyMode && (
-        <div className="px-4 pb-3">
+        <motion.div
+          key="spending-metrics"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="px-4 pb-3"
+        >
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {/* Remaining - dominant card */}
             <motion.div
@@ -282,12 +297,21 @@ export default function BudgetOverviewHeader({
               </p>
             </motion.div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
-      {/* === Budget bar embedded inside the card === */}
+      {/* === Bar section === */}
+      <AnimatePresence mode="wait">
       {hasSetupStarted && !spendingOnlyMode && BudgetLinearBarComponent && (
-        <div className="px-4 pb-4">
+        <motion.div
+          key="budget-bar"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="px-4 pb-4"
+        >
           <BudgetLinearBarComponent
             budgets={budgets}
             spendingByCategory={spendingByCategory}
@@ -301,12 +325,19 @@ export default function BudgetOverviewHeader({
             totalExpenseBudgeted={totalExpenseBudgeted}
             embedded
           />
-        </div>
+        </motion.div>
       )}
 
       {/* === Spending-only bar === */}
       {spendingOnlyMode && BudgetLinearBarComponent && (
-        <div className="px-4 pb-4">
+        <motion.div
+          key="spending-bar"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="px-4 pb-4"
+        >
           <BudgetLinearBarComponent
             budgets={budgets}
             spendingByCategory={spendingByCategory}
@@ -323,8 +354,9 @@ export default function BudgetOverviewHeader({
             allIncomeCategories={allIncomeCategories}
             allExpenseCategories={allExpenseCategories}
           />
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </Card>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Plus, Wallet, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
@@ -188,7 +189,15 @@ export default function Budgeting() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsContent value="overview" className="mt-0 space-y-4">
+            <AnimatePresence mode="wait">
             {spendingOnlyMode ? (
+              <motion.div
+                key="spending-tracker"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
               <SpendingTrackerContainer
                 categories={categories}
                 spendingByCategory={spendingByCategory}
@@ -201,7 +210,15 @@ export default function Budgeting() {
                 accounts={accounts}
                 selectedMonth={selectedMonth}
               />
+              </motion.div>
             ) : (
+              <motion.div
+                key="budget-tracker"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
               <>
                 {!hasSetupStarted ? (
                   <div className="min-h-[500px] flex items-center justify-center bg-slate-50/30 rounded-lg border border-slate-200">
@@ -291,7 +308,9 @@ export default function Budgeting() {
                   />
                 )}
               </>
+              </motion.div>
             )}
+            </AnimatePresence>
           </TabsContent>
         </Tabs>
       </div>
