@@ -289,7 +289,6 @@ export default function BeyondMonthlySection({
           <CardHeader className="py-0 px-4 cursor-pointer select-none hover:bg-slate-50/50 transition-colors">
             <div className="flex items-center justify-between py-3">
               <div className="flex items-center gap-2 min-w-0">
-                <PiggyBank className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span className="text-sm font-semibold text-slate-700">Beyond Monthly</span>
               </div>
             </div>
@@ -390,7 +389,6 @@ export default function BeyondMonthlySection({
               ) : (
                 <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
               )}
-              <PiggyBank className="h-4 w-4 text-emerald-600 shrink-0" />
               <div className="min-w-0">
                 <span className="text-sm font-semibold text-slate-700">
                   Beyond Monthly
@@ -407,7 +405,7 @@ export default function BeyondMonthlySection({
                   className="h-7 w-7 p-0 flex items-center justify-center rounded hover:bg-slate-200 text-slate-400"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <MoreVertical className="h-3.5 w-3.5" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
