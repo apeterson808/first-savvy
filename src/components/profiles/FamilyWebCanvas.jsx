@@ -1,9 +1,14 @@
-import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
-import PersonNode from './nodes/PersonNode';
-import BusinessNode from './nodes/BusinessNode';
-import CoupleNode from './nodes/CoupleNode';
-import AddNode from './nodes/AddNode';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import ReactFlow, {
+  Background,
+  Controls,
+  applyNodeChanges,
+} from 'reactflow';
+import 'reactflow/dist/style.css';
+import { nodeTypes } from './nodes/RFNodes';
+import { computeAutoEdges } from './autoRoute';
+import EdgeSideSelector from './EdgeSideSelector';
+import { loadNodePositions, saveNodePosition, loadEdgeSides, saveEdgeSides } from '@/api/familyWebPositions';
 
 const NODE_W_PERSON = 112;
 const NODE_W_BUSINESS = 160;
@@ -14,71 +19,73 @@ const V_GAP = 100;
 const ADD_NODE_W = 80;
 const ADD_NODE_H = 68;
 const ADD_NODE_GAP = 40;
+const SNAP_GRID = 20;
 
 const SPOUSE_ROLES = ['spouse_partner', 'spouse', 'partner'];
 
-function buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }) {
+function snap(v) {
+  return Math.round(v / SNAP_GRID) * SNAP_GRID;
+}
+
+function computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }) {
   const nodes = [];
   const edges = [];
 
-  // Find spouse by role; fallback: if exactly one non-child adult member, treat as companion
-  let spouse = householdMembers.find(m => SPOUSE_ROLES.includes(m.family_role));
+  let spouse = householdMembers.find((m) => SPOUSE_ROLES.includes(m.family_role));
   if (!spouse) {
-    const adultMembers = householdMembers.filter(m => m.family_role !== 'child');
+    const adultMembers = householdMembers.filter((m) => m.family_role !== 'child');
     if (adultMembers.length === 1) spouse = adultMembers[0];
   }
 
   let selfNode = null;
-  let spouseNode = null;
-
   if (spouse) {
     const spouseIsPending = !!spouse.invitation_id && spouse.connection_status !== 'connected';
-    // Single couple node containing both self and spouse
     selfNode = {
       id: `couple-${selfProfile.id}-${spouse.id}`,
-      type: 'couple',
-      data: { self: selfProfile, spouse, spouseIsPending },
-      x: 0,
-      y: 0,
-      w: NODE_W_COUPLE,
-      h: NODE_H,
+      type: 'coupleRF',
+      position: { x: 0, y: 0 },
+      data: {
+        self: selfProfile,
+        spouse,
+        spouseIsPending,
+        nodeType: 'couple',
+      },
     };
     nodes.push(selfNode);
-    // spouseNode is conceptually part of the couple node; set for layout calculations
-    spouseNode = null;
   } else {
     selfNode = {
       id: `person-${selfProfile.id}`,
-      type: 'person',
-      data: { person: selfProfile, isSelf: true },
-      x: 0,
-      y: 0,
-      w: NODE_W_PERSON,
-      h: NODE_H,
+      type: 'personRF',
+      position: { x: 0, y: 0 },
+      data: {
+        nodeData: { person: selfProfile, isSelf: true },
+        isSelf: true,
+        nodeType: 'person',
+        entityId: selfProfile.id,
+      },
     };
     nodes.push(selfNode);
   }
 
-  // Separated co-parent node (grayed out, positioned to the right)
   let separatedNode = null;
   if (separatedCoParent) {
     const sepX = NODE_W_COUPLE + H_GAP * 2;
     separatedNode = {
       id: `person-${separatedCoParent.id}`,
-      type: 'person',
-      data: { person: separatedCoParent },
-      x: sepX,
-      y: 0,
-      w: NODE_W_PERSON,
-      h: NODE_H,
-      isSeparated: true,
+      type: 'personRF',
+      position: { x: sepX, y: 0 },
+      data: {
+        nodeData: { person: separatedCoParent },
+        isSeparated: true,
+        nodeType: 'person',
+        entityId: separatedCoParent.id,
+      },
     };
     nodes.push(separatedNode);
   }
 
-  // Other household members (non-spouse) placed to the left
-  const childUserIds = new Set(childProfiles.map(c => c.user_id).filter(Boolean));
-  const otherMembers = householdMembers.filter(m => {
+  const childUserIds = new Set(childProfiles.map((c) => c.user_id).filter(Boolean));
+  const otherMembers = householdMembers.filter((m) => {
     if (m.family_role === 'child') return false;
     if (!spouse) return true;
     if (m.id === spouse.id) return false;
@@ -88,37 +95,38 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
   });
   const selfNodeWidth = spouse ? NODE_W_COUPLE : NODE_W_PERSON;
 
-  // Add-profile node (dashed, compact) to the right of self/couple with a straight horizontal branch line
   const addNodeId = `add-${selfProfile.id}`;
   const addNodeBaseX = separatedNode
-    ? separatedNode.x + NODE_W_PERSON + ADD_NODE_GAP
-    : selfNode.x + selfNodeWidth + ADD_NODE_GAP;
-  // Vertically center the add node relative to the self/couple node
+    ? separatedNode.position.x + NODE_W_PERSON + ADD_NODE_GAP
+    : selfNode.position.x + selfNodeWidth + ADD_NODE_GAP;
   const addNodeY = (NODE_H - ADD_NODE_H) / 2;
   nodes.push({
     id: addNodeId,
-    type: 'add',
-    data: { label: 'Add Profile' },
-    x: addNodeBaseX,
-    y: addNodeY,
-    w: ADD_NODE_W,
-    h: ADD_NODE_H,
+    type: 'addRF',
+    position: { x: addNodeBaseX, y: addNodeY },
+    data: {
+      label: 'Add Profile',
+      onClick: null,
+      nodeType: 'add',
+      entityId: selfProfile.id,
+    },
   });
-  edges.push({ id: `rel-${selfProfile.id}-add`, type: 'add', from: selfNode.id, to: addNodeId });
+  edges.push({ id: `rel-${selfProfile.id}-add`, source: selfNode.id, target: addNodeId, type: 'smoothstep', className: 'rf-edge-add' });
+
   otherMembers.forEach((member, i) => {
     nodes.push({
       id: `person-${member.id}`,
-      type: 'person',
-      data: { person: member },
-      x: -(NODE_W_PERSON + H_GAP) * (i + 1),
-      y: 0,
-      w: NODE_W_PERSON,
-      h: NODE_H,
+      type: 'personRF',
+      position: { x: -(NODE_W_PERSON + H_GAP) * (i + 1), y: 0 },
+      data: {
+        nodeData: { person: member },
+        nodeType: 'person',
+        entityId: member.id,
+      },
     });
-    edges.push({ id: `rel-${selfProfile.id}-${member.id}`, type: 'relationship', from: selfNode.id, to: `person-${member.id}` });
+    edges.push({ id: `rel-${selfProfile.id}-${member.id}`, source: selfNode.id, target: `person-${member.id}`, type: 'smoothstep' });
   });
 
-  // Pending household invitations rendered as grayed-out nodes positioned further to the left
   const pendingStartIndex = otherMembers.length;
   (pendingInvitations || []).forEach((inv, i) => {
     const inviterProfile = inv.inviter_profile || {};
@@ -130,38 +138,31 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
     };
     nodes.push({
       id: `pending-${inv.id}`,
-      type: 'person',
-      data: { person: pseudoPerson, pendingInvitation: inv },
-      x: -(NODE_W_PERSON + H_GAP) * (pendingStartIndex + i + 1),
-      y: 0,
-      w: NODE_W_PERSON,
-      h: NODE_H,
-      isPendingInvitation: true,
+      type: 'personRF',
+      position: { x: -(NODE_W_PERSON + H_GAP) * (pendingStartIndex + i + 1), y: 0 },
+      data: {
+        nodeData: { person: pseudoPerson, pendingInvitation: inv },
+        isPendingInvitation: true,
+        nodeType: 'person',
+        entityId: inv.id,
+      },
     });
-    edges.push({ id: `rel-${selfProfile.id}-pending-${inv.id}`, type: 'relationship', from: selfNode.id, to: `pending-${inv.id}` });
+    edges.push({ id: `rel-${selfProfile.id}-pending-${inv.id}`, source: selfNode.id, target: `pending-${inv.id}`, type: 'smoothstep' });
   });
 
-  // Couple midpoint — children will be centered below this
   const parentMidX = selfNodeWidth / 2;
-
-  // For separated co-parents, center children between self and separated node
   const childrenMidX = separatedNode
-    ? (selfNode.x + separatedNode.x + NODE_W_PERSON) / 2
+    ? (selfNode.position.x + separatedNode.position.x + NODE_W_PERSON) / 2
     : parentMidX;
-  const _ = childrenMidX; // keep reference for separated case
 
-  const junctionY = NODE_H + V_GAP / 2;
-
-  // Children row — include both own children and shared children from separation
   const allChildren = [...childProfiles];
   if (sharedChildren && sharedChildren.length > 0) {
-    const existingIds = new Set(allChildren.map(c => c.id));
-    sharedChildren.forEach(c => {
+    const existingIds = new Set(allChildren.map((c) => c.id));
+    sharedChildren.forEach((c) => {
       if (!existingIds.has(c.id)) allChildren.push(c);
     });
   }
 
-  const childNodeIds = [];
   if (allChildren.length > 0) {
     const totalChildWidth = allChildren.length * NODE_W_PERSON + (allChildren.length - 1) * H_GAP;
     const childStartX = childrenMidX - totalChildWidth / 2;
@@ -170,201 +171,61 @@ function buildWebLayout({ selfProfile, householdMembers, childProfiles, business
       const nodeId = `child-${child.id}`;
       nodes.push({
         id: nodeId,
-        type: 'person',
-        data: { childProfile: child },
-        x: cx,
-        y: NODE_H + V_GAP,
-        w: NODE_W_PERSON,
-        h: NODE_H,
+        type: 'personRF',
+        position: { x: cx, y: NODE_H + V_GAP },
+        data: {
+          nodeData: { childProfile: child },
+          nodeType: 'person',
+          entityId: child.id,
+        },
       });
-      childNodeIds.push(nodeId);
+      edges.push({ id: `parent-child-${selfNode.id}-${child.id}`, source: selfNode.id, target: nodeId, type: 'smoothstep' });
     });
   }
 
-  // Businesses above the parents row
   const bizRowY = -(NODE_H + V_GAP);
-  const bizStartX = 0;
   businessProfiles.forEach((biz, i) => {
-    const bizOwnerships = ownerships.filter(o => o.business_profile_id === biz.id);
-    const profileOwners = bizOwnerships.filter(o => o.owner_type === 'profile' && o.household_profile_id === selfProfile.id);
+    const bizOwnerships = ownerships.filter((o) => o.business_profile_id === biz.id);
+    const profileOwners = bizOwnerships.filter((o) => o.owner_type === 'profile' && o.household_profile_id === selfProfile.id);
     const householdPct = profileOwners.reduce((sum, o) => sum + parseFloat(o.ownership_percentage || 0), 0);
     const effectivePct = householdPct > 0 ? householdPct : (effectiveMap?.[biz.id] ?? null);
     nodes.push({
       id: `biz-${biz.id}`,
-      type: 'business',
-      data: { profile: biz, entity: biz.business_entity, ownerships: bizOwnerships, effectivePct, canManage: biz.canManage !== false },
-      x: bizStartX + i * (NODE_W_BUSINESS + H_GAP),
-      y: bizRowY,
-      w: NODE_W_BUSINESS,
-      h: NODE_H,
+      type: 'businessRF',
+      position: { x: i * (NODE_W_BUSINESS + H_GAP), y: bizRowY },
+      data: {
+        nodeData: {
+          profile: biz,
+          entity: biz.business_entity,
+          ownerships: bizOwnerships,
+          effectivePct,
+          canManage: biz.canManage !== false,
+        },
+        canManage: biz.canManage !== false,
+        nodeType: 'business',
+        entityId: biz.id,
+      },
     });
     if (profileOwners.length > 0) {
       edges.push({
         id: `owns-${selfProfile.id}-${biz.id}`,
-        type: 'ownership',
-        from: selfNode.id,
-        to: `biz-${biz.id}`,
+        source: selfNode.id,
+        target: `biz-${biz.id}`,
+        type: 'smoothstep',
         label: `${householdPct.toFixed(0)}%`,
       });
     }
   });
 
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  nodes.forEach(n => {
-    minX = Math.min(minX, n.x);
-    minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x + n.w);
-    maxY = Math.max(maxY, n.y + n.h);
-  });
-
-  const treeData = {
-    selfId: selfNode.id,
-    spouseId: null,
-    isCouple: !!spouse,
-    childIds: childNodeIds,
-    junctionY,
-  };
-
-  return { nodes, edges, bbox: { minX, minY, maxX, maxY }, treeData };
+  return { nodes, edges };
 }
 
-function getNodeCenter(node) {
-  return { x: node.x + node.w / 2, y: node.y + node.h / 2 };
-}
-
-// Used only for ownership (dashed) and relationship edges
-function CurvedEdge({ fromNode, toNode, type, label }) {
-  if (!fromNode || !toNode) return null;
-  const from = getNodeCenter(fromNode);
-  const to = getNodeCenter(toNode);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const cx1 = from.x + dx * 0.5;
-  const cy1 = from.y;
-  const cx2 = from.x + dx * 0.5;
-  const cy2 = to.y;
-
-  let strokeColor = '#cbd5e1';
-  let strokeWidth = 1.5;
-  let strokeDash = '';
-
-  if (type === 'ownership') {
-    strokeColor = '#94a3b8';
-    strokeWidth = 2;
-    strokeDash = '';
-  }
-
-  const midX = (from.x + to.x) / 2;
-  const midY = (from.y + to.y) / 2;
-
-  return (
-    <g>
-      <path
-        d={`M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`}
-        stroke={strokeColor}
-        strokeWidth={strokeWidth}
-        strokeDasharray={strokeDash || undefined}
-        fill="none"
-        strokeLinecap="round"
-      />
-      {label && (
-        <g transform={`translate(${midX}, ${midY})`}>
-          <rect x="-16" y="-9" width="32" height="18" rx="9" fill="white" stroke={strokeColor} strokeWidth="1" />
-          <text x="0" y="4" textAnchor="middle" fontSize="9" fontWeight="600" fill={strokeColor}>{label}</text>
-        </g>
-      )}
-    </g>
-  );
-}
-
-// Straight horizontal dashed line from right edge of fromNode to left edge of toNode, at their shared mid-height
-function AddEdge({ fromNode, toNode }) {
-  if (!fromNode || !toNode) return null;
-  const fromY = fromNode.y + fromNode.h / 2;
-  const toY = toNode.y + toNode.h / 2;
-  const midY = (fromY + toY) / 2;
-  const x1 = fromNode.x + fromNode.w;
-  const x2 = toNode.x;
-  return (
-    <line
-      x1={x1} y1={midY} x2={x2} y2={midY}
-      stroke="#cbd5e1"
-      strokeWidth={1.5}
-      strokeDasharray="5,4"
-      strokeLinecap="round"
-    />
-  );
-}
-
-// Proper family tree connectors: marriage bar + right-angle drops to children
-function FamilyTreeConnector({ selfNode, spouseNode, childNodes, junctionY, isCouple }) {
-  if (!selfNode) return null;
-
-  const lineColor = '#94a3b8';
-  const sw = 2;
-
-  const selfCenterX = selfNode.x + selfNode.w / 2;
-  const parentMidX = selfCenterX;
-  const parentBottomY = selfNode.y + NODE_H;
-
-  const lines = [];
-
-  if (childNodes.length > 0) {
-    // Drop from bottom center of self/couple node down to junction
-    lines.push(
-      <line
-        key="v-stem"
-        x1={parentMidX}
-        y1={parentBottomY}
-        x2={parentMidX}
-        y2={junctionY}
-        stroke={lineColor}
-        strokeWidth={sw}
-        strokeLinecap="round"
-      />
-    );
-  }
-
-  if (childNodes.length === 0) return <g>{lines}</g>;
-
-  const childCenters = childNodes.map(c => c.x + c.w / 2);
-  const stemX = parentMidX;
-  const leftmostX = Math.min(stemX, ...childCenters);
-  const rightmostX = Math.max(stemX, ...childCenters);
-
-  // Horizontal junction bar spanning all children
-  lines.push(
-    <line
-      key="h-bar"
-      x1={leftmostX}
-      y1={junctionY}
-      x2={rightmostX}
-      y2={junctionY}
-      stroke={lineColor}
-      strokeWidth={sw}
-      strokeLinecap="round"
-    />
-  );
-
-  // Vertical drops from junction down to each child's top edge
-  childNodes.forEach((child, i) => {
-    const cx = child.x + child.w / 2;
-    lines.push(
-      <line
-        key={`cd-${i}`}
-        x1={cx}
-        y1={junctionY}
-        x2={cx}
-        y2={child.y}
-        stroke={lineColor}
-        strokeWidth={sw}
-        strokeLinecap="round"
-      />
-    );
-  });
-
-  return <g>{lines}</g>;
-}
+const defaultEdgeOptions = {
+  type: 'smoothstep',
+  style: { stroke: '#94a3b8', strokeWidth: 2 },
+  pathOptions: { borderRadius: 16 },
+  interactionWidth: 24,
+};
 
 export default function FamilyWebCanvas({
   selfProfile,
@@ -384,292 +245,230 @@ export default function FamilyWebCanvas({
   onAcceptInvitation,
   onAddProfile,
 }) {
-  const containerRef = useRef(null);
-  const [transform, setTransform] = useState(null);
-  const safeSetTransform = useCallback((updater) => {
-    setTransform(prev => {
-      const safe = prev ?? { x: 0, y: 0, scale: 1 };
-      const next = typeof updater === 'function' ? updater(safe) : updater;
-      if (!next || typeof next.x !== 'number' || isNaN(next.x) || isNaN(next.y) || isNaN(next.scale)) return safe;
-      return next;
-    });
-  }, []);
-  const [isPanning, setIsPanning] = useState(false);
-  const panStart = useRef(null);
-  const lastTransform = useRef(transform ?? { x: 0, y: 0, scale: 1 });
+  const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const [selectedEdgeId, setSelectedEdgeId] = useState(null);
+  const [positionsLoaded, setPositionsLoaded] = useState(false);
+  const [edgeSidesMap, setEdgeSidesMap] = useState({});
 
-  useEffect(() => { lastTransform.current = transform; }, [transform]);
+  const debounceTimers = useRef({});
+  const profileId = selfProfile?.id;
 
-  const { nodes, edges, bbox, treeData } = useMemo(() => {
-    if (!selfProfile) return { nodes: [], edges: [], bbox: { minX: 0, minY: 0, maxX: 400, maxY: 300 }, treeData: null };
-    return buildWebLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations });
-  }, [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations]);
-
-  const nodeById = useMemo(() => {
-    const map = {};
-    nodes.forEach(n => { map[n.id] = n; });
-    return map;
-  }, [nodes]);
-
-  const fitToScreen = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const { width, height } = container.getBoundingClientRect();
-    const contentW = bbox.maxX - bbox.minX + 80;
-    const contentH = bbox.maxY - bbox.minY + 80;
-    const scale = Math.min(width / contentW, height / contentH, 1.5);
-    const x = (width - contentW * scale) / 2 - bbox.minX * scale + 40 * scale;
-    const y = (height - contentH * scale) / 2 - bbox.minY * scale + 40 * scale;
-    safeSetTransform({ x, y, scale });
-  }, [bbox, safeSetTransform]);
+  const { nodes: seedNodes, edges: seedEdges } = useMemo(
+    () => computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }),
+    [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations]
+  );
 
   useEffect(() => {
-    const timer = setTimeout(fitToScreen, 100);
-    return () => clearTimeout(timer);
-  }, [fitToScreen]);
+    if (!profileId) return;
 
-  const clampScale = (s) => Math.min(2, Math.max(0.3, s));
+    let cancelled = false;
+    (async () => {
+      try {
+        const [savedPositions, savedEdgeSides] = await Promise.all([
+          loadNodePositions(profileId),
+          loadEdgeSides(profileId),
+        ]);
 
-  const handleWheel = useCallback((e) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    const container = containerRef.current;
-    if (!container) return;
-    const rect = container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    safeSetTransform(prev => {
-      const newScale = clampScale(prev.scale * delta);
-      const ratio = newScale / prev.scale;
-      return {
-        scale: newScale,
-        x: mouseX - ratio * (mouseX - prev.x),
-        y: mouseY - ratio * (mouseY - prev.y),
-      };
-    });
-  }, [safeSetTransform]);
+        if (cancelled) return;
 
-  const handleMouseDown = useCallback((e) => {
-    if (e.button !== 0) return;
-    if (e.target.closest('button')) return;
-    setIsPanning(true);
-    const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
-    panStart.current = { x: e.clientX - lt.x, y: e.clientY - lt.y };
-  }, []);
+        const posMap = {};
+        savedPositions.forEach((p) => {
+          posMap[p.node_id] = { x: p.pos_x, y: p.pos_y };
+        });
 
-  const handleMouseMove = useCallback((e) => {
-    if (!isPanning || !panStart.current) return;
-    safeSetTransform(prev => ({
-      ...prev,
-      x: e.clientX - panStart.current.x,
-      y: e.clientY - panStart.current.y,
-    }));
-  }, [isPanning, safeSetTransform]);
+        const esMap = {};
+        savedEdgeSides.forEach((e) => {
+          esMap[e.edge_id] = e;
+        });
+        setEdgeSidesMap(esMap);
 
-  const handleMouseUp = useCallback(() => {
-    setIsPanning(false);
-    panStart.current = null;
-  }, []);
+        const mergedNodes = seedNodes.map((n) => {
+          const saved = posMap[n.id];
+          if (saved) {
+            return { ...n, position: { x: saved.x, y: saved.y } };
+          }
+          return n;
+        });
 
-  const touchRef = useRef(null);
-  const handleTouchStart = useCallback((e) => {
-    if (e.touches.length === 1) {
-      const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
-      touchRef.current = { type: 'pan', x: e.touches[0].clientX - lt.x, y: e.touches[0].clientY - lt.y };
-    } else if (e.touches.length === 2) {
-      const dx = e.touches[1].clientX - e.touches[0].clientX;
-      const dy = e.touches[1].clientY - e.touches[0].clientY;
-      const lt = lastTransform.current ?? { x: 0, y: 0, scale: 1 };
-      touchRef.current = { type: 'pinch', dist: Math.hypot(dx, dy), scale: lt.scale };
-    }
-  }, []);
+        setNodes(mergedNodes);
+        setPositionsLoaded(true);
+      } catch {
+        if (!cancelled) {
+          setNodes(seedNodes);
+          setPositionsLoaded(true);
+        }
+      }
+    })();
 
-  const handleTouchMove = useCallback((e) => {
-    e.preventDefault();
-    if (!touchRef.current) return;
-    if (touchRef.current.type === 'pan' && e.touches.length === 1) {
-      safeSetTransform(prev => ({
-        ...prev,
-        x: e.touches[0].clientX - touchRef.current.x,
-        y: e.touches[0].clientY - touchRef.current.y,
-      }));
-    } else if (touchRef.current.type === 'pinch' && e.touches.length === 2) {
-      const dx = e.touches[1].clientX - e.touches[0].clientX;
-      const dy = e.touches[1].clientY - e.touches[0].clientY;
-      const dist = Math.hypot(dx, dy);
-      const newScale = clampScale(touchRef.current.scale * (dist / touchRef.current.dist));
-      safeSetTransform(prev => ({ ...prev, scale: newScale }));
-    }
-  }, [safeSetTransform]);
-
-  const handleTouchEnd = useCallback(() => { touchRef.current = null; }, []);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    el.addEventListener('touchmove', handleTouchMove, { passive: false });
     return () => {
-      el.removeEventListener('wheel', handleWheel);
-      el.removeEventListener('touchmove', handleTouchMove);
+      cancelled = true;
     };
-  }, [handleWheel, handleTouchMove]);
+  }, [profileId, seedNodes]);
 
-  const { x: tx, y: ty, scale } = transform ?? { x: 0, y: 0, scale: 1 };
+  const computeEdgesWithAutoRoute = useCallback(
+    (currentNodes, currentEdges) => {
+      return computeAutoEdges(currentNodes, currentEdges, edgeSidesMap);
+    },
+    [edgeSidesMap]
+  );
 
-  // Resolve tree nodes for FamilyTreeConnector
-  const treeConnectorProps = useMemo(() => {
-    if (!treeData) return null;
-    return {
-      selfNode: nodeById[treeData.selfId] ?? null,
-      spouseNode: null,
-      isCouple: treeData.isCouple,
-      childNodes: treeData.childIds.map(id => nodeById[id]).filter(Boolean),
-      junctionY: treeData.junctionY,
-    };
-  }, [treeData, nodeById]);
+  useEffect(() => {
+    if (!positionsLoaded) return;
+    const routed = computeEdgesWithAutoRoute(nodes, seedEdges);
+    setEdges(routed);
+  }, [seedEdges, nodes, positionsLoaded, computeEdgesWithAutoRoute]);
+
+  const onNodesChange = useCallback(
+    (changes) => {
+      setNodes((prev) => {
+        const next = applyNodeChanges(changes, prev);
+        return next;
+      });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!positionsLoaded || !profileId) return;
+    nodes.forEach((node) => {
+      const x = snap(node.position.x);
+      const y = snap(node.position.y);
+      if (x === snap(node.position.x) && y === snap(node.position.y)) {
+        const timerKey = node.id;
+        if (debounceTimers.current[timerKey]) clearTimeout(debounceTimers.current[timerKey]);
+        debounceTimers.current[timerKey] = setTimeout(() => {
+          saveNodePosition(profileId, node.id, node.data.nodeType || 'person', node.data.entityId || null, x, y).catch(() => {});
+        }, 800);
+      }
+    });
+  }, [nodes, profileId, positionsLoaded]);
+
+  const handleEdgeClick = useCallback((event, edge) => {
+    event.stopPropagation();
+    setSelectedEdgeId(edge.id);
+  }, []);
+
+  const handlePaneClick = useCallback(() => {
+    setSelectedEdgeId(null);
+  }, []);
+
+  const handleSideChange = useCallback(
+    (edgeId, which, side) => {
+      setEdges((prev) =>
+        prev.map((e) => {
+          if (e.id !== edgeId) return e;
+          if (which === 'source') return { ...e, sourceHandle: side };
+          return { ...e, targetHandle: side };
+        })
+      );
+    },
+    []
+  );
+
+  const handleSideChangeComplete = useCallback(
+    (edgeId, which, side) => {
+      if (!profileId) return;
+      const edge = edges.find((e) => e.id === edgeId);
+      if (!edge) return;
+      const current = edgeSidesMap[edgeId] || { source_side: null, target_side: null };
+      const sourceSide = which === 'source' ? side : current.source_side;
+      const targetSide = which === 'target' ? side : current.target_side;
+      const newMap = {
+        ...edgeSidesMap,
+        [edgeId]: { source_side: sourceSide, target_side: targetSide, source_node_id: edge.source, target_node_id: edge.target },
+      };
+      setEdgeSidesMap(newMap);
+      saveEdgeSides(profileId, edgeId, edge.source, edge.target, sourceSide, targetSide).catch(() => {});
+    },
+    [edges, edgeSidesMap, profileId]
+  );
+
+  const decoratedNodes = useMemo(() => {
+    return nodes.map((node) => {
+      const data = { ...node.data };
+
+      if (node.type === 'personRF') {
+        const nd = data.nodeData;
+        if (nd.pendingInvitation && onAcceptInvitation) {
+          data.onClick = () => onAcceptInvitation(nd.pendingInvitation.id);
+        } else {
+          data.onClick = () => onPersonClick?.(nd);
+        }
+        data.isActive = activeProfileId === (nd.person?.id || nd.childProfile?.id);
+        data.isLocked = !nd.isSelf && !nd.childProfile && nd.person?.linked_user_id
+          ? memberAccessMap[nd.person.linked_user_id] === false
+          : false;
+      } else if (node.type === 'coupleRF') {
+        data.onClick = () => onPersonClick?.({ person: data.self, isSelf: true });
+        data.isActive = activeProfileId === data.self?.id;
+      } else if (node.type === 'businessRF') {
+        data.onClick = () => onBusinessClick?.(data.nodeData);
+        data.onDelete = (!data.nodeData?.entity?.entity_type || !data.nodeData?.entity?.ein)
+          ? () => onBusinessDelete?.(data.nodeData)
+          : undefined;
+      } else if (node.type === 'addRF') {
+        data.onClick = () => onAddProfile?.();
+      }
+
+      return { ...node, data };
+    });
+  }, [nodes, activeProfileId, memberAccessMap, onPersonClick, onBusinessClick, onBusinessDelete, onAcceptInvitation, onAddProfile]);
+
+  const styledEdges = useMemo(() => {
+    return edges.map((e) => {
+      if (e.id === selectedEdgeId) {
+        return { ...e, style: { ...defaultEdgeOptions.style, stroke: '#3b82f6', strokeWidth: 3 }, selected: true };
+      }
+      if (e.id?.includes('-add')) {
+        return { ...e, style: { stroke: '#cbd5e1', strokeWidth: 1.5, strokeDasharray: '5,4' } };
+      }
+      return { ...e, style: defaultEdgeOptions.style };
+    });
+  }, [edges, selectedEdgeId]);
+
+  if (!positionsLoaded) {
+    return (
+      <div className="relative w-full h-full overflow-hidden bg-slate-50 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-full overflow-hidden bg-slate-50 select-none"
-      style={{ cursor: isPanning ? 'grabbing' : 'grab' }}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
-      {/* Dot grid background */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="dot-grid" x={((tx % (20 * scale)) + 20 * scale) % (20 * scale)} y={((ty % (20 * scale)) + 20 * scale) % (20 * scale)} width={20 * scale} height={20 * scale} patternUnits="userSpaceOnUse">
-            <circle cx={scale} cy={scale} r="0.8" fill="#e2e8f0" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#dot-grid)" />
-      </svg>
-
-      {/* Main canvas */}
-      <div
-        style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: '0 0', position: 'absolute', top: 0, left: 0, visibility: transform ? 'visible' : 'hidden' }}
+    <div className="relative w-full h-full">
+      <ReactFlow
+        nodes={decoratedNodes}
+        edges={styledEdges}
+        onNodesChange={onNodesChange}
+        onEdgeClick={handleEdgeClick}
+        onPaneClick={handlePaneClick}
+        nodeTypes={nodeTypes}
+        defaultEdgeOptions={defaultEdgeOptions}
+        snapToGrid
+        snapGrid={[SNAP_GRID, SNAP_GRID]}
+        minZoom={0.2}
+        maxZoom={2}
+        fitView
+        fitViewOptions={{ padding: 0.3 }}
+        proOptions={{ hideAttribution: true }}
+        nodesDraggable
+        nodesConnectable={false}
+        elementsSelectable
       >
-        {/* SVG edges layer */}
-        {nodes.length > 0 && (
-          <svg
-            style={{
-              position: 'absolute',
-              top: bbox.minY - 40,
-              left: bbox.minX - 40,
-              width: bbox.maxX - bbox.minX + 80,
-              height: bbox.maxY - bbox.minY + 80,
-              overflow: 'visible',
-              pointerEvents: 'none',
-            }}
-          >
-            <g transform={`translate(${-(bbox.minX - 40)}, ${-(bbox.minY - 40)})`}>
-              {/* Family tree connectors (marriage bar + right-angle drops) */}
-              {treeConnectorProps && (
-                <FamilyTreeConnector {...treeConnectorProps} />
-              )}
-              {/* Curved edges: ownership and relationship */}
-              {edges.filter(e => e.type === 'ownership' || e.type === 'relationship').map(edge => (
-                <CurvedEdge
-                  key={edge.id}
-                  fromNode={nodeById[edge.from]}
-                  toNode={nodeById[edge.to]}
-                  type={edge.type}
-                  label={edge.label}
-                />
-              ))}
-              {/* Straight dashed line to add node */}
-              {edges.filter(e => e.type === 'add').map(edge => (
-                <AddEdge
-                  key={edge.id}
-                  fromNode={nodeById[edge.from]}
-                  toNode={nodeById[edge.to]}
-                />
-              ))}
-            </g>
-          </svg>
-        )}
+        <Background color="#e2e8f0" gap={20} variant="dots" />
+        <Controls showInteractive={false} />
+      </ReactFlow>
 
-        {/* Node layer */}
-        {nodes.map(node => (
-          <div
-            key={node.id}
-            style={{ position: 'absolute', left: node.x, top: node.y, width: node.w }}
-          >
-            {node.type === 'couple' && (
-              <CoupleNode
-                selfProfile={node.data.self}
-                spouseProfile={node.data.spouse}
-                spouseIsPending={node.data.spouseIsPending}
-                isActive={activeProfileId === node.data.self.id}
-                onClick={() => onPersonClick?.({ person: node.data.self, isSelf: true })}
-              />
-            )}
-            {node.type === 'person' && (
-              <PersonNode
-                node={node.data}
-                isActive={activeProfileId === (node.data.person?.id || node.data.childProfile?.id)}
-                isSelf={node.data.isSelf}
-                isLocked={!node.data.isSelf && !node.data.childProfile && node.data.person?.linked_user_id
-                  ? memberAccessMap[node.data.person.linked_user_id] === false
-                  : false}
-                isSeparated={node.isSeparated}
-                isPendingInvitation={node.isPendingInvitation}
-                onClick={() => {
-                  if (node.isPendingInvitation && onAcceptInvitation) {
-                    onAcceptInvitation(node.data.pendingInvitation.id);
-                  } else {
-                    onPersonClick?.(node.data);
-                  }
-                }}
-              />
-            )}
-            {node.type === 'business' && (
-              <BusinessNode
-                node={node.data}
-                canManage={node.data.canManage !== false}
-                onClick={() => onBusinessClick?.(node.data)}
-                onDelete={(!node.data.entity?.entity_type || !node.data.entity?.ein)
-                  ? () => onBusinessDelete?.(node.data)
-                  : undefined}
-              />
-            )}
-            {node.type === 'add' && (
-              <AddNode shape="canvas" label={node.data.label} onClick={() => onAddProfile?.()} />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Zoom controls */}
-      <div className="absolute bottom-4 right-4 flex flex-col gap-1.5 z-10">
-        <button
-          onClick={() => safeSetTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 1.2) }))}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => safeSetTransform(prev => ({ ...prev, scale: clampScale(prev.scale * 0.8) }))}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <button
-          onClick={fitToScreen}
-          className="w-8 h-8 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-        </button>
-        <div className="w-8 h-6 flex items-center justify-center">
-          <span className="text-[10px] text-slate-400 font-medium">{Math.round(scale * 100)}%</span>
-        </div>
-      </div>
+      {selectedEdgeId && (
+        <EdgeSideSelector
+          edgeId={selectedEdgeId}
+          nodes={nodes}
+          edges={styledEdges}
+          onSideChange={handleSideChange}
+          onSideChangeComplete={handleSideChangeComplete}
+        />
+      )}
     </div>
   );
 }
