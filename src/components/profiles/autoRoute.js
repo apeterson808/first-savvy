@@ -1,8 +1,20 @@
 const SIDES = ['top', 'bottom', 'left', 'right'];
 
+const NODE_DIMENSIONS = {
+  personRF: { w: 112, h: 110 },
+  coupleRF: { w: 248, h: 110 },
+  businessRF: { w: 160, h: 110 },
+  addRF: { w: 80, h: 68 },
+};
+
+function getNodeDims(node) {
+  if (node.width && node.height) return { w: node.width, h: node.height };
+  const dims = NODE_DIMENSIONS[node.type] || NODE_DIMENSIONS.personRF;
+  return dims;
+}
+
 function getNodeCenter(node) {
-  const w = node.width || node.style?.width || 112;
-  const h = node.height || 110;
+  const { w, h } = getNodeDims(node);
   return {
     x: node.position.x + w / 2,
     y: node.position.y + h / 2,
@@ -61,8 +73,7 @@ export function computeAutoEdges(nodes, edges, edgeSidesMap) {
 }
 
 export function getHandlePosition(node, side) {
-  const w = node.width || node.style?.width || 112;
-  const h = node.height || 110;
+  const { w, h } = getNodeDims(node);
   const { x, y } = node.position;
   switch (side) {
     case 'top':

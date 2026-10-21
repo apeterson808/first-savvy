@@ -1,14 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useStore } from 'reactflow';
 import { getHandlePosition, nearestSide } from './autoRoute';
 
-const KNOB_SIZE = 14;
+const KNOB_SIZE = 16;
 
 function Knob({ screenX, screenY, color, onDragStart, side }) {
   return (
     <div
       onMouseDown={onDragStart}
-      className="react-flow__edge-side-knob"
       style={{
         position: 'absolute',
         left: screenX - KNOB_SIZE / 2,
@@ -18,24 +17,20 @@ function Knob({ screenX, screenY, color, onDragStart, side }) {
         borderRadius: '50%',
         background: color,
         border: '2px solid white',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
+        boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
         cursor: 'grab',
         pointerEvents: 'all',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        transition: 'transform 0.1s',
       }}
+      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.25)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
       title={`Drag to change attachment side (currently: ${side})`}
     >
-      <div
-        style={{
-          width: 4,
-          height: 4,
-          borderRadius: '50%',
-          background: 'white',
-        }}
-      />
+      <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'white' }} />
     </div>
   );
 }
@@ -44,20 +39,23 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
   const transform = useStore((s) => s.transform);
   const [tx, ty, zoom] = transform;
   const [dragging, setDragging] = useState(null);
-  const containerRef = useRef(null);
 
   const edge = edges.find((e) => e.id === edgeId);
   const sourceNode = edge ? nodes.find((n) => n.id === edge.source) : null;
   const targetNode = edge ? nodes.find((n) => n.id === edge.target) : null;
 
-  const getContainerRect = useCallback(() => {
-    if (!containerRef.current) {
+  const toCanvas = useCallback(
+    (clientX, clientY) => {
       const el = document.querySelector('.react-flow');
-      containerRef.current = el;
-    }
-    if (!containerRef.current) return null;
-    return containerRef.current.getBoundingClientRect();
-  }, []);
+      if (!el) return { x: 0, y: 0 };
+      const rect = el.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - tx) / zoom,
+        y: (clientY - rect.top - ty) / zoom,
+      };
+    },
+    [tx, ty, zoom]
+  );
 
   const toScreen = useCallback(
     (canvasPos) => ({
@@ -65,18 +63,6 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
       y: canvasPos.y * zoom + ty,
     }),
     [tx, ty, zoom]
-  );
-
-  const toCanvas = useCallback(
-    (clientX, clientY) => {
-      const rect = getContainerRect();
-      if (!rect) return { x: 0, y: 0 };
-      return {
-        x: (clientX - rect.left - tx) / zoom,
-        y: (clientY - rect.top - ty) / zoom,
-      };
-    },
-    [tx, ty, zoom, getContainerRect]
   );
 
   const handleDragStart = useCallback(
@@ -93,6 +79,7 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
 
     let lastClientX = 0;
     let lastClientY = 0;
+
     const handleMouseMove = (e) => {
       lastClientX = e.clientX;
       lastClientY = e.clientY;
@@ -104,7 +91,7 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
     };
 
     const handleMouseUp = () => {
-      if (dragging && onSideChangeComplete) {
+      if (dragging && onSideChangeComplete && lastClientX && lastClientY) {
         const node = dragging === 'source' ? sourceNode : targetNode;
         const canvasPos = toCanvas(lastClientX, lastClientY);
         if (node) {

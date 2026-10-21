@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ReactFlow, {
   Background,
   Controls,
+  Panel,
   applyNodeChanges,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -458,17 +459,16 @@ export default function FamilyWebCanvas({
       >
         <Background color="#e2e8f0" gap={20} variant="dots" />
         <Controls showInteractive={false} />
+        {selectedEdgeId && (
+          <EdgeSideSelector
+            edgeId={selectedEdgeId}
+            nodes={nodes}
+            edges={styledEdges}
+            onSideChange={handleSideChange}
+            onSideChangeComplete={handleSideChangeComplete}
+          />
+        )}
       </ReactFlow>
-
-      {selectedEdgeId && (
-        <EdgeSideSelector
-          edgeId={selectedEdgeId}
-          nodes={nodes}
-          edges={styledEdges}
-          onSideChange={handleSideChange}
-          onSideChangeComplete={handleSideChangeComplete}
-        />
-      )}
     </div>
   );
 }
