@@ -11,10 +11,11 @@ import { ArrowUp, Plus, AlertCircle, CheckCircle, Sparkles } from 'lucide-react'
 import * as Icons from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
-import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, addDays, startOfYear, subDays, startOfQuarter, endOfQuarter, subQuarters, subYears, startOfYear as getStartOfYear } from 'date-fns';
+import { format, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, startOfDay, endOfDay, addDays, startOfYear, subDays, startOfQuarter, endOfQuarter, subQuarters, subYears, startOfYear as getStartOfYear, getDate, getDaysInMonth } from 'date-fns';
 import CreditScoreCard from '../components/dashboard/CreditScoreCard';
 import RecentTransactionsCard from '../components/dashboard/RecentTransactionsCard';
 import AnimatedProgressBar from '../components/dashboard/AnimatedProgressBar';
+import SpendingAverageBar from '../components/dashboard/SpendingAverageBar';
 import FamilyConnectionsCard from '../components/dashboard/FamilyConnectionsCard';
 import CalendarCard from '../components/dashboard/CalendarCard';
 import PlaidLinkModal from '../components/banking/PlaidLinkModal';
@@ -191,32 +192,66 @@ export default function Dashboard() {
     .filter(item => item.limit > 0)
     .sort((a, b) => b.percentage - a.percentage);
 
-  const topSpendingCategories = (() => {
+  const topSpendingCategories = React.useMemo(() => {
     if (!spendingOnlyMode) return [];
-    const maxSpent = Math.max(
-      ...Object.entries(spendingByCategory).map(([, v]) => v),
-      1
+    const now = new Date();
+    const currentDayOfMonth = getDate(now);
+
+    // 6-month prorated average per expense category (top-level only)
+    const expenseCats = budgetCategories.filter(
+      c => c.class === 'expense' && c.is_active !== false && !c.parent_account_id
     );
-    return budgetCategories
-      .filter(c => c.class === 'expense' && c.is_active !== false && (spendingByCategory[c.id] || 0) > 0)
+
+    const averages = {};
+    expenseCats.forEach(category => {
+      const childCategories = budgetCategories.filter(c => c.parent_account_id === category.id);
+      const relevantIds = [category.id, ...childCategories.map(c => c.id)];
+      const categoryTransactions = transactions.filter(
+        t => relevantIds.includes(t.category_account_id) && t.status === 'posted' && t.type !== 'transfer'
+      );
+      if (categoryTransactions.length === 0) { averages[category.id] = 0; return; }
+      const partialTotals = [];
+      for (let i = 1; i <= 6; i++) {
+        const targetDate = subMonths(now, i);
+        const targetMonth = targetDate.getMonth();
+        const targetYear = targetDate.getFullYear();
+        const daysInTargetMonth = getDaysInMonth(targetDate);
+        const cutoffDay = Math.min(currentDayOfMonth, daysInTargetMonth);
+        let monthTotal = 0;
+        categoryTransactions.forEach(t => {
+          if (!t.date) return;
+          const tDate = new Date(t.date);
+          if (isNaN(tDate.getTime())) return;
+          if (tDate.getFullYear() === targetYear && tDate.getMonth() === targetMonth && tDate.getDate() <= cutoffDay) {
+            monthTotal += Math.abs(t.amount);
+          }
+        });
+        if (monthTotal > 0) partialTotals.push(monthTotal);
+      }
+      averages[category.id] = partialTotals.length > 0
+        ? partialTotals.reduce((s, a) => s + a, 0) / partialTotals.length
+        : 0;
+    });
+
+    return expenseCats
       .map(category => {
         const spent = spendingWithChildren(category.id);
         if (spent <= 0) return null;
-        const percentage = Math.min((spent / maxSpent) * 100, 100);
+        const average = averages[category.id] || 0;
+        const overBy = spent - average;
         return {
           categoryName: category.display_name || 'Unknown',
           icon: category.icon || 'Circle',
+          color: category.color,
           spent,
-          limit: maxSpent,
-          percentage,
-          progressColor: 'rgba(220, 252, 231, 0.85)',
-          bgColor: '#f8fafc',
+          average,
+          overBy,
         };
       })
       .filter(Boolean)
-      .sort((a, b) => b.spent - a.spent)
+      .sort((a, b) => b.overBy - a.overBy)
       .slice(0, 7);
-  })();
+  }, [spendingOnlyMode, budgetCategories, transactions, spendingWithChildren]);
 
   const upcomingBills = [];
 
@@ -269,10 +304,38 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent className="px-4 pb-4 flex-1 overflow-hidden">
                 {(() => {
-                  const items = spendingOnlyMode ? topSpendingCategories : budgetUtilization;
-                  return items.length > 0 ? (
+                  if (spendingOnlyMode) {
+                    return topSpendingCategories.length > 0 ? (
+                      <div className="space-y-2 h-full overflow-y-auto">
+                        {topSpendingCategories.map((item, index) => (
+                          <SpendingAverageBar key={index} item={item} />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-8 px-4">
+                        <div className="w-12 h-12 bg-light-blue/20 rounded-full flex items-center justify-center mb-3">
+                          <Sparkles className="w-6 h-6 text-sky-blue" />
+                        </div>
+                        <h3 className="text-sm font-semibold text-slate-900 mb-1">No Spending Yet</h3>
+                        <p className="text-xs text-slate-600 text-center mb-4 max-w-[200px]">
+                          Record transactions to see your top spending categories
+                        </p>
+                        <div className="flex flex-col gap-2 w-full">
+                          <Button
+                            onClick={() => navigate(createPageUrl('Budgeting'))}
+                            className="w-full h-8 text-xs bg-primary hover:bg-primary/90"
+                            size="sm"
+                          >
+                            <Sparkles className="w-3 h-3 mr-1.5" />
+                            View Spending
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return budgetUtilization.length > 0 ? (
                   <div className="space-y-2 h-full overflow-y-auto">
-                    {items.slice(0, 7).map((item, index) => (
+                    {budgetUtilization.slice(0, 7).map((item, index) => (
                       <AnimatedProgressBar key={index} item={item} />
                     ))}
                   </div>
@@ -281,15 +344,11 @@ export default function Dashboard() {
                     <div className="w-12 h-12 bg-light-blue/20 rounded-full flex items-center justify-center mb-3">
                       <Sparkles className="w-6 h-6 text-sky-blue" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 mb-1">
-                      {spendingOnlyMode ? 'No Spending Yet' : 'No Budget Yet'}
-                    </h3>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-1">No Budget Yet</h3>
                     <p className="text-xs text-slate-600 text-center mb-4 max-w-[200px]">
-                      {spendingOnlyMode
-                        ? 'Record transactions to see your top spending categories'
-                        : transactions.length > 0
-                          ? 'Create a budget from your spending history'
-                          : 'Start tracking your spending with a budget'
+                      {transactions.length > 0
+                        ? "Create a budget from your spending history"
+                        : "Start tracking your spending with a budget"
                       }
                     </p>
                     <div className="flex flex-col gap-2 w-full">
@@ -299,7 +358,7 @@ export default function Dashboard() {
                         size="sm"
                       >
                         <Sparkles className="w-3 h-3 mr-1.5" />
-                        {spendingOnlyMode ? 'View Spending' : 'Set Up Budget'}
+                        Set Up Budget
                       </Button>
                     </div>
                   </div>
