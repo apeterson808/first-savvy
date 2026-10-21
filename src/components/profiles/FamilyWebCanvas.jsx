@@ -28,7 +28,7 @@ function snap(v) {
   return Math.round(v / SNAP_GRID) * SNAP_GRID;
 }
 
-function computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }) {
+function computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations, householdName }) {
   const nodes = [];
   const edges = [];
 
@@ -258,8 +258,8 @@ export default function FamilyWebCanvas({
   const profileId = selfProfile?.id;
 
   const { nodes: seedNodes, edges: seedEdges } = useMemo(
-    () => computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations }),
-    [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations]
+    () => computeSeedLayout({ selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations, householdName }),
+    [selfProfile, householdMembers, childProfiles, businessProfiles, ownerships, effectiveMap, separatedCoParent, sharedChildren, pendingInvitations, householdName]
   );
 
   useEffect(() => {
@@ -417,7 +417,7 @@ export default function FamilyWebCanvas({
 
       return { ...node, data };
     });
-  }, [nodes, activeProfileId, memberAccessMap, onPersonClick, onBusinessClick, onBusinessDelete, onAcceptInvitation, onAddProfile]);
+  }, [nodes, activeProfileId, memberAccessMap, householdName, onPersonClick, onBusinessClick, onBusinessDelete, onAcceptInvitation, onAddProfile]);
 
   const styledEdges = useMemo(() => {
     return edges.map((e) => {
