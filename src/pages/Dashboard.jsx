@@ -29,6 +29,7 @@ import { getUserChartOfAccounts, getDisplayName, getHouseholdChartOfAccounts } f
 import { useBudgetData } from '@/hooks/useBudgetData';
 import { convertCadence } from '@/utils/cadenceUtils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { getViewPreferences } from '@/api/viewPreferences';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -45,7 +46,18 @@ export default function Dashboard() {
   const [dateOfBirth, setDateOfBirth] = useState(null);
   const [retirementSettings, setRetirementSettings] = useState(null);
 
-  const { budgets: budgetData, spendingWithChildren } = useBudgetData();
+  const { budgets: budgetData, spendingWithChildren, spendingByCategory, categories: budgetCategories } = useBudgetData();
+
+  const { data: budgetingPrefs } = useQuery({
+    queryKey: ['view-prefs', 'budgeting', activeProfile?.id],
+    queryFn: async () => {
+      const { data } = await getViewPreferences(activeProfile.id, 'budgeting');
+      return data || {};
+    },
+    enabled: !!activeProfile?.id,
+    staleTime: 10000,
+  });
+  const spendingOnlyMode = budgetingPrefs?.spendingOnlyMode === true;
 
   const handleChartPointClick = (data) => {
     if ((chartView === 'spending' || chartView === 'balance') && data?.fullDate) {
@@ -179,6 +191,33 @@ export default function Dashboard() {
     .filter(item => item.limit > 0)
     .sort((a, b) => b.percentage - a.percentage);
 
+  const topSpendingCategories = (() => {
+    if (!spendingOnlyMode) return [];
+    const maxSpent = Math.max(
+      ...Object.entries(spendingByCategory).map(([, v]) => v),
+      1
+    );
+    return budgetCategories
+      .filter(c => c.class === 'expense' && c.is_active !== false && (spendingByCategory[c.id] || 0) > 0)
+      .map(category => {
+        const spent = spendingWithChildren(category.id);
+        if (spent <= 0) return null;
+        const percentage = Math.min((spent / maxSpent) * 100, 100);
+        return {
+          categoryName: category.display_name || 'Unknown',
+          icon: category.icon || 'Circle',
+          spent,
+          limit: maxSpent,
+          percentage,
+          progressColor: 'rgba(220, 252, 231, 0.85)',
+          bgColor: '#f8fafc',
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.spent - a.spent)
+      .slice(0, 7);
+  })();
+
   const upcomingBills = [];
 
   if (isLoggedInAsChild) {
@@ -217,7 +256,9 @@ export default function Dashboard() {
             {/* Top Utilized Budgets */}
             <Card className="shadow-sm border-slate-200 flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4 shrink-0">
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Top Utilized Budgets</p>
+                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+                  {spendingOnlyMode ? 'Top Spending Categories' : 'Top Utilized Budgets'}
+                </p>
                 <Button
                   variant="link"
                   className="text-xs p-0 h-auto text-sky-blue"
@@ -227,22 +268,28 @@ export default function Dashboard() {
                 </Button>
               </CardHeader>
               <CardContent className="px-4 pb-4 flex-1 overflow-hidden">
-                {budgetUtilization.length > 0 ? (
+                {(() => {
+                  const items = spendingOnlyMode ? topSpendingCategories : budgetUtilization;
+                  return items.length > 0 ? (
                   <div className="space-y-2 h-full overflow-y-auto">
-                    {budgetUtilization.slice(0, 7).map((item, index) => (
+                    {items.slice(0, 7).map((item, index) => (
                       <AnimatedProgressBar key={index} item={item} />
                     ))}
                   </div>
-                ) : (
+                  ) : (
                   <div className="flex flex-col items-center justify-center py-8 px-4">
                     <div className="w-12 h-12 bg-light-blue/20 rounded-full flex items-center justify-center mb-3">
                       <Sparkles className="w-6 h-6 text-sky-blue" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 mb-1">No Budget Yet</h3>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-1">
+                      {spendingOnlyMode ? 'No Spending Yet' : 'No Budget Yet'}
+                    </h3>
                     <p className="text-xs text-slate-600 text-center mb-4 max-w-[200px]">
-                      {transactions.length > 0
-                        ? "Create a budget from your spending history"
-                        : "Start tracking your spending with a budget"
+                      {spendingOnlyMode
+                        ? 'Record transactions to see your top spending categories'
+                        : transactions.length > 0
+                          ? 'Create a budget from your spending history'
+                          : 'Start tracking your spending with a budget'
                       }
                     </p>
                     <div className="flex flex-col gap-2 w-full">
@@ -252,11 +299,12 @@ export default function Dashboard() {
                         size="sm"
                       >
                         <Sparkles className="w-3 h-3 mr-1.5" />
-                        Set Up Budget
+                        {spendingOnlyMode ? 'View Spending' : 'Set Up Budget'}
                       </Button>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
               </CardContent>
             </Card>
           </div>
