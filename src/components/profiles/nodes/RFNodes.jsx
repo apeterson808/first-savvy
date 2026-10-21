@@ -54,6 +54,7 @@ function CoupleNodeRF({ data }) {
         selfProfile={data.self}
         spouseProfile={data.spouse}
         spouseIsPending={data.spouseIsPending}
+        householdName={data.householdName}
         isActive={data.isActive}
         onClick={data.onClick}
       />

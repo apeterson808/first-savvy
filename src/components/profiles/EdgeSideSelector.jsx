@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useStore } from 'reactflow';
 import { getHandlePosition, nearestSide } from './autoRoute';
 
@@ -39,6 +39,10 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
   const transform = useStore((s) => s.transform);
   const [tx, ty, zoom] = transform;
   const [dragging, setDragging] = useState(null);
+  const lastPosRef = useRef({ x: 0, y: 0 });
+  const callbacksRef = useRef({ onSideChange, onSideChangeComplete });
+
+  callbacksRef.current = { onSideChange, onSideChangeComplete };
 
   const edge = edges.find((e) => e.id === edgeId);
   const sourceNode = edge ? nodes.find((n) => n.id === edge.source) : null;
@@ -69,6 +73,7 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
     (which) => (e) => {
       e.stopPropagation();
       e.preventDefault();
+      lastPosRef.current = { x: e.clientX, y: e.clientY };
       setDragging(which);
     },
     []
@@ -77,26 +82,23 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
   useEffect(() => {
     if (!dragging) return;
 
-    let lastClientX = 0;
-    let lastClientY = 0;
+    const nodeRef = dragging === 'source' ? sourceNode : targetNode;
 
     const handleMouseMove = (e) => {
-      lastClientX = e.clientX;
-      lastClientY = e.clientY;
+      lastPosRef.current = { x: e.clientX, y: e.clientY };
       const canvasPos = toCanvas(e.clientX, e.clientY);
-      const node = dragging === 'source' ? sourceNode : targetNode;
-      if (!node) return;
-      const side = nearestSide(node, canvasPos.x, canvasPos.y);
-      onSideChange(edgeId, dragging, side);
+      if (!nodeRef) return;
+      const side = nearestSide(nodeRef, canvasPos.x, canvasPos.y);
+      callbacksRef.current.onSideChange(edgeId, dragging, side);
     };
 
     const handleMouseUp = () => {
-      if (dragging && onSideChangeComplete && lastClientX && lastClientY) {
-        const node = dragging === 'source' ? sourceNode : targetNode;
-        const canvasPos = toCanvas(lastClientX, lastClientY);
-        if (node) {
-          const side = nearestSide(node, canvasPos.x, canvasPos.y);
-          onSideChangeComplete(edgeId, dragging, side);
+      const { x, y } = lastPosRef.current;
+      if (dragging && callbacksRef.current.onSideChangeComplete && x && y) {
+        const canvasPos = toCanvas(x, y);
+        if (nodeRef) {
+          const side = nearestSide(nodeRef, canvasPos.x, canvasPos.y);
+          callbacksRef.current.onSideChangeComplete(edgeId, dragging, side);
         }
       }
       setDragging(null);
@@ -109,7 +111,7 @@ export default function EdgeSideSelector({ edgeId, nodes, edges, onSideChange, o
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [dragging, edgeId, sourceNode, targetNode, toCanvas, onSideChange, onSideChangeComplete]);
+  }, [dragging, edgeId, sourceNode, targetNode, toCanvas]);
 
   if (!edge || !sourceNode || !targetNode) return null;
 

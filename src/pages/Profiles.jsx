@@ -866,6 +866,7 @@ export default function Profiles() {
             onBusinessClick={handleBusinessNodeClick}
             onBusinessDelete={handleDeleteBusiness}
             onAcceptInvitation={handleAcceptInvitation}
+            householdName={householdName}
             onAddProfile={() => setAddProfileOpen(true)}
           />
         </div>

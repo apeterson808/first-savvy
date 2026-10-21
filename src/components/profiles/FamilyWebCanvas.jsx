@@ -49,6 +49,7 @@ function computeSeedLayout({ selfProfile, householdMembers, childProfiles, busin
         self: selfProfile,
         spouse,
         spouseIsPending,
+        householdName,
         nodeType: 'couple',
       },
     };
@@ -243,6 +244,7 @@ export default function FamilyWebCanvas({
   separatedCoParent = null,
   sharedChildren = [],
   pendingInvitations = [],
+  householdName = '',
   onAcceptInvitation,
   onAddProfile,
 }) {
@@ -403,6 +405,7 @@ export default function FamilyWebCanvas({
       } else if (node.type === 'coupleRF') {
         data.onClick = () => onPersonClick?.({ person: data.self, isSelf: true });
         data.isActive = activeProfileId === data.self?.id;
+        data.householdName = householdName;
       } else if (node.type === 'businessRF') {
         data.onClick = () => onBusinessClick?.(data.nodeData);
         data.onDelete = (!data.nodeData?.entity?.entity_type || !data.nodeData?.entity?.ein)
