@@ -152,9 +152,6 @@ export default function PersonNode({ node, isActive, onClick, isSelf, isLocked, 
         </div>
       )}
 
-      {isActive && (
-        <span className="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 rounded-full font-medium">Active</span>
-      )}
     </button>
   );
 }

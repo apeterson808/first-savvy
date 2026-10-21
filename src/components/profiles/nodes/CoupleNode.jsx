@@ -30,20 +30,13 @@ export default function CoupleNode({ selfProfile, spouseProfile, spouseIsPending
 
       <div className="space-y-0.5 w-full min-w-0 text-center">
         <p className={`font-semibold text-xs truncate leading-tight ${spouseIsPending ? 'text-slate-400' : 'text-slate-900'}`}>{displayName}</p>
-        {spouseIsPending ? (
+        {spouseIsPending && (
           <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-semibold bg-amber-50 text-amber-600 border border-amber-200">
             Invite Pending
-          </span>
-        ) : (
-          <span className="inline-block px-1.5 py-0 rounded-full text-[9px] font-medium text-white bg-teal-600">
-            Couple
           </span>
         )}
       </div>
 
-      {isActive && (
-        <span className="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 rounded-full font-medium">Active</span>
-      )}
     </button>
   );
 }
