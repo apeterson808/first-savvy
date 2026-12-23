@@ -3,8 +3,8 @@
 ## Product intent & audience
 
 - Web app includes a "Profiles" page: a family map canvas of draggable cards (couple at center, other adults + pending invitations left, businesses above, separated co-parent to the right of the couple when one exists, children below, a "+" add card) connected by auto-routed lines labeled with business ownership percentages.
-- A separate mobile app mirrors this canvas; goal is full cross-app layout parity via a shared database (layouts made in either app appear in the other).
-- Shared docs folder (`docs/`, e.g. `docs/mobile-canvas-guide.md`) used for cross-project handoff. A mobile plan was reviewed against web code and live DB; plan verified as accurate.
+- A separate mobile app mirrors web features; goal is cross-app parity via a shared database. Shared docs folder (`docs/`, e.g. `docs/mobile-canvas-guide.md`) used for cross-project handoff.
+- Banking feature spans web pages `Banking.jsx` (Spending, Transactions, Rules, Recurring, Accounts tabs), `AccountDetail.jsx`, and `ConnectionDetail.jsx` (Plaid).
 
 ## Brand personality & voice
 
@@ -12,23 +12,22 @@
 
 ## Visual design & UX direction
 
-- Layout recipe (web and mobile must match exactly): couple card 248 wide, person cards 112 wide, business cards 160 wide, 32px side gaps, 100px between rows, snap grid 20px.
-- Cards free-draggable with auto-routed connection lines; lines pick attachment sides from relative card positions with rounded corners (`autoRoute.js` on web).
-- Mobile drag gesture: press-and-hold to drag so one-finger scrolling still works.
-- Deterministic default layout per card type; fallback to defaults on load failure or offline — never a blank/error state.
+- Family map layout recipe (web and mobile must match exactly): couple card 248 wide, person cards 112 wide, business cards 160 wide, 32px side gaps, 100px between rows, snap grid 20px; cards free-draggable with auto-routed connection lines (`autoRoute.js` on web); mobile uses press-and-hold to drag so one-finger scrolling works.
+- Deterministic default layout per card type; fall back to defaults on load failure or offline — never a blank/error state.
+- Web pill-style section tabs (`PageTabs.jsx`) use browser-URL logic; on mobile these should become a segmented control or swipeable tabs rather than a direct copy.
 
 ## Decisions, constraints & rationale
 
-- Web canvas uses React Flow (web-only); mobile reimplements concepts natively using framework-agnostic logic (layout math, edge-side routing).
-- Node positions persisted in `family_web_node_positions`; edge attachment sides in `family_web_edge_sides`. Both tables confirmed to exist in the live database with matching columns, unique keys, and RLS scoped to household members (owners/co-owners). Table names, card-naming scheme, and save rules identical on both apps for bidirectional sync.
-- Positions are saved **per person, not per household** — each family member has their own saved/default layout; mobile must save against the currently active profile. Last-write-wins applies per person per card (user confirmed this is expected).
-- Persistence granularity: save only the single dragged card's position, rounded to the grid, debounced ~1s after drop.
-- Pending invitations use temporary IDs; their positions must never be saved.
-- Mobile businesses are read-only for now (web also treats businesses as "coming soon"); tap behavior wired to Add Profile/business detail later. Recommendation given (accepted pending confirmation): include business cards in the first mobile parity pass.
-- Mobile reads `family_web_edge_sides` but does not edit edge sides — web owns that editing flow.
+- Family map: web canvas uses React Flow; mobile reimplements layout math/edge routing natively. Positions persisted per person (not per household) in `family_web_node_positions`; edge sides in `family_web_edge_sides` (web owns editing edge sides; mobile read-only). Save only the dragged card, grid-rounded, debounced ~1s after drop; last-write-wins per person per card. Pending invitations (temp IDs) never saved. Mobile businesses read-only for now; businesses included in first parity pass (accepted pending confirmation).
+- Banking handoff to mobile (exact file list provided to user): 3 pages; entire `src/components/banking/` folder (22 interdependent files — partial copies break); `src/api/` logic layer (`transactionService.js` — sole allowed path for posting transactions/editing journal entries, DB-enforced; `chartOfAccounts.js`; `transferMatching.js`; `accountDetection.js`; `duplicateDetection.js`; `csvMappingConfigs.js`; `transactionRules.js`; `transactionSplits.js`); `useAllAccounts.jsx` plus `accountCascade.js`/`accountTypeLabels.js`/`accountWizardConfig.js` and `useHouseholdPeople.js`.
+- All banking data is scoped per profile: queries filter by `activeProfile.id` (from `ProfileContext`/`AuthContext`); mobile profile system must exist first or the page shows nothing.
+- Plaid linking needs a native Plaid Link SDK on mobile (web popup flow doesn't transfer); budgeted as its own mobile task.
+- Sync/refresh re-fetches named data groups that include the profile id in their names — mobile must use identical names.
+- Shared Supabase client (`supabaseClient.js`, `firstsavvyClient.js`) and `.entities` helper for categories/contacts; RLS already protects data on the shared DB. Never share the `.env` file — mobile uses its own keys for the same database.
+- Preferred handoff mechanism to mobile team: ZIP download from the project.
 
 ## Open questions & assumptions
 
-- Mobile team's acceptance of the per-person positions correction and the "include businesses now" recommendation not yet explicitly confirmed.
-- Assumed mobile app uses the same Supabase/DB backend as web (strongly implied by the shared-database sync plan; awaiting explicit confirmation).
-- Whether the mobile team wants identical visual styling (colors/typography) or just layout parity is not yet specified.
+- Mobile team's acceptance of per-person positions, the "include businesses now" recommendation, and the banking file handoff list not yet explicitly confirmed.
+- Assumed mobile app uses the same Supabase/DB backend as web (implied by shared-database sync plan; awaiting explicit confirmation).
+- Whether mobile wants identical visual styling (colors/typography) or just layout parity is unspecified.
