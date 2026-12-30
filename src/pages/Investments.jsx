@@ -2,26 +2,29 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '@/contexts/ProfileContext';
 import { getUserChartOfAccounts } from '@/api/chartOfAccounts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
 import { Plus, TrendingUp, Bitcoin, PiggyBank } from 'lucide-react';
+
+const INVESTMENT_SECTIONS = [
+  { value: 'stocks', label: 'Stocks', description: 'Brokerage and retirement accounts', icon: TrendingUp },
+  { value: 'crypto', label: 'Crypto', description: 'Crypto wallets and holdings', icon: Bitcoin },
+];
 import PlaidLinkModal from '../components/banking/PlaidLinkModal';
 import { formatCurrency } from '../components/utils/formatters';
 
 export default function Investments() {
   const { activeProfile } = useProfile();
   const urlParams = new URLSearchParams(window.location.search);
-  const [activeTab, setActiveTab] = useState(urlParams.get('tab') || 'stocks');
+  const [activeTab, setActiveTab] = useState(urlParams.get('tab') || null);
   const [plaidOpen, setPlaidOpen] = useState(false);
   const queryClient = useQueryClient();
 
   React.useEffect(() => {
     const syncTabWithUrl = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const newTab = urlParams.get('tab') || 'stocks';
-      setActiveTab(newTab);
+      setActiveTab(urlParams.get('tab') || null);
     };
 
     window.addEventListener('popstate', syncTabWithUrl);
@@ -63,9 +66,39 @@ export default function Investments() {
     setPlaidOpen(true);
   };
 
+  const selectSection = (tab) => {
+    const newUrl = `${window.location.pathname}?tab=${tab}`;
+    window.history.pushState({}, '', newUrl);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
-      <PageTabs tabs={['stocks', 'crypto']} defaultTab="stocks" />
+      {!activeTab ? (
+        <div className="max-w-3xl mx-auto py-8">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-slate-900">Investments</h1>
+            <p className="text-sm text-slate-500 mt-1">Choose a section to get started</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {INVESTMENT_SECTIONS.map(({ value, label, description, icon: SectionIcon }) => (
+              <button
+                key={value}
+                onClick={() => selectSection(value)}
+                className="flex items-center gap-3 p-4 bg-white border border-slate-200 rounded-xl text-left transition-all hover:border-slate-300 hover:shadow-md"
+              >
+                <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                  <SectionIcon className="w-5 h-5 text-slate-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{label}</p>
+                  <p className="text-xs text-slate-500">{description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <Tabs value={activeTab} className="w-full">
 
         <TabsContent value="stocks" className="space-y-4">
@@ -212,6 +245,7 @@ export default function Investments() {
         </TabsContent>
 
       </Tabs>
+      )}
 
       <PlaidLinkModal
         open={plaidOpen}

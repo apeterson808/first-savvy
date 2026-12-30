@@ -21,18 +21,27 @@ import ReferralDialog from '@/components/common/ReferralDialog';
 import ColorPaletteDialog from '@/components/common/ColorPaletteDialog';
 import { Palette } from 'lucide-react';
 
-const BANKING_TABS = [
-  { label: 'Spending', value: 'spending' },
-  { label: 'Transactions', value: 'transactions' },
-  { label: 'Accounts', value: 'accounts' },
-  { label: 'Rules', value: 'rules' },
-  { label: 'Recurring', value: 'recurring' },
-];
+const SECTION_TABS = {
+  Banking: [
+    { label: 'Spending', value: 'spending' },
+    { label: 'Transactions', value: 'transactions' },
+    { label: 'Accounts', value: 'accounts' },
+    { label: 'Rules', value: 'rules' },
+    { label: 'Recurring', value: 'recurring' },
+  ],
+  Investments: [
+    { label: 'Stocks', value: 'stocks' },
+    { label: 'Crypto', value: 'crypto' },
+  ],
+};
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [bankingOpen, setBankingOpen] = useState(currentPageName === 'Banking');
+  const [expandedGroups, setExpandedGroups] = useState(() => ({
+    Banking: currentPageName === 'Banking',
+    Investments: currentPageName === 'Investments',
+  }));
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childDisplayName, setChildDisplayName] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -53,7 +62,9 @@ export default function Layout({ children, currentPageName }) {
   }, [currentPageName, location]);
 
   React.useEffect(() => {
-    if (currentPageName === 'Banking') setBankingOpen(true);
+    if (SECTION_TABS[currentPageName]) {
+      setExpandedGroups((prev) => ({ ...prev, [currentPageName]: true }));
+    }
   }, [currentPageName]);
 
   React.useEffect(() => {
@@ -174,9 +185,10 @@ export default function Layout({ children, currentPageName }) {
               const isViewingChildProfile = activeProfile?.is_child_profile === true;
               const isDisabled = isViewingChildProfile && !item.availableForChildProfile;
 
-              if (item.page === 'Banking') {
-                const bankingTab = new URLSearchParams(location.search).get('tab');
-                const expanded = bankingOpen && !sidebarCollapsed;
+              if (SECTION_TABS[item.page]) {
+                const tabs = SECTION_TABS[item.page];
+                const currentTab = new URLSearchParams(location.search).get('tab');
+                const expanded = expandedGroups[item.page] && !sidebarCollapsed;
                 return (
                   <div key={item.name} className="space-y-1">
                     <button
@@ -184,9 +196,9 @@ export default function Layout({ children, currentPageName }) {
                         if (isDisabled) return;
                         if (sidebarCollapsed) {
                           setSidebarCollapsed(false);
-                          setBankingOpen(true);
+                          setExpandedGroups((prev) => ({ ...prev, [item.page]: true }));
                         } else {
-                          setBankingOpen((o) => !o);
+                          setExpandedGroups((prev) => ({ ...prev, [item.page]: !prev[item.page] }));
                         }
                       }}
                       className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
@@ -204,14 +216,14 @@ export default function Layout({ children, currentPageName }) {
                         </>
                       )}
                     </button>
-                    {expanded && !isDisabled && BANKING_TABS.map((tab) => {
-                      const childActive = currentPageName === 'Banking' && bankingTab === tab.value;
+                    {expanded && !isDisabled && tabs.map((tab) => {
+                      const childActive = currentPageName === item.page && currentTab === tab.value;
                       return (
                         <button
                           key={tab.value}
                           onClick={() => {
                             setSidebarOpen(false);
-                            const target = `/Banking?tab=${tab.value}`;
+                            const target = `/${item.page}?tab=${tab.value}`;
                             navigate(target);
                             window.history.replaceState({}, '', target);
                             window.dispatchEvent(new PopStateEvent('popstate'));
