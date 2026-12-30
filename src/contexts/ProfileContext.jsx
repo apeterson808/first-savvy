@@ -44,6 +44,8 @@ export const usePlanMode = () => {
     ? null
     : (activeProfile?.plan || 'family');
   const effectiveMode = storedPlan === 'money' && !previewFamilyMode ? 'money' : 'family';
+  // Only paid accounts can turn the household system off; free is household-only.
+  const householdEnabled = storedPlan !== 'money' || activeProfile?.household_enabled !== false;
   return {
     plan: storedPlan || 'family',
     isMoneyPlan: storedPlan === 'money',
@@ -51,6 +53,7 @@ export const usePlanMode = () => {
     setPreviewFamilyMode,
     effectiveMode,
     isFamilyMode: effectiveMode === 'family',
+    householdEnabled,
   };
 };
 
@@ -72,6 +75,18 @@ export const ProfileProvider = ({ children }) => {
     setPreviewFamilyModeState(value);
     localStorage.setItem('fs_preview_family_mode', value ? 'true' : 'false');
   }, []);
+
+  const setHouseholdEnabled = useCallback(async (value) => {
+    if (!activeProfile?.id) return;
+    const { error } = await firstsavvy
+      .from('profiles')
+      .update({ household_enabled: value })
+      .eq('id', activeProfile.id);
+    if (error) throw error;
+    setActiveProfile(prev =>
+      prev && prev.id === activeProfile.id ? { ...prev, household_enabled: value } : prev
+    );
+  }, [activeProfile?.id]);
 
   const loadProfiles = useCallback(async () => {
     if (!user) {
@@ -140,6 +155,7 @@ export const ProfileProvider = ({ children }) => {
             household_name,
             is_deleted,
             plan,
+            household_enabled,
             created_at
           )
         `)
@@ -301,7 +317,8 @@ export const ProfileProvider = ({ children }) => {
             display_name,
             household_name,
             is_deleted,
-            plan
+            plan,
+            household_enabled
           )
         `)
         .eq('owner_user_id', user.id)
@@ -501,7 +518,8 @@ export const ProfileProvider = ({ children }) => {
     availableChildProfiles,
     previewFamilyMode,
     setPreviewFamilyMode,
-  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, previewFamilyMode, setPreviewFamilyMode, loadProfiles]);
+    setHouseholdEnabled,
+  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, previewFamilyMode, setPreviewFamilyMode, setHouseholdEnabled, loadProfiles]);
 
   return (
     <ProfileContext.Provider value={value}>

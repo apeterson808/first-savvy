@@ -33,6 +33,12 @@ const SECTION_TABS = {
     { label: 'Stocks', value: 'stocks' },
     { label: 'Crypto', value: 'crypto' },
   ],
+  Family: [
+    { label: 'Today', value: 'today' },
+    { label: 'Calendar', value: 'calendar' },
+    { label: 'Tasks', value: 'tasks' },
+    { label: 'Rewards', value: 'rewards' },
+  ],
 };
 
 // Sections exclusive to the paid Money plan; hidden in family mode.
@@ -56,7 +62,7 @@ export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, profiles, loading: profilesLoading } = useProfile();
-  const { effectiveMode, isFamilyMode } = usePlanMode();
+  const { effectiveMode, isFamilyMode, householdEnabled } = usePlanMode();
   const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
@@ -73,6 +79,10 @@ export default function Layout({ children, currentPageName }) {
       setExpandedGroups((prev) => ({ ...prev, [currentPageName]: true }));
     }
   }, [currentPageName]);
+
+  // Family group is the household door: shown for free mode (Settings path) and
+  // paid accounts with household on. When paid + household off, Calendar stands alone.
+  const showFamilyGroup = isFamilyMode || (effectiveMode === 'money' && householdEnabled !== false);
 
   React.useEffect(() => {
     const loadChildStatus = async () => {
@@ -114,10 +124,11 @@ export default function Layout({ children, currentPageName }) {
     if (!isLoggedInAsChild) {
       return [
         { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard', availableForChildProfile: true },
+        { name: 'Family', icon: Users, page: 'Family', availableForChildProfile: false, show: showFamilyGroup },
         { name: 'Banking', icon: CircleDollarSign, page: 'Banking', availableForChildProfile: false },
         { name: 'Budgeting', icon: ClipboardList, page: 'Budgeting', availableForChildProfile: false },
         { name: 'Planning & Saving', icon: PiggyBank, page: 'Goals', availableForChildProfile: false },
-        { name: 'Calendar', icon: Calendar, page: 'Calendar', availableForChildProfile: false },
+        { name: 'Calendar', icon: Calendar, page: 'Calendar', availableForChildProfile: false, show: !showFamilyGroup },
         { name: 'Credit Score', icon: CreditCard, page: 'CreditScore', availableForChildProfile: false },
         { name: 'Net Worth', icon: Banknote, page: 'NetWorth', availableForChildProfile: false },
         { name: 'Investments', icon: TrendingUp, page: 'Investments', availableForChildProfile: false },
@@ -186,9 +197,10 @@ export default function Layout({ children, currentPageName }) {
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
-            {navigation.map((item) => {
+            {navigation.filter((item) => item.show !== false).map((item) => {
               const Icon = item.icon;
               const isActive = currentPageName === item.page;
+              const isFamilyParentActive = item.page === 'Family' && ['Family', 'Today', 'Rewards'].includes(currentPageName);
               const isViewingChildProfile = activeProfile?.is_child_profile === true;
               const isDisabled = (isViewingChildProfile && !item.availableForChildProfile)
                 || (isFamilyMode && MONEY_ONLY_PAGES.has(item.page));
@@ -205,6 +217,15 @@ export default function Layout({ children, currentPageName }) {
                         if (sidebarCollapsed) {
                           setSidebarCollapsed(false);
                           setExpandedGroups((prev) => ({ ...prev, [item.page]: true }));
+                        } else if (!expandedGroups[item.page]) {
+                          // First open reveals the children AND lands on the command center
+                          setExpandedGroups((prev) => ({ ...prev, [item.page]: true }));
+                          if (item.page === 'Family') {
+                            const target = '/Family';
+                            navigate(target);
+                            window.history.replaceState({}, '', target);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }
                         } else {
                           setExpandedGroups((prev) => ({ ...prev, [item.page]: !prev[item.page] }));
                         }
@@ -212,6 +233,8 @@ export default function Layout({ children, currentPageName }) {
                       className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
                         isDisabled
                           ? 'text-slate-500 cursor-not-allowed opacity-40'
+                          : isFamilyParentActive || (item.page === 'Family' && ['Family', 'Today', 'Rewards'].includes(currentPageName))
+                          ? 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                           : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                       }`}
                       title={sidebarCollapsed ? item.name : (isDisabled ? (MONEY_ONLY_PAGES.has(item.page) ? `${item.name} is part of First Savvy Money` : `Switch to your profile to access ${item.name}`) : '')}
@@ -236,6 +259,7 @@ export default function Layout({ children, currentPageName }) {
                             window.history.replaceState({}, '', target);
                             window.dispatchEvent(new PopStateEvent('popstate'));
                           }}
+                          data-testid={`nav-${item.page}-${tab.value}`}
                           className={`flex items-center w-full pl-9 pr-3 py-1.5 text-sm rounded-lg transition-all ${
                             childActive
                               ? 'bg-slate-700 text-white shadow-lg'

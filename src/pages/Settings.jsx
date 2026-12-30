@@ -2,15 +2,22 @@ import React, { useState } from 'react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/common/PageTabs';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import ProtectedConfigurationsTab from '../components/settings/ProtectedConfigurationsTab';
 import HouseholdActivityFeed from '../components/dashboard/HouseholdActivityFeed';
 import AccountingPeriodsTab from '../components/settings/AccountingPeriodsTab';
 import DemoDataTab from '../components/settings/DemoDataTab';
 import HouseholdSettingsSheet from '../components/common/HouseholdSettingsSheet';
 import AddProfileSheet from '../components/profiles/AddProfileSheet';
-import { Settings2 } from 'lucide-react';
+import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
+import { toast } from 'sonner';
+import { Settings2, Users } from 'lucide-react';
 
 export default function Settings() {
+  const { activeProfile, setHouseholdEnabled } = useProfile();
+  const { isMoneyPlan, householdEnabled } = usePlanMode();
+  const [householdToggleSaving, setHouseholdToggleSaving] = useState(false);
   const [activeTab, setActiveTab] = useState(() => {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('tab') || 'periods';
@@ -48,6 +55,41 @@ export default function Settings() {
 
         <TabsContent value="household" className="mt-4">
           <div className="max-w-2xl">
+            {isMoneyPlan && (
+              <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-[#2b8179]/10 flex items-center justify-center shrink-0">
+                      <Users className="w-5 h-5 text-[#2b8179]" />
+                    </div>
+                    <div>
+                      <Label htmlFor="household-enabled" className="font-medium text-slate-900">
+                        Household features
+                      </Label>
+                      <p className="text-sm text-slate-500 mt-0.5">
+                        Show the Family section — Today, Calendar, Tasks and Rewards. When off, a standalone
+                        Calendar stays in the menu for events.
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    id="household-enabled"
+                    checked={householdEnabled}
+                    disabled={householdToggleSaving}
+                    onCheckedChange={async (checked) => {
+                      setHouseholdToggleSaving(true);
+                      try {
+                        await setHouseholdEnabled(checked);
+                      } catch {
+                        toast.error('Failed to update household setting');
+                      } finally {
+                        setHouseholdToggleSaving(false);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            )}
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-semibold text-slate-800">Household Activity</h2>

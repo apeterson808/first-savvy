@@ -17,6 +17,7 @@ import RecentTransactionsCard from '../components/dashboard/RecentTransactionsCa
 import AnimatedProgressBar from '../components/dashboard/AnimatedProgressBar';
 import SpendingAverageBar from '../components/dashboard/SpendingAverageBar';
 import FamilyConnectionsCard from '../components/dashboard/FamilyConnectionsCard';
+import HouseholdSummaryCard from '../components/dashboard/HouseholdSummaryCard';
 import CalendarCard from '../components/dashboard/CalendarCard';
 import PlaidLinkModal from '../components/banking/PlaidLinkModal';
 import ChildDashboard from '../components/dashboard/ChildDashboard';
@@ -266,9 +267,11 @@ export default function Dashboard() {
 
   if (showFamilyDashboard) {
     return (
-      <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
-        <div className="max-w-3xl mx-auto space-y-4">
-          <FamilyConnectionsCard />
+    <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
+      <div className="max-w-3xl mx-auto space-y-4">
+        <HouseholdSummaryCard />
+
+        <FamilyConnectionsCard />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Card
@@ -435,6 +438,7 @@ export default function Dashboard() {
 
         {/* Right Column - Credit Score, Family, Calendar */}
         <div className="flex flex-col gap-3 w-full lg:w-1/3 lg:max-w-none">
+          <HouseholdSummaryCard />
           <CreditScoreCard />
 
           {/* Family Connections Card — hidden on mobile, shown via inline slot above */}

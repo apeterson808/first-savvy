@@ -23,6 +23,7 @@ import EstatePlanning from "./EstatePlanning";
 import Privacy from "./Privacy";
 import MoneyGatePage from "./MoneyGatePage";
 import Upgrade from "./Upgrade";
+import HouseholdScreen from "./HouseholdScreen";
 import { HomeRoute } from "./Landing";
 import ConnectionDetail from "./ConnectionDetail";
 import MyCard from "./MyCard";
@@ -49,6 +50,12 @@ const PAGES = {
     Dashboard: Dashboard,
 
     Tasks: Tasks,
+
+    Family: HouseholdScreen,
+
+    Today: HouseholdScreen,
+
+    Rewards: HouseholdScreen,
 
     Banking: Banking,
 
@@ -104,7 +111,7 @@ function _getCurrentPage(url) {
 export default function Pages() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
-    const { isFamilyMode } = usePlanMode();
+    const { isFamilyMode, householdEnabled } = usePlanMode();
 
     const isAuthRoute = location.pathname === '/' ||
                         location.pathname === '/login' ||
@@ -142,37 +149,69 @@ export default function Pages() {
         );
     }
 
+    // Family plan: the household screen IS the app — one screen, top tabs, no side nav.
+    // Only exception: child logins keep their existing chromeless child dashboard flow.
+    const isHouseholdScreenRoute = location.pathname === '/Family' || location.pathname === '/family';
+    const useHouseholdAsApp = isFamilyMode && !householdScreenBlocked(location.pathname);
+    const householdRoutes = (
+        <Routes>
+            <Route path="/" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/Family" element={<HouseholdScreen />} />
+            <Route path="/Today" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/Calendar" element={<HouseholdScreen initialTab="calendar" />} />
+            <Route path="/Tasks" element={<HouseholdScreen initialTab="tasks" />} />
+            <Route path="/Rewards" element={<HouseholdScreen initialTab="rewards" />} />
+            <Route path="/Dashboard" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/Settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/Today" replace />} />
+        </Routes>
+    );
+
     return (
         <ProtectedRoute>
-            <FixedAvatar />
-            <Layout currentPageName={currentPage}>
-                <Routes>
-                    <Route path="/" element={<Dashboard />} />
-                    <Route path="/Dashboard" element={<Dashboard />} />
-                    <Route path="/Banking" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Banking />} />
-                    <Route path="/Banking/account/:id" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <AccountDetail />} />
-                    <Route path="/Budgeting" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <Budgeting />} />
-                    <Route path="/Budgeting/category/:id" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <AccountDetail />} />
-                    <Route path="/Tasks" element={<Tasks />} />
-                    <Route path="/Goals" element={isFamilyMode ? <MoneyGatePage pageName="Planning & Saving" /> : <Goals />} />
-                    <Route path="/Calendar" element={<Calendar />} />
-                    <Route path="/NetWorth" element={isFamilyMode ? <MoneyGatePage pageName="Net Worth" /> : <NetWorth />} />
-                    <Route path="/Investments" element={isFamilyMode ? <MoneyGatePage pageName="Investments" /> : <Investments />} />
-                    <Route path="/CreditScore" element={isFamilyMode ? <MoneyGatePage pageName="Credit Score" /> : <CreditScore />} />
-                    <Route path="/Contacts" element={<Contacts />} />
-                    <Route path="/Contacts/my-card" element={<MyCard />} />
-                    <Route path="/Contacts/:id" element={<ContactDetail />} />
-                    <Route path="/Contacts/family/:id" element={<ConnectionDetail />} />
-                    <Route path="/Connections" element={<Navigate to="/Contacts" replace />} />
-                    <Route path="/Connections/:id" element={<Navigate to="/Contacts" replace />} />
-                    <Route path="/Integrations" element={isFamilyMode ? <MoneyGatePage pageName="Integrations" /> : <Integrations />} />
-                    <Route path="/PasswordVault" element={isFamilyMode ? <MoneyGatePage pageName="Password Vault" /> : <PasswordVault />} />
-                    <Route path="/Affiliate" element={isFamilyMode ? <MoneyGatePage pageName="Affiliate" /> : <Affiliate />} />
-                    <Route path="/EstatePlanning" element={isFamilyMode ? <MoneyGatePage pageName="Estate Planning" /> : <EstatePlanning />} />
-                    <Route path="/Rules" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Navigate to="/Banking?tab=rules" replace />} />
-                    <Route path="/Settings" element={<Settings />} />
-                </Routes>
-            </Layout>
+            {useHouseholdAsApp ? (
+                <>
+                    <FixedAvatar />
+                    {householdRoutes}
+                </>
+            ) : (
+                <Layout currentPageName={currentPage}>
+                    <Routes>
+                        <Route path="/" element={<Dashboard />} />
+                        <Route path="/Dashboard" element={<Dashboard />} />
+                        <Route path="/Today" element={<HouseholdScreen initialTab="today" />} />
+                        <Route path="/Family" element={<HouseholdScreen />} />
+                        <Route path="/Rewards" element={<HouseholdScreen initialTab="rewards" />} />
+                        <Route path="/Banking" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Banking />} />
+                        <Route path="/Banking/account/:id" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <AccountDetail />} />
+                        <Route path="/Budgeting" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <Budgeting />} />
+                        <Route path="/Budgeting/category/:id" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <AccountDetail />} />
+                        <Route path="/Tasks" element={<Tasks />} />
+                        <Route path="/Goals" element={isFamilyMode ? <MoneyGatePage pageName="Planning & Saving" /> : <Goals />} />
+                        <Route path="/Calendar" element={<Calendar />} />
+                        <Route path="/NetWorth" element={isFamilyMode ? <MoneyGatePage pageName="Net Worth" /> : <NetWorth />} />
+                        <Route path="/Investments" element={isFamilyMode ? <MoneyGatePage pageName="Investments" /> : <Investments />} />
+                        <Route path="/CreditScore" element={isFamilyMode ? <MoneyGatePage pageName="Credit Score" /> : <CreditScore />} />
+                        <Route path="/Contacts" element={<Contacts />} />
+                        <Route path="/Contacts/my-card" element={<MyCard />} />
+                        <Route path="/Contacts/:id" element={<ContactDetail />} />
+                        <Route path="/Contacts/family/:id" element={<ConnectionDetail />} />
+                        <Route path="/Connections" element={<Navigate to="/Contacts" replace />} />
+                        <Route path="/Connections/:id" element={<Navigate to="/Contacts" replace />} />
+                        <Route path="/Integrations" element={isFamilyMode ? <MoneyGatePage pageName="Integrations" /> : <Integrations />} />
+                        <Route path="/PasswordVault" element={isFamilyMode ? <MoneyGatePage pageName="Password Vault" /> : <PasswordVault />} />
+                        <Route path="/Affiliate" element={isFamilyMode ? <MoneyGatePage pageName="Affiliate" /> : <Affiliate />} />
+                        <Route path="/EstatePlanning" element={isFamilyMode ? <MoneyGatePage pageName="Estate Planning" /> : <EstatePlanning />} />
+                        <Route path="/Rules" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Navigate to="/Banking?tab=rules" replace />} />
+                        <Route path="/Settings" element={<Settings />} />
+                    </Routes>
+                </Layout>
+            )}
         </ProtectedRoute>
     );
+}
+
+function householdScreenBlocked(pathname) {
+    // Paths that must keep the full Layout even in family mode (full-screen tools).
+    return pathname === '/Settings' || pathname.startsWith('/UserSettings') || pathname.startsWith('/Admin');
 }
