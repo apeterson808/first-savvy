@@ -6,7 +6,7 @@ import { createPageUrl } from './utils';
 import {
   LayoutDashboard, CircleDollarSign, ClipboardList, PiggyBank,
   Calendar, CreditCard, Banknote, Lock, Users, Cable, ScrollText,
-  Menu, X, Bell, Search, ChevronLeft, TrendingUp, SlidersHorizontal, Share2
+  Menu, X, Bell, Search, ChevronLeft, ChevronDown, TrendingUp, SlidersHorizontal, Share2
 } from 'lucide-react';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -21,9 +21,18 @@ import ReferralDialog from '@/components/common/ReferralDialog';
 import ColorPaletteDialog from '@/components/common/ColorPaletteDialog';
 import { Palette } from 'lucide-react';
 
+const BANKING_TABS = [
+  { label: 'Spending', value: 'spending' },
+  { label: 'Transactions', value: 'transactions' },
+  { label: 'Accounts', value: 'accounts' },
+  { label: 'Rules', value: 'rules' },
+  { label: 'Recurring', value: 'recurring' },
+];
+
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [bankingOpen, setBankingOpen] = useState(currentPageName === 'Banking');
   const [isLoggedInAsChild, setIsLoggedInAsChild] = useState(false);
   const [childDisplayName, setChildDisplayName] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -42,6 +51,10 @@ export default function Layout({ children, currentPageName }) {
       localStorage.setItem('lastVisitedPage', location.pathname + location.search);
     }
   }, [currentPageName, location]);
+
+  React.useEffect(() => {
+    if (currentPageName === 'Banking') setBankingOpen(true);
+  }, [currentPageName]);
 
   React.useEffect(() => {
     const loadChildStatus = async () => {
@@ -160,6 +173,62 @@ export default function Layout({ children, currentPageName }) {
               const isActive = currentPageName === item.page;
               const isViewingChildProfile = activeProfile?.is_child_profile === true;
               const isDisabled = isViewingChildProfile && !item.availableForChildProfile;
+
+              if (item.page === 'Banking') {
+                const bankingTab = new URLSearchParams(location.search).get('tab');
+                const expanded = bankingOpen && !sidebarCollapsed;
+                return (
+                  <div key={item.name} className="space-y-1">
+                    <button
+                      onClick={() => {
+                        if (isDisabled) return;
+                        if (sidebarCollapsed) {
+                          setSidebarCollapsed(false);
+                          setBankingOpen(true);
+                        } else {
+                          setBankingOpen((o) => !o);
+                        }
+                      }}
+                      className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
+                        isDisabled
+                          ? 'text-slate-500 cursor-not-allowed opacity-40'
+                          : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
+                      }`}
+                      title={sidebarCollapsed ? item.name : (isDisabled ? `Switch to your profile to access ${item.name}` : '')}
+                    >
+                      <Icon className={`w-4 h-4 ${!sidebarCollapsed && 'mr-3'}`} />
+                      {!sidebarCollapsed && (
+                        <>
+                          <span className="flex-1 text-left">{item.name}</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                        </>
+                      )}
+                    </button>
+                    {expanded && !isDisabled && BANKING_TABS.map((tab) => {
+                      const childActive = currentPageName === 'Banking' && bankingTab === tab.value;
+                      return (
+                        <button
+                          key={tab.value}
+                          onClick={() => {
+                            setSidebarOpen(false);
+                            const target = `/Banking?tab=${tab.value}`;
+                            navigate(target);
+                            window.history.replaceState({}, '', target);
+                            window.dispatchEvent(new PopStateEvent('popstate'));
+                          }}
+                          className={`flex items-center w-full pl-9 pr-3 py-1.5 text-sm rounded-lg transition-all ${
+                            childActive
+                              ? 'bg-slate-700 text-white shadow-lg'
+                              : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
 
               return (
                 <button
