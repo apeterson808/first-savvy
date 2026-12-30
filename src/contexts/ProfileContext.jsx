@@ -36,6 +36,24 @@ export const useProfile = () => {
   return context;
 };
 
+// Effective display mode: 'family' for free plan (or money plan previewing family),
+// 'money' when the household is on the paid plan and not previewing.
+export const usePlanMode = () => {
+  const { activeProfile, previewFamilyMode, setPreviewFamilyMode } = useProfile();
+  const storedPlan = activeProfile?.is_child_profile
+    ? null
+    : (activeProfile?.plan || 'family');
+  const effectiveMode = storedPlan === 'money' && !previewFamilyMode ? 'money' : 'family';
+  return {
+    plan: storedPlan || 'family',
+    isMoneyPlan: storedPlan === 'money',
+    previewFamilyMode: !!previewFamilyMode,
+    setPreviewFamilyMode,
+    effectiveMode,
+    isFamilyMode: effectiveMode === 'family',
+  };
+};
+
 export const ProfileProvider = ({ children }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -46,6 +64,14 @@ export const ProfileProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [viewingChildProfile, setViewingChildProfile] = useState(null);
   const [availableChildProfiles, setAvailableChildProfiles] = useState([]);
+  const [previewFamilyMode, setPreviewFamilyModeState] = useState(
+    () => localStorage.getItem('fs_preview_family_mode') === 'true'
+  );
+
+  const setPreviewFamilyMode = useCallback((value) => {
+    setPreviewFamilyModeState(value);
+    localStorage.setItem('fs_preview_family_mode', value ? 'true' : 'false');
+  }, []);
 
   const loadProfiles = useCallback(async () => {
     if (!user) {
@@ -113,6 +139,7 @@ export const ProfileProvider = ({ children }) => {
             display_name,
             household_name,
             is_deleted,
+            plan,
             created_at
           )
         `)
@@ -273,7 +300,8 @@ export const ProfileProvider = ({ children }) => {
             profile_type,
             display_name,
             household_name,
-            is_deleted
+            is_deleted,
+            plan
           )
         `)
         .eq('owner_user_id', user.id)
@@ -471,7 +499,9 @@ export const ProfileProvider = ({ children }) => {
     exitChildView,
     selectChildAsParent,
     availableChildProfiles,
-  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, loadProfiles]);
+    previewFamilyMode,
+    setPreviewFamilyMode,
+  }), [profiles, activeProfile, loading, error, switchProfile, refreshProfiles, viewingChildProfile, exitChildView, selectChildAsParent, availableChildProfiles, previewFamilyMode, setPreviewFamilyMode, loadProfiles]);
 
   return (
     <ProfileContext.Provider value={value}>

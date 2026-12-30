@@ -21,6 +21,8 @@ import Integrations from "./Integrations";
 import Affiliate from "./Affiliate";
 import EstatePlanning from "./EstatePlanning";
 import Privacy from "./Privacy";
+import MoneyGatePage from "./MoneyGatePage";
+import Upgrade from "./Upgrade";
 import { HomeRoute } from "./Landing";
 import ConnectionDetail from "./ConnectionDetail";
 import MyCard from "./MyCard";
@@ -30,6 +32,7 @@ import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePlanMode } from '@/contexts/ProfileContext';
 
 function FixedAvatar() {
     const { user } = useAuth();
@@ -76,6 +79,11 @@ const PAGES = {
 
 }
 
+const MONEY_ONLY_PAGES = new Set([
+    'Banking', 'Budgeting', 'Goals', 'NetWorth', 'Investments', 'CreditScore',
+    'EstatePlanning', 'Integrations', 'PasswordVault', 'Affiliate',
+]);
+
 function _getCurrentPage(url) {
     if (url.endsWith('/')) {
         url = url.slice(0, -1);
@@ -96,12 +104,14 @@ function _getCurrentPage(url) {
 export default function Pages() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
+    const { isFamilyMode } = usePlanMode();
 
     const isAuthRoute = location.pathname === '/' ||
                         location.pathname === '/login' ||
                         location.pathname === '/auth/callback' ||
                         location.pathname === '/select-child-profile' ||
                         location.pathname === '/profiles' ||
+                        location.pathname === '/upgrade' ||
                         location.pathname === '/privacy';
 
     const isFullScreenRoute = location.pathname === '/UserSettings' || location.pathname === '/Admin';
@@ -126,6 +136,7 @@ export default function Pages() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/select-child-profile" element={<ChildProfileSelector />} />
                 <Route path="/profiles" element={<ProtectedRoute><><Profiles /><FixedAvatar /></></ProtectedRoute>} />
+                <Route path="/upgrade" element={<ProtectedRoute><><Upgrade /><FixedAvatar /></></ProtectedRoute>} />
                 <Route path="/privacy" element={<Privacy />} />
             </Routes>
         );
@@ -138,27 +149,27 @@ export default function Pages() {
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/Dashboard" element={<Dashboard />} />
-                    <Route path="/Banking" element={<Banking />} />
-                    <Route path="/Banking/account/:id" element={<AccountDetail />} />
-                    <Route path="/Budgeting" element={<Budgeting />} />
-                    <Route path="/Budgeting/category/:id" element={<AccountDetail />} />
+                    <Route path="/Banking" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Banking />} />
+                    <Route path="/Banking/account/:id" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <AccountDetail />} />
+                    <Route path="/Budgeting" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <Budgeting />} />
+                    <Route path="/Budgeting/category/:id" element={isFamilyMode ? <MoneyGatePage pageName="Budgeting" /> : <AccountDetail />} />
                     <Route path="/Tasks" element={<Tasks />} />
-                    <Route path="/Goals" element={<Goals />} />
+                    <Route path="/Goals" element={isFamilyMode ? <MoneyGatePage pageName="Planning & Saving" /> : <Goals />} />
                     <Route path="/Calendar" element={<Calendar />} />
-                    <Route path="/NetWorth" element={<NetWorth />} />
-                    <Route path="/Investments" element={<Investments />} />
-                    <Route path="/CreditScore" element={<CreditScore />} />
+                    <Route path="/NetWorth" element={isFamilyMode ? <MoneyGatePage pageName="Net Worth" /> : <NetWorth />} />
+                    <Route path="/Investments" element={isFamilyMode ? <MoneyGatePage pageName="Investments" /> : <Investments />} />
+                    <Route path="/CreditScore" element={isFamilyMode ? <MoneyGatePage pageName="Credit Score" /> : <CreditScore />} />
                     <Route path="/Contacts" element={<Contacts />} />
                     <Route path="/Contacts/my-card" element={<MyCard />} />
                     <Route path="/Contacts/:id" element={<ContactDetail />} />
                     <Route path="/Contacts/family/:id" element={<ConnectionDetail />} />
                     <Route path="/Connections" element={<Navigate to="/Contacts" replace />} />
                     <Route path="/Connections/:id" element={<Navigate to="/Contacts" replace />} />
-                    <Route path="/Integrations" element={<Integrations />} />
-                    <Route path="/PasswordVault" element={<PasswordVault />} />
-                    <Route path="/Affiliate" element={<Affiliate />} />
-                    <Route path="/EstatePlanning" element={<EstatePlanning />} />
-                    <Route path="/Rules" element={<Navigate to="/Banking?tab=rules" replace />} />
+                    <Route path="/Integrations" element={isFamilyMode ? <MoneyGatePage pageName="Integrations" /> : <Integrations />} />
+                    <Route path="/PasswordVault" element={isFamilyMode ? <MoneyGatePage pageName="Password Vault" /> : <PasswordVault />} />
+                    <Route path="/Affiliate" element={isFamilyMode ? <MoneyGatePage pageName="Affiliate" /> : <Affiliate />} />
+                    <Route path="/EstatePlanning" element={isFamilyMode ? <MoneyGatePage pageName="Estate Planning" /> : <EstatePlanning />} />
+                    <Route path="/Rules" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Navigate to="/Banking?tab=rules" replace />} />
                     <Route path="/Settings" element={<Settings />} />
                 </Routes>
             </Layout>

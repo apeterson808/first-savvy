@@ -23,7 +23,7 @@ import ChildDashboard from '../components/dashboard/ChildDashboard';
 import RetirementSettingsModal from '../components/dashboard/RetirementSettingsModal';
 import NetWorthChart from '../components/networth/NetWorthChart';
 import { useAuth } from '@/contexts/AuthContext';
-import { useProfile } from '@/contexts/ProfileContext';
+import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { getRetirementSettings } from '@/api/retirementSettings';
 
 import { getUserChartOfAccounts, getDisplayName, getHouseholdChartOfAccounts } from '@/api/chartOfAccounts';
@@ -37,6 +37,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { activeProfile, viewingChildProfile } = useProfile();
+  const { isFamilyMode, isMoneyPlan } = usePlanMode();
   const isMobile = useIsMobile();
   const [selectedAccount, setSelectedAccount] = useState('all');
   const [chartView, setChartView] = useState('networth');
@@ -261,6 +262,69 @@ export default function Dashboard() {
 
   const showChildDash = !!(viewingChildProfile && viewingChildProfile.loginType === 'parent-selected');
   const showMainDash = !showChildDash;
+  const showFamilyDashboard = showMainDash && isFamilyMode;
+
+  if (showFamilyDashboard) {
+    return (
+      <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
+        <div className="max-w-3xl mx-auto space-y-4">
+          <FamilyConnectionsCard />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card
+              className="shadow-sm border-slate-200 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer"
+              onClick={() => navigate('/tasks')}
+            >
+              <CardContent className="pt-5 pb-5 px-5 flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+                  <Icons.ListTodo className="w-6 h-6 text-blue-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">Tasks</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Assign chores and track completions</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card
+              className="shadow-sm border-slate-200 hover:shadow-md hover:border-amber-300 transition-all cursor-pointer"
+              onClick={() => navigate('/calendar')}
+            >
+              <CardContent className="pt-5 pb-5 px-5 flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                  <Icons.Calendar className="w-6 h-6 text-amber-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">Calendar</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Family events, meals, and trips</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {isMoneyPlan && (
+            <button
+              onClick={() => navigate('/upgrade')}
+              className="w-full bg-white border border-slate-200 rounded-xl p-5 text-left transition-all hover:shadow-md hover:border-slate-300"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
+                  <Icons.Sparkles className="w-6 h-6 text-slate-600" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900">First Savvy Money</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Budgeting, accounts, net worth and more — you already have access, you're just previewing Family Mode.
+                  </p>
+                </div>
+                <span className="text-sm font-medium text-[#2b8179] shrink-0">Back to Money Mode</span>
+              </div>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

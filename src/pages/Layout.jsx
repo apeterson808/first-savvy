@@ -14,7 +14,7 @@ import NetworkStatus from '@/components/common/NetworkStatus';
 import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWarningDialog';
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
-import { useProfile } from '@/contexts/ProfileContext';
+import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import ChildHeader from '@/components/children/ChildHeader';
 import ReferralDialog from '@/components/common/ReferralDialog';
@@ -35,6 +35,12 @@ const SECTION_TABS = {
   ],
 };
 
+// Sections exclusive to the paid Money plan; hidden in family mode.
+const MONEY_ONLY_PAGES = new Set([
+  'Banking', 'Budgeting', 'Goals', 'CreditScore', 'NetWorth', 'Investments',
+  'EstatePlanning', 'Integrations', 'PasswordVault', 'Affiliate',
+]);
+
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -50,6 +56,7 @@ export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, profiles, loading: profilesLoading } = useProfile();
+  const { effectiveMode, isFamilyMode } = usePlanMode();
   const { user, userProfile } = useAuth();
 
   const { isOpen, dialogData, handleConfirm, handleCancel, setIsOpen } = useProtectedChangeDialog();
@@ -183,7 +190,8 @@ export default function Layout({ children, currentPageName }) {
               const Icon = item.icon;
               const isActive = currentPageName === item.page;
               const isViewingChildProfile = activeProfile?.is_child_profile === true;
-              const isDisabled = isViewingChildProfile && !item.availableForChildProfile;
+              const isDisabled = (isViewingChildProfile && !item.availableForChildProfile)
+                || (isFamilyMode && MONEY_ONLY_PAGES.has(item.page));
 
               if (SECTION_TABS[item.page]) {
                 const tabs = SECTION_TABS[item.page];
@@ -206,7 +214,7 @@ export default function Layout({ children, currentPageName }) {
                           ? 'text-slate-500 cursor-not-allowed opacity-40'
                           : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                       }`}
-                      title={sidebarCollapsed ? item.name : (isDisabled ? `Switch to your profile to access ${item.name}` : '')}
+                      title={sidebarCollapsed ? item.name : (isDisabled ? (MONEY_ONLY_PAGES.has(item.page) ? `${item.name} is part of First Savvy Money` : `Switch to your profile to access ${item.name}`) : '')}
                     >
                       <Icon className={`w-4 h-4 ${!sidebarCollapsed && 'mr-3'}`} />
                       {!sidebarCollapsed && (
@@ -261,7 +269,7 @@ export default function Layout({ children, currentPageName }) {
                         ? 'bg-slate-700 text-white shadow-lg'
                         : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                     }`}
-                    title={sidebarCollapsed ? item.name : (isDisabled ? `Switch to your profile to access ${item.name}` : '')}
+                    title={sidebarCollapsed ? item.name : (isDisabled ? (MONEY_ONLY_PAGES.has(item.page) ? `${item.name} is part of First Savvy Money` : `Switch to your profile to access ${item.name}`) : '')}
                   >
                   <Icon className={`w-4 h-4 ${!sidebarCollapsed && 'mr-3'}`} />
                   {!sidebarCollapsed && item.name}

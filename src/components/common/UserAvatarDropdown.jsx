@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Settings, LogOut, Moon, Sun, Monitor, Users, Shield } from 'lucide-react';
+import { Settings, LogOut, Moon, Sun, Monitor, Users, Shield, Eye, Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   DropdownMenu,
@@ -14,12 +14,14 @@ import {
 } from '../ui/dropdown-menu';
 import { supabase } from '../../api/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePlanMode } from '../../contexts/ProfileContext';
 import { useTheme } from 'next-themes';
 
 export function UserAvatarDropdown() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const { user, userProfile, loading, isAdmin } = useAuth();
+  const { isMoneyPlan, previewFamilyMode, setPreviewFamilyMode } = usePlanMode();
 
   const handleSignOut = async () => {
     try {
@@ -81,6 +83,21 @@ export function UserAvatarDropdown() {
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
           </DropdownMenuItem>
+          {isMoneyPlan && (
+            <DropdownMenuItem onClick={() => setPreviewFamilyMode(!previewFamilyMode)}>
+              {previewFamilyMode ? (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  <span>Back to Money Mode</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="mr-2 h-4 w-4" />
+                  <span>Try Family Mode</span>
+                </>
+              )}
+            </DropdownMenuItem>
+          )}
           {isAdmin && (
             <DropdownMenuItem onClick={() => navigate('/Admin')}>
               <Shield className="mr-2 h-4 w-4" />
