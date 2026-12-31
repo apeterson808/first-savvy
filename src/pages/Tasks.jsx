@@ -6,8 +6,9 @@ import { childProfilesAPI } from '@/api/childProfiles';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
-  Plus, Star, Edit, Trash2, MoreVertical, Users, ListTodo, ChevronDown
+  Plus, Star, Edit, Trash2, MoreVertical, Users, ListTodo, ChevronDown, CalendarCheck
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { TaskDialog } from '@/components/children/TaskDialog';
+import TasksTodayView from '@/components/children/TasksTodayView';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 import ChildAvatar from '@/components/children/ChildAvatar';
 
@@ -46,6 +48,7 @@ export default function Tasks() {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [deletingTask, setDeletingTask] = useState(null);
+  const [viewMode, setViewMode] = useState('today'); // 'today' | 'all'
 
   const profileId = activeProfile?.id;
 
@@ -113,23 +116,64 @@ export default function Tasks() {
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
       <div className="max-w-3xl mx-auto space-y-6">
 
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        {/* View toggle + header row */}
+        <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <ListTodo className="w-6 h-6 text-slate-700" />
               <h1 className="text-2xl font-bold text-slate-900">Tasks</h1>
             </div>
             <p className="text-sm text-slate-500">
-              Manage tasks for your family members. Edits apply everywhere instantly.
+              {viewMode === 'today'
+                ? "What needs doing today, by person. Tap 'Done' to check off."
+                : 'Manage tasks for your family members. Edits apply everywhere instantly.'}
             </p>
           </div>
-          <Button onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}>
-            <Plus className="w-4 h-4 mr-2" />
-            New Task
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 gap-0.5">
+              <button
+                onClick={() => setViewMode('today')}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
+                  viewMode === 'today'
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                )}
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                Today
+              </button>
+              <button
+                onClick={() => setViewMode('all')}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
+                  viewMode === 'all'
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                )}
+              >
+                <ListTodo className="w-3.5 h-3.5" />
+                All
+              </button>
+            </div>
+            <Button onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}>
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+          </div>
         </div>
 
+        {viewMode === 'today' && (
+          <TasksTodayView
+            profileId={profileId}
+            children={children}
+            tasks={tasks}
+            onChanged={loadData}
+          />
+        )}
+
+        {viewMode === 'all' && (
+        <>
         {/* Filter bar */}
         {children.length > 1 && (
           <div className="flex items-center gap-2 flex-wrap">
@@ -273,6 +317,8 @@ export default function Tasks() {
               );
             })}
           </div>
+        )}
+        </>
         )}
       </div>
 
