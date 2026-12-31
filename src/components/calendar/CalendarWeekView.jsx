@@ -1,32 +1,63 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { format, isSameDay, isToday, addDays, startOfDay, startOfWeek } from 'date-fns';
-import { Check, ChevronRight, Clock, Plane, X } from 'lucide-react';
+import { ChevronRight, Clock, Plane } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { taskAppearsOnDay } from '@/utils/taskSchedule';
-import { toast } from 'sonner';
-import { taskCompletionsAPI } from '@/api/taskCompletions';
+import { taskAppearsOnDay, getUnfinishedKids } from '@/utils/taskSchedule';
 
 const MEAL_ICONS = { breakfast: '🌅', lunch: '☀️', dinner: '🍽' };
 
-// Everything scheduled on one day: trips, events, meals, chores, completions.
-function getDayData(day, { mealEntries, tasks, taskCompletions, calendarEvents }) {
+// Distinct item colors on a day, each weighted by how many items share it —
+// used to draw the segmented ring around the mobile day numbers.
+function getDayColorSegments(day, { mealEntries, calendarEvents }) {
   const dateStr = format(day, 'yyyy-MM-dd');
-  const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
-  const tripEvents = dayEvents.filter(e => e.trip_id);
-  const nonTripEvents = dayEvents.filter(e => !e.trip_id);
-  const dayMeals = mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr));
-  const dayTasks = tasks.filter(t => taskAppearsOnDay(t, day));
-  const dayCompletions = taskCompletions.filter(c =>
-    c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
-  );
-  return { dateStr, tripEvents, nonTripEvents, dayMeals, dayTasks, dayCompletions };
+  const counts = {};
+  calendarEvents.filter(e => e.event_date === dateStr).forEach(e => {
+    const color = e.color || '#10b981';
+    counts[color] = (counts[color] || 0) + 1;
+  });
+  mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr)).forEach(() => {
+    const color = '#f59e0b';
+    counts[color] = (counts[color] || 0) + 1;
+  });
+  const total = Object.values(counts).reduce((s, c) => s + c, 0);
+  if (total === 0) return [];
+  return Object.entries(counts).map(([color, count]) => ({
+    color,
+    fraction: count / total,
+  }));
 }
 
-// The stacked list of items for a single day (trips, events, meals, chores).
-function DayItems({ data, trips, childColors, childProfiles, compact = false }) {
-  const { tripEvents, nonTripEvents, dayMeals, dayTasks, dayCompletions } = data;
-  const hasAnything = nonTripEvents.length > 0 || dayMeals.length > 0 || dayTasks.length > 0;
+// Conic-gradient ring around a day number, one colored segment per item color.
+function DayRing({ segments, selected, children, className }) {
+  if (segments.length === 0) {
+    return <div className={className}>{children}</div>;
+  }
+  const stops = [];
+  let acc = 0;
+  segments.forEach(({ color, fraction }) => {
+    const start = acc * 360;
+    acc += fraction;
+    const end = acc * 360;
+    stops.push(`${color} ${start}deg ${end}deg`);
+  });
+  return (
+    <div
+      className={cn('rounded-full p-[2px]', className)}
+      style={{
+        background: `conic-gradient(${stops.join(', ')})`,
+        boxShadow: selected ? '0 0 0 2px rgba(0,0,0,0.08)' : undefined,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// The stacked list of items for a single day (trips, events, meals).
+function DayItems({ data, trips, compact = false }) {
+  const { tripEvents, nonTripEvents, dayMeals } = data;
+  const hasAnything = nonTripEvents.length > 0 || dayMeals.length > 0;
   const textSize = compact ? 'text-xs' : 'text-sm';
 
   if (!hasAnything && tripEvents.length === 0) {
@@ -67,51 +98,34 @@ function DayItems({ data, trips, childColors, childProfiles, compact = false }) 
           <span className="text-xs text-muted-foreground capitalize shrink-0">{m.meal_type}</span>
         </div>
       ))}
-      {dayTasks.map(task => {
-        const assignees = ((task.assignments || task.task_assignments || []))
-          .map(a => childProfiles.find(c => c.id === a.child_profile_id))
-          .filter(Boolean);
-        const pendingCount = dayCompletions.filter(
-          c => assignees.some(a => a.id === c.child_profile_id) && c.status === 'pending'
-        ).length;
-        return (
-          <div key={task.id} className="flex items-center gap-2">
-            <div
-              className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-white text-[8px] font-bold overflow-hidden"
-              style={{ backgroundColor: childColors[assignees[0]?.id] || '#3b82f6' }}
-            >
-              {assignees[0]?.avatar_url
-                ? <img src={assignees[0].avatar_url} alt="" className="w-full h-full object-cover" />
-                : (assignees[0]?.display_name || assignees[0]?.child_name || '?').charAt(0).toUpperCase()}
-            </div>
-            <span className={cn('truncate', textSize, pendingCount > 0 && 'font-medium')}>{task.title}</span>
-            {pendingCount > 0 && (
-              <span className="text-[10px] font-bold min-w-[14px] h-[14px] px-1 bg-red-500 text-white rounded-full flex items-center justify-center shrink-0">
-                {pendingCount}
-              </span>
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }
 
-// One row per day: date gutter on the left, events / meals / chores on the right.
+// One row per day: date gutter on the left, events / meals on the right.
 function DayRows({
   days, selectedDate, onSelectDay,
-  mealEntries, tasks, calendarEvents, trips,
-  childColors, childProfiles, taskCompletions,
+  mealEntries, tasks, taskCompletions, calendarEvents, trips,
+  childColors, childProfiles,
 }) {
   return (
     <div className="divide-y">
       {days.map((day) => {
-        const data = getDayData(day, { mealEntries, tasks, taskCompletions, calendarEvents });
+        const dateStr = format(day, 'yyyy-MM-dd');
+        const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
+        const tripEvents = dayEvents.filter(e => e.trip_id);
+        const nonTripEvents = dayEvents.filter(e => !e.trip_id);
+        const dayMeals = mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr));
+        const data = { dateStr, tripEvents, nonTripEvents, dayMeals };
         const isSelected = isSameDay(day, selectedDate);
+        const showUnfinished = !day || startOfDay(new Date()).getTime() <= startOfDay(day).getTime();
+        const unfinishedKids = showUnfinished
+          ? getUnfinishedKids(day, tasks, taskCompletions, childProfiles)
+          : [];
 
         return (
           <div
-            key={data.dateStr}
+            key={dateStr}
             className={cn(
               'flex gap-3 px-3 py-3 cursor-pointer transition-colors',
               isSelected ? 'bg-primary/5' : 'hover:bg-muted/30'
@@ -135,13 +149,24 @@ function DayRows({
             </div>
 
             <div className="flex-1 min-w-0 pt-0.5">
-              <DayItems
-                data={data}
-                trips={trips}
-                childColors={childColors}
-                childProfiles={childProfiles}
-              />
+              <DayItems data={data} trips={trips} />
             </div>
+
+            {unfinishedKids.length > 0 && (
+              <div className="flex items-center gap-0.5 shrink-0 self-center">
+                {unfinishedKids.slice(0, 3).map(kid => (
+                  <div
+                    key={kid.id}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold overflow-hidden ring-2 ring-background"
+                    style={{ backgroundColor: childColors[kid.id] || '#3b82f6' }}
+                  >
+                    {kid.avatar_url
+                      ? <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
+                      : (kid.display_name || kid.child_name || '?').charAt(0).toUpperCase()}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <ChevronRight className="w-4 h-4 text-muted-foreground/40 self-center shrink-0" />
           </div>
@@ -173,160 +198,14 @@ function ViewHeader({ label, todayLabel, isTodayShown, onPrev, onNext, onToday }
   );
 }
 
-// Per-kid chore rows: pending submissions get approve/decline,
-// anything not yet done can be marked done by the parent directly.
-function DayChores({ day, tasks, completions, childProfiles, childColors, onAction }) {
-  const [processingId, setProcessingId] = useState(null);
-  const dateStr = format(day, 'yyyy-MM-dd');
-  const dayTasks = tasks.filter(t => taskAppearsOnDay(t, day));
-
-  if (dayTasks.length === 0) return null;
-
-  const handleApprove = async (completion) => {
-    setProcessingId(completion.id);
-    try {
-      await taskCompletionsAPI.approveCompletion(completion.id);
-      toast.success('Approved');
-      if (onAction) onAction();
-    } catch (err) {
-      toast.error(err.message || 'Failed to approve');
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const handleDecline = async (completion) => {
-    setProcessingId(completion.id);
-    try {
-      await taskCompletionsAPI.rejectCompletion(completion.id);
-      toast.success('Declined');
-      if (onAction) onAction();
-    } catch (err) {
-      toast.error(err.message || 'Failed to decline');
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  const handleMarkDone = async (task, kid) => {
-    setProcessingId(`${task.id}-${kid.id}`);
-    try {
-      await taskCompletionsAPI.awardStarsDirectly(
-        kid.id,
-        task.star_reward || 0,
-        `Marked done by parent: ${task.title}`
-      );
-      toast.success(`Marked "${task.title}" done for ${kid.display_name || kid.child_name}`);
-      if (onAction) onAction();
-    } catch (err) {
-      toast.error(err.message || 'Failed to mark done');
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
-  return (
-    <div className="px-3 py-3 border-t">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Chores</p>
-      <div className="space-y-1.5">
-        {dayTasks.map(task => {
-          const assignments = task.assignments || task.task_assignments || [];
-          const kids = assignments
-            .map(a => childProfiles.find(c => c.id === a.child_profile_id))
-            .filter(Boolean);
-          const targets = kids.length > 0 ? kids : [null];
-          return targets.map(kid => {
-            const comps = kid
-              ? completions.filter(c => c.task_id === task.id && c.child_profile_id === kid.id)
-              : completions.filter(c => c.task_id === task.id);
-            const pending = comps.find(c =>
-              c.status === 'pending' && c.submitted_at &&
-              format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
-            );
-            const done = comps.find(c => {
-              if (c.status !== 'approved') return false;
-              const stamp = c.reviewed_at || c.submitted_at;
-              return stamp && format(new Date(stamp), 'yyyy-MM-dd') === dateStr;
-            });
-            const busy = pending
-              ? processingId === pending.id
-              : processingId === `${task.id}-${kid?.id || 'any'}`;
-
-            return (
-              <div
-                key={`${task.id}-${kid?.id || 'any'}`}
-                className="flex items-center gap-2.5 p-2 rounded-lg border bg-white"
-              >
-                <div
-                  className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-white text-[10px] font-bold overflow-hidden"
-                  style={{ backgroundColor: kid ? (childColors[kid.id] || '#3b82f6') : '#94a3b8' }}
-                >
-                  {kid?.avatar_url
-                    ? <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
-                    : (kid?.display_name || kid?.child_name || '?').charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground truncate">
-                    {kid && <span className="font-medium">{kid.display_name || kid.child_name}</span>}
-                    {kid && <span className="text-muted-foreground"> · </span>}
-                    {task.title}
-                  </p>
-                </div>
-                {(task.star_reward || 0) > 0 && (
-                  <span className="text-xs font-semibold text-amber-600 shrink-0">
-                    {task.star_reward}★
-                  </span>
-                )}
-                {pending ? (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      size="icon" variant="outline"
-                      className="h-7 w-7 border-green-200 text-green-600 hover:bg-green-50"
-                      disabled={busy}
-                      onClick={() => handleApprove(pending)}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      size="icon" variant="outline"
-                      className="h-7 w-7 border-red-200 text-red-500 hover:bg-red-50"
-                      disabled={busy}
-                      onClick={() => handleDecline(pending)}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                ) : done ? (
-                  <span className="flex items-center gap-1 text-xs font-semibold text-green-600 shrink-0">
-                    <Check className="w-3.5 h-3.5" /> Done
-                  </span>
-                ) : (
-                  <Button
-                    variant="outline" size="sm"
-                    className="h-7 text-xs px-2.5 shrink-0"
-                    disabled={busy}
-                    onClick={() => handleMarkDone(task, kid)}
-                  >
-                    Mark done
-                  </Button>
-                )}
-              </div>
-            );
-          });
-        })}
-      </div>
-    </div>
-  );
-}
-
 // Week view: seven columns in a row on desktop; on phone, an iPhone-style
-// week strip up top with the selected day's agenda (and chore actions) below.
+// week strip up top with the selected day's agenda below.
 export default function CalendarWeekView({
-  selectedDate, onSelectDay, onOpenDay,
+  selectedDate, onSelectDay, onOpenDay, onGoTasks,
   mealEntries, tasks, taskCompletions,
   calendarEvents, trips,
   childColors, childProfiles,
-  onPrev, onNext, onToday, onAction,
+  onPrev, onNext, onToday,
 }) {
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
   const days = useMemo(
@@ -336,7 +215,8 @@ export default function CalendarWeekView({
   const end = days[6];
   const sameMonth = format(weekStart, 'MMM') === format(end, 'MMM');
   const day = startOfDay(selectedDate);
-  const dataArgs = { mealEntries, tasks, taskCompletions, calendarEvents };
+  const todayStart = startOfDay(new Date()).getTime();
+  const dataArgs = { mealEntries, calendarEvents };
 
   // Swipe left/right on the mobile card moves between weeks.
   const touchStartX = useRef(null);
@@ -346,6 +226,11 @@ export default function CalendarWeekView({
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) > 60) (dx < 0 ? onNext : onPrev)();
+  };
+
+  const handleAvatarClick = (e, kid) => {
+    e.stopPropagation();
+    if (onGoTasks) onGoTasks(kid);
   };
 
   return (
@@ -361,11 +246,22 @@ export default function CalendarWeekView({
       {/* Desktop: seven vertical day columns in one row */}
       <div className="hidden lg:grid grid-cols-7 rounded-xl border bg-card overflow-hidden">
         {days.map((dayCol, i) => {
-          const data = getDayData(dayCol, dataArgs);
+          const dateStr = format(dayCol, 'yyyy-MM-dd');
+          const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
+          const data = {
+            dateStr,
+            tripEvents: dayEvents.filter(e => e.trip_id),
+            nonTripEvents: dayEvents.filter(e => !e.trip_id),
+            dayMeals: mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr)),
+          };
           const selected = isSameDay(dayCol, selectedDate);
+          const showUnfinished = dayCol.getTime() >= todayStart;
+          const unfinishedKids = showUnfinished
+          ? getUnfinishedKids(dayCol, tasks, taskCompletions, childProfiles)
+          : [];
           return (
             <div
-              key={data.dateStr}
+              key={dateStr}
               onClick={() => onOpenDay && onOpenDay(dayCol)}
               className={cn(
                 'flex flex-col min-h-[280px] cursor-pointer transition-colors',
@@ -390,14 +286,28 @@ export default function CalendarWeekView({
                 </p>
               </div>
               <div className="flex-1 p-1.5 overflow-hidden">
-                <DayItems
-                  data={data}
-                  trips={trips}
-                  childColors={childColors}
-                  childProfiles={childProfiles}
-                  compact
-                />
+                <DayItems data={data} trips={trips} compact />
               </div>
+              {unfinishedKids.length > 0 && (
+                <button
+                  type="button"
+                  className="flex items-center gap-0.5 px-1.5 pb-1.5 shrink-0"
+                  onClick={(e) => handleAvatarClick(e, unfinishedKids[0])}
+                  aria-label="Unfinished tasks — open Tasks"
+                >
+                  {unfinishedKids.slice(0, 3).map(kid => (
+                    <div
+                      key={kid.id}
+                      className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[8px] font-bold overflow-hidden ring-2 ring-background"
+                      style={{ backgroundColor: childColors[kid.id] || '#3b82f6' }}
+                    >
+                      {kid.avatar_url
+                        ? <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
+                        : (kid.display_name || kid.child_name || '?').charAt(0).toUpperCase()}
+                    </div>
+                  ))}
+                </button>
+              )}
             </div>
           );
         })}
@@ -411,25 +321,18 @@ export default function CalendarWeekView({
       >
         <div className="grid grid-cols-7 gap-1 p-1.5 border-b">
           {days.map((dayCol) => {
-            const data = getDayData(dayCol, dataArgs);
+            const segments = getDayColorSegments(dayCol, dataArgs);
             const selected = isSameDay(dayCol, selectedDate);
-            const hasItems = data.tripEvents.length > 0 || data.nonTripEvents.length > 0 ||
-              data.dayMeals.length > 0 || data.dayTasks.length > 0;
-            const indicatorColors = [
-              ...data.tripEvents.map(e => e.color || '#f59e0b'),
-              ...data.nonTripEvents.map(e => e.color || '#10b981'),
-              ...data.dayMeals.map(() => '#f59e0b'),
-              ...data.dayTasks.map(t => {
-                const a = (t.assignments || t.task_assignments || [])[0];
-                return childColors[a?.child_profile_id] || '#3b82f6';
-              }),
-            ].slice(0, 3);
+            const showUnfinished = dayCol.getTime() >= todayStart;
+            const unfinishedKids = showUnfinished
+              ? getUnfinishedKids(dayCol, tasks, taskCompletions, childProfiles)
+              : [];
             return (
               <button
-                key={data.dateStr}
+                key={format(dayCol, 'yyyy-MM-dd')}
                 onClick={() => onSelectDay(dayCol)}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors',
+                  'flex flex-col items-center gap-1 py-1.5 rounded-lg transition-colors',
                   selected ? 'bg-primary/10' : 'active:bg-muted'
                 )}
               >
@@ -439,19 +342,40 @@ export default function CalendarWeekView({
                 )}>
                   {format(dayCol, 'EEEEE')}
                 </span>
-                <span className={cn(
-                  'text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full',
-                  isToday(dayCol)
-                    ? 'bg-primary text-primary-foreground'
-                    : selected ? 'bg-foreground text-background' : 'text-foreground'
-                )}>
-                  {format(dayCol, 'd')}
-                </span>
-                <span className="flex items-center gap-0.5 h-1.5">
-                  {hasItems && indicatorColors.map((c, i) => (
-                    <span key={i} className="w-1 h-1 rounded-full" style={{ backgroundColor: c }} />
-                  ))}
-                </span>
+                <DayRing segments={segments} selected={selected}>
+                  <span
+                    className={cn(
+                      'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-background',
+                      isToday(dayCol) && 'bg-primary text-primary-foreground',
+                      !isToday(dayCol) && selected && 'text-primary',
+                      !isToday(dayCol) && !selected && 'text-foreground'
+                    )}
+                  >
+                    {format(dayCol, 'd')}
+                  </span>
+                </DayRing>
+                {unfinishedKids.length > 0 && (
+                  <span
+                    className="flex items-center -mt-0.5"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Unfinished tasks — open Tasks"
+                    onClick={(e) => handleAvatarClick(e, unfinishedKids[0])}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleAvatarClick(e, unfinishedKids[0]); }}
+                  >
+                    {unfinishedKids.slice(0, 2).map(kid => (
+                      <span
+                        key={kid.id}
+                        className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[7px] font-bold overflow-hidden ring-1 ring-background"
+                        style={{ backgroundColor: childColors[kid.id] || '#3b82f6' }}
+                      >
+                        {kid.avatar_url
+                          ? <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
+                          : (kid.display_name || kid.child_name || '?').charAt(0).toUpperCase()}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -469,21 +393,15 @@ export default function CalendarWeekView({
 
         <div className="px-3 py-2.5">
           <DayItems
-            data={getDayData(day, dataArgs)}
+            data={{
+              dateStr: format(day, 'yyyy-MM-dd'),
+              tripEvents: calendarEvents.filter(e => e.event_date === format(day, 'yyyy-MM-dd') && e.trip_id),
+              nonTripEvents: calendarEvents.filter(e => e.event_date === format(day, 'yyyy-MM-dd') && !e.trip_id),
+              dayMeals: mealEntries.filter(e => (e.scheduled_date || '').startsWith(format(day, 'yyyy-MM-dd'))),
+            }}
             trips={trips}
-            childColors={childColors}
-            childProfiles={childProfiles}
           />
         </div>
-
-        <DayChores
-          day={day}
-          tasks={tasks}
-          completions={taskCompletions}
-          childProfiles={childProfiles}
-          childColors={childColors}
-          onAction={onAction}
-        />
       </div>
     </div>
   );
@@ -495,10 +413,14 @@ export function CalendarDayView({
   mealEntries, tasks, taskCompletions,
   calendarEvents, trips,
   childColors, childProfiles,
-  onPrev, onNext, onToday, onAction,
+  onPrev, onNext, onToday, onGoTasks,
 }) {
   const day = startOfDay(selectedDate);
   const isTodayShown = isToday(day);
+  const showUnfinished = day.getTime() >= startOfDay(new Date()).getTime();
+  const unfinishedKids = showUnfinished
+    ? getUnfinishedKids(day, tasks, taskCompletions, childProfiles)
+    : [];
 
   return (
     <div>
@@ -523,14 +445,33 @@ export function CalendarDayView({
           childColors={childColors}
           childProfiles={childProfiles}
         />
-        <DayChores
-          day={day}
-          tasks={tasks}
-          completions={taskCompletions}
-          childProfiles={childProfiles}
-          childColors={childColors}
-          onAction={onAction}
-        />
+        {unfinishedKids.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onGoTasks && onGoTasks(unfinishedKids[0])}
+            className="w-full px-3 py-2.5 border-t flex items-center gap-2 text-left hover:bg-muted/30 transition-colors"
+          >
+            <div className="flex items-center gap-0.5">
+              {unfinishedKids.slice(0, 3).map(kid => (
+                <div
+                  key={kid.id}
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold overflow-hidden ring-2 ring-background"
+                  style={{ backgroundColor: childColors[kid.id] || '#3b82f6' }}
+                >
+                  {kid.avatar_url
+                    ? <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
+                    : (kid.display_name || kid.child_name || '?').charAt(0).toUpperCase()}
+                </div>
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {unfinishedKids.length === 1
+                ? `${unfinishedKids[0].display_name || unfinishedKids[0].child_name} has unfinished tasks`
+                : `${unfinishedKids.length} kids have unfinished tasks`}
+              {' — '}<span className="font-medium text-primary">Open Tasks</span>
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

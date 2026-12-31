@@ -98,7 +98,11 @@ export default function HouseholdScreen({ initialTab = 'calendar' }) {
     );
   }
 
-  const childTabBadges = { calendar: pendingCount, tasks: 0, rewards: (pendingRedemptions || []).length };
+  const childTabBadges = {
+    calendar: 0,
+    tasks: (pendingCompletions || []).length + (pendingRedemptions || []).length,
+    rewards: (pendingRedemptions || []).length,
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
@@ -167,16 +171,16 @@ export default function HouseholdScreen({ initialTab = 'calendar' }) {
 
       {/* Tab content */}
       <div className="max-w-5xl mx-auto px-4 md:px-6 py-5">
-        {activeTab === 'calendar' && (
+        {activeTab === 'calendar' && <CalendarPage embedded />}
+        {activeTab === 'tasks' && (
           <>
             <HouseholdApprovalsCard
               pendingCompletions={pendingCompletions}
               pendingRedemptions={pendingRedemptions}
             />
-            <CalendarPage embedded />
+            <TasksPage embedded />
           </>
         )}
-        {activeTab === 'tasks' && <TasksPage embedded />}
         {activeTab === 'rewards' && (
           <HouseholdRewardsTab kids={children} pendingRedemptions={pendingRedemptions} />
         )}

@@ -30,3 +30,26 @@ export function taskAppearsOnDay(task, day) {
 
   return false;
 }
+
+// Kids with a task on this day that isn't done yet (submitted-but-pending counts
+// as unfinished). Only meaningful for today and future days.
+export function getUnfinishedKids(day, tasks, taskCompletions, childProfiles) {
+  const dateStr = format(day, 'yyyy-MM-dd');
+  const kids = [];
+  tasks.filter(t => taskAppearsOnDay(t, day)).forEach(task => {
+    const assignees = (task.assignments || task.task_assignments || [])
+      .map(a => childProfiles.find(c => c.id === a.child_profile_id))
+      .filter(Boolean);
+    assignees.forEach(kid => {
+      if (kids.some(k => k.id === kid.id)) return;
+      const hasCompletion = taskCompletions.some(c =>
+        c.task_id === task.id &&
+        c.child_profile_id === kid.id &&
+        c.submitted_at &&
+        format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
+      );
+      if (!hasCompletion) kids.push(kid);
+    });
+  });
+  return kids;
+}

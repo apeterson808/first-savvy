@@ -13,7 +13,7 @@ import {
   eachDayOfInterval, addMonths, subMonths, isSameDay, isSameMonth,
   addDays, isToday, startOfDay
 } from 'date-fns';
-import { taskAppearsOnDay } from '@/utils/taskSchedule';
+import { taskAppearsOnDay, getUnfinishedKids } from '@/utils/taskSchedule';
 import CalendarWeekView, { CalendarDayView } from '@/components/calendar/CalendarWeekView';
 
 import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
@@ -37,9 +37,10 @@ function getMealIcon(mealType) {
 
 function MonthGrid({
   currentMonth, selectedDate, onSelectDate,
-  mealEntries, tasks, taskCompletions, calendarEvents, transactions,
-  childColors, childProfiles, activeChildFilters, showFinancials,
-  trips, onTripClick
+  mealEntries, calendarEvents, transactions,
+  showFinancials,
+  trips, onTripClick,
+  tasks, taskCompletions, childColors, childProfiles, onGoTasks
 }) {
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -80,21 +81,14 @@ function MonthGrid({
         : format(e.scheduled_date, 'yyyy-MM-dd');
       return d === dateStr;
     });
-    const allDayTasks = tasks.filter(t => taskAppearsOnDay(t, day));
-    const dayTasks = activeChildFilters.length > 0
-      ? allDayTasks.filter(t => (t.assignments || t.task_assignments || []).some(a => activeChildFilters.includes(a.child_profile_id)))
-      : allDayTasks;
     const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
     const dayTxns = transactions.filter(t => (t.date || '').startsWith(dateStr));
     const income = dayTxns.filter(t => t.type === 'income' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
     const expense = dayTxns.filter(t => t.type === 'expense' && t.status === 'posted')
       .reduce((s, t) => s + (t.amount || 0), 0);
-    const dayCompletions = taskCompletions.filter(c =>
-      c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
-    );
-    return { dayMeals, dayTasks, dayEvents, income, expense, dayCompletions };
-  }, [mealEntries, tasks, taskCompletions, calendarEvents, transactions, activeChildFilters]);
+    return { dayMeals, dayEvents, income, expense };
+  }, [mealEntries, calendarEvents, transactions]);
 
   const getBannersForWeek = useCallback((weekDays) => {
     const weekStart = format(weekDays[0], 'yyyy-MM-dd');
@@ -143,7 +137,7 @@ function MonthGrid({
           <div key={weekIdx} className="relative grid grid-cols-7">
             {/* Day cells */}
             {weekDays.map((day, dayIdx) => {
-              const { dayMeals, dayEvents, dayCompletions } = getDayData(day);
+              const { dayMeals, dayEvents } = getDayData(day);
               const isCurrentMonth = isSameMonth(day, currentMonth);
               const isSelected = selectedDate && isSameDay(day, selectedDate);
               const todayDay = isToday(day);
@@ -156,14 +150,8 @@ function MonthGrid({
                 ...dayMeals.map(m => ({ label: m.meal_recipes?.name || m.custom_meal_name || 'Meal', color: '#f59e0b' })),
               ].slice(0, 2);
 
-              const childCompletionMap = dayCompletions.reduce((acc, c) => {
-                const cid = c.child_profile_id;
-                if (!acc[cid]) acc[cid] = { pending: 0, total: 0 };
-                acc[cid].total++;
-                if (c.status === 'pending') acc[cid].pending++;
-                return acc;
-              }, {});
-              const childCompletionEntries = Object.entries(childCompletionMap);
+              const showUnfinished = startOfDay(day).getTime() >= startOfDay(new Date()).getTime();
+              const unfinishedKids = showUnfinished ? getUnfinishedKids(day, tasks, taskCompletions, childProfiles) : [];
 
               return (
                 <div
@@ -197,33 +185,27 @@ function MonthGrid({
                       </span>
                     ))}
                   </div>
-                  {childCompletionEntries.length > 0 && (
-                    <div className="flex items-end gap-0.5 mt-auto pt-1 flex-wrap">
-                      {childCompletionEntries.map(([childId, { pending }]) => {
-                        const child = childProfiles.find(c => c.id === childId);
-                        const color = childColors[childId] || '#3b82f6';
-                        const initials = (child?.display_name || child?.child_name || '?').charAt(0).toUpperCase();
-                        return (
-                          <div key={childId} className="relative shrink-0">
-                            <div
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-white overflow-hidden border border-white"
-                              style={{ backgroundColor: color }}
-                            >
-                              {child?.avatar_url ? (
-                                <img src={child.avatar_url} alt={initials} className="w-full h-full object-cover" />
-                              ) : (
-                                <span className="text-[8px] font-bold leading-none">{initials}</span>
-                              )}
-                            </div>
-                            {pending > 0 && (
-                              <span className="absolute -top-1 -right-1 min-w-[12px] h-3 rounded-full bg-red-500 text-white text-[7px] font-bold flex items-center justify-center px-0.5 leading-none border border-white">
-                                {pending}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                  {unfinishedKids.length > 0 && (
+                    <button
+                      type="button"
+                      className="flex items-center gap-0.5 mt-auto pt-1 w-fit"
+                      onClick={(e) => { e.stopPropagation(); onGoTasks && onGoTasks(unfinishedKids[0]); }}
+                      aria-label="Unfinished tasks — open Tasks"
+                    >
+                      {unfinishedKids.slice(0, 3).map(kid => (
+                        <div
+                          key={kid.id}
+                          className="w-4.5 h-4.5 w-[18px] h-[18px] rounded-full flex items-center justify-center text-white text-[8px] font-bold overflow-hidden border border-white"
+                          style={{ backgroundColor: childColors[kid.id] || '#3b82f6' }}
+                        >
+                          {kid.avatar_url ? (
+                            <img src={kid.avatar_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            (kid.display_name || kid.child_name || '?').charAt(0).toUpperCase()
+                          )}
+                        </div>
+                      ))}
+                    </button>
                   )}
                   {isSelected && (
                     <div className="absolute inset-0 z-20 pointer-events-none ring-2 ring-inset ring-primary" />
@@ -513,7 +495,6 @@ export default function CalendarPage() {
     if (d) { const [y, m, day] = d.split('-').map(Number); return new Date(y, m - 1, day); }
     return new Date();
   });
-  const [activeChildFilters, setActiveChildFilters] = useState([]);
   const [view, setView] = useState('week'); // 'month' | 'week' | 'day' — always opens in Week
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [bannerTrip, setBannerTrip] = useState(null);
@@ -658,6 +639,8 @@ export default function CalendarPage() {
     }
   };
 
+  const goToTasks = () => navigate('/Tasks');
+
   const goToday = () => {
     const t = new Date();
     setCurrentMonth(t);
@@ -668,13 +651,6 @@ export default function CalendarPage() {
     const d = addDays(selectedDate, days);
     setSelectedDate(d);
     setCurrentMonth(d);
-  };
-
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll'] });
-    queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
-    queryClient.invalidateQueries({ queryKey: ['household-children'] });
-    queryClient.invalidateQueries({ queryKey: ['tasksAll'] });
   };
 
   const VIEW_OPTIONS = [
@@ -740,7 +716,7 @@ export default function CalendarPage() {
                 transactions={transactions}
                 childColors={childColors}
                 childProfiles={childProfiles}
-                activeChildFilters={activeChildFilters}
+                onGoTasks={goToTasks}
                 showFinancials={showFinancials}
                 trips={trips}
                 onTripClick={(trip) => { setBannerTrip(trip); setTripSheetOpen(true); }}
@@ -762,7 +738,7 @@ export default function CalendarPage() {
                   onPrev={() => shiftSelectedDate(-7)}
                   onNext={() => shiftSelectedDate(7)}
                   onToday={goToday}
-                  onAction={invalidateAll}
+                  onGoTasks={goToTasks}
                 />
               </div>
             )}
@@ -781,7 +757,7 @@ export default function CalendarPage() {
                   onPrev={() => shiftSelectedDate(-1)}
                   onNext={() => shiftSelectedDate(1)}
                   onToday={goToday}
-                  onAction={invalidateAll}
+                  onGoTasks={goToTasks}
                 />
               </div>
             )}
