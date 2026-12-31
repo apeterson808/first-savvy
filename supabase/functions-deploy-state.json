@@ -1,0 +1,13 @@
+{
+  "projectId": "61486229",
+  "functions": {
+    "create-child-user": {
+      "hasChanged": false,
+      "hash": "06db46ec2887dfbfdea1d9e66e1dacd6c76e33cc160cd511446093b5b076f184"
+    },
+    "child-sign-in": {
+      "hasChanged": false,
+      "hash": "ff55b712bd46447af8cbb0122083edf5c7590cd07ca4c0a35e627a3e0928d0db"
+    }
+  }
+}

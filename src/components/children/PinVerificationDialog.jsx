@@ -38,22 +38,19 @@ export default function PinVerificationDialog({ child, open, onOpenChange, onSuc
     setError('');
 
     try {
-      const verified = await childProfilesAPI.verifyChildPinForParent(child.id, pin);
+      const result = await childProfilesAPI.verifyChildPinForParent(child.id, pin);
 
-      if (verified) {
-        await childProfilesAPI.recordSuccessfulLogin(child.id);
+      if (result?.valid) {
         onSuccess(child);
         onOpenChange(false);
+      } else if (result?.locked) {
+        setError(result.message || 'Account has been locked. Please unlock it from Settings.');
+        setPin('');
+        setTimeout(() => {
+          onOpenChange(false);
+        }, 3000);
       } else {
-        const attemptsLeft = 5 - (child.failed_login_attempts + 1);
-        if (attemptsLeft > 0) {
-          setError(`Incorrect PIN. ${attemptsLeft} attempt${attemptsLeft !== 1 ? 's' : ''} remaining.`);
-        } else {
-          setError('Account has been locked. Please unlock it from Settings.');
-          setTimeout(() => {
-            onOpenChange(false);
-          }, 3000);
-        }
+        setError(result?.message || 'Incorrect PIN. Please try again.');
         setPin('');
       }
     } catch (err) {
