@@ -114,7 +114,7 @@ export default function Tasks() {
 
   return (
     <div className="px-4 md:px-6 pt-2 pb-4 md:pb-6">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto space-y-6">
 
         {/* View toggle + header row */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -156,7 +156,7 @@ export default function Tasks() {
                 All
               </button>
             </div>
-            <Button onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }}>
+            <Button onClick={() => { setEditingTask(null); setIsTaskDialogOpen(true); }} className="h-9 px-3">
               <Plus className="w-4 h-4 mr-2" />
               New Task
             </Button>

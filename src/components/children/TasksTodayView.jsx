@@ -316,9 +316,9 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
             <Button
               size="sm" variant="outline" disabled={isProcessing}
               onClick={() => checkOffKid(task, kid)}
-              className="h-8 text-xs px-2.5"
+              className="h-8 text-xs px-3"
             >
-              <Check className="w-3.5 h-3.5 mr-1" /> Done
+              Done
             </Button>
             <Button
               size="icon" variant="ghost" disabled={isProcessing}
@@ -365,9 +365,9 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
             <Button
               size="sm" variant="outline" disabled={isProcessing}
               onClick={() => checkOffAdult(task, adult)}
-              className="h-8 text-xs px-2.5"
+              className="h-8 text-xs px-3"
             >
-              <Check className="w-3.5 h-3.5 mr-1" /> Done
+              Done
             </Button>
             <Button
               size="icon" variant="ghost" disabled={isProcessing}
@@ -496,8 +496,8 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
     const sections = buildSections(person);
     const left = LATE_FIRST.reduce((n, k) => n + (sections[k] || []).length, 0);
     return (
-      <Card className="bg-white border-slate-200 shadow-sm">
-        <CardContent className="p-4">
+      <Card className="w-[min(340px,calc(100vw-48px))] h-full flex flex-col shrink-0 bg-white border-slate-200 shadow-sm">
+        <CardContent className="p-4 flex-1">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2 min-w-0">
               {person.kind === 'kid'
@@ -518,8 +518,8 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
   };
 
   const GrabsCard = () => (
-    <Card className="bg-white border-amber-200 shadow-sm">
-      <CardContent className="p-4">
+    <Card className="w-[min(340px,calc(100vw-48px))] h-full flex flex-col shrink-0 bg-white border-amber-200 shadow-sm">
+      <CardContent className="p-4 flex-1">
         <div className="flex items-center gap-2 mb-3">
           <Gift className="w-4 h-4 text-amber-500" />
           <span className="text-sm font-bold text-slate-900">Up for Grabs</span>
@@ -564,7 +564,7 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
 
       {/* Phone: people tabs across the top, selected person's list below */}
       <div className="lg:hidden">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
           {people.map(person => (
             <button
               key={person.key}
@@ -623,21 +623,26 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
         </div>
       </div>
 
-      {/* Desktop: one column per person, side by side */}
+      {/* Desktop: every person stays on one horizontal, scrollable row */}
       <div className="hidden lg:block">
         {loading ? (
-          <div className="grid gap-4 grid-cols-2 xl:grid-cols-3">
+          <div className="flex gap-4 overflow-hidden pb-2">
             {people.slice(0, 3).map(p => (
-              <div key={p.key} className="h-40 bg-slate-100 rounded-xl animate-pulse" />
+              <div key={p.key} className="w-[min(340px,calc(100vw-48px))] h-40 shrink-0 bg-slate-100 rounded-xl animate-pulse" />
             ))}
           </div>
         ) : (
-          <div className={cn(
-            'grid gap-4 items-start',
-            people.length === 1 && !grabsActive ? 'grid-cols-1 max-w-md' : 'grid-cols-2 xl:grid-cols-3'
-          )}>
-            {people.map(person => <PersonCard key={person.key} person={person} />)}
-            {grabsActive && <GrabsCard />}
+          <div className="flex items-stretch gap-4 overflow-x-auto scrollbar-none overscroll-x-contain pb-4 -mx-2 px-2 snap-x snap-mandatory">
+            {people.map(person => (
+              <div key={person.key} className="shrink-0 snap-start flex">
+                <PersonCard person={person} />
+              </div>
+            ))}
+            {grabsActive && (
+              <div className="shrink-0 snap-start flex">
+                <GrabsCard />
+              </div>
+            )}
           </div>
         )}
       </div>
