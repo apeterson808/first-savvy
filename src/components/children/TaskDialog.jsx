@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/contexts/ProfileContext';
 import { tasksAPI } from '@/api/tasks';
+import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import AppearancePicker, { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
-import { Star } from 'lucide-react';
+import { Star, Users } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import ChildAvatar from './ChildAvatar';
 
 const SCHEDULE_OPTIONS = [
@@ -20,6 +22,13 @@ const SCHEDULE_OPTIONS = [
   { value: 'daily', label: 'Daily' },
   { value: 'weekly', label: 'Weekly' },
   { value: 'monthly', label: 'Monthly' },
+];
+
+const TIME_OF_DAY_OPTIONS = [
+  { value: 'anytime', label: 'Anytime' },
+  { value: 'morning', label: 'Morning' },
+  { value: 'afternoon', label: 'Afternoon' },
+  { value: 'evening', label: 'Evening' },
 ];
 
 function getInitialResetMode(task) {
@@ -41,7 +50,11 @@ export function TaskDialog({
 }) {
   const { user } = useAuth();
   const { currentProfile } = useProfile();
-  const [formData, setFormData] = useState(DEFAULT_FORM);
+  const { data: householdPeople } = useHouseholdPeople(profileId, { enabled: isOpen });
+  const adults = (householdPeople?.owner ? [householdPeople.owner] : [])
+    .concat(householdPeople?.member ? [householdPeople.member] : []);
+  const [selectedAdultIds, setSelectedAdultIds] = useState([]);
+  const [formData, setFormData] = useState({ ...DEFAULT_FORM, time_of_day: 'anytime', up_for_grabs: false });
   const [resetMode, setResetMode] = useState('instant');
   const [selectedChildIds, setSelectedChildIds] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -57,15 +70,19 @@ export function TaskDialog({
           star_reward: task.star_reward || 1,
           icon: task.icon || 'Star',
           color: task.color || '#52A5CE',
+          time_of_day: task.time_of_day || 'anytime',
+          up_for_grabs: task.up_for_grabs || false,
         });
         setResetMode(getInitialResetMode(task));
-        // When editing, pre-select currently assigned children
+        // When editing, pre-select currently assigned children + adults
         const assignedIds = (task.assignments || []).map(a => a.child_profile_id);
         setSelectedChildIds(assignedIds.length > 0 ? assignedIds : defaultChildIds);
+        setSelectedAdultIds((task.adult_assignments || []).map(a => a.adult_user_id));
       } else {
-        setFormData(DEFAULT_FORM);
+        setFormData({ ...DEFAULT_FORM, time_of_day: 'anytime', up_for_grabs: false });
         setResetMode('instant');
         setSelectedChildIds(defaultChildIds);
+        setSelectedAdultIds([]);
       }
       setErrors({});
     }
@@ -74,6 +91,12 @@ export function TaskDialog({
   const toggleChild = (childId) => {
     setSelectedChildIds(prev =>
       prev.includes(childId) ? prev.filter(id => id !== childId) : [...prev, childId]
+    );
+  };
+
+  const toggleAdult = (adultId) => {
+    setSelectedAdultIds(prev =>
+      prev.includes(adultId) ? prev.filter(id => id !== adultId) : [...prev, adultId]
     );
   };
 
@@ -86,7 +109,15 @@ export function TaskDialog({
     if (!formData.title.trim()) newErrors.title = 'Title is required';
     else if (formData.title.length > 100) newErrors.title = 'Title must be 100 characters or less';
     if (!formData.star_reward || parseInt(formData.star_reward) < 1) newErrors.star_reward = 'Must be at least 1';
-    if (childProfiles.length > 0 && selectedChildIds.length === 0) newErrors.children = 'Assign to at least one family member';
+    const noUpForGrabs = !formData.up_for_grabs;
+    if (
+      (childProfiles.length > 0 || adults.length > 0) &&
+      noUpForGrabs &&
+      selectedChildIds.length === 0 &&
+      selectedAdultIds.length === 0
+    ) {
+      newErrors.children = 'Assign to someone, or mark it Up for Grabs';
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -109,12 +140,17 @@ export function TaskDialog({
         reset_mode: resetMode,
         repeatable: isInstant,
         frequency: isInstant ? 'always_available' : resetMode === 'daily' ? 'daily' : resetMode === 'weekly' ? 'weekly' : 'one_time',
+        time_of_day: formData.time_of_day || 'anytime',
+        up_for_grabs: formData.up_for_grabs,
       };
 
       if (task) {
         await tasksAPI.updateTask(task.id, payload);
         if (childProfiles.length > 0) {
           await tasksAPI.setTaskAssignments(task.id, selectedChildIds);
+        }
+        if (adults.length > 0 || (task.adult_assignments || []).length > 0) {
+          await tasksAPI.setAdultAssignments(task.id, parentProfileId, selectedAdultIds);
         }
         toast.success(`Task "${formData.title}" updated`);
       } else {
@@ -124,6 +160,11 @@ export function TaskDialog({
           requires_approval: true,
           created_by_user_id: user.id,
         });
+        if (selectedAdultIds.length > 0) {
+          const created = await tasksAPI.getAllTasks(parentProfileId);
+          const match = created.find(t => t.title === formData.title);
+          if (match) await tasksAPI.setAdultAssignments(match.id, parentProfileId, selectedAdultIds);
+        }
         toast.success(`Task "${formData.title}" created`);
       }
 
@@ -253,6 +294,39 @@ export function TaskDialog({
             </Select>
           </div>
 
+          <div className="space-y-1.5">
+            <Label>Time of day</Label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {TIME_OF_DAY_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, time_of_day: opt.value }))}
+                  className={cn(
+                    'px-2 py-2 text-xs font-medium rounded-lg border transition-colors',
+                    (formData.time_of_day || 'anytime') === opt.value
+                      ? 'bg-slate-800 text-white border-slate-800'
+                      : 'bg-white text-slate-600 border-input hover:bg-accent/40'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Groups daily chores into routines.</p>
+          </div>
+
+          <label className="flex items-center gap-3 p-3 rounded-lg border border-input hover:bg-accent/30 cursor-pointer transition-colors">
+            <Checkbox
+              checked={formData.up_for_grabs}
+              onCheckedChange={(checked) => setFormData(prev => ({ ...prev, up_for_grabs: !!checked }))}
+            />
+            <div className="min-w-0">
+              <span className="text-sm font-medium">Up for Grabs</span>
+              <p className="text-xs text-muted-foreground">Anyone in the family can claim this one.</p>
+            </div>
+          </label>
+
           {childProfiles.length > 0 && (
             <div className="space-y-2">
               <Label>Assign to</Label>
@@ -268,6 +342,19 @@ export function TaskDialog({
                     />
                     <ChildAvatar child={child} size="sm" />
                     <span className="text-sm font-medium">{child.display_name || child.child_name}</span>
+                  </label>
+                ))}
+                {adults.map(adult => (
+                  <label
+                    key={adult.userId}
+                    className="flex items-center gap-3 p-2.5 rounded-lg border border-input hover:bg-accent/30 cursor-pointer transition-colors"
+                  >
+                    <Checkbox
+                      checked={selectedAdultIds.includes(adult.userId)}
+                      onCheckedChange={() => toggleAdult(adult.userId)}
+                    />
+                    <Users className="w-4 h-4 text-slate-400 ml-1" />
+                    <span className="text-sm font-medium">{adult.name}</span>
                   </label>
                 ))}
               </div>

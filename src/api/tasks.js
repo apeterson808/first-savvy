@@ -42,27 +42,116 @@ export const tasksAPI = {
     if (!tasks || tasks.length === 0) return [];
 
     const taskIds = tasks.map(t => t.id);
-    const { data: assignments, error: assignError } = await supabase
-      .from('task_assignments')
-      .select(`
-        task_id,
-        child_profile_id,
-        child_profiles (
-          id,
-          child_name,
-          avatar_url,
-          current_permission_level
-        )
-      `)
-      .in('task_id', taskIds)
-      .eq('is_active', true);
+    const [assignmentsRes, adultsRes] = await Promise.all([
+      supabase
+        .from('task_assignments')
+        .select(`
+          task_id,
+          child_profile_id,
+          child_profiles (
+            id,
+            child_name,
+            avatar_url,
+            current_permission_level
+          )
+        `)
+        .in('task_id', taskIds)
+        .eq('is_active', true),
+      supabase
+        .from('household_task_adults')
+        .select('task_id, adult_user_id')
+        .in('task_id', taskIds),
+    ]);
 
-    if (assignError) throw assignError;
+    if (assignmentsRes.error) throw assignmentsRes.error;
+    if (adultsRes.error) throw adultsRes.error;
+
+    const assignments = assignmentsRes.data || [];
+    const adults = adultsRes.data || [];
 
     return tasks.map(task => ({
       ...task,
-      assignments: (assignments || []).filter(a => a.task_id === task.id),
+      assignments: assignments.filter(a => a.task_id === task.id),
+      adult_assignments: adults.filter(a => a.task_id === task.id),
     }));
+  },
+
+  // All adult user ids assigned to a task
+  async getAdultAssignments(taskId) {
+    const { data, error } = await supabase
+      .from('household_task_adults')
+      .select('adult_user_id')
+      .eq('task_id', taskId);
+    if (error) throw error;
+    return (data || []).map(a => a.adult_user_id);
+  },
+
+  // Diff-sync adult assignees for a task against a full list of user ids
+  async setAdultAssignments(taskId, profileId, adultUserIds) {
+    const { data: existing, error: fetchError } = await supabase
+      .from('household_task_adults')
+      .select('adult_user_id')
+      .eq('task_id', taskId);
+    if (fetchError) throw fetchError;
+
+    const current = new Set((existing || []).map(a => a.adult_user_id));
+    const desired = new Set(adultUserIds);
+
+    const toAdd = adultUserIds.filter(id => !current.has(id));
+    const toRemove = [...current].filter(id => !desired.has(id));
+
+    if (toAdd.length > 0) {
+      const { error } = await supabase.from('household_task_adults').insert(
+        toAdd.map(adultUserId => ({ task_id: taskId, adult_user_id: adultUserId, profile_id: profileId }))
+      );
+      if (error) throw error;
+    }
+    if (toRemove.length > 0) {
+      const { error } = await supabase
+        .from('household_task_adults')
+        .delete()
+        .eq('task_id', taskId)
+        .in('adult_user_id', toRemove);
+      if (error) throw error;
+    }
+  },
+
+  // Per-person "skip this chore today" (delete the row to undo)
+  async skipTaskForDay(taskId, profileId, { childProfileId = null, adultUserId = null, skipDate = null } = {}) {
+    const { error } = await supabase.from('household_task_skips').insert({
+      task_id: taskId,
+      profile_id: profileId,
+      child_profile_id: childProfileId,
+      adult_user_id: adultUserId,
+      skip_date: skipDate || new Date().toISOString().slice(0, 10),
+      created_by_user_id: (await supabase.auth.getUser()).data?.user?.id || null,
+    });
+    if (error) throw error;
+  },
+
+  async unskipTaskForDay(taskId, profileId, { childProfileId = null, adultUserId = null, skipDate = null } = {}) {
+    let query = supabase
+      .from('household_task_skips')
+      .delete()
+      .eq('task_id', taskId)
+      .eq('profile_id', profileId)
+      .eq('skip_date', skipDate || new Date().toISOString().slice(0, 10));
+    if (childProfileId) query = query.eq('child_profile_id', childProfileId);
+    else if (adultUserId) query = query.eq('adult_user_id', adultUserId);
+    const { error } = await query;
+    if (error) throw error;
+  },
+
+  // All skips for a profile within a date range (inclusive)
+  async getSkips(profileId, startDate, endDate) {
+    const { data, error } = await supabase
+      .from('household_task_skips')
+      .select('id, task_id, child_profile_id, adult_user_id, skip_date')
+      .eq('profile_id', profileId)
+      .gte('skip_date', startDate)
+      .lte('skip_date', endDate);
+    if (error) throw error;
+    return data || [];
   },
 
   // Tasks assigned to a specific child (child-facing view)

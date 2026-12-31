@@ -27,6 +27,7 @@ export function useHouseholdPeople(profileId, options = {}) {
         const lastName = data?.last_name ?? fallback?.last_name;
         if (!data && !fallback) return null;
         return {
+          userId,
           name: displayName || `${firstName || ''} ${lastName || ''}`.trim() || 'You',
           firstName: firstName || null,
           lastName: lastName || null,

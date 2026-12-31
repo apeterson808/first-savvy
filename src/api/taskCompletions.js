@@ -180,4 +180,44 @@ export const taskCompletionsAPI = {
     if (error) throw error;
     return count || 0;
   },
+
+  // Adults don't earn stars — a check-off is just a completion record for the day.
+  async checkOffAdult(taskId, profileId, adultUserId, note = null) {
+    const { data, error } = await supabase
+      .from('household_task_completions')
+      .insert({
+        task_id: taskId,
+        profile_id: profileId,
+        adult_user_id: adultUserId,
+        status: 'approved',
+        note,
+        completed_date: new Date().toISOString().slice(0, 10),
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async uncheckAdult(taskId, adultUserId) {
+    const { error } = await supabase
+      .from('household_task_completions')
+      .delete()
+      .eq('task_id', taskId)
+      .eq('adult_user_id', adultUserId)
+      .eq('completed_date', new Date().toISOString().slice(0, 10));
+    if (error) throw error;
+  },
+
+  // Adult completions for a profile within a date range (inclusive)
+  async getAdultCompletions(profileId, startDate, endDate) {
+    const { data, error } = await supabase
+      .from('household_task_completions')
+      .select('id, task_id, adult_user_id, completed_date, status')
+      .eq('profile_id', profileId)
+      .gte('completed_date', startDate)
+      .lte('completed_date', endDate);
+    if (error) throw error;
+    return data || [];
+  },
 };
