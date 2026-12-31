@@ -1,42 +1,24 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, isBefore, startOfDay } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 import {
-  LayoutDashboard, Calendar as CalendarIcon, ListTodo, Gift, Users, Sparkles, ChevronRight,
+  Calendar as CalendarIcon, ListTodo, Gift, Users, Sparkles, ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { tasksAPI } from '@/api/tasks';
 import { childProfilesAPI } from '@/api/childProfiles';
-import { calendarEventsAPI } from '@/api/calendarEvents';
-import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
 import { rewardsAPI } from '@/api/rewards';
-import HouseholdTodayPanel from '@/components/household/HouseholdTodayPanel';
+import HouseholdApprovalsCard from '@/components/household/HouseholdApprovalsCard';
 import HouseholdRewardsTab from '@/components/household/HouseholdRewardsTab';
 import CalendarPage from './Calendar';
 import TasksPage from './Tasks';
 
-const HOUSEHOLD_TABS = ['today', 'calendar', 'tasks', 'rewards'];
+const HOUSEHOLD_TABS = ['calendar', 'tasks', 'rewards'];
 
-function taskAppearsOnDay(task, day) {
-  if (task.due_date) {
-    const dueDateStr = task.due_date.startsWith
-      ? task.due_date.slice(0, 10)
-      : format(new Date(task.due_date), 'yyyy-MM-dd');
-    return dueDateStr === format(day, 'yyyy-MM-dd');
-  }
-  const today = startOfDay(new Date());
-  const dayStart = startOfDay(day);
-  if (isBefore(dayStart, today)) return false;
-  if (task.frequency === 'weekly') {
-    return day.getDay() === (task.day_of_week !== undefined ? task.day_of_week : today.getDay());
-  }
-  return task.frequency === 'daily' || task.frequency === 'always_available' || true;
-}
-
-export default function HouseholdScreen({ initialTab = 'today' }) {
+export default function HouseholdScreen({ initialTab = 'calendar' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, profiles, loading: profilesLoading } = useProfile();
@@ -51,7 +33,7 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
     const handlePopState = () => {
       const urlParams = new URLSearchParams(window.location.search);
       const tab = urlParams.get('tab');
-      setActiveTab(HOUSEHOLD_TABS.includes(tab) ? tab : 'today');
+      setActiveTab(HOUSEHOLD_TABS.includes(tab) ? tab : 'calendar');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -75,26 +57,6 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
   const { data: tasks = [] } = useQuery({
     queryKey: ['household-tasks', profileId],
     queryFn: () => tasksAPI.getAllTasks(profileId),
-    enabled: !!profileId,
-  });
-
-  const { data: events = [] } = useQuery({
-    queryKey: ['household-events', profileId],
-    queryFn: () => {
-      const start = format(startOfDay(new Date()), 'yyyy-MM-dd');
-      const end = format(startOfDay(new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)), 'yyyy-MM-dd');
-      return calendarEventsAPI.getEventsForRange(profileId, start, end);
-    },
-    enabled: !!profileId,
-  });
-
-  const { data: meals = [] } = useQuery({
-    queryKey: ['household-meals', profileId],
-    queryFn: () => {
-      const start = format(startOfDay(new Date()), 'yyyy-MM-dd');
-      const end = format(startOfDay(new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)), 'yyyy-MM-dd');
-      return mealPlanEntriesAPI.getEntriesForRange(profileId, start, end);
-    },
     enabled: !!profileId,
   });
 
@@ -126,21 +88,6 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
 
   const today = new Date();
 
-  const todayEvents = useMemo(
-    () => (events || []).filter(e => e.event_date === format(today, 'yyyy-MM-dd')),
-    [events]
-  );
-
-  const todayMeals = useMemo(
-    () => (meals || []).filter(m => (m.scheduled_date || '').startsWith(format(today, 'yyyy-MM-dd'))),
-    [meals]
-  );
-
-  const todayTasks = useMemo(
-    () => (tasks || []).filter(t => taskAppearsOnDay(t, today)),
-    [tasks]
-  );
-
   const pendingCount = (pendingCompletions || []).length + (pendingRedemptions || []).length;
 
   if (profilesLoading) {
@@ -151,7 +98,7 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
     );
   }
 
-  const childTabBadges = { tasks: pendingCount, rewards: (pendingRedemptions || []).length };
+  const childTabBadges = { calendar: pendingCount, tasks: 0, rewards: (pendingRedemptions || []).length };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
@@ -192,7 +139,6 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
           {/* Top tabs — the internal navigation replacing side nav */}
           <div className="mt-3 -mb-px flex items-center gap-1 overflow-x-auto">
             {[
-              { key: 'today', label: 'Today', icon: LayoutDashboard },
               { key: 'calendar', label: 'Calendar', icon: CalendarIcon },
               { key: 'tasks', label: 'Tasks', icon: ListTodo },
               { key: 'rewards', label: 'Rewards', icon: Gift },
@@ -221,17 +167,15 @@ export default function HouseholdScreen({ initialTab = 'today' }) {
 
       {/* Tab content */}
       <div className="max-w-5xl mx-auto px-4 md:px-6 py-5">
-        {activeTab === 'today' && (
-          <HouseholdTodayPanel
-            kids={children}
-            tasks={todayTasks}
-            events={todayEvents}
-            meals={todayMeals}
-            pendingCompletions={pendingCompletions}
-            pendingRedemptions={pendingRedemptions}
-          />
+        {activeTab === 'calendar' && (
+          <>
+            <HouseholdApprovalsCard
+              pendingCompletions={pendingCompletions}
+              pendingRedemptions={pendingRedemptions}
+            />
+            <CalendarPage embedded />
+          </>
         )}
-        {activeTab === 'calendar' && <CalendarPage embedded />}
         {activeTab === 'tasks' && <TasksPage embedded />}
         {activeTab === 'rewards' && (
           <HouseholdRewardsTab kids={children} pendingRedemptions={pendingRedemptions} />

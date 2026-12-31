@@ -24,7 +24,7 @@ export default function HouseholdSummaryCard() {
             {activeProfile?.household_name || 'Family'}
           </p>
           <p className="text-xs text-slate-500 mt-0.5">
-            Today's events, meals, chores and star standings
+            Calendar, meals, chores and the family schedule
           </p>
         </div>
         <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />

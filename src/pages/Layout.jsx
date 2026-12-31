@@ -34,7 +34,6 @@ const SECTION_TABS = {
     { label: 'Crypto', value: 'crypto' },
   ],
   Family: [
-    { label: 'Today', value: 'today' },
     { label: 'Calendar', value: 'calendar' },
     { label: 'Tasks', value: 'tasks' },
     { label: 'Rewards', value: 'rewards' },
@@ -200,7 +199,7 @@ export default function Layout({ children, currentPageName }) {
             {navigation.filter((item) => item.show !== false).map((item) => {
               const Icon = item.icon;
               const isActive = currentPageName === item.page;
-              const isFamilyParentActive = item.page === 'Family' && ['Family', 'Today', 'Rewards'].includes(currentPageName);
+              const isFamilyParentActive = item.page === 'Family' && ['Family', 'Calendar', 'Rewards'].includes(currentPageName);
               const isViewingChildProfile = activeProfile?.is_child_profile === true;
               const isDisabled = (isViewingChildProfile && !item.availableForChildProfile)
                 || (isFamilyMode && MONEY_ONLY_PAGES.has(item.page));
@@ -233,7 +232,7 @@ export default function Layout({ children, currentPageName }) {
                       className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
                         isDisabled
                           ? 'text-slate-500 cursor-not-allowed opacity-40'
-                          : isFamilyParentActive || (item.page === 'Family' && ['Family', 'Today', 'Rewards'].includes(currentPageName))
+                          : isFamilyParentActive || (item.page === 'Family' && ['Family', 'Calendar', 'Rewards'].includes(currentPageName))
                           ? 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                           : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                       }`}

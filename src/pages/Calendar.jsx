@@ -11,37 +11,10 @@ import { cn } from '@/lib/utils';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, addMonths, subMonths, isSameDay, isSameMonth,
-  addDays, isToday, startOfDay, isBefore, parseISO
+  addDays, isToday, startOfDay
 } from 'date-fns';
-
-function taskAppearsOnDay(task, day) {
-  if (task.due_date) {
-    const dueDateStr = task.due_date.startsWith
-      ? task.due_date.slice(0, 10)
-      : format(new Date(task.due_date), 'yyyy-MM-dd');
-    return dueDateStr === format(day, 'yyyy-MM-dd');
-  }
-
-  const today = startOfDay(new Date());
-  const dayStart = startOfDay(day);
-
-  if (isBefore(dayStart, today)) return false;
-
-  const { reset_mode, frequency } = task;
-
-  const isRecurring = frequency === 'always_available' || reset_mode === 'daily' || reset_mode === 'weekly';
-  if (!isRecurring) return false;
-
-  if (reset_mode === 'daily' || frequency === 'always_available') return true;
-
-  if (reset_mode === 'weekly') {
-    const weekStart = startOfWeek(today, { weekStartsOn: 0 });
-    const weekEnd = endOfWeek(today, { weekStartsOn: 0 });
-    return !isBefore(dayStart, weekStart) && !isBefore(weekEnd, dayStart);
-  }
-
-  return false;
-}
+import { taskAppearsOnDay } from '@/utils/taskSchedule';
+import CalendarWeekView, { CalendarDayView } from '@/components/calendar/CalendarWeekView';
 
 import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
 import { calendarEventsAPI } from '@/api/calendarEvents';
@@ -541,6 +514,7 @@ export default function CalendarPage() {
     return new Date();
   });
   const [activeChildFilters, setActiveChildFilters] = useState([]);
+  const [view, setView] = useState('week'); // 'month' | 'week' | 'day' — always opens in Week
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [bannerTrip, setBannerTrip] = useState(null);
   const [tripSheetOpen, setTripSheetOpen] = useState(false);
@@ -669,10 +643,41 @@ export default function CalendarPage() {
   const handleDaySelect = (day) => {
     setSelectedDate(day);
     setCurrentMonth(day);
-    if (isMobile()) {
-      setDayDrawerOpen(true);
+    if (view === 'month') {
+      if (isMobile()) {
+        setDayDrawerOpen(true);
+      } else {
+        setView('day');
+      }
+    } else {
+      setView('day');
     }
   };
+
+  const goToday = () => {
+    const t = new Date();
+    setCurrentMonth(t);
+    setSelectedDate(t);
+  };
+
+  const shiftSelectedDate = (days) => {
+    const d = addDays(selectedDate, days);
+    setSelectedDate(d);
+    setCurrentMonth(d);
+  };
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['taskCompletionsAll'] });
+    queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
+    queryClient.invalidateQueries({ queryKey: ['household-children'] });
+    queryClient.invalidateQueries({ queryKey: ['tasksAll'] });
+  };
+
+  const VIEW_OPTIONS = [
+    { key: 'month', label: 'Month' },
+    { key: 'week', label: 'Week' },
+    { key: 'day', label: 'Day' },
+  ];
 
   return (
     <div className="flex flex-col min-h-full">
@@ -681,42 +686,99 @@ export default function CalendarPage() {
 
           {/* Calendar grid card */}
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-8 w-8"
-                  onClick={() => setCurrentMonth(m => subMonths(m, 1))}>
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
-                <span className="text-base font-semibold px-1 select-none whitespace-nowrap min-w-[110px] text-center">
-                  {format(currentMonth, 'MMMM yyyy')}
-                </span>
-                <Button variant="ghost" size="icon" className="h-8 w-8"
-                  onClick={() => setCurrentMonth(m => addMonths(m, 1))}>
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
+            <div className="flex items-center gap-2 px-3 pt-3 pb-2 flex-wrap">
+              {view === 'month' && (
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="icon" className="h-8 w-8"
+                    onClick={() => setCurrentMonth(m => subMonths(m, 1))}>
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="text-base font-semibold px-1 select-none whitespace-nowrap min-w-[110px] text-center">
+                    {format(currentMonth, 'MMMM yyyy')}
+                  </span>
+                  <Button variant="ghost" size="icon" className="h-8 w-8"
+                    onClick={() => setCurrentMonth(m => addMonths(m, 1))}>
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-8 text-xs px-2.5 shrink-0 ml-1"
+                    onClick={goToday}>
+                    Today
+                  </Button>
+                </div>
+              )}
+              <div className={cn('flex rounded-lg border p-0.5 gap-0.5', view !== 'month' && 'ml-auto')}>
+                {VIEW_OPTIONS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setView(key)}
+                    className={cn(
+                      'px-2.5 py-1 text-xs font-medium rounded-md transition-colors',
+                      view === key
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              <Button variant="outline" size="sm" className="h-8 text-xs px-2.5 shrink-0"
-                onClick={() => { const t = new Date(); setCurrentMonth(t); setSelectedDate(t); }}>
-                Today
-              </Button>
             </div>
 
-            <MonthGrid
-              currentMonth={currentMonth}
-              selectedDate={selectedDate}
-              onSelectDate={handleDaySelect}
-              mealEntries={mealEntries}
-              tasks={tasks}
-              taskCompletions={allCompletions}
-              calendarEvents={calendarEvents}
-              transactions={transactions}
-              childColors={childColors}
-              childProfiles={childProfiles}
-              activeChildFilters={activeChildFilters}
-              showFinancials={showFinancials}
-              trips={trips}
-              onTripClick={(trip) => { setBannerTrip(trip); setTripSheetOpen(true); }}
-            />
+            {view === 'month' && (
+              <MonthGrid
+                currentMonth={currentMonth}
+                selectedDate={selectedDate}
+                onSelectDate={handleDaySelect}
+                mealEntries={mealEntries}
+                tasks={tasks}
+                taskCompletions={allCompletions}
+                calendarEvents={calendarEvents}
+                transactions={transactions}
+                childColors={childColors}
+                childProfiles={childProfiles}
+                activeChildFilters={activeChildFilters}
+                showFinancials={showFinancials}
+                trips={trips}
+                onTripClick={(trip) => { setBannerTrip(trip); setTripSheetOpen(true); }}
+              />
+            )}
+            {view === 'week' && (
+              <div className="px-3 pb-3">
+                <CalendarWeekView
+                  selectedDate={selectedDate}
+                  onSelectDay={handleDaySelect}
+                  mealEntries={mealEntries}
+                  tasks={tasks}
+                  taskCompletions={allCompletions}
+                  calendarEvents={calendarEvents}
+                  trips={trips}
+                  childColors={childColors}
+                  childProfiles={childProfiles}
+                  onPrev={() => shiftSelectedDate(-7)}
+                  onNext={() => shiftSelectedDate(7)}
+                  onToday={goToday}
+                />
+              </div>
+            )}
+            {view === 'day' && (
+              <div className="px-3 pb-3">
+                <CalendarDayView
+                  selectedDate={selectedDate}
+                  onSelectDay={handleDaySelect}
+                  mealEntries={mealEntries}
+                  tasks={tasks}
+                  taskCompletions={allCompletions}
+                  calendarEvents={calendarEvents}
+                  trips={trips}
+                  childColors={childColors}
+                  childProfiles={childProfiles}
+                  onPrev={() => shiftSelectedDate(-1)}
+                  onNext={() => shiftSelectedDate(1)}
+                  onToday={goToday}
+                  onAction={invalidateAll}
+                />
+              </div>
+            )}
           </div>
 
           {/* Day detail sidebar — desktop */}

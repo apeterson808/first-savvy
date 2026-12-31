@@ -155,15 +155,15 @@ export default function Pages() {
     const useHouseholdAsApp = isFamilyMode && !householdScreenBlocked(location.pathname);
     const householdRoutes = (
         <Routes>
-            <Route path="/" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/" element={<HouseholdScreen />} />
             <Route path="/Family" element={<HouseholdScreen />} />
-            <Route path="/Today" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/Today" element={<HouseholdScreen initialTab="calendar" />} />
             <Route path="/Calendar" element={<HouseholdScreen initialTab="calendar" />} />
             <Route path="/Tasks" element={<HouseholdScreen initialTab="tasks" />} />
             <Route path="/Rewards" element={<HouseholdScreen initialTab="rewards" />} />
-            <Route path="/Dashboard" element={<HouseholdScreen initialTab="today" />} />
+            <Route path="/Dashboard" element={<HouseholdScreen />} />
             <Route path="/Settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/Today" replace />} />
+            <Route path="*" element={<Navigate to="/Family" replace />} />
         </Routes>
     );
 
@@ -179,7 +179,7 @@ export default function Pages() {
                     <Routes>
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/Dashboard" element={<Dashboard />} />
-                        <Route path="/Today" element={<HouseholdScreen initialTab="today" />} />
+                        <Route path="/Today" element={<Navigate to="/Family?tab=calendar" replace />} />
                         <Route path="/Family" element={<HouseholdScreen />} />
                         <Route path="/Rewards" element={<HouseholdScreen initialTab="rewards" />} />
                         <Route path="/Banking" element={isFamilyMode ? <MoneyGatePage pageName="Banking" /> : <Banking />} />
