@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfDay } from 'date-fns';
+import { format, isBefore, startOfDay } from 'date-fns';
 import {
   LayoutDashboard, Calendar as CalendarIcon, ListTodo, Gift, Users, Sparkles, ChevronRight,
 } from 'lucide-react';
