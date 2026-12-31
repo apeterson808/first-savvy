@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { format, isSameDay, isToday, addDays, startOfDay, startOfWeek } from 'date-fns';
 import { Check, ChevronRight, Clock, Plane, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,31 +9,109 @@ import { taskCompletionsAPI } from '@/api/taskCompletions';
 
 const MEAL_ICONS = { breakfast: '🌅', lunch: '☀️', dinner: '🍽' };
 
+// Everything scheduled on one day: trips, events, meals, chores, completions.
+function getDayData(day, { mealEntries, tasks, taskCompletions, calendarEvents }) {
+  const dateStr = format(day, 'yyyy-MM-dd');
+  const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
+  const tripEvents = dayEvents.filter(e => e.trip_id);
+  const nonTripEvents = dayEvents.filter(e => !e.trip_id);
+  const dayMeals = mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr));
+  const dayTasks = tasks.filter(t => taskAppearsOnDay(t, day));
+  const dayCompletions = taskCompletions.filter(c =>
+    c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
+  );
+  return { dateStr, tripEvents, nonTripEvents, dayMeals, dayTasks, dayCompletions };
+}
+
+// The stacked list of items for a single day (trips, events, meals, chores).
+function DayItems({ data, trips, childColors, childProfiles, compact = false }) {
+  const { tripEvents, nonTripEvents, dayMeals, dayTasks, dayCompletions } = data;
+  const hasAnything = nonTripEvents.length > 0 || dayMeals.length > 0 || dayTasks.length > 0;
+  const textSize = compact ? 'text-xs' : 'text-sm';
+
+  if (!hasAnything && tripEvents.length === 0) {
+    return <p className={cn(textSize, 'text-muted-foreground/60 py-0.5')}>Nothing planned</p>;
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {tripEvents.map(e => {
+        const trip = trips.find(t => t.id === e.trip_id);
+        const color = e.color || '#f59e0b';
+        return (
+          <div key={`t-${e.id}`} className="flex items-center gap-2">
+            <Plane className="w-3.5 h-3.5 shrink-0" style={{ color }} />
+            <span className={cn('truncate font-medium', textSize)} style={{ color }}>
+              {trip?.name || e.title || 'Trip'}
+            </span>
+          </div>
+        );
+      })}
+      {nonTripEvents.map(e => (
+        <div key={e.id} className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: e.color || '#10b981' }} />
+          <span className={cn('text-foreground truncate', textSize)}>{e.title}</span>
+          {!e.all_day && e.start_time && (
+            <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-0.5">
+              <Clock className="w-3 h-3" />{e.start_time}
+            </span>
+          )}
+        </div>
+      ))}
+      {dayMeals.map(m => (
+        <div key={m.id} className="flex items-center gap-2">
+          <span className="shrink-0">{MEAL_ICONS[m.meal_type] || '🍴'}</span>
+          <span className={cn('text-foreground font-medium truncate', textSize)}>
+            {m.meal_recipes?.name || m.custom_meal_name || 'Meal'}
+          </span>
+          <span className="text-xs text-muted-foreground capitalize shrink-0">{m.meal_type}</span>
+        </div>
+      ))}
+      {dayTasks.map(task => {
+        const assignees = ((task.assignments || task.task_assignments || []))
+          .map(a => childProfiles.find(c => c.id === a.child_profile_id))
+          .filter(Boolean);
+        const pendingCount = dayCompletions.filter(
+          c => assignees.some(a => a.id === c.child_profile_id) && c.status === 'pending'
+        ).length;
+        return (
+          <div key={task.id} className="flex items-center gap-2">
+            <div
+              className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-white text-[8px] font-bold overflow-hidden"
+              style={{ backgroundColor: childColors[assignees[0]?.id] || '#3b82f6' }}
+            >
+              {assignees[0]?.avatar_url
+                ? <img src={assignees[0].avatar_url} alt="" className="w-full h-full object-cover" />
+                : (assignees[0]?.display_name || assignees[0]?.child_name || '?').charAt(0).toUpperCase()}
+            </div>
+            <span className={cn('truncate', textSize, pendingCount > 0 && 'font-medium')}>{task.title}</span>
+            {pendingCount > 0 && (
+              <span className="text-[10px] font-bold min-w-[14px] h-[14px] px-1 bg-red-500 text-white rounded-full flex items-center justify-center shrink-0">
+                {pendingCount}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // One row per day: date gutter on the left, events / meals / chores on the right.
 function DayRows({
   days, selectedDate, onSelectDay,
   mealEntries, tasks, calendarEvents, trips,
   childColors, childProfiles, taskCompletions,
-  showChores = true,
 }) {
   return (
     <div className="divide-y">
       {days.map((day) => {
-        const dateStr = format(day, 'yyyy-MM-dd');
-        const dayEvents = calendarEvents.filter(e => e.event_date === dateStr);
-        const nonTripEvents = dayEvents.filter(e => !e.trip_id);
-        const tripEvents = dayEvents.filter(e => e.trip_id);
-        const dayMeals = mealEntries.filter(e => (e.scheduled_date || '').startsWith(dateStr));
-        const dayTasks = showChores ? tasks.filter(t => taskAppearsOnDay(t, day)) : [];
-        const dayCompletions = taskCompletions.filter(c =>
-          c.submitted_at && format(new Date(c.submitted_at), 'yyyy-MM-dd') === dateStr
-        );
+        const data = getDayData(day, { mealEntries, tasks, taskCompletions, calendarEvents });
         const isSelected = isSameDay(day, selectedDate);
-        const hasAnything = nonTripEvents.length > 0 || dayMeals.length > 0 || dayTasks.length > 0;
 
         return (
           <div
-            key={dateStr}
+            key={data.dateStr}
             className={cn(
               'flex gap-3 px-3 py-3 cursor-pointer transition-colors',
               isSelected ? 'bg-primary/5' : 'hover:bg-muted/30'
@@ -56,68 +134,13 @@ function DayRows({
               <p className="text-[10px] text-muted-foreground mt-0.5">{format(day, 'MMM')}</p>
             </div>
 
-            <div className="flex-1 min-w-0 space-y-1.5 pt-0.5">
-              {tripEvents.map(e => {
-                const trip = trips.find(t => t.id === e.trip_id);
-                const color = e.color || '#f59e0b';
-                return (
-                  <div key={`t-${e.id}`} className="flex items-center gap-2 text-sm">
-                    <Plane className="w-3.5 h-3.5 shrink-0" style={{ color }} />
-                    <span className="truncate font-medium" style={{ color }}>
-                      {trip?.name || e.title || 'Trip'}
-                    </span>
-                  </div>
-                );
-              })}
-              {nonTripEvents.map(e => (
-                <div key={e.id} className="flex items-center gap-2 text-sm">
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: e.color || '#10b981' }} />
-                  <span className="text-foreground truncate">{e.title}</span>
-                  {!e.all_day && e.start_time && (
-                    <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-0.5">
-                      <Clock className="w-3 h-3" />{e.start_time}
-                    </span>
-                  )}
-                </div>
-              ))}
-              {dayMeals.map(m => (
-                <div key={m.id} className="flex items-center gap-2 text-sm">
-                  <span className="shrink-0">{MEAL_ICONS[m.meal_type] || '🍴'}</span>
-                  <span className="text-foreground font-medium truncate">
-                    {m.meal_recipes?.name || m.custom_meal_name || 'Meal'}
-                  </span>
-                  <span className="text-xs text-muted-foreground capitalize shrink-0">{m.meal_type}</span>
-                </div>
-              ))}
-              {dayTasks.map(task => {
-                const assignees = ((task.assignments || task.task_assignments || []))
-                  .map(a => childProfiles.find(c => c.id === a.child_profile_id))
-                  .filter(Boolean);
-                const pendingCount = dayCompletions.filter(
-                  c => assignees.some(a => a.id === c.child_profile_id) && c.status === 'pending'
-                ).length;
-                return (
-                  <div key={task.id} className="flex items-center gap-2 text-sm">
-                    <div
-                      className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-white text-[8px] font-bold overflow-hidden"
-                      style={{ backgroundColor: childColors[assignees[0]?.id] || '#3b82f6' }}
-                    >
-                      {assignees[0]?.avatar_url
-                        ? <img src={assignees[0].avatar_url} alt="" className="w-full h-full object-cover" />
-                        : (assignees[0]?.display_name || assignees[0]?.child_name || '?').charAt(0).toUpperCase()}
-                    </div>
-                    <span className={cn('truncate', pendingCount > 0 && 'font-medium')}>{task.title}</span>
-                    {pendingCount > 0 && (
-                      <span className="text-[10px] font-bold min-w-[14px] h-[14px] px-1 bg-red-500 text-white rounded-full flex items-center justify-center shrink-0">
-                        {pendingCount}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-              {!hasAnything && tripEvents.length === 0 && (
-                <p className="text-sm text-muted-foreground/60 py-0.5">Nothing planned</p>
-              )}
+            <div className="flex-1 min-w-0 pt-0.5">
+              <DayItems
+                data={data}
+                trips={trips}
+                childColors={childColors}
+                childProfiles={childProfiles}
+              />
             </div>
 
             <ChevronRight className="w-4 h-4 text-muted-foreground/40 self-center shrink-0" />
@@ -150,7 +173,7 @@ function ViewHeader({ label, todayLabel, isTodayShown, onPrev, onNext, onToday }
   );
 }
 
-// Per-kid chore rows for the Day view: pending submissions get approve/decline,
+// Per-kid chore rows: pending submissions get approve/decline,
 // anything not yet done can be marked done by the parent directly.
 function DayChores({ day, tasks, completions, childProfiles, childColors, onAction }) {
   const [processingId, setProcessingId] = useState(null);
@@ -296,13 +319,14 @@ function DayChores({ day, tasks, completions, childProfiles, childColors, onActi
   );
 }
 
-// Seven-day list view: Sunday through Saturday, today highlighted.
+// Week view: seven columns in a row on desktop; on phone, an iPhone-style
+// week strip up top with the selected day's agenda (and chore actions) below.
 export default function CalendarWeekView({
-  selectedDate, onSelectDay,
+  selectedDate, onSelectDay, onOpenDay,
   mealEntries, tasks, taskCompletions,
   calendarEvents, trips,
   childColors, childProfiles,
-  onPrev, onNext, onToday,
+  onPrev, onNext, onToday, onAction,
 }) {
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
   const days = useMemo(
@@ -311,6 +335,18 @@ export default function CalendarWeekView({
   );
   const end = days[6];
   const sameMonth = format(weekStart, 'MMM') === format(end, 'MMM');
+  const day = startOfDay(selectedDate);
+  const dataArgs = { mealEntries, tasks, taskCompletions, calendarEvents };
+
+  // Swipe left/right on the mobile card moves between weeks.
+  const touchStartX = useRef(null);
+  const handleTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; };
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current == null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) > 60) (dx < 0 ? onNext : onPrev)();
+  };
 
   return (
     <div>
@@ -321,18 +357,132 @@ export default function CalendarWeekView({
         onNext={onNext}
         onToday={onToday}
       />
-      <div className="rounded-xl border bg-card overflow-hidden">
-        <DayRows
-          days={days}
-          selectedDate={selectedDate}
-          onSelectDay={onSelectDay}
-          mealEntries={mealEntries}
+
+      {/* Desktop: seven vertical day columns in one row */}
+      <div className="hidden lg:grid grid-cols-7 rounded-xl border bg-card overflow-hidden">
+        {days.map((dayCol, i) => {
+          const data = getDayData(dayCol, dataArgs);
+          const selected = isSameDay(dayCol, selectedDate);
+          return (
+            <div
+              key={data.dateStr}
+              onClick={() => onOpenDay && onOpenDay(dayCol)}
+              className={cn(
+                'flex flex-col min-h-[280px] cursor-pointer transition-colors',
+                i > 0 && 'border-l',
+                selected ? 'bg-primary/5' : 'hover:bg-muted/30'
+              )}
+            >
+              <div className="pt-2.5 pb-2 text-center border-b shrink-0">
+                <p className={cn(
+                  'text-[10px] uppercase font-medium tracking-wide',
+                  isToday(dayCol) ? 'text-primary' : 'text-muted-foreground'
+                )}>
+                  {format(dayCol, 'EEE')}
+                </p>
+                <p className={cn(
+                  'text-sm font-bold w-7 h-7 mx-auto mt-1 flex items-center justify-center rounded-full',
+                  isToday(dayCol)
+                    ? 'bg-primary text-primary-foreground'
+                    : selected ? 'text-primary' : 'text-foreground'
+                )}>
+                  {format(dayCol, 'd')}
+                </p>
+              </div>
+              <div className="flex-1 p-1.5 overflow-hidden">
+                <DayItems
+                  data={data}
+                  trips={trips}
+                  childColors={childColors}
+                  childProfiles={childProfiles}
+                  compact
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Mobile: compact week strip with the selected day's details below */}
+      <div
+        className="lg:hidden rounded-xl border bg-card overflow-hidden"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div className="grid grid-cols-7 gap-1 p-1.5 border-b">
+          {days.map((dayCol) => {
+            const data = getDayData(dayCol, dataArgs);
+            const selected = isSameDay(dayCol, selectedDate);
+            const hasItems = data.tripEvents.length > 0 || data.nonTripEvents.length > 0 ||
+              data.dayMeals.length > 0 || data.dayTasks.length > 0;
+            const indicatorColors = [
+              ...data.tripEvents.map(e => e.color || '#f59e0b'),
+              ...data.nonTripEvents.map(e => e.color || '#10b981'),
+              ...data.dayMeals.map(() => '#f59e0b'),
+              ...data.dayTasks.map(t => {
+                const a = (t.assignments || t.task_assignments || [])[0];
+                return childColors[a?.child_profile_id] || '#3b82f6';
+              }),
+            ].slice(0, 3);
+            return (
+              <button
+                key={data.dateStr}
+                onClick={() => onSelectDay(dayCol)}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors',
+                  selected ? 'bg-primary/10' : 'active:bg-muted'
+                )}
+              >
+                <span className={cn(
+                  'text-[10px] uppercase font-medium leading-none',
+                  isToday(dayCol) ? 'text-primary' : 'text-muted-foreground'
+                )}>
+                  {format(dayCol, 'EEEEE')}
+                </span>
+                <span className={cn(
+                  'text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full',
+                  isToday(dayCol)
+                    ? 'bg-primary text-primary-foreground'
+                    : selected ? 'bg-foreground text-background' : 'text-foreground'
+                )}>
+                  {format(dayCol, 'd')}
+                </span>
+                <span className="flex items-center gap-0.5 h-1.5">
+                  {hasItems && indicatorColors.map((c, i) => (
+                    <span key={i} className="w-1 h-1 rounded-full" style={{ backgroundColor: c }} />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="px-3 py-2.5 border-b flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium leading-none">
+              {format(day, 'EEEE')}
+            </p>
+            <p className="text-sm font-semibold mt-0.5 leading-none">{format(day, 'MMMM d')}</p>
+          </div>
+          {isToday(day) && <span className="text-xs font-medium text-primary">Today</span>}
+        </div>
+
+        <div className="px-3 py-2.5">
+          <DayItems
+            data={getDayData(day, dataArgs)}
+            trips={trips}
+            childColors={childColors}
+            childProfiles={childProfiles}
+          />
+        </div>
+
+        <DayChores
+          day={day}
           tasks={tasks}
-          taskCompletions={taskCompletions}
-          calendarEvents={calendarEvents}
-          trips={trips}
-          childColors={childColors}
+          completions={taskCompletions}
           childProfiles={childProfiles}
+          childColors={childColors}
+          onAction={onAction}
         />
       </div>
     </div>
@@ -372,7 +522,6 @@ export function CalendarDayView({
           trips={trips}
           childColors={childColors}
           childProfiles={childProfiles}
-          showChores={false}
         />
         <DayChores
           day={day}

@@ -640,9 +640,13 @@ export default function CalendarPage() {
 
   const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 1024;
 
-  const handleDaySelect = (day) => {
+  const selectDay = (day) => {
     setSelectedDate(day);
     setCurrentMonth(day);
+  };
+
+  const handleDaySelect = (day) => {
+    selectDay(day);
     if (view === 'month') {
       if (isMobile()) {
         setDayDrawerOpen(true);
@@ -682,7 +686,7 @@ export default function CalendarPage() {
   return (
     <div className="flex flex-col min-h-full">
       <div className="flex-1 flex flex-col">
-        <div className="p-2 md:p-0 lg:grid lg:grid-cols-[1fr_320px] lg:gap-4 lg:items-start">
+        <div className="p-2 md:p-0">
 
           {/* Calendar grid card */}
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
@@ -746,7 +750,8 @@ export default function CalendarPage() {
               <div className="px-3 pb-3">
                 <CalendarWeekView
                   selectedDate={selectedDate}
-                  onSelectDay={handleDaySelect}
+                  onSelectDay={selectDay}
+                  onOpenDay={handleDaySelect}
                   mealEntries={mealEntries}
                   tasks={tasks}
                   taskCompletions={allCompletions}
@@ -757,6 +762,7 @@ export default function CalendarPage() {
                   onPrev={() => shiftSelectedDate(-7)}
                   onNext={() => shiftSelectedDate(7)}
                   onToday={goToday}
+                  onAction={invalidateAll}
                 />
               </div>
             )}
@@ -779,11 +785,6 @@ export default function CalendarPage() {
                 />
               </div>
             )}
-          </div>
-
-          {/* Day detail sidebar — desktop */}
-          <div className="hidden lg:block mt-0">
-            <CalendarCard standalone selectedDate={selectedDate} />
           </div>
         </div>
       </div>
