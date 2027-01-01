@@ -432,6 +432,7 @@ export const tripsAPI = {
       color: trip.color,
       icon: 'Plane',
       trip_id: trip.id,
+      show_countdown: true,
     }));
 
     if (events.length > 0) {

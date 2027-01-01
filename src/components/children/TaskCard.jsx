@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Sparkles, Clock, Lock } from 'lucide-react';
+import { Star, Sparkles, Clock, Lock, Undo2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,6 +11,7 @@ import {
 import { motion } from 'framer-motion';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
+import { supabase } from '@/api/supabaseClient';
 
 function formatShort(iso) {
   if (!iso) return null;
@@ -24,11 +25,13 @@ export function TaskCard({
   task,
   lastCompletion,
   onComplete,
+  onWithdraw,
   isParentView = false,
   locked = false,
 }) {
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [notes, setNotes] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
 
   const IconComponent = task.icon ? (PICKER_ICON_MAP[task.icon] || getIconComponent(task.icon)) : Star;
 
@@ -39,6 +42,28 @@ export function TaskCard({
   };
 
   const lastRequested = lastCompletion?.submitted_at;
+  const isPending = lastCompletion?.status === 'pending';
+
+  // A child can take their own pending request back before a parent acts on it.
+  // The database delete is limited to their own pending row, so an approved or
+  // rejected request can never be removed here.
+  const handleWithdraw = async () => {
+    if (!lastCompletion || !isPending || isParentView || withdrawing) return;
+    setWithdrawing(true);
+    try {
+      const { error } = await supabase
+        .from('task_completions')
+        .delete()
+        .eq('id', lastCompletion.id)
+        .eq('status', 'pending');
+      if (error) throw error;
+      if (onWithdraw) onWithdraw();
+    } catch (err) {
+      console.error('Error withdrawing task request:', err);
+    } finally {
+      setWithdrawing(false);
+    }
+  };
 
   return (
     <>
@@ -78,10 +103,23 @@ export function TaskCard({
               </div>
               <div className="flex flex-col items-end gap-2 shrink-0">
                 {locked ? (
-                  <div className={`flex items-center gap-1 font-medium text-sm ${lastCompletion?.status === 'pending' ? 'text-amber-500' : 'text-slate-400'}`}>
-                    <Lock className="w-4 h-4" />
-                    <span>{lastCompletion?.status === 'pending' ? 'Pending' : 'Done'}</span>
-                  </div>
+                  <>
+                    <div className={`flex items-center gap-1 font-medium text-sm ${isPending ? 'text-amber-500' : 'text-slate-400'}`}>
+                      <Lock className="w-4 h-4" />
+                      <span>{isPending ? 'Pending' : 'Done'}</span>
+                    </div>
+                    {isPending && !isParentView && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleWithdraw(); }}
+                        disabled={withdrawing}
+                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                        title="Take this request back"
+                      >
+                        <Undo2 className="w-3.5 h-3.5" />
+                        {withdrawing ? 'Taking back…' : 'Take back'}
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <div className="flex items-center gap-1 text-yellow-600 font-bold text-base sm:text-lg">
                     <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-yellow-500" />

@@ -37,6 +37,7 @@ export const calendarEventsAPI = {
         assigned_to_child_id: eventData.assigned_to_child_id || null,
         color: eventData.color || '#3b82f6',
         icon: eventData.icon || 'Calendar',
+        show_countdown: eventData.show_countdown || false,
       })
       .select(`
         *,

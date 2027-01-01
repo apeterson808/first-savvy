@@ -429,6 +429,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                   task={task}
                   lastCompletion={lastCompletion}
                   onComplete={handleTaskComplete}
+                  onWithdraw={loadData}
                   isParentView={isParentView}
                   locked={locked}
                 />

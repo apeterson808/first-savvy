@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import {
   Plus, Star, Check, Plane, Users, Sunrise, Sun, Moon, CircleDot,
-  ShoppingCart, ClipboardCheck, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2,
+  ShoppingCart, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2, Timer,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useProfile } from '@/contexts/ProfileContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
@@ -17,10 +21,13 @@ import { calendarEventsAPI } from '@/api/calendarEvents';
 import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
 import { rewardsAPI } from '@/api/rewards';
 import { tripsAPI } from '@/api/trips';
+import { householdGrabsAPI } from '@/api/householdGrabs';
+import { logHouseholdAction, AUDIT_ACTIONS } from '@/api/auditLog';
 import { taskAppearsOnDay } from '@/utils/taskSchedule';
 import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { supabase } from '@/api/supabaseClient';
 import { householdListsAPI } from '@/api/householdLists';
+import { getViewPreferences, saveViewPreferences } from '@/api/viewPreferences';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { TaskDialog } from '@/components/children/TaskDialog';
 import EventDialog from '@/components/calendar/EventDialog';
@@ -56,17 +63,43 @@ function mealName(entry) {
   return entry.custom_meal_name || entry.meal_recipes?.name || '';
 }
 
+function daysUntil(dateStr) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const target = new Date(dateStr + 'T00:00:00');
+  return Math.round((target - today) / 86400000);
+}
+
+function countdownLabel(dateStr) {
+  const d = daysUntil(dateStr);
+  if (d === 0) return 'today';
+  if (d === 1) return 'tomorrow';
+  if (d < 0) return null;
+  if (d < 31) return `in ${d} days`;
+  const months = Math.floor(d / 30);
+  return months <= 1 ? 'in 1 month' : `in ${months} months`;
+}
+
 export default function CommandCenter() {
   const { activeProfile } = useProfile();
+  const { user, userProfile } = useAuth();
   const householdName = activeProfile?.household_name || activeProfile?.display_name || 'Our Family';
   const navigate = useNavigate();
   const profileId = activeProfile?.id;
   const queryClient = useQueryClient();
 
-  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [processingKey, setProcessingKey] = useState(null);
+  const [approveTarget, setApproveTarget] = useState(null);   // {completion, claim}
+  const [approveStars, setApproveStars] = useState(1);
+  const [approveComment, setApproveComment] = useState('');
+  const [parentQueueOpen, setParentQueueOpen] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [grabs, setGrabs] = useState([]);
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const isToday = selectedStr0 => selectedStr0 === todayStr;
 
   const days = useMemo(() => {
     const today = new Date();
@@ -76,6 +109,21 @@ export default function CommandCenter() {
   const weekStart = format(days[0], 'yyyy-MM-dd');
   const weekEnd = format(days[6], 'yyyy-MM-dd');
   const selectedStr = format(selectedDay, 'yyyy-MM-dd');
+
+  // Per-parent saved settings (hide completed). Menu state is handled by the sidebar.
+  useEffect(() => {
+    let cancelled = false;
+    if (!profileId) return;
+    getViewPreferences(profileId, 'command_center').then(({ data }) => {
+      if (!cancelled && data?.showCompleted != null) setShowCompleted(data.showCompleted);
+    });
+    return () => { cancelled = true; };
+  }, [profileId]);
+
+  const setShowCompletedPersisted = (v) => {
+    setShowCompleted(v);
+    saveViewPreferences(profileId, 'command_center', { showCompleted: v });
+  };
 
   const { data: children = [] } = useQuery({
     queryKey: ['command-children', profileId],
@@ -114,6 +162,24 @@ export default function CommandCenter() {
     if (householdPeople?.member?.userId) list.push({ ...householdPeople.member, name: householdPeople.member.name || 'Adult' });
     return list;
   }, [householdPeople]);
+
+  // Grab claims for the visible week (kept in state so optimistic claim feedback works)
+  useEffect(() => {
+    let cancelled = false;
+    if (!profileId) return;
+    householdGrabsAPI.getGrabs(profileId, weekStart, weekEnd).then(rows => {
+      if (!cancelled) setGrabs(rows || []);
+    }).catch(() => {
+      if (!cancelled) setGrabs([]); // table not migrated yet — grab sections stay empty
+    });
+    return () => { cancelled = true; };
+  }, [profileId, weekStart, weekEnd]);
+
+  const refreshGrabs = () => {
+    householdGrabsAPI.getGrabs(profileId, weekStart, weekEnd)
+      .then(rows => setGrabs(rows || []))
+      .catch(() => setGrabs([]));
+  };
 
   // Kid completions + adult completions + skips for the visible week
   const { data: weekState } = useQuery({
@@ -154,19 +220,37 @@ export default function CommandCenter() {
   const isAdultSkipped = (taskId, userId, dateStr) =>
     skips.some(s => s.task_id === taskId && s.adult_user_id === userId && s.skip_date === dateStr);
 
-  // ----- actions ------------------------------------------------------------
+  // Grab claim for a task occurrence. Pending + approved claims are both "taken";
+  // rejected claims have reopened it.
+  const grabFor = (taskId, dateStr) =>
+    grabs.find(g => g.task_id === taskId && g.occurrence_date === dateStr && g.status !== 'rejected') || null;
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['command-week-state', profileId] });
     queryClient.invalidateQueries({ queryKey: ['command-tasks', profileId] });
     queryClient.invalidateQueries({ queryKey: ['household-children', profileId] });
+    refreshGrabs();
+  };
+
+  const audit = (action, entityType, entityId, description, metadata) => {
+    if (!profileId || !user) return;
+    logHouseholdAction({
+      profileId,
+      userId: user.id,
+      actorName: userProfile?.display_name || userProfile?.full_name || 'Parent',
+      action,
+      entityType,
+      entityId,
+      description,
+      metadata,
+    });
   };
 
   const checkOffKid = async (task, kid) => {
     const key = `${task.id}-${kid.id}`;
     setProcessingKey(key);
     try {
-      await taskCompletionsAPI.awardStarsDirectly(kid.id, task.star_reward || 1, 'Checked off by parent', task.id);
+      await taskCompletionsAPI.submitCompletion(task.id, kid.id, 'Checked off on Command Center');
       refresh();
     } catch (err) {
       console.error('Error checking off task:', err);
@@ -188,6 +272,24 @@ export default function CommandCenter() {
     }
   };
 
+  // Parent un-checks a kid's completion (only allowed while pending — before approval)
+  const withdrawKidCompletion = async (completion) => {
+    setProcessingKey(`wd-${completion.id}`);
+    try {
+      const { error } = await supabase
+        .from('task_completions')
+        .delete()
+        .eq('id', completion.id)
+        .eq('status', 'pending');
+      if (error) throw error;
+      refresh();
+    } catch (err) {
+      console.error('Error withdrawing completion:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
   const handleEventSave = async (data) => {
     if (data._isTrip) {
       await tripsAPI.createTrip(profileId, data);
@@ -195,6 +297,142 @@ export default function CommandCenter() {
       await calendarEventsAPI.createEvent(profileId, data);
     }
     queryClient.invalidateQueries({ queryKey: ['command-events', profileId] });
+  };
+
+  // ----- approvals ----------------------------------------------------------
+
+  const openApprove = (completion, claim = null) => {
+    setApproveTarget({ completion, claim });
+    setApproveStars(claim ? (claim.stars_awarded || 0) : (completion?.stars_earned || 1));
+    setApproveComment('');
+  };
+
+  const confirmApprove = async () => {
+    const { completion, claim } = approveTarget;
+    setProcessingKey(claim ? `grab-${claim.id}` : `approval-${completion.id}`);
+    try {
+      if (claim) {
+        await householdGrabsAPI.approve(claim.id, {
+          stars: approveStars,
+          reviewedBy: user?.id || null,
+          reviewNotes: approveComment.trim() || null,
+        });
+        audit(
+          AUDIT_ACTIONS.APPROVE_TASK,
+          'task_grab',
+          claim.id,
+          `Approved up-for-grabs task (${claim.claimed_by_name})`,
+          { grab_id: claim.id, stars: approveStars, comment: approveComment.trim() || null }
+        );
+      } else {
+        await taskCompletionsAPI.approveCompletion(completion.id, approveComment.trim() || null);
+        audit(
+          AUDIT_ACTIONS.APPROVE_TASK,
+          'task_completion',
+          completion.id,
+          `Approved "${completion.tasks?.title || 'task'}" for ${completion.child_profiles?.display_name || completion.child_profiles?.child_name || 'kid'}`,
+          { completion_id: completion.id, stars: approveStars, comment: approveComment.trim() || null }
+        );
+      }
+      setApproveTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
+      refresh();
+    } catch (err) {
+      console.error('Error approving:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
+  const rejectTarget = async ({ completion, claim }) => {
+    setProcessingKey(claim ? `grab-${claim.id}` : `approval-${completion.id}`);
+    try {
+      if (claim) {
+        await householdGrabsAPI.reject(claim.id, { reviewedBy: user?.id || null });
+        audit(
+          AUDIT_ACTIONS.REJECT_TASK,
+          'task_grab',
+          claim.id,
+          `Rejected claim by ${claim.claimed_by_name} — reopened for everyone`,
+          { grab_id: claim.id }
+        );
+      } else {
+        await taskCompletionsAPI.rejectCompletion(completion.id);
+        audit(
+          AUDIT_ACTIONS.REJECT_TASK,
+          'task_completion',
+          completion.id,
+          `Rejected "${completion.tasks?.title || 'task'}" for ${completion.child_profiles?.display_name || completion.child_profiles?.child_name || 'kid'}`,
+          { completion_id: completion.id }
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
+      refresh();
+    } catch (err) {
+      console.error('Error rejecting:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
+  // ----- up for grabs -------------------------------------------------------
+
+  const claimGrab = async (task, person) => {
+    const key = `grab-${task.id}-${person.key}`;
+    setProcessingKey(key);
+    try {
+      await householdGrabsAPI.claim({
+        taskId: task.id,
+        profileId,
+        occurrenceDate: selectedStr,
+        childProfileId: person.kind === 'kid' ? person.person.id : null,
+        claimedByUserId: person.kind === 'adult' ? person.person.userId : (user?.id || null),
+        claimedByName: person.name,
+      }).then(claim => {
+        if (person.kind === 'adult') {
+          // Parent claims complete instantly, no approval, no stars.
+          return householdGrabsAPI.approve(claim.id, { stars: 0, reviewedBy: user?.id || null }).then(() => {
+            audit(AUDIT_ACTIONS.APPROVE_TASK, 'task_grab', claim.id, `Claimed by parent ${person.name}`);
+          });
+        }
+      });
+      refresh();
+    } catch (err) {
+      if (err?.code === 'ALREADY_CLAIMED' || /duplicate|violates|unique/i.test(err?.message || '')) {
+        alert('Someone claimed it first.');
+      } else {
+        console.error('Error claiming task:', err);
+      }
+      refreshGrabs();
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
+  const withdrawGrab = async (claim) => {
+    setProcessingKey(`grab-${claim.id}`);
+    try {
+      await householdGrabsAPI.withdraw(claim.id);
+      refresh();
+    } catch (err) {
+      console.error('Error withdrawing claim:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
+  const reopenGrab = async (claim) => {
+    setProcessingKey(`grab-${claim.id}`);
+    try {
+      await householdGrabsAPI.reopen(claim.id);
+      refresh();
+    } catch (err) {
+      console.error('Error reopening grab:', err);
+    } finally {
+      setProcessingKey(null);
+    }
   };
 
   // ----- derived ------------------------------------------------------------
@@ -221,7 +459,7 @@ export default function CommandCenter() {
   };
 
   const grabTasks = useMemo(
-    () => tasks.filter(t => t.up_for_grabs && !t.due_date && taskAppearsOnDay(t, selectedDay)),
+    () => tasks.filter(t => t.up_for_grabs && taskAppearsOnDay(t, selectedDay)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tasks, selectedStr]
   );
@@ -247,8 +485,7 @@ export default function CommandCenter() {
     kidCompletions.filter(c => c.child_profile_id === kidId && c.status === 'pending')
       .reduce((sum, c) => sum + (c.stars_earned || 0), 0);
 
-  // ----- bottom panels: Needs your OK / Grocery / Coming up -------------------
-
+  // Approvals: pending completions + pending grab claims (both always show on Today)
   const { data: pendingApprovals = [] } = useQuery({
     queryKey: ['command-pending-approvals', profileId, children.map(c => c.id).join(',')],
     queryFn: async () => {
@@ -268,6 +505,9 @@ export default function CommandCenter() {
     },
     enabled: !!profileId,
   });
+
+  const pendingGrabs = grabs.filter(g => g.status === 'pending');
+  const totalPending = pendingApprovals.length + pendingGrabs.length;
 
   const { data: groceryList } = useQuery({
     queryKey: ['command-grocery-list', profileId],
@@ -296,44 +536,32 @@ export default function CommandCenter() {
     }
   };
 
-  // "Coming up": events in the next 7 days that haven't happened yet
-  const upcomingEvents = useMemo(() => {
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const endStr = format(addDays(new Date(), 7), 'yyyy-MM-dd');
-    return (events || [])
-      .filter(e => e.event_date > todayStr && e.event_date <= endStr)
-      .sort((a, b) => a.event_date.localeCompare(b.event_date) || (a.start_time || '').localeCompare(b.start_time || ''))
-      .slice(0, 6);
-  }, [events]);
+  // "Coming up": trips + countdown-flagged events in the next 90 days (3 max)
+  const { data: allUpcoming = [] } = useQuery({
+    queryKey: ['command-upcoming', profileId],
+    queryFn: async () => {
+      const todayStr0 = format(new Date(), 'yyyy-MM-dd');
+      const endStr = format(addDays(new Date(), 90), 'yyyy-MM-dd');
+      const [evs, tripList] = await Promise.all([
+        calendarEventsAPI.getEventsForRange(profileId, todayStr0, endStr),
+        tripsAPI.getTrips(profileId),
+      ]);
+      const flaggedEvents = (evs || []).filter(e => e.show_countdown && !e.trip_id);
+      const tripEvents = (evs || []).filter(e => e.trip_id);  // trips auto-included
+      const seen = new Set();
+      return [...tripEvents, ...flaggedEvents]
+        .filter(e => {
+          if (seen.has(e.trip_id || e.id)) return false;
+          seen.add(e.trip_id || e.id);
+          return e.event_date <= endStr;
+        })
+        .sort((a, b) => a.event_date.localeCompare(b.event_date))
+        .slice(0, 3);
+    },
+    enabled: !!profileId,
+  });
 
-  const approveApproval = async (completion) => {
-    setProcessingKey(`approval-${completion.id}`);
-    try {
-      await taskCompletionsAPI.approveCompletion(completion.id);
-      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
-      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
-      refresh();
-    } catch (err) {
-      console.error('Error approving completion:', err);
-    } finally {
-      setProcessingKey(null);
-    }
-  };
-
-  const rejectApproval = async (completion) => {
-    setProcessingKey(`approval-${completion.id}`);
-    try {
-      await taskCompletionsAPI.rejectCompletion(completion.id);
-      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
-      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
-      refresh();
-    } catch (err) {
-      console.error('Error declining completion:', err);
-    } finally {
-      setProcessingKey(null);
-    }
-  };
-
+  const rejectApproval = async (completion) => rejectTarget({ completion });
 
   // ----- render helpers -----------------------------------------------------
 
@@ -343,8 +571,11 @@ export default function CommandCenter() {
     let done = false;
     let isPending = false;
     let skipped = false;
+    let completion = null;
     if (kid) {
-      const completion = getKidCompletion(task.id, kid.id, dateStr);
+      // Pending completions always count as visible on their submitted day, and
+      // pending rows show on Today regardless of which day they were submitted.
+      completion = getKidCompletion(task.id, kid.id, dateStr);
       done = !!completion;
       isPending = completion?.status === 'pending';
       skipped = isKidSkipped(task.id, kid.id, dateStr);
@@ -352,9 +583,12 @@ export default function CommandCenter() {
       done = isAdultDone(task.id, adult.userId, dateStr);
       skipped = isAdultSkipped(task.id, adult.userId, dateStr);
     }
+    // Hide completed rows when the parent has completed rows hidden (pending stay visible)
+    if (!showCompleted && (done || skipped) && !isPending) return null;
     const key = `${task.id}-${p.key}-${dateStr}`;
     const isProcessing = processingKey === key;
-    const canCheck = !done && !skipped && dateStr >= format(new Date(), 'yyyy-MM-dd');
+    const isFuture = dateStr > todayStr;
+    const canCheck = !done && !skipped && dateStr >= todayStr;
     const stars = task.star_reward || 1;
 
     return (
@@ -362,30 +596,37 @@ export default function CommandCenter() {
         <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#3d4a47' }}>
           {TIME_META[task.time_of_day || 'anytime'].label}
         </div>
-        <button
-          onClick={() => {
-            if (!canCheck || isProcessing) return;
-            if (kid) checkOffKid(task, kid); else checkOffAdult(task, adult);
-          }}
-          disabled={!canCheck || isProcessing}
+        <div
           className={cn(
-            'flex items-center gap-2.5 w-full bg-white rounded-xl px-3 py-2.5 min-h-[44px] text-left transition-colors',
+            'flex items-center gap-2.5 w-full bg-white rounded-xl px-3 py-2.5 min-h-[52px] text-left transition-colors',
             canCheck && 'hover:border-slate-400 border border-transparent',
             (done || skipped) && 'opacity-70'
           )}
         >
-          <span
-            className={cn(
-              'flex-none w-[22px] h-[22px] rounded-md border-2 flex items-center justify-center text-sm text-white',
-            )}
-            style={{
-              borderColor: p.color,
-              backgroundColor: done ? p.color : '#ffffff',
+          <button
+            onClick={() => {
+              if (isProcessing) return;
+              if (done && isPending && kid) { withdrawKidCompletion(completion); return; }
+              if (!canCheck) return;
+              if (kid) checkOffKid(task, kid); else checkOffAdult(task, adult);
             }}
+            disabled={isProcessing}
+            className="flex-none"
+            title={done && isPending ? 'Un-check to withdraw' : undefined}
           >
-            {(done || skipped) && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-          </span>
-          <span className={cn('flex-1 text-sm text-slate-900', (done || skipped) && 'line-through text-slate-400')}>
+            <span
+              className={cn(
+                'flex-none w-[22px] h-[22px] rounded-md border-2 flex items-center justify-center text-sm text-white',
+              )}
+              style={{
+                borderColor: p.color,
+                backgroundColor: done ? p.color : '#ffffff',
+              }}
+            >
+              {(done || skipped) && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+            </span>
+          </button>
+          <span className={cn('flex-1 text-sm text-slate-900 min-w-0', (done || skipped) && 'line-through text-slate-400')}>
             {task.title}
           </span>
           {kid && stars > 0 && (
@@ -395,7 +636,28 @@ export default function CommandCenter() {
           )}
           {!kid && done && <span className="text-xs text-slate-500 flex-none">Done</span>}
           {skipped && !done && <span className="text-xs text-slate-500 flex-none">Skipped</span>}
-        </button>
+          {isPending && kid && (
+            <span className="flex items-center gap-1 flex-none">
+              <button
+                onClick={() => rejectTarget({ completion })}
+                disabled={isProcessing}
+                className="w-7 h-7 rounded-md border border-red-200 text-red-500 hover:bg-red-50 flex items-center justify-center"
+                title="Reject"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => openApprove({ completion })}
+                disabled={isProcessing}
+                className="w-7 h-7 rounded-md border border-green-200 text-green-600 hover:bg-green-50 flex items-center justify-center"
+                title="Approve"
+              >
+                <CheckIcon className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          )}
+          {isFuture && <span className="text-[10px] text-slate-300 flex-none">Upcoming</span>}
+        </div>
       </div>
     );
   };
@@ -404,70 +666,196 @@ export default function CommandCenter() {
     const dateStr = selectedStr;
     const isKid = p.kind === 'kid';
     const dayEvents = eventsOnDay(dateStr).filter(e => e.assigned_to_child_id === p.key);
-    const dayTasks = tasksForPerson(p, dateStr)
+    const allDayTasks = tasksForPerson(p, dateStr)
       .slice()
       .sort((a, b) => TIME_ORDER.indexOf(a.time_of_day || 'anytime') - TIME_ORDER.indexOf(b.time_of_day || 'anytime'));
+
+    // Split into waiting-for-OK group (time-of-day tasks pending) vs rest
+    const pendingCompletionFor = (task) => {
+      if (!isKid) return null;
+      const c = getKidCompletion(task.id, p.person.id, dateStr);
+      return c && c.status === 'pending' ? c : null;
+    };
+
+    const waiting = [];
+    const sections = { morning: [], afternoon: [], evening: [], anytime: [] };
+    for (const task of allDayTasks) {
+      const pc = pendingCompletionFor(task);
+      if (pc) waiting.push({ task, completion: pc });
+      else sections[task.time_of_day || 'anytime'].push(task);
+    }
+
+    const grabSection = grabTasks.map(task => {
+      const claim = grabFor(task.id, dateStr);
+      return { task, claim };
+    });
+
     const goal = isKid ? goalForKid(p.person) : null;
     const pendingStars = isKid ? pendingKidStars(p.person.id) : 0;
+    const tasksToApprove = p.kind === 'adult' ? totalPending : 0;
 
-    const sub = isKid
-      ? `${p.person.stars_balance || 0} stars${pendingStars > 0 ? ` · ${pendingStars} pending` : ''}`
-      : 'Parent';
+    const renderRow = (task) => renderTaskRow(p, task, dateStr);
 
     return (
       <div
-        className="flex-none w-[264px] rounded-2xl p-3 flex flex-col gap-2 snap-start"
+        className="flex-none w-[250px] h-[520px] rounded-2xl p-3 flex flex-col snap-start"
         style={{ backgroundColor: `${p.color}14` }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-bold text-[17px] truncate" style={{ color: p.color }}>{p.name}</span>
-          <span className="text-sm font-semibold text-slate-600 flex-none">{sub}</span>
-        </div>
-
-        {dayEvents.length === 0 ? (
-          <div className="px-2.5 py-2 text-sm text-slate-500">No appointments</div>
-        ) : dayEvents.map(e => (
-          <div
-            key={e.id}
-            className="bg-white rounded-lg px-2.5 py-2 flex gap-2.5 text-sm"
-            style={{ borderLeft: `4px solid ${p.color}` }}
-          >
-            <span className="text-slate-500 w-16 flex-none">{e.all_day ? 'All day' : fmtTime(e.start_time) || ''}</span>
-            <span className="font-semibold text-slate-900 flex items-center gap-1 min-w-0">
-              {e.trip_id && <Plane className="w-3.5 h-3.5 text-amber-500 flex-none" />}
-              <span className="truncate">{e.title}</span>
+        {/* Card header: avatar ringed in their color; kids get gold star box */}
+        <div className="flex items-center gap-2 pb-2 flex-none">
+          <div className="rounded-full p-[3px] flex-none" style={{ border: `2px solid ${p.color}` }}>
+            {isKid ? (
+              <ChildAvatar child={p.person} size="sm" className="!w-9 !h-9 !text-[11px] shadow-none" />
+            ) : (
+              <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-sm font-bold" style={{ color: p.color }}>
+                {(p.name || '?').slice(0, 1).toUpperCase()}
+                {p.name?.includes(' ') ? p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : ''}
+              </span>
+            )}
+          </div>
+          <span className="font-bold text-[15px] truncate" style={{ color: p.color }}>{p.name}</span>
+          {isKid && (
+            <span
+              className="ml-auto flex-none rounded-lg px-2 py-1 text-xs font-bold flex items-center gap-1"
+              style={{ backgroundColor: '#fff8e1', border: '1.5px solid #b8860b', color: '#8a6d0f' }}
+              title="Star balance"
+            >
+              <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+              {p.person.stars_balance || 0}
             </span>
-          </div>
-        ))}
-
-        {dayTasks.map(task => renderTaskRow(p, task, dateStr))}
-
-        {goal && (
-          <div className="mt-auto bg-white rounded-xl px-3 py-2.5 text-[13px]">
-            <div className="flex items-center justify-between gap-2">
-              <b className="text-slate-900 flex items-center gap-1 min-w-0">
-                <Star className="w-3 h-3 text-amber-500 fill-amber-500 flex-none" />
-                <span className="truncate">Goal: {goal.title}</span>
-              </b>
-              <span className="text-slate-500 flex-none">{goal.balance} of {goal.cost}</span>
-            </div>
-            <div className="h-2 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
-              <div
-                className="h-full rounded-full"
-                style={{ backgroundColor: p.color, width: `${Math.min(100, Math.round((goal.balance / goal.cost) * 100))}%` }}
-              />
-            </div>
-          </div>
+          )}
+        </div>
+        {!isKid && tasksToApprove > 0 && (
+          <button
+            onClick={() => setParentQueueOpen(true)}
+            className="flex-none mb-2 w-full rounded-lg px-3 py-2 text-sm font-semibold text-left transition-colors hover:brightness-95"
+            style={{ backgroundColor: '#fff1bf', color: '#7a5c00' }}
+          >
+            {tasksToApprove} task{tasksToApprove !== 1 ? 's' : ''} to approve
+          </button>
         )}
+
+        {/* Scrollable body */}
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1">
+          {dayEvents.length > 0 && (
+            <div className="space-y-1.5 mb-1">
+              {dayEvents.map(e => (
+                <div key={e.id} className="bg-white rounded-lg px-2.5 py-1.5 flex gap-2 text-sm" style={{ borderLeft: `4px solid ${p.color}` }}>
+                  <span className="text-slate-500 w-14 flex-none">{e.all_day ? 'All day' : fmtTime(e.start_time) || ''}</span>
+                  <span className="font-semibold text-slate-900 flex items-center gap-1 min-w-0">
+                    {e.trip_id && <Plane className="w-3.5 h-3.5 text-amber-500 flex-none" />}
+                    <span className="truncate">{e.title}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {waiting.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#8a6d0f' }}>Waiting for OK</div>
+              {waiting.map(({ task, completion }) => renderRow(task, completion))}
+            </div>
+          )}
+
+          {TIME_ORDER.map(tod => {
+            if (sections[tod].length === 0) return null;
+            const { icon: TIcon } = TIME_META[tod];
+            return (
+              <div key={tod} className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wide flex items-center gap-1" style={{ color: '#3d4a47' }}>
+                  <TIcon className="w-3 h-3" />
+                  {TIME_META[tod].label}
+                </div>
+                {sections[tod].map(task => renderRow(task, null))}
+              </div>
+            );
+          })}
+
+          {/* Up for grabs — on every member's card */}
+          {grabSection.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#3d4a47' }}>Up for grabs</div>
+              {grabSection.map(({ task, claim }) => {
+                const mine = claim && (
+                  (p.kind === 'kid' && claim.child_profile_id === p.person.id) ||
+                  (p.kind === 'adult' && claim.claimed_by_user_id === p.person.userId)
+                );
+                const isDone = claim?.status === 'approved';
+                const isPendingClaim = claim?.status === 'pending';
+                const stars = task.star_reward || 1;
+                return (
+                  <div key={task.id} className="bg-white rounded-xl px-3 py-2.5 min-h-[52px] flex items-center gap-2.5">
+                    {isDone && (
+                      <>
+                        <Check className="w-4 h-4 text-slate-400 flex-none" />
+                        <span className="flex-1 text-sm text-slate-400 line-through min-w-0">
+                          Done by {claim.claimed_by_name}
+                        </span>
+                      </>
+                    )}
+                    {isPendingClaim && (
+                      <>
+                        {mine ? (
+                          <>
+                            <span className="flex-1 text-sm text-amber-700 font-medium truncate min-w-0">{task.title}</span>
+                            <span className="text-xs text-amber-600 flex-none">Waiting for OK</span>
+                            <button onClick={() => withdrawGrab(claim)} className="text-xs text-slate-400 hover:text-red-500 flex-none" title="Withdraw claim">✕</button>
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-4 h-4 text-slate-400 flex-none" />
+                            <span className="flex-1 text-sm text-slate-400 line-through min-w-0">Claimed by {claim.claimed_by_name}</span>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {!claim && (
+                      <>
+                        <button
+                          onClick={() => claimGrab(task, p)}
+                          disabled={processingKey === `grab-${task.id}-${p.key}`}
+                          className="flex-none w-[22px] h-[22px] rounded-md border-2 flex items-center justify-center"
+                          style={{ borderColor: p.color }}
+                        >
+                          {processingKey === `grab-${task.id}-${p.key}` && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        </button>
+                        <span className="flex-1 text-sm text-slate-900 min-w-0">{task.title}</span>
+                        {stars > 0 && (
+                          <span className="text-xs text-slate-500 flex-none">{stars} star{stars !== 1 ? 's' : ''}</span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {allDayTasks.length === 0 && grabSection.length === 0 && dayEvents.length === 0 && (
+            <p className="text-sm text-slate-400 py-4 text-center">No tasks today</p>
+          )}
+
+          {goal && (
+            <div className="mt-auto bg-white rounded-xl px-3 py-2.5 text-[13px]">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-slate-900 flex items-center gap-1 min-w-0">
+                  <Star className="w-3 h-3 text-amber-500 fill-amber-500 flex-none" />
+                  <span className="truncate">Goal: {goal.title}</span>
+                </b>
+                <span className="text-slate-500 flex-none">{goal.balance} of {goal.cost}</span>
+              </div>
+              <div className="h-2 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+                <div
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: p.color, width: `${Math.min(100, Math.round((goal.balance / goal.cost) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   };
-
-  const GrabChip = ({ task }) => (
-    <span className="text-sm">
-      <b>{task.title}</b>, {task.star_reward || 1} star{(task.star_reward || 1) !== 1 ? 's' : ''}
-    </span>
-  );
 
   const shared = sharedEvents(selectedStr);
   const dinnerText = dinner(selectedStr);
@@ -516,31 +904,31 @@ export default function CommandCenter() {
                 key={dateStr}
                 onClick={() => setSelectedDay(day)}
                 aria-pressed={on}
-                className={cn(
-                  'flex flex-col gap-1.5 items-stretch text-left rounded-xl p-2 transition-all min-w-0',
-                  on ? 'border-2' : 'border-2'
-                )}
+                className="flex flex-col gap-1.5 items-stretch text-left rounded-xl p-2 transition-all min-w-0 h-[150px]"
                 style={{
                   borderColor: on ? '#2b8179' : '#dde4e2',
                   backgroundColor: on ? '#eaf5f2' : '#ffffff',
+                  border: `2px solid ${on ? '#2b8179' : '#dde4e2'}`,
                 }}
               >
                 <span className="text-[13px] text-slate-900 truncate">
-                  <b>{dateStr === format(new Date(), 'yyyy-MM-dd') ? 'Today' : format(day, 'EEE')}</b>{' '}
+                  <b>{dateStr === todayStr ? 'Today' : format(day, 'EEE')}</b>{' '}
                   <span className="text-slate-500">{format(day, 'd')}</span>
                 </span>
-                {dayEvents.slice(0, 2).map(e => {
-                  const who = people.find(p => p.key === e.assigned_to_child_id);
-                  const c = who?.color || '#3d4a47';
-                  return (
-                    <span key={e.id} className="text-[11px] truncate text-slate-700" style={{ borderLeft: `3px solid ${c}`, paddingLeft: 5 }}>
-                      {e.trip_id ? <Plane className="w-3 h-3 inline mr-0.5 text-amber-500" /> : null}
-                      {e.all_day ? e.title : `${fmtTime(e.start_time) || ''} ${e.title}`.trim()}
-                    </span>
-                  );
-                })}
+                <div className="h-[80px] overflow-y-auto space-y-1 min-h-0">
+                  {dayEvents.map(e => {
+                    const who = people.find(p => p.key === e.assigned_to_child_id);
+                    const c = who?.color || '#3d4a47';
+                    return (
+                      <span key={e.id} className="block text-[11px] truncate text-slate-700" style={{ borderLeft: `3px solid ${c}`, paddingLeft: 5 }}>
+                        {e.trip_id ? <Plane className="w-3 h-3 inline mr-0.5 text-amber-500" /> : null}
+                        {e.all_day ? e.title : `${fmtTime(e.start_time) || ''} ${e.title}`.trim()}
+                      </span>
+                    );
+                  })}
+                </div>
                 <span className="text-[11px] text-slate-500 truncate mt-auto pt-1">
-                  {dinnerShort || 'No dinner yet'}
+                  {dinnerText}
                 </span>
               </button>
             );
@@ -548,34 +936,36 @@ export default function CommandCenter() {
         </div>
       </section>
 
-      {/* Tasks header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-slate-900">{heading}</h2>
-        {grabTasks.length > 0 && (
-          <span className="text-sm text-slate-600">
-            <b>Up for grabs:</b>{' '}
-            {grabTasks.map((t, i) => (
-              <span key={t.id}>{i > 0 && ', '}<GrabChip task={t} /></span>
-            ))}
-          </span>
-        )}
-      </div>
-
-      {/* Everyone / Dinner line */}
-      <div className="rounded-xl px-3.5 py-2.5 text-sm" style={{ backgroundColor: '#e9eceb' }}>
-        <b>Everyone:</b>{' '}
-        {shared.length > 0
-          ? shared.map(e => `${e.title}${e.all_day ? '' : ` at ${fmtTime(e.start_time) || ''}`}`).join(', ')
-          : 'Nothing shared'}
-        {'  ·  '}
-        <b>Dinner:</b> {dinnerText || 'Not planned'}
+      {/* Everyone bar */}
+      <div
+        className="rounded-xl px-3.5 py-2.5 text-sm flex items-center justify-between gap-3"
+        style={{ backgroundColor: '#e9eceb' }}
+      >
+        <div className="min-w-0 flex-1">
+          {isToday(selectedStr) ? (
+            shared.length > 0
+              ? <span className="block truncate"><b>Everyone:</b> {shared.map(e => `${e.title}${e.all_day ? '' : ` at ${fmtTime(e.start_time) || ''}`}`).join(', ')}</span>
+              : <span className="text-slate-500">Nothing shared today</span>
+          ) : (
+            <span className="block truncate">
+              <b>{heading}</b>
+              <button onClick={() => setSelectedDay(new Date())} className="ml-2 text-[#2b8179] font-semibold underline">Back to today</button>
+            </span>
+          )}
+        </div>
+        <button
+          onClick={() => setShowCompletedPersisted(!showCompleted)}
+          className="text-[#2b8179] font-medium flex-none whitespace-nowrap hover:underline"
+        >
+          {showCompleted ? 'Hide completed' : 'Show completed'}
+        </button>
       </div>
 
       {/* Member cards — one row, scrolls sideways */}
       <div
         aria-label="Family members, scroll sideways"
         tabIndex={0}
-        className="flex gap-3 overflow-x-auto overscroll-x-contain pb-3 snap-x"
+        className="flex gap-3 overflow-x-auto overscroll-x-contain pb-3 snap-x items-stretch"
       >
         {people.map(p => <MemberCard key={p.key} p={p} />)}
         {people.length === 0 && (
@@ -587,57 +977,7 @@ export default function CommandCenter() {
       </div>
 
       {/* Bottom panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        {/* Needs your OK */}
-        <section className="bg-white rounded-2xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <ClipboardCheck className="w-4 h-4 text-[#2b8179]" />
-            <h3 className="font-semibold text-slate-900">Needs your OK</h3>
-            {pendingApprovals.length > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {pendingApprovals.length > 9 ? '9+' : pendingApprovals.length}
-              </span>
-            )}
-          </div>
-          {pendingApprovals.length === 0 ? (
-            <p className="text-sm text-slate-400 py-4 text-center">All caught up — nothing waiting for your approval.</p>
-          ) : (
-            <div className="space-y-2">
-              {pendingApprovals.slice(0, 5).map(c => {
-                const busy = processingKey === `approval-${c.id}`;
-                return (
-                  <div key={c.id} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
-                    <ChildAvatar child={c.child_profiles || {}} size="sm" className="!w-8 !h-8 text-[10px] shadow-none" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">
-                        {c.child_profiles?.display_name || c.child_profiles?.child_name || 'Kid'} · {c.tasks?.title || 'Task'}
-                      </p>
-                      <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5">
-                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                        {c.stars_earned}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-none">
-                      <Button
-                        size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
-                        disabled={busy} onClick={() => approveApproval(c)}
-                      >
-                        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckIcon className="w-4 h-4" />}
-                      </Button>
-                      <Button
-                        size="icon" variant="outline" className="h-8 w-8 border-red-200 text-red-500 hover:bg-red-50"
-                        disabled={busy} onClick={() => rejectApproval(c)}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* Grocery */}
         <section className="bg-white rounded-2xl p-4">
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -682,27 +1022,28 @@ export default function CommandCenter() {
           )}
         </section>
 
-        {/* Coming up */}
+        {/* Coming up — trips + countdown events, 3 items, 90 days */}
         <section className="bg-white rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
             <CalendarDays className="w-4 h-4 text-[#2b8179]" />
             <h3 className="font-semibold text-slate-900">Coming up</h3>
           </div>
-          {upcomingEvents.length === 0 ? (
-            <p className="text-sm text-slate-400 py-4 text-center">Nothing in the next 7 days.</p>
+          {allUpcoming.length === 0 ? (
+            <p className="text-sm text-slate-400 py-4 text-center">Nothing coming up.</p>
           ) : (
             <div className="space-y-1.5">
-              {upcomingEvents.map(e => {
-                const who = people.find(p => p.key === e.assigned_to_child_id);
-                const c = who?.color || '#3d4a47';
+              {allUpcoming.map(e => {
                 const dayLabel = format(new Date(e.event_date + 'T00:00:00'), 'EEE d');
+                const cd = countdownLabel(e.event_date);
                 return (
-                  <div key={e.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5" style={{ borderLeft: `3px solid ${c}` }}>
+                  <div key={e.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5" style={{ backgroundColor: '#e4f1fb', borderLeft: `3px solid #14507f` }}>
                     <span className="text-xs text-slate-500 w-12 flex-none">{dayLabel}</span>
-                    <span className="text-sm text-slate-900 truncate flex items-center gap-1 min-w-0">
+                    <span className="text-sm text-slate-900 truncate flex items-center gap-1 min-w-0 flex-1">
                       {e.trip_id && <Plane className="w-3.5 h-3.5 text-amber-500 flex-none" />}
                       {e.title}
                     </span>
+                    {cd && <span className="text-xs font-semibold text-[#14507f] flex-none">{cd}</span>}
+                    {!e.trip_id && <Timer className="w-3.5 h-3.5 text-[#14507f] flex-none" />}
                   </div>
                 );
               })}
@@ -710,6 +1051,114 @@ export default function CommandCenter() {
           )}
         </section>
       </div>
+
+      {/* Approve popup */}
+      <Dialog open={!!approveTarget} onOpenChange={(o) => !o && setApproveTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Approve task</DialogTitle>
+          </DialogHeader>
+          {approveTarget && (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-600">
+                {approveTarget.completion
+                  ? `"${approveTarget.completion.tasks?.title || 'Task'}" for ${approveTarget.completion.child_profiles?.display_name || approveTarget.completion.child_profiles?.child_name || 'kid'}`
+                  : `Claim by ${approveTarget.claim?.claimed_by_name}: "${tasks.find(t => t.id === approveTarget.claim?.task_id)?.title || 'task'}"`}
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Stars:</span>
+                <Button size="icon" variant="outline" className="h-8 w-8"
+                  onClick={() => setApproveStars(s => Math.max(0, s - 1))}>−</Button>
+                <span className="w-10 text-center text-lg font-bold">{approveStars}</span>
+                <Button size="icon" variant="outline" className="h-8 w-8"
+                  onClick={() => setApproveStars(s => s + 1)}>+</Button>
+                <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
+              </div>
+              <Input
+                placeholder="Add a comment (optional)"
+                value={approveComment}
+                onChange={e => setApproveComment(e.target.value)}
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApproveTarget(null)}>Cancel</Button>
+            <Button className="bg-[#2b8179] hover:bg-[#236e67] text-white" onClick={confirmApprove}>Approve</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Parent "N tasks to approve" queue dialog */}
+      <Dialog open={parentQueueOpen} onOpenChange={setParentQueueOpen}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Tasks to approve</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {pendingApprovals.length === 0 && pendingGrabs.length === 0 ? (
+              <p className="text-sm text-slate-400 py-4 text-center">All caught up.</p>
+            ) : (
+              <>
+                {pendingApprovals.map(c => {
+                  const busy = processingKey === `approval-${c.id}`;
+                  return (
+                    <div key={c.id} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                      <ChildAvatar child={c.child_profiles || {}} size="sm" className="!w-8 !h-8 text-[10px] shadow-none" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {c.child_profiles?.display_name || c.child_profiles?.child_name || 'Kid'} · {c.tasks?.title || 'Task'}
+                        </p>
+                        <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          {c.stars_earned}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-none">
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
+                          disabled={busy} onClick={() => openApprove({ completion: c })}>
+                          <CheckIcon className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-red-200 text-red-500 hover:bg-red-50"
+                          disabled={busy} onClick={() => rejectTarget({ completion: c })}>
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {pendingGrabs.map(g => {
+                  const task = tasks.find(t => t.id === g.task_id);
+                  const busy = processingKey === `grab-${g.id}`;
+                  return (
+                    <div key={g.id} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                      <span className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-sm">🎯</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {g.claimed_by_name} · {task?.title || 'Up-for-grabs task'}
+                        </p>
+                        <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          {task?.star_reward || 1}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-none">
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
+                          disabled={busy} onClick={() => openApprove({ claim: g })}>
+                          <CheckIcon className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-red-200 text-red-500 hover:bg-red-50"
+                          disabled={busy} onClick={() => rejectTarget({ claim: g })}>
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialogs */}
       <TaskDialog
@@ -722,6 +1171,7 @@ export default function CommandCenter() {
         onOpenChange={setEventDialogOpen}
         defaultDate={selectedStr}
         childProfiles={children}
+        showCountdownField
         onSave={handleEventSave}
       />
     </div>
