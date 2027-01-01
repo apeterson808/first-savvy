@@ -4,7 +4,7 @@
 
 - Family finance web app (Vite + React) with a companion mobile app mirroring features via a shared database; handoff docs in `docs/`.
 - Two-tier plan model, stacked: Family (free) = household system only; Money (paid) = financials plus household. No money-only variant in production yet; designed as a hidden-door option.
-- **Approved navigation model ("two front doors, one household system")**: free accounts get a focused household experience with dark green side menu (Command Center, Calendar, Tasks, Rewards, Meals, Lists, Profiles) — no top tab bar. Family name under logo; red badge on Tasks when approvals pending; upgrade card at menu bottom. Paid accounts keep the full money side nav whose "Family" group expands to the same six household items; household screens render content-only inside money Layout. Money-only customers lack the Family group; a single setting (+ signup option) toggles it, fully reversible. Old deep links (/Calendar, /Tasks, /Rewards, /Today) redirect.
+- **Approved navigation model ("two front doors, one household system")**: free accounts get a focused household experience with side menu (Command Center, Calendar, Tasks, Rewards, Meals, Lists, Profiles) — no top tab bar. Family name under logo; red badge on Tasks when approvals pending; upgrade card at menu bottom. Paid accounts keep the full money side nav whose "Family" group expands to the same six household items; household screens render content-only inside money Layout. Money-only customers lack the Family group; a single setting (+ signup option) toggles it, fully reversible. Old deep links (/Calendar, /Tasks, /Rewards, /Today) redirect.
 - **Command Center layout (steps 1–3 built)**: week strip of 7 day cards (first two events with person-color markers + dinner; tapping updates everything below); "Add event" / "Add task" buttons; "Up for grabs" list with star values; "Everyone / Dinner" line; horizontally scrolling member cards in per-person colors showing appointments and tasks grouped Morning/Afternoon/Evening/Anytime; kids show star balance, pending stars, and next-unaffordable-reward progress bar. Task rules unchanged (kids → pending "Waiting for OK"; adults direct; past days locked).
 - Avatar menu: Account settings, Upgrade plan (free users only), Sign out; Manage Profiles/theme/admin retained until other pages stop relying on them.
 - Meals and Lists are "coming soon" placeholders (steps 5–6). Profiles opens the family map canvas untouched (draggable cards: couple center, adults + pending invites left, businesses above, co-parent right, children below, "+" add; auto-routed labeled edges with ownership %).
@@ -17,7 +17,8 @@
 
 ## Visual design & UX direction
 
-- Both modes share a unified dark-green side navigation: money sidebar restyled to match family menu (same background, active/hover treatment, white highlight on current page, "FIRST SAVVY" branding with light-green label, collapsed "$" badge gets same inner-card treatment as family "F" mark). User confirmed match is desired.
+- **Sidebar color direction (corrected)**: the money sidebar keeps its original navy styling as the source of truth; the free family menu is restyled to match it — navy background, light-gray menu text, gray highlight on current page, lighter-navy inner cards (collapsed "F" badge, upgrade card). Dark-green menu styling was reverted on the money side. User explicitly chose this direction over matching family green.
+- Unresolved scope: only the side menu was converted to navy; other family screens may still carry dark-green accents elsewhere — possible follow-up pass pending user review.
 - Menus match in color/style but not pixel-for-pixel in width — each retains its own layout width (family slightly wider, fixed); user hasn't asked to unify widths.
 - Free household screen must feel like its own focused product (Skylight-like), not a crippled app; app's existing colors/components throughout.
 - Per-person colors assigned deterministically for week strip + member cards (no purple).
@@ -39,6 +40,7 @@
 
 ## Open questions & assumptions
 
+- Whether the rest of the free family screens (beyond the side menu) should also switch from dark-green accents to navy — pending user review of preview.
 - Sidebar widths intentionally differ — confirm whether user wants pixel-identical widths later.
 - Whether to remove Manage Profiles/theme/admin from the avatar menu once other pages stop relying on them (user to confirm).
 - Whether "with household vs financials only" is a signup question or default Family button with a Settings toggle; whether free users see any financial mention inside the household screen beyond the upgrade card.
