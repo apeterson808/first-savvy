@@ -47,7 +47,7 @@ function TaskIconBubble({ task, className = 'w-9 h-9', dimmed = false }) {
   return (
     <div
       className={cn(className, 'rounded-lg flex items-center justify-center flex-shrink-0', dimmed && 'opacity-50')}
-      style={{ backgroundColor: task.color || '#52A5CE' }}
+      style={{ backgroundColor: task.color || '#2b8179' }}
     >
       <IconComp className="w-4 h-4 text-white" />
     </div>
@@ -266,7 +266,7 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
     >
       <div className={cn(
         'w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0',
-        state.done ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 text-transparent'
+        state.done ? 'bg-[#2b8179] border-[#2b8179] text-white' : 'border-slate-300 text-transparent'
       )}>
         <Check className="w-3.5 h-3.5" strokeWidth={3} />
       </div>
@@ -296,7 +296,7 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
               <span className="text-xs font-medium text-slate-400">Pending approval</span>
             )}
             {state.done && !state.isPendingApproval && (
-              <span className="text-xs font-medium text-green-600">Done</span>
+              <span className="text-xs font-medium text-[#2b8179]">Done</span>
             )}
             {state.skipped && (
               <span className="text-xs font-medium text-slate-400">Skipped today</span>
@@ -348,7 +348,7 @@ export default function TasksTodayView({ profileId, children = [], tasks = [], o
             {task.title}
           </p>
           <div className="flex items-center gap-2 mt-0.5">
-            {state.done && <span className="text-xs font-medium text-green-600">Done</span>}
+            {state.done && <span className="text-xs font-medium text-[#2b8179]">Done</span>}
             {state.skipped && <span className="text-xs font-medium text-slate-400">Skipped today</span>}
           </div>
         </div>

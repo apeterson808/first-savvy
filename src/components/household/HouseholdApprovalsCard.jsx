@@ -14,7 +14,7 @@ function TaskIconBubble({ task, className = 'w-8 h-8' }) {
   return (
     <div
       className={`${className} rounded-lg flex items-center justify-center flex-shrink-0`}
-      style={{ backgroundColor: task.color || '#52A5CE' }}
+      style={{ backgroundColor: task.color || '#2b8179' }}
     >
       <IconComp className="w-4 h-4 text-white" />
     </div>

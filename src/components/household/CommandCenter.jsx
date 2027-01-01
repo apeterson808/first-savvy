@@ -640,7 +640,7 @@ export default function CommandCenter() {
               <button
                 onClick={() => openApprove({ completion })}
                 disabled={isProcessing}
-                className="w-7 h-7 rounded-md border border-green-200 text-green-600 hover:bg-green-50 flex items-center justify-center"
+                className="w-7 h-7 rounded-md border border-[#2b8179] text-[#2b8179] hover:bg-[#eaf5f2] flex items-center justify-center"
                 title="Approve"
               >
                 <CheckIcon className="w-3.5 h-3.5" />
@@ -1105,7 +1105,7 @@ export default function CommandCenter() {
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 flex-none">
-                        <Button size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-[#2b8179] text-[#2b8179] hover:bg-[#eaf5f2]"
                           disabled={busy} onClick={() => openApprove({ completion: c })}>
                           <CheckIcon className="w-4 h-4" />
                         </Button>
@@ -1133,7 +1133,7 @@ export default function CommandCenter() {
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 flex-none">
-                        <Button size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
+                        <Button size="icon" variant="outline" className="h-8 w-8 border-[#2b8179] text-[#2b8179] hover:bg-[#eaf5f2]"
                           disabled={busy} onClick={() => openApprove({ claim: g })}>
                           <CheckIcon className="w-4 h-4" />
                         </Button>

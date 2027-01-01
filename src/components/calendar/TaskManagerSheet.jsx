@@ -177,7 +177,7 @@ export default function TaskManagerSheet({ open, onOpenChange, profileId }) {
                       <div className="flex items-center gap-2.5">
                         <div
                           className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: task.color || '#52A5CE' }}
+                          style={{ backgroundColor: task.color || '#2b8179' }}
                         >
                           <IconComp className="w-4.5 h-4.5 text-white" />
                         </div>

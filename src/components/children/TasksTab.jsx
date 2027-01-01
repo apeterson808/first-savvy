@@ -185,10 +185,10 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
             <Button
               size="sm"
               variant="outline"
-              className="border-yellow-400 text-yellow-700 hover:bg-yellow-50"
+              className="border-[#b8860b] text-[#8a6d0f] hover:bg-[#fff8e1]"
               onClick={() => setShowOneTimeAward(true)}
             >
-              <Sparkles className="h-4 w-4 text-yellow-500 shrink-0" />
+              <Sparkles className="h-4 w-4 text-[#b8860b] shrink-0" />
               Award Stars
             </Button>
           )}
@@ -228,7 +228,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
                   <div className="flex items-center gap-3">
                     <div
                       className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: task.color || '#52A5CE' }}
+                      style={{ backgroundColor: task.color || '#2b8179' }}
                     >
                       <IconComp className="w-4 h-4 text-white" />
                     </div>
@@ -236,8 +236,8 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
                       <p className={cn('font-semibold text-sm leading-tight truncate', isApproved ? 'line-through text-slate-400' : 'text-slate-900')}>
                         {task.title}
                       </p>
-                      <span className="text-xs font-medium text-yellow-600 flex items-center gap-0.5 mt-0.5">
-                        <Star className="w-3 h-3 fill-yellow-500" />
+                      <span className="text-xs font-medium text-amber-600 flex items-center gap-0.5 mt-0.5">
+                        <Star className="w-3 h-3 fill-amber-500" />
                         {stars} {stars === 1 ? 'star' : 'stars'}
                       </span>
                     </div>
@@ -247,7 +247,7 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
                           <span className="text-xs text-amber-600 font-medium mr-1">Needs approval</span>
                           <Button
                             size="icon"
-                            className="h-7 w-7 bg-green-500 hover:bg-green-600"
+                            className="h-7 w-7 bg-[#2b8179] hover:bg-[#236e67]"
                             onClick={() => handleApprove(completion.completionId)}
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -270,10 +270,10 @@ export function TasksTab({ childId, profileId, childName = '', onUpdate, activeT
                           variant="ghost"
                           size="sm"
                           className="h-7 px-2 text-xs flex-shrink-0"
-                          style={{ color: '#ca8a04' }}
+                          style={{ color: '#8a6d0f' }}
                           onClick={() => setAwardingTask(task)}
                         >
-                          <Star className="w-3 h-3 mr-1 fill-yellow-500" />
+                          <Star className="w-3 h-3 mr-1 fill-amber-500" />
                           Award
                         </Button>
                       )

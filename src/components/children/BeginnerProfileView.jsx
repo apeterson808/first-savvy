@@ -294,7 +294,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
         }}
       />
     )}
-    <div className="min-h-screen bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 p-3 sm:p-4 md:p-8 relative">
+    <div className="min-h-screen bg-gradient-to-br from-[#eaf5f2] via-[#e4f1fb] to-[#eaf5f2] p-3 sm:p-4 md:p-8 relative">
 
       <AnimatePresence>
         {celebrationStars > 0 && (
@@ -397,7 +397,7 @@ export function BeginnerProfileView({ childProfile, isParentView = false }) {
                 onClick={() => setActiveTab(key)}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-semibold transition-all relative ${
                   isActive
-                    ? 'bg-blue-500 text-white shadow-sm'
+                    ? 'bg-[#2b8179] text-white shadow-sm'
                     : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
                 }`}
               >

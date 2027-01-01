@@ -85,8 +85,8 @@ const ACTION_CONFIG = {
   },
   approve_reward: {
     icon: <Gift className="h-3.5 w-3.5" />,
-    color: 'text-blue-600',
-    bg: 'bg-blue-50',
+    color: 'text-[#2b8179]',
+    bg: 'bg-[#eaf5f2]',
     label: 'Approved goal',
   },
   reject_reward: {
@@ -97,14 +97,14 @@ const ACTION_CONFIG = {
   },
   fulfill_reward: {
     icon: <Gift className="h-3.5 w-3.5" />,
-    color: 'text-purple-600',
-    bg: 'bg-purple-50',
+    color: 'text-[#8a6d0f]',
+    bg: 'bg-[#fff8e1]',
     label: 'Fulfilled goal',
   },
   award_stars: {
     icon: <Star className="h-3.5 w-3.5" />,
-    color: 'text-yellow-600',
-    bg: 'bg-yellow-50',
+    color: 'text-[#8a6d0f]',
+    bg: 'bg-[#fff8e1]',
     label: 'Awarded stars',
   },
   spend_stars: {
@@ -144,12 +144,11 @@ function getInitials(name) {
 function AvatarBubble({ name }) {
   const initials = getInitials(name);
   const colors = [
-    'bg-blue-500', 'bg-emerald-500', 'bg-orange-500',
-    'bg-rose-500', 'bg-violet-500', 'bg-cyan-500',
+    '#0f5e57', '#1d6fb8', '#b4470f', '#3d7a3d', '#b81d5e', '#8a6d0f',
   ];
   const color = colors[(name?.charCodeAt(0) || 0) % colors.length];
   return (
-    <div className={`h-7 w-7 rounded-full ${color} flex items-center justify-center flex-shrink-0`}>
+    <div className="h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: color }}>
       <span className="text-white text-[10px] font-semibold">{initials}</span>
     </div>
   );

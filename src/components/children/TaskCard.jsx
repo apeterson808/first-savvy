@@ -68,7 +68,7 @@ export function TaskCard({
         transition={{ duration: 0.3 }}
       >
         <Card
-          className={`border-2 transition-all ${locked ? 'opacity-60 cursor-not-allowed bg-slate-50' : 'hover:shadow-lg cursor-pointer hover:border-blue-400'}`}
+          className={`border-2 transition-all ${locked ? 'opacity-60 cursor-not-allowed bg-slate-50' : 'hover:shadow-lg cursor-pointer hover:border-[#2b8179]'}`}
           style={{ borderColor: locked ? '#CBD5E1' : (task.color || undefined) }}
           onClick={() => {
             if (!locked) setShowCompleteDialog(true);
@@ -79,7 +79,7 @@ export function TaskCard({
               <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                 <div
                   className="p-2 sm:p-2.5 rounded-lg shrink-0"
-                  style={{ backgroundColor: task.color || '#3B82F6' }}
+                  style={{ backgroundColor: task.color || '#2b8179' }}
                 >
                   <IconComponent className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
@@ -116,8 +116,8 @@ export function TaskCard({
                     )}
                   </>
                 ) : (
-                  <div className="flex items-center gap-1 text-yellow-600 font-bold text-base sm:text-lg">
-                    <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-yellow-500" />
+                  <div className="flex items-center gap-1 text-amber-600 font-bold text-base sm:text-lg">
+                    <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-500" />
                     {task.star_reward || 1}
                   </div>
                 )}
@@ -135,7 +135,7 @@ export function TaskCard({
         >
           <div
             className="px-6 pt-6 pb-4 text-white"
-            style={{ backgroundColor: task.color || '#3B82F6' }}
+            style={{ backgroundColor: task.color || '#2b8179' }}
           >
             <div className="flex items-center gap-3 mb-1">
               <div className="p-2 rounded-lg bg-white/20">
@@ -146,7 +146,7 @@ export function TaskCard({
                 <h2 className="font-bold text-lg leading-tight">{task.title}</h2>
               </div>
               <div className="ml-auto flex items-center gap-1 bg-white/20 rounded-full px-3 py-1">
-                <Star className="w-4 h-4 fill-yellow-300 text-yellow-300" />
+                <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
                 <span className="font-bold text-sm">{task.star_reward || 1}</span>
               </div>
             </div>
@@ -166,7 +166,7 @@ export function TaskCard({
               </Button>
               <Button
                 className="flex-1 font-semibold text-white"
-                style={{ backgroundColor: task.color || '#3B82F6' }}
+                style={{ backgroundColor: task.color || '#2b8179' }}
                 onClick={handleConfirmComplete}
               >
                 <Sparkles className="w-4 h-4 mr-1.5" />
