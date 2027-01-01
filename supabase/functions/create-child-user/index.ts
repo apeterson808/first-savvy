@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { randomBytes } from 'node:crypto';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -70,16 +71,32 @@ Deno.serve(async (req: Request) => {
       throw new Error('Child profile not found');
     }
 
+    const { data: membership, error: membershipError } = await supabaseAdmin
+      .from('profile_memberships')
+      .select('role')
+      .eq('profile_id', childProfile.parent_profile_id)
+      .eq('user_id', parentUser.id)
+      .in('role', ['owner', 'co_owner', 'admin'])
+      .maybeSingle();
+
+    if (membershipError) {
+      throw new Error(`Membership check failed: ${membershipError.message}`);
+    }
+
+    if (!membership) {
+      throw new Error('Only the household owner, co-owner or an admin can do this');
+    }
+
     if (childProfile.user_id) {
       throw new Error('Child profile already has an associated user account');
     }
 
-    if (!childProfile.username || !childProfile.pin_plaintext) {
-      throw new Error('Child profile must have username and PIN set before creating auth account');
+    if (!childProfile.username || !childProfile.pin_hash) {
+      throw new Error('Child profile must have a username and PIN set before creating the login');
     }
 
     const childEmail = `child_${childProfileId}@firstsavvy.internal`;
-    const childPassword = childProfile.pin_plaintext;
+    const childPassword = randomBytes(32).toString('base64url');
     const childName = childProfile.display_name || childProfile.child_name || `${childProfile.first_name} ${childProfile.last_name}`;
 
     const { data: signUpData, error: signUpError } = await supabaseAdmin.auth.admin.createUser({
@@ -114,7 +131,7 @@ Deno.serve(async (req: Request) => {
       throw new Error(`Failed to create profile: ${profileError.message}`);
     }
 
-    const { error: membershipError } = await supabaseAdmin
+    const { error: membershipInsertError } = await supabaseAdmin
       .from('profile_memberships')
       .insert({
         profile_id: profile.id,
@@ -122,8 +139,8 @@ Deno.serve(async (req: Request) => {
         role: 'owner',
       });
 
-    if (membershipError) {
-      throw new Error(`Failed to create membership: ${membershipError.message}`);
+    if (membershipInsertError) {
+      throw new Error(`Failed to create membership: ${membershipInsertError.message}`);
     }
 
     const { data: templates, error: templatesError } = await supabaseAdmin
@@ -164,6 +181,7 @@ Deno.serve(async (req: Request) => {
       .update({
         user_id: childUserId,
         is_active: true,
+        login_enabled: true,
       })
       .eq('id', childProfileId);
 

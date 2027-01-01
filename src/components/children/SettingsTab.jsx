@@ -277,6 +277,7 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
 
       if (pinValue && pinValue.length === 4) {
         await childProfilesAPI.setChildPin(child.id, pinValue);
+        await childProfilesAPI.ensureChildLogin(child.id);
       }
 
       const profileUpdate = {
@@ -337,7 +338,7 @@ export function SettingsTab({ child, currentProfileId, onUpdate, onDelete }) {
 
   const handleUnlockAccount = async () => {
     try {
-      await childProfilesAPI.unlockChildAccount(child.id);
+      await childProfilesAPI.unlockChildLogin(child.id);
       toast.success('Account unlocked');
       onUpdate();
     } catch {

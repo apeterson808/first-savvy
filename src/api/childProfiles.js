@@ -189,47 +189,39 @@ export const childProfilesAPI = {
       throw new Error('PIN must be exactly 4 digits');
     }
 
-    const pinHash = await this.hashPin(pin);
-
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .update({
-        pin_hash: pinHash,
-        pin_plaintext: pin,
-        pin_last_changed: new Date().toISOString()
-      })
-      .eq('id', childId)
+    const { data, error } = await supabase.rpc('set_child_pin', {
+      p_child_profile_id: childId,
+      p_pin: pin,
+    })
       .select()
       .single();
 
     if (error) throw error;
+    return data;
+  },
 
-    if (!data.user_id && data.username) {
+  async unlockChildLogin(childId) {
+    const { error } = await supabase.rpc('unlock_child_login', {
+      p_child_profile_id: childId,
+    });
+
+    if (error) throw error;
+    return true;
+  },
+
+  async ensureChildLogin(childId) {
+    const child = await this.getChildProfileById(childId);
+    if (child && !child.user_id && child.username && child.pin_hash) {
       try {
         await supabase.functions.invoke('create-child-user', {
           body: { childProfileId: childId }
         });
       } catch (createError) {
-        console.error('Failed to auto-create user account:', createError);
+        console.error('Failed to create user account:', createError);
+        throw new Error('The PIN was set, but the login could not be created. Please try again from Settings.');
       }
     }
-
-    return data;
-  },
-
-  async unlockChildAccount(childId) {
-    const { data, error } = await supabase
-      .from('child_profiles')
-      .update({
-        account_locked: false,
-        failed_login_attempts: 0
-      })
-      .eq('id', childId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
+    return child;
   },
 
   async logLoginAttempt(childId, success, failureReason = null) {
@@ -252,55 +244,13 @@ export const childProfilesAPI = {
       throw new Error('Child ID and PIN are required');
     }
 
-    const { data: child, error: fetchError } = await supabase
-      .from('child_profiles')
-      .select('*')
-      .eq('id', childId)
-      .eq('is_active', true)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc('verify_child_pin_for_parent', {
+      p_child_profile_id: childId,
+      p_pin: pin,
+    });
 
-    if (fetchError) throw fetchError;
-
-    if (!child) {
-      await this.logLoginAttempt(childId, false, 'Child profile not found');
-      throw new Error('Child profile not found');
-    }
-
-    if (!child.login_enabled) {
-      await this.logLoginAttempt(childId, false, 'Login not enabled');
-      throw new Error('Login is not enabled for this account');
-    }
-
-    if (child.account_locked) {
-      await this.logLoginAttempt(childId, false, 'Account locked');
-      throw new Error('Account is locked');
-    }
-
-    if (!child.pin_hash) {
-      await this.logLoginAttempt(childId, false, 'No PIN set');
-      throw new Error('No PIN has been set for this account');
-    }
-
-    const pinMatches = await this.verifyPin(pin, child.pin_hash);
-
-    if (!pinMatches) {
-      const newFailedAttempts = child.failed_login_attempts + 1;
-      const shouldLock = newFailedAttempts >= 5;
-
-      await supabase
-        .from('child_profiles')
-        .update({
-          failed_login_attempts: newFailedAttempts,
-          account_locked: shouldLock
-        })
-        .eq('id', child.id);
-
-      await this.logLoginAttempt(child.id, false, `Invalid PIN (attempt ${newFailedAttempts})`);
-
-      return false;
-    }
-
-    return true;
+    if (error) throw error;
+    return data;
   },
 
   async recordConsent(childProfileId, policyVersion, consentText) {
@@ -361,14 +311,7 @@ export const childProfilesAPI = {
   },
 
   async recordSuccessfulLogin(childId) {
-    await supabase
-      .from('child_profiles')
-      .update({
-        failed_login_attempts: 0,
-        last_login_at: new Date().toISOString()
-      })
-      .eq('id', childId);
-
-    await this.logLoginAttempt(childId, true, null);
+    // Attempt logging now happens inside the database functions; kept as a
+    // no-op so existing callers stay working.
   },
 };
