@@ -206,7 +206,6 @@ export function CreateChildProfileSheet({ open, onOpenChange, onChildCreated, pr
       });
 
       await childProfilesAPI.setChildPin(childProfile.id, formData.pin);
-      await childProfilesAPI.ensureChildLogin(childProfile.id);
 
       setFormData({
         first_name: '',

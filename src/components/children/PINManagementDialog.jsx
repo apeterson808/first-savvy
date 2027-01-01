@@ -97,11 +97,6 @@ export function PINManagementDialog({ open, onOpenChange, childProfile, onSucces
     try {
       await childProfilesAPI.setChildPin(childProfile.id, pin.join(''));
 
-      const hasLogin = !!childProfile.user_id;
-      if (!hasLogin) {
-        await childProfilesAPI.ensureChildLogin(childProfile.id);
-      }
-
       const hasUsername = childProfile.username && childProfile.username.trim().length > 0;
 
       toast.success('PIN set successfully', {

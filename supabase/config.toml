@@ -1,6 +1,3 @@
-[functions."child-sign-in"]
-verify_jwt = false
-
 [functions."create-child-user"]
 verify_jwt = true
 

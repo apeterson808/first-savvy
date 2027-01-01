@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { childAuthAPI } from '@/api/childAuth';
+import { childProfilesAPI } from '@/api/childProfiles';
+import { firstsavvy } from '@/api/firstsavvyClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,40 +16,64 @@ export default function ChildLogin({ onBackToParentLogin }) {
   const [error, setError] = useState('');
   const [showFirstLoginNotice, setShowFirstLoginNotice] = useState(false);
   const [childName, setChildName] = useState('');
-  const [pendingChildProfileId, setPendingChildProfileId] = useState('');
   const navigate = useNavigate();
-
-  const proceedToDashboard = (childProfileId) => {
-    // Check if this is the child's first login
-    const noticeKey = `first_login_notice_shown_${childProfileId}`;
-    const hasSeenNotice = localStorage.getItem(noticeKey) === 'true';
-
-    if (!hasSeenNotice) {
-      localStorage.setItem(noticeKey, 'true');
-      setShowFirstLoginNotice(true);
-      setLoading(false);
-      return;
-    }
-
-    navigate('/Dashboard');
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    const result = await childAuthAPI.signInWithUsernamePin(username, pin);
+    try {
+      const { data: childProfile, error: lookupError } = await firstsavvy
+        .from('child_profiles')
+        .select('*')
+        .eq('username', username.toLowerCase())
+        .single();
 
-    if (!result.success) {
-      setError(result.message || 'Invalid username or PIN');
+      if (lookupError || !childProfile) {
+        throw new Error('Invalid username or PIN');
+      }
+
+      if (!childProfile.user_id) {
+        throw new Error('This child account has not been set up yet. Please contact your parent.');
+      }
+
+      const verifyResult = await childProfilesAPI.verifyChildPin(childProfile.id, pin);
+
+      if (!verifyResult.valid) {
+        throw new Error('Invalid username or PIN');
+      }
+
+      const childEmail = `child_${childProfile.id}@firstsavvy.internal`;
+
+      const { data: authData, error: authError } = await firstsavvy.auth.signIn(
+        childEmail,
+        pin
+      );
+
+      if (authError) {
+        throw new Error('Invalid username or PIN');
+      }
+
+      // Check if this is the child's first login
+      const noticeKey = `first_login_notice_shown_${childProfile.id}`;
+      const hasSeenNotice = localStorage.getItem(noticeKey) === 'true';
+      const childDisplay = childProfile.display_name || childProfile.first_name || childProfile.child_name || 'there';
+
+      if (!hasSeenNotice) {
+        setChildName(childDisplay);
+        setShowFirstLoginNotice(true);
+        localStorage.setItem(noticeKey, 'true');
+        setLoading(false);
+        return;
+      }
+
+      navigate('/Dashboard');
+    } catch (err) {
+      setError(err.message || 'Invalid credentials');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setChildName(result.displayName || 'there');
-    setPendingChildProfileId(result.childProfileId);
-    proceedToDashboard(result.childProfileId);
   };
 
   return (
@@ -111,7 +136,7 @@ export default function ChildLogin({ onBackToParentLogin }) {
                 required
                 disabled={loading}
                 autoComplete="current-password"
-                maxLength={4}
+                maxLength={6}
                 inputMode="numeric"
               />
             </div>

@@ -392,7 +392,6 @@ export default function AddProfileSheet({ open, onOpenChange, onCreated, editBiz
         family_role: 'child',
       });
       await childProfilesAPI.setChildPin(created.id, childForm.pin);
-      await childProfilesAPI.ensureChildLogin(created.id);
       toast.success('Child profile created');
       handleClose(true);
     } catch (err) {
