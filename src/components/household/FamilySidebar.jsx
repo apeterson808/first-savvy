@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePlanMode } from '@/contexts/ProfileContext';
-import { useProfile } from '@/contexts/ProfileContext';
 
 export const FAMILY_NAV_ITEMS = [
   { key: 'command', label: 'Command Center', icon: LayoutDashboard, path: '/Family' },
@@ -20,7 +19,6 @@ export const FAMILY_NAV_ITEMS = [
 export default function FamilySidebar({ pendingCount = 0, onNavigate }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile } = useProfile();
   const { isMoneyPlan, previewFamilyMode } = usePlanMode();
 
   const urlTab = new URLSearchParams(location.search).get('tab');
@@ -45,9 +43,6 @@ export default function FamilySidebar({ pendingCount = 0, onNavigate }) {
       <div className="px-3 pb-4">
         <div className="text-[10px] font-light tracking-wider" style={{ color: '#b9d8d3' }}>FIRST</div>
         <div className="text-2xl font-bold text-white tracking-tight leading-none">SAVVY</div>
-        <div className="text-sm mt-2" style={{ color: '#b9d8d3' }}>
-          {activeProfile?.household_name || activeProfile?.display_name || 'Our Family'}
-        </div>
       </div>
 
       {FAMILY_NAV_ITEMS.map(({ key, label, icon: Icon }) => {

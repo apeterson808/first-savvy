@@ -17,7 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePlanMode } from '../../contexts/ProfileContext';
 import { useTheme } from 'next-themes';
 
-export function UserAvatarDropdown() {
+export function UserAvatarDropdown({ size = 32 }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const { user, userProfile, loading, isAdmin } = useAuth();
@@ -48,7 +48,7 @@ export function UserAvatarDropdown() {
 
   if (loading) {
     return (
-      <Avatar className="h-8 w-8">
+      <Avatar className="cursor-pointer" style={{ width: size, height: size }}>
         <AvatarFallback>...</AvatarFallback>
       </Avatar>
     );
@@ -58,10 +58,13 @@ export function UserAvatarDropdown() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-            <Avatar className="h-8 w-8 cursor-pointer">
+          <button
+            className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            style={{ width: size, height: size }}
+          >
+            <Avatar className="cursor-pointer" style={{ width: size, height: size }}>
               <AvatarImage src={userProfile?.avatar_url} alt={displayName} />
-              <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+              <AvatarFallback style={{ fontSize: size >= 44 ? 16 : 12 }}>{getInitials(displayName)}</AvatarFallback>
             </Avatar>
           </button>
         </DropdownMenuTrigger>

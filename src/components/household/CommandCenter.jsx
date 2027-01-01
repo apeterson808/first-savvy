@@ -21,6 +21,7 @@ import { taskAppearsOnDay } from '@/utils/taskSchedule';
 import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { supabase } from '@/api/supabaseClient';
 import { householdListsAPI } from '@/api/householdLists';
+import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { TaskDialog } from '@/components/children/TaskDialog';
 import EventDialog from '@/components/calendar/EventDialog';
 import ChildAvatar from '@/components/children/ChildAvatar';
@@ -57,6 +58,7 @@ function mealName(entry) {
 
 export default function CommandCenter() {
   const { activeProfile } = useProfile();
+  const householdName = activeProfile?.household_name || activeProfile?.display_name || 'Our Family';
   const navigate = useNavigate();
   const profileId = activeProfile?.id;
   const queryClient = useQueryClient();
@@ -475,19 +477,30 @@ export default function CommandCenter() {
 
   return (
     <div className="space-y-5">
-      {/* Header row */}
+      {/* Header row — household name, always-today date, actions, account avatar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-bold text-slate-900 leading-tight">Command Center</h1>
+          <h1 className="text-[28px] font-bold text-slate-900 leading-tight">{householdName}</h1>
           <p className="text-slate-500 text-sm mt-0.5">{format(new Date(), 'EEEE, MMMM d')}</p>
         </div>
-        <Button
-          onClick={() => setEventDialogOpen(true)}
-          className="bg-[#2b8179] hover:bg-[#236e67] text-white font-semibold"
-        >
-          <Plus className="w-4 h-4 mr-1.5" />
-          Add event
-        </Button>
+        <div className="flex items-center gap-2.5">
+          <Button
+            onClick={() => setEventDialogOpen(true)}
+            className="bg-[#2b8179] hover:bg-[#236e67] text-white font-semibold"
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add event
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setTaskDialogOpen(true)}
+            className="text-[#2b8179] border-[#2b8179] font-semibold"
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add task
+          </Button>
+          <UserAvatarDropdown size={48} />
+        </div>
       </div>
 
       {/* Week strip */}
@@ -538,20 +551,14 @@ export default function CommandCenter() {
       {/* Tasks header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-slate-900">{heading}</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          {grabTasks.length > 0 && (
-            <span className="text-sm text-slate-600">
-              <b>Up for grabs:</b>{' '}
-              {grabTasks.map((t, i) => (
-                <span key={t.id}>{i > 0 && ', '}<GrabChip task={t} /></span>
-              ))}
-            </span>
-          )}
-          <Button variant="outline" onClick={() => setTaskDialogOpen(true)} className="text-[#2b8179] border-[#2b8179] font-semibold">
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add task
-          </Button>
-        </div>
+        {grabTasks.length > 0 && (
+          <span className="text-sm text-slate-600">
+            <b>Up for grabs:</b>{' '}
+            {grabTasks.map((t, i) => (
+              <span key={t.id}>{i > 0 && ', '}<GrabChip task={t} /></span>
+            ))}
+          </span>
+        )}
       </div>
 
       {/* Everyone / Dinner line */}

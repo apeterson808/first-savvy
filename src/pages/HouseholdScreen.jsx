@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { Button } from '@/components/ui/button';
 import ListsPage from './ListsPage';
 import MealsPage from './MealsPage';
 import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
@@ -19,21 +17,10 @@ import TasksPage from './Tasks';
 
 export const HOUSEHOLD_TABS = ['command', 'calendar', 'tasks', 'rewards', 'meals', 'lists'];
 
-function TabPlaceholder({ title, description, icon: Icon }) {
-  return (
-    <div className="bg-white border border-slate-200 border-dashed rounded-2xl py-16 px-6 text-center">
-      <Icon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-      <p className="font-medium text-slate-600">{title}</p>
-      <p className="text-sm text-slate-400 mt-1">{description}</p>
-    </div>
-  );
-}
-
 export default function HouseholdScreen({ initialTab = 'command' }) {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { activeProfile, profiles, loading: profilesLoading } = useProfile();
-  const { isMoneyPlan, previewFamilyMode, isFamilyMode } = usePlanMode();
+  const { activeProfile, loading: profilesLoading } = useProfile();
+  const { isFamilyMode, isMoneyPlan } = usePlanMode();
 
   const urlTab = new URLSearchParams(location.search).get('tab');
   const activeTab = HOUSEHOLD_TABS.includes(urlTab) ? urlTab : initialTab;
@@ -78,8 +65,6 @@ export default function HouseholdScreen({ initialTab = 'command' }) {
     enabled: !!profileId && (children || []).length > 0,
   });
 
-  const today = new Date();
-
   const pendingCount = useMemo(
     () => (pendingCompletions || []).length + (pendingRedemptions || []).length,
     [pendingCompletions, pendingRedemptions]
@@ -101,18 +86,6 @@ export default function HouseholdScreen({ initialTab = 'command' }) {
 
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {isMoneyPlan && previewFamilyMode && (
-          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2 pr-20 flex justify-end">
-            <Button
-              size="sm"
-              onClick={() => navigate('/Dashboard')}
-              className="bg-[#2b8179] hover:bg-[#236e67] text-white"
-            >
-              Back to Money Mode
-            </Button>
-          </div>
-        )}
-
         <div className="flex-1 px-4 md:px-8 py-6">
           {activeTab === 'command' && <CommandCenter />}
           {activeTab === 'calendar' && <CalendarPage embedded />}

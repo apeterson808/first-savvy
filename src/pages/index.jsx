@@ -176,7 +176,6 @@ export default function Pages() {
         <ProtectedRoute>
             {useHouseholdAsApp ? (
                 <>
-                    <FixedAvatar />
                     {householdRoutes}
                 </>
             ) : (
