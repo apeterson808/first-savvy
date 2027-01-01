@@ -699,8 +699,7 @@ export default function CommandCenter() {
               <ChildAvatar child={p.person} size="sm" className="!w-9 !h-9 !text-[11px] shadow-none" />
             ) : (
               <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-sm font-bold" style={{ color: p.color }}>
-                {(p.name || '?').slice(0, 1).toUpperCase()}
-                {p.name?.includes(' ') ? p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : ''}
+                {(p.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
               </span>
             )}
           </div>
