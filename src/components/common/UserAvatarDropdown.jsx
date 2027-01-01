@@ -48,8 +48,11 @@ export function UserAvatarDropdown({ size = 32 }) {
 
   if (loading) {
     return (
-      <Avatar className="cursor-pointer" style={{ width: size, height: size }}>
-        <AvatarFallback>...</AvatarFallback>
+      <Avatar
+        className="cursor-pointer rounded-full"
+        style={{ width: size, height: size, border: '2px solid #2b8179' }}
+      >
+        <AvatarFallback className="rounded-full bg-[#eaf5f2] text-[#0f3d38]">...</AvatarFallback>
       </Avatar>
     );
   }
@@ -62,9 +65,22 @@ export function UserAvatarDropdown({ size = 32 }) {
             className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             style={{ width: size, height: size }}
           >
-            <Avatar className="cursor-pointer" style={{ width: size, height: size }}>
+            <Avatar
+              className="cursor-pointer rounded-full"
+              style={{
+                width: size,
+                height: size,
+                border: '2px solid #2b8179',
+                boxShadow: '0 0 0 2px #ffffff inset',
+              }}
+            >
               <AvatarImage src={userProfile?.avatar_url} alt={displayName} />
-              <AvatarFallback style={{ fontSize: size >= 44 ? 16 : 12 }}>{getInitials(displayName)}</AvatarFallback>
+              <AvatarFallback
+                className="rounded-full bg-[#eaf5f2] font-semibold text-[#0f3d38]"
+                style={{ fontSize: size >= 44 ? 16 : 12 }}
+              >
+                {getInitials(displayName)}
+              </AvatarFallback>
             </Avatar>
           </button>
         </DropdownMenuTrigger>

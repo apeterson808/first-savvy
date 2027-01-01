@@ -78,10 +78,11 @@ export const taskCompletionsAPI = {
     return data;
   },
 
-  async approveCompletion(completionId, reviewNotes = null) {
+  async approveCompletion(completionId, reviewNotes = null, starsOverride = null) {
     const { data, error } = await supabase.rpc('approve_task_completion', {
       p_completion_id: completionId,
       p_review_notes: reviewNotes,
+      p_stars_override: starsOverride,
     });
 
     if (error) throw error;
@@ -112,6 +113,16 @@ export const taskCompletionsAPI = {
         .eq('id', completion.task_id);
     }
 
+    return data;
+  },
+
+  // Parent or child withdraws a pending completion. A SECURITY DEFINER
+  // function removes the row, removes its pending stars and resets the task.
+  async withdrawCompletion(completionId) {
+    const { data, error } = await supabase.rpc('withdraw_task_completion', {
+      p_completion_id: completionId,
+    });
+    if (error) throw error;
     return data;
   },
 

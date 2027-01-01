@@ -222,8 +222,11 @@ export default function CommandCenter() {
 
   // Grab claim for a task occurrence. Pending + approved claims are both "taken";
   // rejected claims have reopened it.
-  const grabFor = (taskId, dateStr) =>
-    grabs.find(g => g.task_id === taskId && g.occurrence_date === dateStr && g.status !== 'rejected') || null;
+  const grabFor = (taskId, dateStr) => {
+    const task = tasks.find(t => t.id === taskId);
+    const periodStart = grabPeriodStart(task, dateStr);
+    return grabs.find(g => g.task_id === taskId && g.period_start === periodStart && g.status !== 'rejected') || null;
+  };
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['command-week-state', profileId] });
@@ -276,12 +279,7 @@ export default function CommandCenter() {
   const withdrawKidCompletion = async (completion) => {
     setProcessingKey(`wd-${completion.id}`);
     try {
-      const { error } = await supabase
-        .from('task_completions')
-        .delete()
-        .eq('id', completion.id)
-        .eq('status', 'pending');
-      if (error) throw error;
+      await taskCompletionsAPI.withdrawCompletion(completion.id);
       refresh();
     } catch (err) {
       console.error('Error withdrawing completion:', err);
@@ -314,7 +312,6 @@ export default function CommandCenter() {
       if (claim) {
         await householdGrabsAPI.approve(claim.id, {
           stars: approveStars,
-          reviewedBy: user?.id || null,
           reviewNotes: approveComment.trim() || null,
         });
         audit(
@@ -325,7 +322,7 @@ export default function CommandCenter() {
           { grab_id: claim.id, stars: approveStars, comment: approveComment.trim() || null }
         );
       } else {
-        await taskCompletionsAPI.approveCompletion(completion.id, approveComment.trim() || null);
+        await taskCompletionsAPI.approveCompletion(completion.id, approveComment.trim() || null, approveStars);
         audit(
           AUDIT_ACTIONS.APPROVE_TASK,
           'task_completion',
@@ -349,7 +346,7 @@ export default function CommandCenter() {
     setProcessingKey(claim ? `grab-${claim.id}` : `approval-${completion.id}`);
     try {
       if (claim) {
-        await householdGrabsAPI.reject(claim.id, { reviewedBy: user?.id || null });
+        await householdGrabsAPI.reject(claim.id, { reviewNotes: null });
         audit(
           AUDIT_ACTIONS.REJECT_TASK,
           'task_grab',
@@ -379,28 +376,37 @@ export default function CommandCenter() {
 
   // ----- up for grabs -------------------------------------------------------
 
+  // Claim window start: one-time tasks are claimable once ever (sentinel date),
+  // weekly tasks once per week (Monday of that week), everything else per day.
+  const grabPeriodStart = (task, dateStr) => {
+    if (!task) return dateStr;
+    if (task.frequency === 'one_time') return '1900-01-01';
+    if (task.frequency === 'weekly') {
+      const d = new Date(dateStr + 'T00:00:00');
+      const dow = (d.getDay() + 6) % 7; // Monday = 0
+      d.setDate(d.getDate() - dow);
+      return format(d, 'yyyy-MM-dd');
+    }
+    return dateStr;
+  };
+
   const claimGrab = async (task, person) => {
     const key = `grab-${task.id}-${person.key}`;
     setProcessingKey(key);
     try {
+      // Parent claims are completed instantly by the database (no stars);
+      // child claims go to "Waiting for OK" for a parent.
       await householdGrabsAPI.claim({
         taskId: task.id,
-        profileId,
         occurrenceDate: selectedStr,
         childProfileId: person.kind === 'kid' ? person.person.id : null,
-        claimedByUserId: person.kind === 'adult' ? person.person.userId : (user?.id || null),
-        claimedByName: person.name,
-      }).then(claim => {
-        if (person.kind === 'adult') {
-          // Parent claims complete instantly, no approval, no stars.
-          return householdGrabsAPI.approve(claim.id, { stars: 0, reviewedBy: user?.id || null }).then(() => {
-            audit(AUDIT_ACTIONS.APPROVE_TASK, 'task_grab', claim.id, `Claimed by parent ${person.name}`);
-          });
-        }
       });
+      if (person.kind === 'adult') {
+        audit(AUDIT_ACTIONS.APPROVE_TASK, 'task_grab', task.id, `Claimed by parent ${person.name}`);
+      }
       refresh();
     } catch (err) {
-      if (err?.code === 'ALREADY_CLAIMED' || /duplicate|violates|unique/i.test(err?.message || '')) {
+      if (err?.code === 'ALREADY_CLAIMED' || /duplicate|violates|unique|already/i.test(err?.message || '')) {
         alert('Someone claimed it first.');
       } else {
         console.error('Error claiming task:', err);
@@ -418,18 +424,6 @@ export default function CommandCenter() {
       refresh();
     } catch (err) {
       console.error('Error withdrawing claim:', err);
-    } finally {
-      setProcessingKey(null);
-    }
-  };
-
-  const reopenGrab = async (claim) => {
-    setProcessingKey(`grab-${claim.id}`);
-    try {
-      await householdGrabsAPI.reopen(claim.id);
-      refresh();
-    } catch (err) {
-      console.error('Error reopening grab:', err);
     } finally {
       setProcessingKey(null);
     }
@@ -593,9 +587,6 @@ export default function CommandCenter() {
 
     return (
       <div key={key}>
-        <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#3d4a47' }}>
-          {TIME_META[task.time_of_day || 'anytime'].label}
-        </div>
         <div
           className={cn(
             'flex items-center gap-2.5 w-full bg-white rounded-xl px-3 py-2.5 min-h-[52px] text-left transition-colors',

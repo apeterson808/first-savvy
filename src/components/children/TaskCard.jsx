@@ -11,7 +11,7 @@ import {
 import { motion } from 'framer-motion';
 import { PICKER_ICON_MAP } from '@/components/common/AppearancePicker';
 import { getIconComponent } from '@/components/utils/iconMapper';
-import { supabase } from '@/api/supabaseClient';
+import { taskCompletionsAPI } from '@/api/taskCompletions';
 
 function formatShort(iso) {
   if (!iso) return null;
@@ -51,12 +51,7 @@ export function TaskCard({
     if (!lastCompletion || !isPending || isParentView || withdrawing) return;
     setWithdrawing(true);
     try {
-      const { error } = await supabase
-        .from('task_completions')
-        .delete()
-        .eq('id', lastCompletion.id)
-        .eq('status', 'pending');
-      if (error) throw error;
+      await taskCompletionsAPI.withdrawCompletion(lastCompletion.id);
       if (onWithdraw) onWithdraw();
     } catch (err) {
       console.error('Error withdrawing task request:', err);
