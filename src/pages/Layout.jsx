@@ -34,9 +34,12 @@ const SECTION_TABS = {
     { label: 'Crypto', value: 'crypto' },
   ],
   Family: [
+    { label: 'Command Center', value: 'command' },
     { label: 'Calendar', value: 'calendar' },
     { label: 'Tasks', value: 'tasks' },
     { label: 'Rewards', value: 'rewards' },
+    { label: 'Meals', value: 'meals' },
+    { label: 'Lists', value: 'lists' },
   ],
 };
 

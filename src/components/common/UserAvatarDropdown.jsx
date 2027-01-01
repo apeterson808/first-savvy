@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Settings, LogOut, Moon, Sun, Monitor, Users, Shield, Eye, Sparkles } from 'lucide-react';
+import { Settings, LogOut, Moon, Sun, Monitor, Users, Shield, Eye, Sparkles, BadgeCheck } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   DropdownMenu,
@@ -81,8 +81,14 @@ export function UserAvatarDropdown() {
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/UserSettings')}>
             <Settings className="mr-2 h-4 w-4" />
-            <span>Settings</span>
+            <span>Account settings</span>
           </DropdownMenuItem>
+          {!isMoneyPlan && (
+            <DropdownMenuItem onClick={() => navigate('/upgrade')}>
+              <BadgeCheck className="mr-2 h-4 w-4" />
+              <span>Upgrade plan</span>
+            </DropdownMenuItem>
+          )}
           {isMoneyPlan && (
             <DropdownMenuItem onClick={() => setPreviewFamilyMode(!previewFamilyMode)}>
               {previewFamilyMode ? (

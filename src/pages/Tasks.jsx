@@ -174,7 +174,7 @@ export default function Tasks() {
 
         {viewMode === 'all' && filteredTasks.some(t => (t.adult_assignments || []).length > 0) && (
           <p className="text-xs text-slate-400 -mt-2">
-            Chores assigned to adults show in their own Today columns.
+            Tasks assigned to adults show in their own Today columns.
           </p>
         )}
 

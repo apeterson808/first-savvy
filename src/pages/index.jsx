@@ -157,10 +157,11 @@ export default function Pages() {
         <Routes>
             <Route path="/" element={<HouseholdScreen />} />
             <Route path="/Family" element={<HouseholdScreen />} />
-            <Route path="/Today" element={<HouseholdScreen initialTab="calendar" />} />
+            <Route path="/Today" element={<HouseholdScreen />} />
             <Route path="/Calendar" element={<HouseholdScreen initialTab="calendar" />} />
             <Route path="/Tasks" element={<HouseholdScreen initialTab="tasks" />} />
             <Route path="/Rewards" element={<HouseholdScreen initialTab="rewards" />} />
+            <Route path="/Meals" element={<HouseholdScreen initialTab="meals" />} />
             <Route path="/Dashboard" element={<HouseholdScreen />} />
             <Route path="/Settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/Family" replace />} />

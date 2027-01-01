@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, startOfDay } from 'date-fns';
-import {
-  Calendar as CalendarIcon, ListTodo, Gift, Users, Sparkles, ChevronRight,
-} from 'lucide-react';
+import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { UtensilsCrossed, ListChecks } from 'lucide-react';
 import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { tasksAPI } from '@/api/tasks';
@@ -13,38 +11,31 @@ import { childProfilesAPI } from '@/api/childProfiles';
 import { rewardsAPI } from '@/api/rewards';
 import HouseholdApprovalsCard from '@/components/household/HouseholdApprovalsCard';
 import HouseholdRewardsTab from '@/components/household/HouseholdRewardsTab';
+import CommandCenter from '@/components/household/CommandCenter';
+import FamilySidebar from '@/components/household/FamilySidebar';
 import CalendarPage from './Calendar';
 import TasksPage from './Tasks';
 
-const HOUSEHOLD_TABS = ['calendar', 'tasks', 'rewards'];
+export const HOUSEHOLD_TABS = ['command', 'calendar', 'tasks', 'rewards', 'meals', 'lists'];
 
-export default function HouseholdScreen({ initialTab = 'calendar' }) {
+function TabPlaceholder({ title, description, icon: Icon }) {
+  return (
+    <div className="bg-white border border-slate-200 border-dashed rounded-2xl py-16 px-6 text-center">
+      <Icon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+      <p className="font-medium text-slate-600">{title}</p>
+      <p className="text-sm text-slate-400 mt-1">{description}</p>
+    </div>
+  );
+}
+
+export default function HouseholdScreen({ initialTab = 'command' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeProfile, profiles, loading: profilesLoading } = useProfile();
-  const { isMoneyPlan, previewFamilyMode } = usePlanMode();
-  const [activeTab, setActiveTab] = useState(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const tab = urlParams.get('tab');
-    return HOUSEHOLD_TABS.includes(tab) ? tab : initialTab;
-  });
+  const { isMoneyPlan, previewFamilyMode, isFamilyMode } = usePlanMode();
 
-  useEffect(() => {
-    const handlePopState = () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const tab = urlParams.get('tab');
-      setActiveTab(HOUSEHOLD_TABS.includes(tab) ? tab : 'calendar');
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
-  const selectTab = (tab) => {
-    setActiveTab(tab);
-    const newUrl = `${location.pathname}?tab=${tab}`;
-    window.history.replaceState({}, '', newUrl);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  };
+  const urlTab = new URLSearchParams(location.search).get('tab');
+  const activeTab = HOUSEHOLD_TABS.includes(urlTab) ? urlTab : initialTab;
 
   const profileId = activeProfile?.id;
 
@@ -88,7 +79,10 @@ export default function HouseholdScreen({ initialTab = 'calendar' }) {
 
   const today = new Date();
 
-  const pendingCount = (pendingCompletions || []).length + (pendingRedemptions || []).length;
+  const pendingCount = useMemo(
+    () => (pendingCompletions || []).length + (pendingRedemptions || []).length,
+    [pendingCompletions, pendingRedemptions]
+  );
 
   if (profilesLoading) {
     return (
@@ -98,107 +92,69 @@ export default function HouseholdScreen({ initialTab = 'calendar' }) {
     );
   }
 
-  const childTabBadges = {
-    calendar: 0,
-    tasks: (pendingCompletions || []).length + (pendingRedemptions || []).length,
-    rewards: (pendingRedemptions || []).length,
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      {/* Household header — this IS the screen for free users; paid preview shows money exit */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 pt-4 pb-3">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">
-                {activeProfile?.household_name || activeProfile?.display_name || 'Our Family'}
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {format(today, 'EEEE, MMMM d')}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/profiles')}
-                className="text-slate-600"
-              >
-                <Users className="w-4 h-4 mr-1.5" />
-                Profiles
-              </Button>
-              {isMoneyPlan && previewFamilyMode && (
-                <Button
-                  size="sm"
-                  onClick={() => navigate('/Dashboard')}
-                  className="bg-[#2b8179] hover:bg-[#236e67] text-white"
-                >
-                  Back to Money Mode
-                </Button>
-              )}
-            </div>
-          </div>
+    <div className="min-h-screen flex" style={{ backgroundColor: '#f4f6f5' }}>
+      {/* Side menu — family mode gets its own navigation; money users already
+          have the money side menu, so the household screen is content-only there. */}
+      {isFamilyMode && <FamilySidebar pendingCount={pendingCount} />}
 
-          {/* Top tabs — the internal navigation replacing side nav */}
-          <div className="mt-3 -mb-px flex items-center gap-1 overflow-x-auto">
-            {[
-              { key: 'calendar', label: 'Calendar', icon: CalendarIcon },
-              { key: 'tasks', label: 'Tasks', icon: ListTodo },
-              { key: 'rewards', label: 'Rewards', icon: Gift },
-            ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => selectTab(key)}
-                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors whitespace-nowrap ${
-                  activeTab === key
-                    ? 'border-[#2b8179] text-[#2b8179] bg-[#2b8179]/5'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-                {childTabBadges[key] > 0 && (
-                  <span className="ml-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {childTabBadges[key] > 9 ? '9+' : childTabBadges[key]}
-                  </span>
-                )}
-              </button>
-            ))}
+      {/* Main content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {isMoneyPlan && previewFamilyMode && (
+          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2 flex justify-end">
+            <Button
+              size="sm"
+              onClick={() => navigate('/Dashboard')}
+              className="bg-[#2b8179] hover:bg-[#236e67] text-white"
+            >
+              Back to Money Mode
+            </Button>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Tab content */}
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-5">
-        {activeTab === 'calendar' && <CalendarPage embedded />}
-        {activeTab === 'tasks' && (
-          <>
-            <HouseholdApprovalsCard
-              pendingCompletions={pendingCompletions}
-              pendingRedemptions={pendingRedemptions}
+        <div className="flex-1 px-4 md:px-8 py-6">
+          {activeTab === 'command' && <CommandCenter />}
+          {activeTab === 'calendar' && <CalendarPage embedded />}
+          {activeTab === 'tasks' && (
+            <>
+              <HouseholdApprovalsCard
+                pendingCompletions={pendingCompletions}
+                pendingRedemptions={pendingRedemptions}
+              />
+              <TasksPage embedded />
+            </>
+          )}
+          {activeTab === 'rewards' && (
+            <HouseholdRewardsTab kids={children} pendingRedemptions={pendingRedemptions} />
+          )}
+          {activeTab === 'meals' && (
+            <TabPlaceholder
+              title="Meals"
+              description="Meal planning is coming to this page — for now you can plan meals from the Calendar."
+              icon={UtensilsCrossed}
             />
-            <TasksPage embedded />
-          </>
-        )}
-        {activeTab === 'rewards' && (
-          <HouseholdRewardsTab kids={children} pendingRedemptions={pendingRedemptions} />
+          )}
+          {activeTab === 'lists' && (
+            <TabPlaceholder
+              title="Lists"
+              description="Grocery, packing and custom lists are coming to this page."
+              icon={ListChecks}
+            />
+          )}
+        </div>
+
+        {/* Quiet upgrade line for free users */}
+        {!isMoneyPlan && (
+          <div className="pb-8 pt-2 text-center">
+            <button
+              onClick={() => navigate('/upgrade')}
+              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#2b8179] transition-colors"
+            >
+              Powered by First Savvy — budgeting, net worth &amp; more with Money
+            </button>
+          </div>
         )}
       </div>
-
-      {/* Quiet upgrade line for free users */}
-      {!isMoneyPlan && (
-        <div className="pb-8 pt-2 text-center">
-          <button
-            onClick={() => navigate('/upgrade')}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#2b8179] transition-colors"
-          >
-            <Sparkles className="w-3 h-3" />
-            Powered by First Savvy — budgeting, net worth &amp; more with Money
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }
