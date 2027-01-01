@@ -39,7 +39,7 @@ export default function FamilySidebar({ pendingCount = 0, onNavigate }) {
   return (
     <nav
       aria-label="Family Command Center"
-      className="flex flex-col h-full w-60 flex-shrink-0 px-4 py-6 gap-1 overflow-y-auto"
+      className="flex flex-col sticky top-0 h-screen w-60 flex-shrink-0 px-4 py-6 gap-1 overflow-y-auto"
       style={{ backgroundColor: '#0f3d38' }}
     >
       <div className="px-3 pb-4">

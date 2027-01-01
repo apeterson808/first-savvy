@@ -33,7 +33,7 @@ import { Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePlanMode } from '@/contexts/ProfileContext';
+import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 
 function FixedAvatar() {
     const { user } = useAuth();
@@ -112,6 +112,7 @@ export default function Pages() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
     const { isFamilyMode, householdEnabled } = usePlanMode();
+    const { activeProfile, viewingChildProfile } = useProfile();
 
     const isAuthRoute = location.pathname === '/' ||
                         location.pathname === '/login' ||
@@ -152,7 +153,10 @@ export default function Pages() {
     // Family plan: the household screen IS the app — one screen, top tabs, no side nav.
     // Only exception: child logins keep their existing chromeless child dashboard flow.
     const isHouseholdScreenRoute = location.pathname === '/Family' || location.pathname === '/family';
-    const useHouseholdAsApp = isFamilyMode && !householdScreenBlocked(location.pathname);
+    // While a kid's profile is being viewed (parent-selected or kid login), /Dashboard must
+    // reach Dashboard.jsx so the child dashboard renders instead of the household screen.
+    const childViewActive = !!viewingChildProfile || !!activeProfile?.is_child_profile;
+    const useHouseholdAsApp = isFamilyMode && !childViewActive && !householdScreenBlocked(location.pathname);
     const householdRoutes = (
         <Routes>
             <Route path="/" element={<HouseholdScreen />} />

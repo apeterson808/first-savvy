@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import {
   Plus, Star, Check, Plane, Users, Sunrise, Sun, Moon, CircleDot,
+  ShoppingCart, ClipboardCheck, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -18,6 +20,7 @@ import { tripsAPI } from '@/api/trips';
 import { taskAppearsOnDay } from '@/utils/taskSchedule';
 import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { supabase } from '@/api/supabaseClient';
+import { householdListsAPI } from '@/api/householdLists';
 import { TaskDialog } from '@/components/children/TaskDialog';
 import EventDialog from '@/components/calendar/EventDialog';
 import ChildAvatar from '@/components/children/ChildAvatar';
@@ -54,6 +57,7 @@ function mealName(entry) {
 
 export default function CommandCenter() {
   const { activeProfile } = useProfile();
+  const navigate = useNavigate();
   const profileId = activeProfile?.id;
   const queryClient = useQueryClient();
 
@@ -240,6 +244,94 @@ export default function CommandCenter() {
   const pendingKidStars = (kidId) =>
     kidCompletions.filter(c => c.child_profile_id === kidId && c.status === 'pending')
       .reduce((sum, c) => sum + (c.stars_earned || 0), 0);
+
+  // ----- bottom panels: Needs your OK / Grocery / Coming up -------------------
+
+  const { data: pendingApprovals = [] } = useQuery({
+    queryKey: ['command-pending-approvals', profileId, children.map(c => c.id).join(',')],
+    queryFn: async () => {
+      const ids = (children || []).map(c => c.id);
+      if (ids.length === 0) return [];
+      const { data, error } = await supabase
+        .from('task_completions')
+        .select(`
+          *,
+          tasks (id, title, star_reward),
+          child_profiles (id, child_name, display_name, avatar_url)
+        `)
+        .eq('status', 'pending')
+        .in('child_profile_id', ids);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profileId,
+  });
+
+  const { data: groceryList } = useQuery({
+    queryKey: ['command-grocery-list', profileId],
+    queryFn: () => householdListsAPI.getOrCreateGroceryList(profileId),
+    enabled: !!profileId,
+  });
+
+  const { data: groceryItems = [] } = useQuery({
+    queryKey: ['household-list-items', groceryList?.id],
+    queryFn: () => householdListsAPI.getItems(groceryList.id),
+    enabled: !!groceryList?.id,
+  });
+
+  const groceryOpenCount = groceryItems.filter(i => !i.is_checked).length;
+  const nextGroceryItems = groceryItems.filter(i => !i.is_checked).slice(0, 6);
+
+  const [groceryBusy, setGroceryBusy] = useState(false);
+
+  const onToggleGroceryItem = async (item) => {
+    setGroceryBusy(true);
+    try {
+      await householdListsAPI.toggleItem(item.id, !item.is_checked);
+      queryClient.invalidateQueries({ queryKey: ['household-list-items', groceryList?.id] });
+    } finally {
+      setGroceryBusy(false);
+    }
+  };
+
+  // "Coming up": events in the next 7 days that haven't happened yet
+  const upcomingEvents = useMemo(() => {
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const endStr = format(addDays(new Date(), 7), 'yyyy-MM-dd');
+    return (events || [])
+      .filter(e => e.event_date > todayStr && e.event_date <= endStr)
+      .sort((a, b) => a.event_date.localeCompare(b.event_date) || (a.start_time || '').localeCompare(b.start_time || ''))
+      .slice(0, 6);
+  }, [events]);
+
+  const approveApproval = async (completion) => {
+    setProcessingKey(`approval-${completion.id}`);
+    try {
+      await taskCompletionsAPI.approveCompletion(completion.id);
+      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
+      refresh();
+    } catch (err) {
+      console.error('Error approving completion:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
+  const rejectApproval = async (completion) => {
+    setProcessingKey(`approval-${completion.id}`);
+    try {
+      await taskCompletionsAPI.rejectCompletion(completion.id);
+      queryClient.invalidateQueries({ queryKey: ['command-pending-approvals', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['household-pending-completions'] });
+      refresh();
+    } catch (err) {
+      console.error('Error declining completion:', err);
+    } finally {
+      setProcessingKey(null);
+    }
+  };
+
 
   // ----- render helpers -----------------------------------------------------
 
@@ -485,6 +577,131 @@ export default function CommandCenter() {
             Add family members on the Profiles page to see their day here.
           </div>
         )}
+      </div>
+
+      {/* Bottom panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        {/* Needs your OK */}
+        <section className="bg-white rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <ClipboardCheck className="w-4 h-4 text-[#2b8179]" />
+            <h3 className="font-semibold text-slate-900">Needs your OK</h3>
+            {pendingApprovals.length > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {pendingApprovals.length > 9 ? '9+' : pendingApprovals.length}
+              </span>
+            )}
+          </div>
+          {pendingApprovals.length === 0 ? (
+            <p className="text-sm text-slate-400 py-4 text-center">All caught up — nothing waiting for your approval.</p>
+          ) : (
+            <div className="space-y-2">
+              {pendingApprovals.slice(0, 5).map(c => {
+                const busy = processingKey === `approval-${c.id}`;
+                return (
+                  <div key={c.id} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
+                    <ChildAvatar child={c.child_profiles || {}} size="sm" className="!w-8 !h-8 text-[10px] shadow-none" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-900 truncate">
+                        {c.child_profiles?.display_name || c.child_profiles?.child_name || 'Kid'} · {c.tasks?.title || 'Task'}
+                      </p>
+                      <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5">
+                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                        {c.stars_earned}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-none">
+                      <Button
+                        size="icon" variant="outline" className="h-8 w-8 border-green-200 text-green-600 hover:bg-green-50"
+                        disabled={busy} onClick={() => approveApproval(c)}
+                      >
+                        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckIcon className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        size="icon" variant="outline" className="h-8 w-8 border-red-200 text-red-500 hover:bg-red-50"
+                        disabled={busy} onClick={() => rejectApproval(c)}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Grocery */}
+        <section className="bg-white rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="w-4 h-4 text-[#2b8179]" />
+              <h3 className="font-semibold text-slate-900">Grocery</h3>
+            </div>
+            <button
+              onClick={() => navigate('/Family?tab=lists')}
+              className="text-xs text-[#2b8179] font-medium flex items-center"
+            >
+              {groceryOpenCount > 0 ? `${groceryOpenCount} to buy` : 'Open lists'}
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {nextGroceryItems.length === 0 ? (
+            <p className="text-sm text-slate-400 py-4 text-center">
+              Nothing to buy. Add items on the Lists page.
+            </p>
+          ) : (
+            <div className="space-y-1">
+              {nextGroceryItems.map(item => (
+                <button
+                  key={item.id}
+                  onClick={() => onToggleGroceryItem(item)}
+                  disabled={groceryBusy}
+                  className="flex items-center gap-2.5 w-full rounded-lg px-2 py-1.5 text-left hover:bg-slate-50 transition-colors"
+                >
+                  <span className="flex-none w-[20px] h-[20px] rounded-md border-2 border-slate-300 bg-white" />
+                  <span className="flex-1 text-sm text-slate-900 min-w-0 truncate">
+                    {item.title}
+                    {item.quantity && <span className="text-slate-400 ml-1.5">{item.quantity}</span>}
+                  </span>
+                </button>
+              ))}
+              {groceryOpenCount > nextGroceryItems.length && (
+                <p className="text-xs text-slate-400 pt-1 pl-2">
+                  + {groceryOpenCount - nextGroceryItems.length} more on the Lists page
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Coming up */}
+        <section className="bg-white rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <CalendarDays className="w-4 h-4 text-[#2b8179]" />
+            <h3 className="font-semibold text-slate-900">Coming up</h3>
+          </div>
+          {upcomingEvents.length === 0 ? (
+            <p className="text-sm text-slate-400 py-4 text-center">Nothing in the next 7 days.</p>
+          ) : (
+            <div className="space-y-1.5">
+              {upcomingEvents.map(e => {
+                const who = people.find(p => p.key === e.assigned_to_child_id);
+                const c = who?.color || '#3d4a47';
+                const dayLabel = format(new Date(e.event_date + 'T00:00:00'), 'EEE d');
+                return (
+                  <div key={e.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5" style={{ borderLeft: `3px solid ${c}` }}>
+                    <span className="text-xs text-slate-500 w-12 flex-none">{dayLabel}</span>
+                    <span className="text-sm text-slate-900 truncate flex items-center gap-1 min-w-0">
+                      {e.trip_id && <Plane className="w-3.5 h-3.5 text-amber-500 flex-none" />}
+                      {e.title}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Dialogs */}

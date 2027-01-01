@@ -3,7 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { UtensilsCrossed, ListChecks } from 'lucide-react';
+import ListsPage from './ListsPage';
+import MealsPage from './MealsPage';
 import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { firstsavvy } from '@/api/firstsavvyClient';
 import { tasksAPI } from '@/api/tasks';
@@ -101,7 +102,7 @@ export default function HouseholdScreen({ initialTab = 'command' }) {
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {isMoneyPlan && previewFamilyMode && (
-          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2 flex justify-end">
+          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-2 pr-20 flex justify-end">
             <Button
               size="sm"
               onClick={() => navigate('/Dashboard')}
@@ -127,20 +128,8 @@ export default function HouseholdScreen({ initialTab = 'command' }) {
           {activeTab === 'rewards' && (
             <HouseholdRewardsTab kids={children} pendingRedemptions={pendingRedemptions} />
           )}
-          {activeTab === 'meals' && (
-            <TabPlaceholder
-              title="Meals"
-              description="Meal planning is coming to this page — for now you can plan meals from the Calendar."
-              icon={UtensilsCrossed}
-            />
-          )}
-          {activeTab === 'lists' && (
-            <TabPlaceholder
-              title="Lists"
-              description="Grocery, packing and custom lists are coming to this page."
-              icon={ListChecks}
-            />
-          )}
+          {activeTab === 'meals' && <MealsPage />}
+          {activeTab === 'lists' && <ListsPage />}
         </div>
 
         {/* Quiet upgrade line for free users */}
