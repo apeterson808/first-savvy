@@ -170,29 +170,29 @@ export default function Layout({ children, currentPageName }) {
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
       {/* Sidebar */}
-      <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 ${sidebarCollapsed ? 'w-16' : 'w-48'} transition-all duration-300 ease-in-out`} style={{ backgroundColor: '#0f3d38' }}>
+      <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 ${sidebarCollapsed ? 'w-16' : 'w-48'} transition-all duration-300 ease-in-out`} style={{ backgroundColor: '#2c4a6b' }}>
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-between h-16 px-3">
             {sidebarCollapsed ? (
               <div className="flex items-center justify-center w-full">
-                <span className="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: '#1b554e' }}>$</span>
+                <span className="text-xl font-bold text-white">$</span>
               </div>
             ) : (
               <>
                 <div className="flex flex-col leading-none">
-                  <span className="text-[10px] font-light tracking-wider" style={{ color: '#b9d8d3' }}>FIRST</span>
+                  <span className="text-[10px] font-light text-slate-400 tracking-wider">FIRST</span>
                   <h1 className="text-[26px] font-bold text-white tracking-tight">SAVVY</h1>
                 </div>
                 <button
                   onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                  className="hidden lg:block text-white/70 hover:text-white ml-auto"
+                  className="hidden lg:block text-slate-400 hover:text-white ml-auto"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
               </>
             )}
-            <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-white/70 hover:text-white">
+            <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -234,8 +234,8 @@ export default function Layout({ children, currentPageName }) {
                       }}
                       className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
                         isDisabled
-                          ? 'text-white cursor-not-allowed opacity-40'
-                          : 'text-white hover:bg-white/10'
+                          ? 'text-slate-500 cursor-not-allowed opacity-40'
+                          : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                       }`}
                       title={sidebarCollapsed ? item.name : (isDisabled ? (MONEY_ONLY_PAGES.has(item.page) ? `${item.name} is part of First Savvy Money` : `Switch to your profile to access ${item.name}`) : '')}
                     >
@@ -262,8 +262,8 @@ export default function Layout({ children, currentPageName }) {
                           data-testid={`nav-${item.page}-${tab.value}`}
                           className={`flex items-center w-full pl-9 pr-3 py-1.5 text-sm rounded-lg transition-all ${
                             childActive
-                              ? 'bg-white font-semibold text-[#0f3d38]'
-                              : 'text-white hover:bg-white/10'
+                              ? 'bg-slate-700 text-white shadow-lg'
+                              : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                           }`}
                         >
                           {tab.label}
@@ -288,10 +288,10 @@ export default function Layout({ children, currentPageName }) {
                     disabled={isDisabled}
                     className={`flex items-center w-full ${sidebarCollapsed ? 'justify-center px-3' : 'px-3'} py-1.5 text-sm font-medium rounded-lg transition-all ${
                       isDisabled
-                        ? 'text-white cursor-not-allowed opacity-40'
+                        ? 'text-slate-500 cursor-not-allowed opacity-40'
                         : isActive
-                        ? 'bg-white font-semibold text-[#0f3d38]'
-                        : 'text-white hover:bg-white/10'
+                        ? 'bg-slate-700 text-white shadow-lg'
+                        : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                     }`}
                     title={sidebarCollapsed ? item.name : (isDisabled ? (MONEY_ONLY_PAGES.has(item.page) ? `${item.name} is part of First Savvy Money` : `Switch to your profile to access ${item.name}`) : '')}
                   >
