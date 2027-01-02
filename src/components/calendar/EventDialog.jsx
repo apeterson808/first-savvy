@@ -74,8 +74,11 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setDescription(event.description || '');
       setEventDate(event.event_date || '');
       setAllDay(event.all_day !== false);
-      setStartTime(event.start_time || '');
-      setEndTime(event.end_time || '');
+      // Database times may carry seconds ("16:30:00"); the pickers work in 15-minute
+      // steps, so trim to HH:MM to match an option.
+      const trimTime = (t) => (t ? t.slice(0, 5) : '');
+      setStartTime(trimTime(event.start_time || ''));
+      setEndTime(trimTime(event.end_time || ''));
       endManuallySetRef.current = !!event.end_time;
       setAssignedPerson(
         event.assigned_to_child_id
