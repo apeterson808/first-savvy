@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { ClickThroughSelect, ClickThroughSelectItem } from '@/components/ui/ClickThroughSelect';
 import { format } from 'date-fns';
 import { Plane, Star } from 'lucide-react';
 
@@ -20,6 +20,29 @@ const EVENT_COLORS = [
   { value: '#84cc16', label: 'Lime' },
   { value: '#64748b', label: 'Slate' },
 ];
+
+const TIME_OPTIONS = (() => {
+  const opts = [];
+  for (let h = 0; h < 24; h++) {
+    for (let m = 0; m < 60; m += 15) {
+      const period = h < 12 ? 'AM' : 'PM';
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      opts.push({
+        value: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+        label: `${hour12}:${String(m).padStart(2, '0')} ${period}`,
+      });
+    }
+  }
+  return opts;
+})();
+
+const timeLabel = (value) => TIME_OPTIONS.find(t => t.value === value)?.label || value;
+
+const addOneHour = (value) => {
+  const [h, m] = value.split(':').map(Number);
+  const total = (h * 60 + m + 60) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
 
 export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], onSave }) {
   const [isTrip, setIsTrip] = useState(false);
@@ -37,6 +60,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [destination, setDestination] = useState('');
   const [starsEnabled, setStarsEnabled] = useState(true);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
+  const endManuallySetRef = useRef(false);
   const isMobile = useIsMobile();
 
   const isEditing = !!event;
@@ -52,6 +76,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setAllDay(event.all_day !== false);
       setStartTime(event.start_time || '');
       setEndTime(event.end_time || '');
+      endManuallySetRef.current = !!event.end_time;
       setAssignedPerson(
         event.assigned_to_child_id
           ? `child:${event.assigned_to_child_id}`
@@ -69,6 +94,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setAllDay(true);
       setStartTime('');
       setEndTime('');
+      endManuallySetRef.current = false;
       setAssignedPerson('none');
       setColor('#3b82f6');
       setTripStartDate(dateStr);
@@ -91,6 +117,20 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
     setSelectedParticipants(prev =>
       prev.includes(childId) ? prev.filter(id => id !== childId) : [...prev, childId]
     );
+  };
+
+  const handleStartTimeChange = (val) => {
+    setStartTime(val);
+    if (!val) return;
+    if (!endManuallySetRef.current || !endTime || endTime <= val) {
+      setEndTime(addOneHour(val));
+      endManuallySetRef.current = false;
+    }
+  };
+
+  const handleEndTimeChange = (val) => {
+    setEndTime(val);
+    endManuallySetRef.current = !!val;
   };
 
   const handleSave = async () => {
@@ -224,15 +264,36 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
                 <Switch id="all-day-toggle" checked={allDay} onCheckedChange={setAllDay} />
               </div>
               {!allDay && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Start Time</Label>
-                    <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>Start Time</Label>
+                      <ClickThroughSelect
+                        value={startTime}
+                        onValueChange={handleStartTimeChange}
+                        placeholder="Start..."
+                        triggerClassName="h-9 text-sm"
+                      >
+                        {TIME_OPTIONS.map(t => (
+                          <ClickThroughSelectItem key={t.value} value={t.value}>{t.label}</ClickThroughSelectItem>
+                        ))}
+                      </ClickThroughSelect>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>End Time</Label>
+                      <ClickThroughSelect
+                        value={endTime}
+                        onValueChange={handleEndTimeChange}
+                        placeholder="End..."
+                        triggerClassName="h-9 text-sm"
+                      >
+                        {TIME_OPTIONS.map(t => (
+                          <ClickThroughSelectItem key={t.value} value={t.value}>{t.label}</ClickThroughSelectItem>
+                        ))}
+                      </ClickThroughSelect>
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>End Time</Label>
-                    <Input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
-                  </div>
+                  <p className="text-xs text-muted-foreground">End time auto-fills 1 hour after start.</p>
                 </div>
               )}
             </>
@@ -241,24 +302,24 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           {!isTrip && (childProfiles.length > 0 || adults.length > 0) && (
             <div className="space-y-1.5">
               <Label>For</Label>
-              <Select value={assignedPerson} onValueChange={setAssignedPerson}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Whole family" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Whole family</SelectItem>
-                  {adults.map(adult => (
-                    <SelectItem key={adult.userId} value={`adult:${adult.userId}`}>
-                      {adult.name}
-                    </SelectItem>
-                  ))}
-                  {childProfiles.map(child => (
-                    <SelectItem key={child.id} value={`child:${child.id}`}>
-                      {child.display_name || child.child_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ClickThroughSelect
+                value={assignedPerson}
+                onValueChange={setAssignedPerson}
+                placeholder="Whole family"
+                triggerClassName="h-9 text-sm"
+              >
+                <ClickThroughSelectItem value="none">Whole family</ClickThroughSelectItem>
+                {adults.map(adult => (
+                  <ClickThroughSelectItem key={adult.userId} value={`adult:${adult.userId}`}>
+                    {adult.name}
+                  </ClickThroughSelectItem>
+                ))}
+                {childProfiles.map(child => (
+                  <ClickThroughSelectItem key={child.id} value={`child:${child.id}`}>
+                    {child.display_name || child.child_name}
+                  </ClickThroughSelectItem>
+                ))}
+              </ClickThroughSelect>
             </div>
           )}
 
