@@ -4,14 +4,12 @@
 
 - Family finance web app (Vite + React) with a companion mobile app mirroring features via a shared database; handoff docs in `docs/`.
 - Two-tier plan model, stacked: Family (free) = household system only; Money (paid) = financials plus household. No money-only variant in production yet; designed as a hidden-door option.
-- **Approved navigation model ("two front doors, one household system")**: free accounts get a focused household experience with side menu (Command Center, Calendar, Tasks, Rewards, Meals, Lists, Profiles) — no top tab bar. Family name under logo; red badge on Tasks when approvals pending; upgrade card at menu bottom. Paid accounts keep the full money side nav whose "Family" group expands to the same six household items; household screens render content-only inside money Layout. Money-only customers lack the Family group; a single setting (+ signup option) toggles it, fully reversible. Old deep links (/Calendar, /Tasks, /Rewards, /Today) redirect.
-- **Command Center layout (steps 1–3 + meal planning built)**: week strip of 7 day cards (first two events with person-color markers + dinner; tapping updates everything below); "Add event" / "Add task" / "Add meal" buttons; "Up for grabs" list with star values; "Everyone / Dinner" line; horizontally scrolling member cards in per-person colors showing appointments and tasks grouped Morning/Afternoon/Evening/Anytime; kids show star balance, pending stars, and next-unaffordable-reward progress bar. Task rules unchanged (kids → pending "Waiting for OK"; adults direct; past days locked).
-- **Command Center meal planning (now wired and built)**: "Add meal" plans dinner for the selected day; day-tile dinner line is clickable to plan/edit/delete dinner for that exact day on any navigated week (past or future — past-day planning resolved as allowed); reuses the Calendar page's meal planner panel and existing meal-planning DB connection; editing swaps in place (no duplicates); recipe search/add/edit/delete inline. Awaiting user verification of edit-replaces-not-duplicates behavior.
-- Avatar menu: Account settings, Upgrade plan (free users only), Sign out; Manage Profiles/theme/admin retained until other pages stop relying on them.
-- Meals and Lists pages remain "coming soon" placeholders (steps 5–6); Command Center meal plan makes meal planning partially live ahead of the full Meals page.
-- Profiles opens the family map canvas untouched (draggable cards: couple center, adults + pending invites left, businesses above, co-parent right, children below, "+" add; auto-routed labeled edges with ownership %).
-- Banking: `Banking.jsx` side-nav parent with children Spending, Transactions, Accounts, Rules, Recurring (placeholder); URL-based sections and deep links preserved.
-- Child view (kid-facing Tasks/Goals/Activity, star economy) and kid sign-in (username + 4-digit PIN, 5-try lockout) explicitly unchanged.
+- **Navigation model ("two front doors, one household system")**: free accounts get a focused household experience with side menu (Command Center, Calendar, Tasks, Rewards, Meals, Lists, Profiles) — no top tab bar. Paid accounts keep the full money side nav whose "Family" group expands to the same six household items; household screens render content-only inside money Layout. Money-only customers lack the Family group; a single setting (+ signup option) toggles it, fully reversible. Old deep links redirect.
+- Command Center: week strip of 7 day cards (person-color event markers + dinner); "Up for grabs" list with star values; scrolling member cards grouped Morning/Afternoon/Evening/Anytime; kids show star balance, pending stars, next-reward progress. Task rules unchanged (kids → pending "Waiting for OK"; adults direct; past days locked).
+- Meal planning is wired into Command Center: "Add meal" plans dinner for selected day; dinner line clickable to plan/edit/delete on any week; reuses Calendar's meal planner panel and DB connection; edit swaps in place. Meals and Lists pages remain placeholders.
+- Money-mode header structure: shared top bar (Referral, palette, search, notification bell) has **no avatar**; the avatar menu is drawn only by Command Center's own header. Agreed plan (pending build): add the same avatar menu to the shared money top bar on all money pages, far right after bell, reusing the existing menu (Account settings, Upgrade plan, Sign out) — no second menu, no DB changes, keep visible on small screens.
+- Banking: `Banking.jsx` side-nav parent (Spending, Transactions, Accounts, Rules, Recurring placeholder); URL deep links preserved.
+- Child view (Tasks/Goals/Activity, star economy) and kid sign-in (username + 4-digit PIN, 5-try lockout) explicitly unchanged.
 
 ## Brand personality & voice
 
@@ -19,33 +17,34 @@
 
 ## Visual design & UX direction
 
-- **Sidebar color direction (corrected)**: money sidebar keeps its original navy styling as source of truth; free family menu restyled to match — navy background, light-gray menu text, gray highlight on current page, lighter-navy inner cards. Dark-green menu styling reverted on money side. Unresolved: other family screens may still carry dark-green accents; follow-up pass pending user review.
+- Money sidebar keeps original navy styling as source of truth; free family menu restyled to match (navy bg, light-gray text, gray current-page highlight, lighter-navy inner cards). Possible lingering dark-green accents on other family screens — follow-up pending user review.
 - Menus match in color/style but not width — family menu slightly wider, fixed; widths ununified.
-- Free household screen must feel like its own focused product (Skylight-like), not a crippled app; existing colors/components throughout.
+- Free household screen should feel like its own focused product (Skylight-like), not a crippled app.
 - Per-person colors assigned deterministically for week strip + member cards (no purple).
-- Family map layout recipe (web/mobile must match): couple card 248 wide, person 112, business 160, 32px side gaps, 100px between rows, 20px snap grid; auto-routed edges (`autoRoute.js`); mobile press-and-hold drag. Deterministic defaults per card type; fall back to defaults on load failure — never blank/error.
-- Banking nav: parent expands/collapses without navigating; indented children reuse menu styling; slide-out closes on selection; disabled for child profiles; collapsed icon-only with toggle.
-- Child view: blue/sky theme, no purple; amber star-balance pill; chromeless; parents in child view have actions disabled except dashboard.
+- Family map layout recipe (web/mobile must match): couple 248w, person 112, business 160, 32px side gaps, 100px row gap, 20px snap grid; auto-routed edges (`autoRoute.js`); mobile press-and-hold drag; deterministic defaults, never blank/error.
+- Banking nav: parent expands/collapses without navigating; disabled for child profiles; collapsed icon-only with toggle.
+- Child view: blue/sky theme, no purple; amber star-balance pill; chromeless; parents' actions disabled except dashboard.
 
 ## Decisions, constraints & rationale
 
-- Build staged: steps 1–3 done and user-checked; step 4 (meal planning wiring) implemented and compiling. No new database tables (user instruction) — meal planner reuses Calendar's planner panel and existing meal-planning DB connection as one source of truth.
-- Free-as-focused-command-center rationale: better free experience than gated pages; household is self-contained so money-only mode hides one door (zero migration); existing gate pages retained as upgrade pitch.
-- Command Center tile restructure: day tile is a button, so the dinner line was made a valid nested clickable element (no button-in-button).
-- Family map: web uses React Flow; mobile reimplements natively. Positions in `family_web_node_positions`, edge sides in `family_web_edge_sides` (web owns edge-side editing; mobile read-only). Save only dragged card, grid-rounded, debounced ~1s, last-write-wins. Pending invitations (temp IDs) never saved.
-- Banking internals: `src/components/banking/` (22 interdependent files); `src/api/` layer (`transactionService.js` — sole path for posting transactions/journal edits; plus chartOfAccounts, transferMatching, accountDetection, duplicateDetection, csvMappingConfigs, transactionRules, transactionSplits); `useAllAccounts.jsx`, accountCascade/accountTypeLabels/accountWizardConfig, `useHouseholdPeople.js`. Banking queries filter by `activeProfile.id`; mobile profile system must exist first. Plaid linking needs native SDK on mobile. Sync group names include profile id. Handoff via ZIP.
-- Child view handoff: dual-ID system per child (profile data vs tasks/rewards/stars); wrong ID yields empty screens. PIN doubles as child's account password; mobile must replicate sign-in mechanic exactly (credentials in secure storage; mobile uses its own keys for same DB). Star economy must call the same DB actions. Tier system (Basic/Goals/Money) stored/displayed, not enforced.
+- Build staged: steps 1–3 done and checked; step 4 (meal planning) implemented and compiling. No new DB tables — meal planner reuses Calendar's connection as single source of truth.
+- Free-as-focused-command-center rationale: better free experience than gated pages; money-only mode hides one door (zero migration).
+- Day tile is a button, so dinner line is a nested clickable element (no button-in-button).
+- Family map: React Flow on web, native on mobile; positions in `family_web_node_positions`, edge sides in `family_web_edge_sides` (web owns edge-side editing; mobile read-only); debounced save (~1s) of dragged card only; pending invites never saved.
+- Banking internals: `src/components/banking/` (22 interdependent files); `src/api/` (`transactionService.js` sole path for posting/journal edits, plus chartOfAccounts, transferMatching, accountDetection, duplicateDetection, csvMappingConfigs, transactionRules, transactionSplits); `useAllAccounts.jsx`; banking queries filter by `activeProfile.id`; Plaid needs native SDK on mobile; sync group names include profile id; handoff via ZIP.
+- Child view handoff: dual-ID system per child; PIN doubles as child's account password; mobile must replicate sign-in exactly (credentials in secure storage; mobile uses its own keys for same DB). Tier system stored/displayed, not enforced.
 - Known security debt (both apps): child PIN stored in two forms including unhashed copy; PIN check has no rate limiting — flagged for hardening.
 - Shared Supabase client (`supabaseClient.js`, `firstsavvyClient.js`) + `.entities` helper; RLS protects shared DB.
-- Sidebar restyle was visual-only; no behavior/links/collapse changes; build passes.
+- Avatar top-bar addition is UI-only: reuse existing menu component; Command Center header stays as-is.
 
 ## Open questions & assumptions
 
-- Meal planning just shipped: awaiting user confirmation that editing replaces rather than duplicates, and that deleting works from tiles.
-- Whether the rest of the free family screens should switch from dark-green accents to navy — pending user review.
-- Sidebar widths intentionally differ — confirm whether user wants pixel-identical widths later.
-- Whether to remove Manage Profiles/theme/admin from the avatar menu once other pages stop relying on them.
-- Whether "with household vs financials only" is a signup question or default Family button with a Settings toggle; whether free users see any financial mention beyond the upgrade card.
-- Pricing/plans: re-enabling household for money-only customers — free self-serve or plan-tied? (Hidden-door toggle supersedes partially; plan-tie undecided.)
-- Mobile acceptance pending on per-person positions, businesses in first pass, banking file list, child-view guide.
-- Assumed mobile uses the same Supabase DB as web (implied; unconfirmed). Whether mobile wants identical visual styling or only layout parity is unspecified.
+- Avatar-in-money-top-bar plan agreed but not yet implemented — confirm after build.
+- Meal planning: awaiting user confirmation that editing replaces (not duplicates) and deletion works from tiles.
+- Whether remaining free family screens should switch dark-green accents to navy.
+- Sidebar width parity — intentional difference or unify?
+- Whether to remove Manage Profiles/theme/admin from avatar menu once other pages stop relying on them.
+- Signup flow for money-only vs household (signup question vs default Family + Settings toggle); whether free users see any financial mention beyond the upgrade card.
+- Re-enabling household for money-only customers: free self-serve or plan-tied?
+- Mobile acceptance pending on per-person positions, businesses, banking file list, child-view guide.
+- Assumed mobile uses the same Supabase DB as web (unconfirmed); mobile visual styling vs layout parity unspecified.
