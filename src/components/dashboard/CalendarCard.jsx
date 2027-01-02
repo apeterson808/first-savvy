@@ -12,6 +12,7 @@ import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
 import { mealRecipesAPI } from '@/api/mealRecipes';
 import { tripsAPI } from '@/api/trips';
 import { supabase } from '@/api/supabaseClient';
+import { useHouseholdPeople } from '@/hooks/useHouseholdPeople';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/pages/utils';
 import { format, addDays, subDays, startOfDay, isBefore, isAfter, startOfWeek, endOfWeek } from 'date-fns';
@@ -75,6 +76,14 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
     enabled: !!profileId,
     staleTime: 60000,
   });
+
+  const { data: householdPeople } = useHouseholdPeople(profileId);
+  const adults = useMemo(() => {
+    const list = [];
+    if (householdPeople?.owner?.userId) list.push({ ...householdPeople.owner, name: householdPeople.owner.name || 'You' });
+    if (householdPeople?.member?.userId) list.push({ ...householdPeople.member, name: householdPeople.member.name || 'Adult' });
+    return list;
+  }, [householdPeople]);
 
   const { data: calendarEvents = [] } = useQuery({
     queryKey: ['calendarEvents', profileId, dateStr, dateStr],
@@ -305,6 +314,7 @@ export default function CalendarCard({ standalone = false, initialDate = null, s
           event={editingEvent}
           defaultDate={selectedDate}
           childProfiles={childProfiles}
+          adults={adults}
           onSave={async (data) => {
             if (editingEvent) {
               await updateEvent.mutateAsync({ id: editingEvent.id, data });

@@ -316,6 +316,7 @@ export default function DayDetailPanel({
   sectionHeaderBar = false,
   onMealsBarClick = null,
   onEditMeal = null,
+  adults = [],
 }) {
   const navigate = useNavigate();
   const [awardingContext, setAwardingContext] = useState(null); // { task, child }
@@ -548,6 +549,11 @@ export default function DayDetailPanel({
                           {event.child_profiles && (
                             <p className="text-xs text-muted-foreground">
                               {event.child_profiles.display_name || event.child_profiles.child_name}
+                            </p>
+                          )}
+                          {!event.child_profiles && event.assigned_to_user_id && (
+                            <p className="text-xs text-muted-foreground">
+                              {adults.find(a => a.userId === event.assigned_to_user_id)?.name || 'Adult'}
                             </p>
                           )}
                         </div>

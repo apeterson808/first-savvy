@@ -446,7 +446,7 @@ export default function CommandCenter() {
   ], [children, adults]);
 
   const eventsOnDay = (dateStr) => (events || []).filter(e => e.event_date === dateStr);
-  const sharedEvents = (dateStr) => eventsOnDay(dateStr).filter(e => !e.assigned_to_child_id);
+  const sharedEvents = (dateStr) => eventsOnDay(dateStr).filter(e => !e.assigned_to_child_id && !e.assigned_to_user_id);
   const dinner = (dateStr) => {
     const entry = (meals || []).find(m => m.scheduled_date === dateStr && m.meal_type === 'dinner');
     return entry ? mealName(entry) : '';
@@ -653,10 +653,18 @@ export default function CommandCenter() {
     );
   };
 
+  // An event belongs to a person when it's assigned to them (kid id or adult
+  // user id); everything else is a whole-family event.
+  const eventOwnerKey = (e) => {
+    if (e.assigned_to_child_id) return e.assigned_to_child_id;
+    if (e.assigned_to_user_id) return `adult:${e.assigned_to_user_id}`;
+    return null;
+  };
+
   const MemberCard = ({ p }) => {
     const dateStr = selectedStr;
     const isKid = p.kind === 'kid';
-    const dayEvents = eventsOnDay(dateStr).filter(e => e.assigned_to_child_id === p.key);
+    const dayEvents = eventsOnDay(dateStr).filter(e => eventOwnerKey(e) === p.key);
     const allDayTasks = tasksForPerson(p, dateStr)
       .slice()
       .sort((a, b) => TIME_ORDER.indexOf(a.time_of_day || 'anytime') - TIME_ORDER.indexOf(b.time_of_day || 'anytime'));
@@ -907,7 +915,7 @@ export default function CommandCenter() {
                 </span>
                 <div className="h-[80px] overflow-y-auto space-y-1 min-h-0">
                   {dayEvents.map(e => {
-                    const who = people.find(p => p.key === e.assigned_to_child_id);
+                    const who = people.find(p => p.key === eventOwnerKey(e));
                     const c = who?.color || '#3d4a47';
                     return (
                       <span key={e.id} className="block text-[11px] truncate text-slate-700" style={{ borderLeft: `3px solid ${c}`, paddingLeft: 5 }}>
@@ -1161,6 +1169,7 @@ export default function CommandCenter() {
         onOpenChange={setEventDialogOpen}
         defaultDate={selectedStr}
         childProfiles={children}
+        adults={adults}
         showCountdownField
         onSave={handleEventSave}
       />

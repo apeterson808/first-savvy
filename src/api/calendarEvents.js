@@ -35,6 +35,7 @@ export const calendarEventsAPI = {
         end_time: eventData.end_time || null,
         all_day: eventData.all_day !== false,
         assigned_to_child_id: eventData.assigned_to_child_id || null,
+        assigned_to_user_id: eventData.assigned_to_user_id || null,
         color: eventData.color || '#3b82f6',
         icon: eventData.icon || 'Calendar',
         show_countdown: eventData.show_countdown || false,

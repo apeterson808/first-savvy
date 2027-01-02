@@ -21,7 +21,7 @@ const EVENT_COLORS = [
   { value: '#64748b', label: 'Slate' },
 ];
 
-export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], showCountdownField = false, onSave }) {
+export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], showCountdownField = false, onSave }) {
   const [isTrip, setIsTrip] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -29,7 +29,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [allDay, setAllDay] = useState(true);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [assignedChild, setAssignedChild] = useState('none');
+  const [assignedPerson, setAssignedPerson] = useState('none');
   const [color, setColor] = useState('#3b82f6');
   const [saving, setSaving] = useState(false);
   const [tripStartDate, setTripStartDate] = useState('');
@@ -53,7 +53,13 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setAllDay(event.all_day !== false);
       setStartTime(event.start_time || '');
       setEndTime(event.end_time || '');
-      setAssignedChild(event.assigned_to_child_id || 'none');
+      setAssignedPerson(
+        event.assigned_to_child_id
+          ? `child:${event.assigned_to_child_id}`
+          : event.assigned_to_user_id
+            ? `adult:${event.assigned_to_user_id}`
+            : 'none'
+      );
       setColor(event.color || '#3b82f6');
       setShowCountdown(!!event.show_countdown);
     } else {
@@ -65,7 +71,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setAllDay(true);
       setStartTime('');
       setEndTime('');
-      setAssignedChild('none');
+      setAssignedPerson('none');
       setColor('#3b82f6');
       setTripStartDate(dateStr);
       setTripEndDate(dateStr);
@@ -116,7 +122,8 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           all_day: allDay,
           start_time: !allDay && startTime ? startTime : null,
           end_time: !allDay && endTime ? endTime : null,
-          assigned_to_child_id: assignedChild === 'none' ? null : assignedChild,
+          assigned_to_child_id: assignedPerson.startsWith('child:') ? assignedPerson.slice(6) : null,
+          assigned_to_user_id: assignedPerson.startsWith('adult:') ? assignedPerson.slice(6) : null,
           color,
           show_countdown: showCountdown,
         });
@@ -235,17 +242,22 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
             </>
           )}
 
-          {!isTrip && childProfiles.length > 0 && (
+          {!isTrip && (childProfiles.length > 0 || adults.length > 0) && (
             <div className="space-y-1.5">
               <Label>For</Label>
-              <Select value={assignedChild} onValueChange={setAssignedChild}>
+              <Select value={assignedPerson} onValueChange={setAssignedPerson}>
                 <SelectTrigger>
                   <SelectValue placeholder="Whole family" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Whole family</SelectItem>
+                  {adults.map(adult => (
+                    <SelectItem key={adult.userId} value={`adult:${adult.userId}`}>
+                      {adult.name}
+                    </SelectItem>
+                  ))}
                   {childProfiles.map(child => (
-                    <SelectItem key={child.id} value={child.id}>
+                    <SelectItem key={child.id} value={`child:${child.id}`}>
                       {child.display_name || child.child_name}
                     </SelectItem>
                   ))}
