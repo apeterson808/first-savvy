@@ -1,10 +1,11 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import {
   Plus, Star, Check, Plane, Users, Sunrise, Sun, Moon, CircleDot,
   ShoppingCart, CalendarDays, ChevronLeft, ChevronRight, Check as CheckIcon, X, Loader2,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +20,7 @@ import { tasksAPI } from '@/api/tasks';
 import { taskCompletionsAPI } from '@/api/taskCompletions';
 import { calendarEventsAPI } from '@/api/calendarEvents';
 import { mealPlanEntriesAPI } from '@/api/mealPlanEntries';
+import { mealRecipesAPI } from '@/api/mealRecipes';
 import { rewardsAPI } from '@/api/rewards';
 import { tripsAPI } from '@/api/trips';
 import { householdGrabsAPI } from '@/api/householdGrabs';
@@ -31,6 +33,7 @@ import { getViewPreferences, saveViewPreferences } from '@/api/viewPreferences';
 import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { TaskDialog } from '@/components/children/TaskDialog';
 import EventDialog from '@/components/calendar/EventDialog';
+import MealPlannerSheet from '@/components/calendar/MealPlannerSheet';
 import ChildAvatar from '@/components/children/ChildAvatar';
 
 // Per-person accent colors, assigned deterministically (no purple/violet).
@@ -91,6 +94,9 @@ export default function CommandCenter() {
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [mealSheetOpen, setMealSheetOpen] = useState(false);
+  const [editingMeal, setEditingMeal] = useState(null);
+  const [mealPlannerDate, setMealPlannerDate] = useState(null);
   const [processingKey, setProcessingKey] = useState(null);
   const [approveTarget, setApproveTarget] = useState(null);   // {completion, claim}
   const [approveStars, setApproveStars] = useState(1);
@@ -150,6 +156,58 @@ export default function CommandCenter() {
     queryFn: () => mealPlanEntriesAPI.getEntriesForRange(profileId, weekStart, weekEnd),
     enabled: !!profileId,
   });
+
+  const { data: recipes = [] } = useQuery({
+    queryKey: ['command-recipes', profileId],
+    queryFn: () => mealRecipesAPI.getRecipes(profileId),
+    enabled: !!profileId,
+  });
+
+  const saveMealEntry = useMutation({
+    mutationFn: async ({ existing, data }) =>
+      existing?.id
+        ? mealPlanEntriesAPI.updateEntry(existing.id, data)
+        : mealPlanEntriesAPI.createEntry(profileId, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['command-meals', profileId] }),
+  });
+  const removeMealEntry = useMutation({
+    mutationFn: (id) => mealPlanEntriesAPI.deleteEntry(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['command-meals', profileId] }),
+  });
+  const createRecipe = useMutation({
+    mutationFn: (data) => mealRecipesAPI.createRecipe(profileId, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['command-recipes', profileId] }),
+  });
+  const updateRecipe = useMutation({
+    mutationFn: ({ id, data }) => mealRecipesAPI.updateRecipe(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['command-recipes', profileId] }),
+  });
+  const deleteRecipe = useMutation({
+    mutationFn: (id) => mealRecipesAPI.deleteRecipe(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['command-recipes', profileId] }),
+  });
+
+  const openMealPlanner = (dateStr, entry = null) => {
+    setEditingMeal(entry);
+    setMealPlannerDate(dateStr);
+    setMealSheetOpen(true);
+  };
+
+  const handleMealSave = async (data) => {
+    try {
+      await saveMealEntry.mutateAsync({ existing: editingMeal, data });
+    } catch (err) {
+      console.error('Error saving meal:', err);
+    }
+  };
+
+  const handleMealRemove = async (id) => {
+    try {
+      await removeMealEntry.mutateAsync(id);
+    } catch (err) {
+      console.error('Error removing meal:', err);
+    }
+  };
 
   const { data: rewards = [] } = useQuery({
     queryKey: ['command-rewards', profileId],
@@ -925,6 +983,14 @@ export default function CommandCenter() {
             <Plus className="w-4 h-4 mr-1.5" />
             Add task
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => openMealPlanner(selectedStr, null)}
+            className="text-[#2b8179] border-[#2b8179] font-semibold"
+          >
+            <UtensilsCrossed className="w-4 h-4 mr-1.5" />
+            Add meal
+          </Button>
           <UserAvatarDropdown size={48} />
         </div>
       </div>
@@ -958,12 +1024,16 @@ export default function CommandCenter() {
             const on = dateStr === selectedStr;
             const dayEvents = eventsOnDay(dateStr);
             const dinnerShort = dinner(dateStr);
+            const dinnerEntry = (meals || []).find(m => m.scheduled_date === dateStr && m.meal_type === 'dinner') || null;
             return (
-              <button
+              <div
                 key={dateStr}
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedDay(day)}
+                onKeyDown={(ev) => { if (ev.key === 'Enter') setSelectedDay(day); }}
                 aria-pressed={on}
-                className="flex flex-col gap-1.5 items-stretch text-left rounded-xl p-2 transition-all min-w-0 h-[150px]"
+                className="flex flex-col gap-1.5 items-stretch text-left rounded-xl p-2 transition-all min-w-0 h-[150px] cursor-pointer"
                 style={{
                   borderColor: on ? '#2b8179' : '#dde4e2',
                   backgroundColor: on ? '#eaf5f2' : '#ffffff',
@@ -986,10 +1056,15 @@ export default function CommandCenter() {
                     );
                   })}
                 </div>
-                <span className="text-[11px] text-slate-500 truncate mt-auto pt-1">
-                  {dinnerShort}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={(ev) => { ev.stopPropagation(); openMealPlanner(dateStr, dinnerEntry); }}
+                  title={dinnerShort ? `Edit dinner: ${dinnerShort}` : 'Plan dinner'}
+                  className="text-[11px] text-slate-500 truncate mt-auto pt-1 w-full text-left hover:text-[#2b8179] hover:underline transition-colors"
+                >
+                  {dinnerShort || '+ Dinner'}
+                </button>
+              </div>
             );
           })}
         </div>
@@ -1233,6 +1308,19 @@ export default function CommandCenter() {
         adults={adults}
         onSave={handleEventSave}
         onDelete={editingEvent && !editingEvent.trip_id ? handleEventDelete : undefined}
+      />
+      <MealPlannerSheet
+        open={mealSheetOpen}
+        onOpenChange={setMealSheetOpen}
+        recipes={recipes}
+        selectedDate={mealPlannerDate || selectedStr}
+        initialMealType={editingMeal?.meal_type || 'dinner'}
+        existingEntry={editingMeal}
+        onSaveMeal={handleMealSave}
+        onRemoveMeal={handleMealRemove}
+        onCreateRecipe={(data) => createRecipe.mutateAsync(data)}
+        onUpdateRecipe={(id, data) => updateRecipe.mutateAsync({ id, data })}
+        onDeleteRecipe={(id) => deleteRecipe.mutateAsync(id)}
       />
     </div>
   );
