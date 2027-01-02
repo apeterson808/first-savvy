@@ -5,8 +5,8 @@
 - Family finance web app (Vite + React) with a companion mobile app mirroring features via a shared database; handoff docs in `docs/`.
 - Two-tier plan model, stacked: Family (free) = household system only; Money (paid) = financials plus household. No money-only variant in production yet; designed as a hidden-door option.
 - **Navigation model ("two front doors, one household system")**: free accounts get a focused household experience with side menu (Command Center, Calendar, Tasks, Rewards, Meals, Lists, Profiles) — no top tab bar. Paid accounts keep the full money side nav whose "Family" group expands to the same six household items; household screens render content-only inside money Layout. Money-only customers lack the Family group; a single setting (+ signup option) toggles it, fully reversible. Old deep links redirect.
-- **Header hierarchy (user-confirmed)**: only one true app header exists per mode. Free mode: Command Center's top row is the real header (has avatar). Money mode: the shared top bar (Referral, palette, search, bell) is the real header; Command Center's top row demotes to a page title/header-of-that-page — never shows an avatar. Net effect: avatar stays top-right corner in both modes.
-- **Avatar in money top bar (agreed plan)**: same round avatar button as free mode, far right after the bell, opening the existing menu (Account settings, Upgrade plan, Sign out) — no new menu, no DB changes. Available on all money pages. In money mode, hide Command Center's own avatar to avoid duplication; free mode unchanged.
+- **Header hierarchy (user-confirmed)**: only one true app header exists per mode. Free mode: Command Center's top row is the real header. Money mode: the shared top bar (Referral, palette, search, bell) is the real header; Command Center's top row demotes to a page title/header-of-that-page.
+- **Avatar relocation (user-corrected plan)**: one avatar button only — it doesn't get hidden in money mode, it *moves* to its single home: the top-right of the real app header. Money mode: rendered in the shared top bar, right after the bell, on every money page (opens existing menu: Account settings, Upgrade plan, Sign out — no new menu, no DB changes). Free mode: stays in Command Center's top row, unchanged. Net: exactly one avatar, always top-right, in both modes. Add event/task/meal buttons on that row untouched in both modes.
 - Command Center: week strip of 7 day cards (person-color event markers + dinner); "Up for grabs" list with star values; scrolling member cards grouped Morning/Afternoon/Evening/Anytime; kids show star balance, pending stars, next-reward progress. Task rules unchanged (kids → pending "Waiting for OK"; adults direct; past days locked).
 - Meal planning wired into Command Center: "Add meal" plans dinner for selected day; dinner line clickable to plan/edit/delete on any week; reuses Calendar's meal planner panel and DB connection; edit swaps in place. Meals and Lists pages remain placeholders.
 - Banking: `Banking.jsx` side-nav parent (Spending, Transactions, Accounts, Rules, Recurring placeholder); URL deep links preserved.
@@ -25,7 +25,7 @@
 - Family map layout recipe (web/mobile must match): couple 248w, person 112, business 160, 32px side gaps, 100px row gap, 20px snap grid; auto-routed edges (`autoRoute.js`); mobile press-and-hold drag; deterministic defaults, never blank/error.
 - Banking nav: parent expands/collapses without navigating; disabled for child profiles; collapsed icon-only with toggle.
 - Child view: blue/sky theme, no purple; amber star-balance pill; chromeless; parents' actions disabled except dashboard.
-- Avatar placement convention: always top-right corner, consistent across free and money modes.
+- Avatar convention: single button, always top-right corner of the real header; location is determined by mode, never duplicated.
 
 ## Decisions, constraints & rationale
 
@@ -37,7 +37,7 @@
 - Child view handoff: dual-ID system per child; PIN doubles as child's account password; mobile must replicate sign-in exactly (credentials in secure storage; mobile uses its own keys for same DB). Tier system stored/displayed, not enforced.
 - Known security debt (both apps): child PIN stored in two forms including unhashed copy; PIN check has no rate limiting — flagged for hardening.
 - Shared Supabase client (`supabaseClient.js`, `firstsavvyClient.js`) + `.entities` helper; RLS protects shared DB.
-- Avatar-in-money-top-bar is UI-only: reuse existing menu component; no DB changes; avatar hidden on Command Center title row only when in money mode.
+- Avatar relocation is UI-only: the existing button/menu component is re-rendered in the money top bar; no DB changes; mode is known app-side so the Command Center title row simply omits it in money mode.
 
 ## Open questions & assumptions
 
