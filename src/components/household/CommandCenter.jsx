@@ -792,7 +792,7 @@ export default function CommandCenter() {
       >
         {/* Card header: avatar ringed in their color; kids get gold star box */}
         <div className="flex items-center gap-2 pb-2 flex-none">
-          <div className="rounded-full p-[3px] flex-none" style={{ border: `2px solid ${p.color}` }}>
+          <div className="rounded-full p-0 flex-none" style={{ border: `2px solid ${p.color}` }}>
             {isKid ? (
               <ChildAvatar child={p.person} size="sm" className="!w-9 !h-9 !text-[11px] shadow-none" />
             ) : (
