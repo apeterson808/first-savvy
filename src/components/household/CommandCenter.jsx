@@ -927,7 +927,7 @@ export default function CommandCenter() {
                   })}
                 </div>
                 <span className="text-[11px] text-slate-500 truncate mt-auto pt-1">
-                  {dinnerText}
+                  {dinnerShort}
                 </span>
               </button>
             );
