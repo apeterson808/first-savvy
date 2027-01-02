@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import {
   Plus, Star, Check, Plane, Users, Sunrise, Sun, Moon, CircleDot,
-  ShoppingCart, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2,
+  ShoppingCart, CalendarDays, ChevronLeft, ChevronRight, Check as CheckIcon, X, Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -101,11 +101,12 @@ export default function CommandCenter() {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const isToday = selectedStr0 => selectedStr0 === todayStr;
 
+  const [weekOffset, setWeekOffset] = useState(0);
   const days = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  }, []);
+    const start = addDays(new Date(), weekOffset * 7);
+    start.setHours(0, 0, 0, 0);
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  }, [weekOffset]);
   const weekStart = format(days[0], 'yyyy-MM-dd');
   const weekEnd = format(days[6], 'yyyy-MM-dd');
   const selectedStr = format(selectedDay, 'yyyy-MM-dd');
@@ -892,6 +893,27 @@ export default function CommandCenter() {
 
       {/* Week strip */}
       <section className="bg-white rounded-2xl p-3.5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-1.5">
+            <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Previous week"
+              onClick={() => setWeekOffset(o => o - 1)}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Next week"
+              onClick={() => setWeekOffset(o => o + 1)}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+            {weekOffset !== 0 && (
+              <Button size="sm" variant="outline" className="h-8 text-[#2b8179] border-[#2b8179] font-semibold"
+                onClick={() => setWeekOffset(0)}>
+                Today
+              </Button>
+            )}
+          </div>
+          <span className="text-sm font-medium text-slate-600">
+            {format(days[0], 'MMM d')} – {format(days[6], 'MMM d, yyyy')}
+          </span>
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
           {days.map(day => {
             const dateStr = format(day, 'yyyy-MM-dd');
