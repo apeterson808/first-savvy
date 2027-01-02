@@ -40,6 +40,12 @@ const FULL_PALETTE = [
   { name: 'Muted Gold', hex: '#C9A961', chart: 19, note: 'Subtle gold for premium accents' },
 ];
 
+const SIDEBAR_COLORS = [
+  { name: 'Navy', hex: '#2C4A6B', note: 'Side menu background — money and family modes' },
+  { name: 'Lighter Navy', hex: '#3A5A7C', note: 'Selected menu item background / inner cards' },
+  { name: 'Gold', hex: '#FFD666', note: 'Upgrade card accent on family side menu' },
+];
+
 const DARK_MODE = [
   { name: 'Background', hex: '#1a2e25', note: 'Page background' },
   { name: 'Card', hex: '#2d4a3e', note: 'Card background' },
@@ -97,6 +103,16 @@ function buildPrintableHTML() {
       </div>
     </div>`;
 
+  const sidebarCard = (c) => `
+    <div class="sidebar-card">
+      <svg class="sidebar-swatch" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="6" fill="${c.hex}" /></svg>
+      <div>
+        <div class="dark-name">${c.name}</div>
+        <div class="dark-hex">${c.hex}</div>
+        <div class="dark-note">${c.note}</div>
+      </div>
+    </div>`;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -128,6 +144,11 @@ function buildPrintableHTML() {
   .dark-section { background: #1a2e25; border-radius: 10px; padding: 20px; }
   .dark-section .section-title { color: #AACC96; border-bottom-color: #2d4a3e; }
   .dark-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .sidebar-section { background: #2c4a6b; border-radius: 10px; padding: 20px; }
+  .sidebar-section .section-title { color: #dce6f0; border-bottom-color: #3a5a7c; }
+  .sidebar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .sidebar-card { display: flex; align-items: center; gap: 10px; border: 1px solid #3a5a7c; border-radius: 8px; padding: 10px; background: #3a5a7c; }
+  .sidebar-swatch { width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); }
   .dark-card { display: flex; align-items: center; gap: 10px; border: 1px solid #334a3e; border-radius: 8px; padding: 10px; background: #1e3329; }
   .dark-swatch { width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0; }
   .dark-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
@@ -155,6 +176,13 @@ function buildPrintableHTML() {
     <div class="section-title">Full Palette - 19 Colors</div>
     <div class="grid">
       ${FULL_PALETTE.map(swatchCard).join('')}
+    </div>
+  </div>
+
+  <div class="section sidebar-section">
+    <div class="section-title">Side Navigation Colors</div>
+    <div class="sidebar-grid">
+      ${SIDEBAR_COLORS.map(sidebarCard).join('')}
     </div>
   </div>
 
@@ -316,6 +344,43 @@ export default function ColorPaletteDialog({ open, onOpenChange }) {
             {FULL_PALETTE.map((color) => (
               <SwatchCard key={color.name} color={color} onCopy={handleCopy} copiedHex={copiedHex} />
             ))}
+          </div>
+        </div>
+
+        {/* Side Navigation */}
+        <div className="mt-6 rounded-xl p-5" style={{ backgroundColor: '#2c4a6b' }}>
+          <h3 className="mb-3 text-sm font-bold uppercase tracking-wide" style={{ color: '#dce6f0' }}>
+            Side Navigation
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {SIDEBAR_COLORS.map((item) => {
+              const light = isLightColor(item.hex);
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => handleCopy(item.hex)}
+                  className="group flex items-center gap-3 rounded-lg p-3 text-left transition-all"
+                  style={{ backgroundColor: '#3a5a7c', border: '1px solid #4a6a8c' }}
+                >
+                  <div
+                    className="h-10 w-10 shrink-0 rounded-md"
+                    style={{ backgroundColor: item.hex, border: '1px solid rgba(255,255,255,0.25)' }}
+                  />
+                  <div className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: '#e8eef5' }}>
+                      {item.name}
+                      {copiedHex === item.hex ? (
+                        <Check className="h-3.5 w-3.5 text-green-300" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5 opacity-40 group-hover:opacity-80" style={{ color: '#dce6f0' }} />
+                      )}
+                    </span>
+                    <span className="block font-mono text-[11px]" style={{ color: '#b8c9dc' }}>{item.hex}</span>
+                    <span className="block text-[11px]" style={{ color: '#9db4cc' }}>{item.note}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
