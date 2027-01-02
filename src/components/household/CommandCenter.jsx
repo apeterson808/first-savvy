@@ -90,6 +90,7 @@ export default function CommandCenter() {
   const [selectedDay, setSelectedDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [processingKey, setProcessingKey] = useState(null);
   const [approveTarget, setApproveTarget] = useState(null);   // {completion, claim}
   const [approveStars, setApproveStars] = useState(1);
@@ -291,11 +292,39 @@ export default function CommandCenter() {
 
   const handleEventSave = async (data) => {
     if (data._isTrip) {
-      await tripsAPI.createTrip(profileId, data);
+      if (data.id) {
+        await tripsAPI.updateTrip(data.id, profileId, data);
+      } else {
+        await tripsAPI.createTrip(profileId, data);
+      }
+    } else if (data.id) {
+      const { id, ...updates } = data;
+      await calendarEventsAPI.updateEvent(id, updates);
     } else {
       await calendarEventsAPI.createEvent(profileId, data);
     }
+    setEditingEvent(null);
     queryClient.invalidateQueries({ queryKey: ['command-events', profileId] });
+    queryClient.invalidateQueries({ queryKey: ['command-upcoming', profileId] });
+  };
+
+  const handleEventDelete = async () => {
+    if (!editingEvent || editingEvent.trip_id) return;
+    try {
+      await calendarEventsAPI.deleteEvent(editingEvent.id);
+      setEditingEvent(null);
+      setEventDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['command-events', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['command-upcoming', profileId] });
+    } catch (err) {
+      console.error('Error deleting event:', err);
+    }
+  };
+
+  const openEditEvent = (e) => {
+    if (e.trip_id) return; // trips edit through the calendar page for now
+    setEditingEvent(e);
+    setEventDialogOpen(true);
   };
 
   // ----- approvals ----------------------------------------------------------
@@ -740,7 +769,16 @@ export default function CommandCenter() {
           {dayEvents.length > 0 && (
             <div className="space-y-1.5 mb-1">
               {dayEvents.map(e => (
-                <div key={e.id} className="bg-white rounded-lg px-2.5 py-1.5 flex gap-2 text-sm" style={{ borderLeft: `4px solid ${p.color}` }}>
+                <div
+                  key={e.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openEditEvent(e)}
+                  onKeyDown={(ev) => { if (ev.key === 'Enter') openEditEvent(e); }}
+                  className="bg-white rounded-lg px-2.5 py-1.5 flex gap-2 text-sm cursor-pointer hover:bg-slate-50 transition-colors"
+                  style={{ borderLeft: `4px solid ${p.color}` }}
+                  title="Click to edit"
+                >
                   <span className="text-slate-500 w-14 flex-none">{e.all_day ? 'All day' : fmtTime(e.start_time) || ''}</span>
                   <span className="font-semibold text-slate-900 flex items-center gap-1 min-w-0">
                     {e.trip_id && <Plane className="w-3.5 h-3.5 text-amber-500 flex-none" />}
@@ -1188,11 +1226,13 @@ export default function CommandCenter() {
       />
       <EventDialog
         open={eventDialogOpen}
-        onOpenChange={setEventDialogOpen}
-        defaultDate={selectedStr}
+        onOpenChange={(o) => { setEventDialogOpen(o); if (!o) setEditingEvent(null); }}
+        event={editingEvent}
+        defaultDate={editingEvent ? editingEvent.event_date : selectedStr}
         childProfiles={children}
         adults={adults}
         onSave={handleEventSave}
+        onDelete={editingEvent && !editingEvent.trip_id ? handleEventDelete : undefined}
       />
     </div>
   );

@@ -44,7 +44,7 @@ const addOneHour = (value) => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
-export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], onSave }) {
+export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], onSave, onDelete }) {
   const [isTrip, setIsTrip] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -153,6 +153,7 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
         });
       } else {
         await onSave({
+          id: isEditing ? event.id : undefined,
           title: title.trim(),
           description: description.trim(),
           event_date: eventDate,
@@ -391,6 +392,16 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
 
         {/* Footer */}
         <div className="flex gap-2 px-4 py-4 border-t shrink-0">
+          {isEditing && !editingTrip && onDelete && (
+            <Button
+              variant="outline"
+              className="flex-none text-red-500 border-red-200 hover:bg-red-50 hover:text-red-600"
+              onClick={onDelete}
+              disabled={saving}
+            >
+              Delete
+            </Button>
+          )}
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button
             className={`flex-1 ${isTrip ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''}`}
