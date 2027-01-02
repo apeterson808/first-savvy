@@ -15,6 +15,7 @@ import ProtectedChangeWarningDialog from '@/components/common/ProtectedChangeWar
 import { useProtectedChangeDialog } from '@/hooks/useProtectedConfiguration';
 import { ProfileTabBar } from '@/components/common/ProfileTabBar';
 import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
+import { UserAvatarDropdown } from '@/components/common/UserAvatarDropdown';
 import { useAuth } from '@/contexts/AuthContext';
 import ChildHeader from '@/components/children/ChildHeader';
 import ReferralDialog from '@/components/common/ReferralDialog';
@@ -372,6 +373,7 @@ export default function Layout({ children, currentPageName }) {
                     </div>
                   )}
                 </div>
+                {!isFamilyMode && <UserAvatarDropdown size={40} />}
               </div>
             </div>
 

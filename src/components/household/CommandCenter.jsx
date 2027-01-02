@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { useProfile } from '@/contexts/ProfileContext';
+import { useProfile, usePlanMode } from '@/contexts/ProfileContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { childProfilesAPI } from '@/api/childProfiles';
 import { tasksAPI } from '@/api/tasks';
@@ -84,6 +84,7 @@ function countdownLabel(dateStr) {
 
 export default function CommandCenter() {
   const { activeProfile } = useProfile();
+  const { isFamilyMode } = usePlanMode();
   const { user, userProfile } = useAuth();
   const householdName = activeProfile?.household_name || activeProfile?.display_name || 'Our Family';
   const navigate = useNavigate();
@@ -991,7 +992,7 @@ export default function CommandCenter() {
             <UtensilsCrossed className="w-4 h-4 mr-1.5" />
             Add meal
           </Button>
-          <UserAvatarDropdown size={48} />
+          {isFamilyMode && <UserAvatarDropdown size={48} />}
         </div>
       </div>
 
