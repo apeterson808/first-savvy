@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { format } from 'date-fns';
-import { Plane, Star, Timer } from 'lucide-react';
+import { Plane, Star } from 'lucide-react';
 
 const EVENT_COLORS = [
   { value: '#3b82f6', label: 'Blue' },
@@ -21,7 +21,7 @@ const EVENT_COLORS = [
   { value: '#64748b', label: 'Slate' },
 ];
 
-export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], showCountdownField = false, onSave }) {
+export default function EventDialog({ open, onOpenChange, event, defaultDate, childProfiles = [], adults = [], onSave }) {
   const [isTrip, setIsTrip] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -37,7 +37,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
   const [destination, setDestination] = useState('');
   const [starsEnabled, setStarsEnabled] = useState(true);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
-  const [showCountdown, setShowCountdown] = useState(false);
   const isMobile = useIsMobile();
 
   const isEditing = !!event;
@@ -61,7 +60,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
             : 'none'
       );
       setColor(event.color || '#3b82f6');
-      setShowCountdown(!!event.show_countdown);
     } else {
       const dateStr = defaultDate ? format(defaultDate, 'yyyy-MM-dd') : '';
       setIsTrip(false);
@@ -78,7 +76,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
       setDestination('');
       setStarsEnabled(true);
       setSelectedParticipants(childProfiles.map(c => c.id));
-      setShowCountdown(false);
     }
   }, [open, event, defaultDate]);
 
@@ -125,7 +122,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
           assigned_to_child_id: assignedPerson.startsWith('child:') ? assignedPerson.slice(6) : null,
           assigned_to_user_id: assignedPerson.startsWith('adult:') ? assignedPerson.slice(6) : null,
           color,
-          show_countdown: showCountdown,
         });
       }
       onOpenChange(false);
@@ -301,19 +297,6 @@ export default function EventDialog({ open, onOpenChange, event, defaultDate, ch
                 </div>
               </div>
               <Switch checked={starsEnabled} onCheckedChange={setStarsEnabled} className="data-[state=checked]:bg-amber-500" />
-            </div>
-          )}
-
-          {!isTrip && showCountdownField && (
-            <div className="flex items-center justify-between p-3 rounded-lg border">
-              <div className="flex items-center gap-2">
-                <Timer className="w-4 h-4 text-[#14507f]" />
-                <div>
-                  <p className="text-sm font-medium">Show countdown</p>
-                  <p className="text-xs text-muted-foreground">Feature this event in "Coming up" with a days-left countdown</p>
-                </div>
-              </div>
-              <Switch checked={showCountdown} onCheckedChange={setShowCountdown} className="data-[state=checked]:bg-[#2b8179]" />
             </div>
           )}
 

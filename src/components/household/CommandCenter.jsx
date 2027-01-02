@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import {
   Plus, Star, Check, Plane, Users, Sunrise, Sun, Moon, CircleDot,
-  ShoppingCart, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2, Timer,
+  ShoppingCart, CalendarDays, ChevronRight, Check as CheckIcon, X, Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -536,14 +536,15 @@ export default function CommandCenter() {
     queryFn: async () => {
       const todayStr0 = format(new Date(), 'yyyy-MM-dd');
       const endStr = format(addDays(new Date(), 90), 'yyyy-MM-dd');
+      // Trips + all upcoming non-trip events (closest first)
       const [evs, tripList] = await Promise.all([
         calendarEventsAPI.getEventsForRange(profileId, todayStr0, endStr),
         tripsAPI.getTrips(profileId),
       ]);
-      const flaggedEvents = (evs || []).filter(e => e.show_countdown && !e.trip_id);
-      const tripEvents = (evs || []).filter(e => e.trip_id);  // trips auto-included
+      const regularEvents = (evs || []).filter(e => !e.trip_id);
+      const tripEvents = (evs || []).filter(e => e.trip_id);
       const seen = new Set();
-      return [...tripEvents, ...flaggedEvents]
+      return [...tripEvents, ...regularEvents]
         .filter(e => {
           if (seen.has(e.trip_id || e.id)) return false;
           seen.add(e.trip_id || e.id);
@@ -1041,7 +1042,6 @@ export default function CommandCenter() {
                       {e.title}
                     </span>
                     {cd && <span className="text-xs font-semibold text-[#14507f] flex-none">{cd}</span>}
-                    {!e.trip_id && <Timer className="w-3.5 h-3.5 text-[#14507f] flex-none" />}
                   </div>
                 );
               })}
@@ -1170,7 +1170,6 @@ export default function CommandCenter() {
         defaultDate={selectedStr}
         childProfiles={children}
         adults={adults}
-        showCountdownField
         onSave={handleEventSave}
       />
     </div>
